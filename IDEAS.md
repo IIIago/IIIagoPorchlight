@@ -46,6 +46,14 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 - Higher trait level lowers the risk. Example: good hunters get hurt less.
 - Recover with medicine, bought at a pharmacy (if the city has one).
 - Detailed buffs and states to be designed later.
+- **Prototype rules (step 8):**
+  - One state at a time. Each lasts some game hours, then back to Healthy (medicine later).
+  - Rolls happen when an activity ends, and only affect the NEXT activities.
+  - Work: 30% Motivated (only if Healthy), 3% Sick. Study and craft: 3% Sick.
+  - Logging/mining: 25% Exhausted. Hunting: 20% Injured. Herbalism/farming: 8% Sick.
+  - Each trait level lowers bad risks by 10%, down to 20% of the normal risk.
+  - Injured: -25% resources and -25% XP (my guess, to be tuned).
+  - When feeling bad, the character rests in bed much more often.
 
 ## Food
 - Eating is optional.

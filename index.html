@@ -9,7 +9,10 @@
 <body>
   <!-- HUD: always visible at the top. hud.js fills in the numbers. -->
   <header id="hud">
-    <div class="gold">🪙 <span id="gold">0</span></div>
+    <div class="hud-left">
+      <div class="gold">🪙 <span id="gold">0</span></div>
+      <div id="health"></div>
+    </div>
     <div id="resources"></div>
   </header>
 
@@ -54,6 +57,7 @@
   <script src="activities.js"></script>
   <script src="crafting.js"></script>
   <script src="interactions.js"></script>
+  <script src="health.js"></script>
   <script src="hud.js"></script>
   <script src="phone.js"></script>
   <script src="outside.js"></script>

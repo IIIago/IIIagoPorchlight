@@ -62,11 +62,11 @@ function drawOutsideMenu() {
   if (activity && activity.type === "gather") {
     const trait = getTrait(activity.trait);
     const resource = RULES.gathering.resources[trait.id];
-    const amount = getGatherAmount(getLevel(state.traits[trait.id]), activity.hours);
+    const amount = applyHealth(getGatherAmount(getLevel(state.traits[trait.id]), activity.hours), "resources");
     return `
       <p>${trait.icon} Out <span class="cap">${trait.id}</span> for ${activity.hours}h...</p>
       ${drawTimer()}
-      <p>Bringing back <b>${amount} ${resource}</b> and <b>${getGatherXp(activity.hours)} XP</b></p>`;
+      <p>Bringing back <b>${amount} ${resource}</b> and <b>${applyHealth(getGatherXp(activity.hours), "xp")} XP</b></p>`;
   }
   if (activity) return drawBusy();   // working or studying: can't go out
 
@@ -95,7 +95,7 @@ function drawOutsideMenu() {
     trips += `
       <button class="shift" data-trip="${trip.hours}">
         <b>${trip.hours}h</b>
-        <span>+${getGatherAmount(level, trip.hours)} ${resource} · +${getGatherXp(trip.hours)} XP · ${formatTime(realSeconds)}</span>
+        <span>+${applyHealth(getGatherAmount(level, trip.hours), "resources")} ${resource} · +${applyHealth(getGatherXp(trip.hours), "xp")} XP · ${formatTime(realSeconds)}</span>
       </button>`;
   }
 

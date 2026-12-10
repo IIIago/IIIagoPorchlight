@@ -1,0 +1,95 @@
+// =========================================================
+// HEALTH
+// The character is always in ONE health state (saved in state.health):
+//   { status: "sick", until: <time when it ends> }
+// Healthy has no end ("until" is null).
+//
+// When an activity ends, we make CHANCE ROLLS (game-rules.js: risks).
+// A roll = Math.random() gives a number from 0 to 1. If it's below
+// the chance (e.g. 0.25 for 25%), it happens.
+// Every roll is written in the dev log with its odds, to spot bugs.
+//
+// SECURITY NOTE: the browser makes the rolls, so a cheater could
+// force good results. Later the SERVER will roll.
+// =========================================================
+
+// The current state's info, e.g. getHealth().name -> "Sick"
+function getHealth() {
+  return RULES.health.states[state.health.status];
+}
+
+// Changes a reward by the current state's effect.
+//   applyHealth(100, "xp") while Sick (xp 0.8) -> 80
+function applyHealth(amount, kind) {
+  const effect = getHealth().effects[kind];
+  return effect ? Math.round(amount * effect) : amount;
+}
+
+// Describes a state's effects as text, e.g. "-10% gold, -20% XP"
+function healthEffectsText(status) {
+  const effects = RULES.health.states[status].effects;
+  const parts = [];
+  for (const kind in effects) {
+    const percent = Math.round((effects[kind] - 1) * 100);   // 0.8 -> -20
+    parts.push((percent > 0 ? "+" : "") + percent + "% " + (kind === "xp" ? "XP" : kind));
+  }
+  return parts.join(", ") || "no effects";
+}
+
+// Puts the character in a health state, for as long as the rules say.
+function setHealth(status) {
+  const info = RULES.health.states[status];
+  state.health = {
+    status: status,
+    until: info.hours > 0 ? Date.now() + info.hours * RULES.secondsPerGameHour * 1000 : null,
+  };
+  saveState();
+  updateHealthLook();
+  updateHud();
+  devLog("Health: " + info.icon + " " + info.name);
+}
+
+// Called every second by main.js: has the state run out?
+function checkHealth() {
+  if (state.health.until && Date.now() >= state.health.until) {
+    setHealth("healthy");
+    showMessage("🙂 You feel healthy again!");
+  }
+}
+
+// The chance rolls after an activity. Returns a message, or "" if nothing happened.
+function rollHealth(activity) {
+  const risks = RULES.health.risks;
+  let rolls = [];
+  let traitId = activity.trait;   // the trait used lowers the bad risks
+
+  if (activity.type === "gather") {
+    rolls = risks.gather[activity.trait];
+  } else {
+    rolls = risks[activity.type] || [];
+    if (activity.type === "craft") traitId = RULES.crafting.recipes[activity.recipe].trait;
+  }
+  const level = traitId ? getLevel(state.traits[traitId]) : 0;
+
+  for (const [status, baseChance] of rolls) {
+    // You only get Motivated when you're Healthy (it can't cure Sick)
+    if (status === "motivated" && state.health.status !== "healthy") continue;
+
+    const chance = getRiskChance(status, baseChance, level);
+    const roll = Math.random();
+    const happened = roll < chance;
+    devLog("🎲 " + status + ": rolled " + roll.toFixed(2) + " vs " + (chance * 100).toFixed(1) + "% → " + (happened ? "YES" : "no"));
+
+    if (happened) {
+      setHealth(status);
+      const info = getHealth();
+      return info.icon + " You're " + info.name + "! (" + healthEffectsText(status) + ")";
+    }
+  }
+  return "";
+}
+
+// Shows the state on the character (style.css draws it: green face, bandage...)
+function updateHealthLook() {
+  character.el.dataset.health = state.health.status;   // becomes data-health="sick"
+}

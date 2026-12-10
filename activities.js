@@ -67,14 +67,14 @@ function finishActivity() {
   const activity = state.activity;
 
   if (activity.type === "work") {
-    const gold = getWorkReward(activity.hours);
+    const gold = applyHealth(getWorkReward(activity.hours), "gold");   // health.js
     addGold(gold);
     showMessage("💼 Work done! +" + gold + " gold");
     devLog("Work finished: +" + gold + " gold");
   }
 
   if (activity.type === "study") {
-    const xp = getStudyXp(activity.hours);
+    const xp = applyHealth(getStudyXp(activity.hours), "xp");
     const levelsGained = addTraitXp(activity.trait, xp);
     const level = getLevel(state.traits[activity.trait]);
 
@@ -86,8 +86,8 @@ function finishActivity() {
 
   if (activity.type === "gather") {
     const resource = RULES.gathering.resources[activity.trait];
-    const amount = getGatherAmount(getLevel(state.traits[activity.trait]), activity.hours);
-    const xp = getGatherXp(activity.hours);
+    const amount = applyHealth(getGatherAmount(getLevel(state.traits[activity.trait]), activity.hours), "resources");
+    const xp = applyHealth(getGatherXp(activity.hours), "xp");
     addResource(resource, amount);
     const levelsGained = addTraitXp(activity.trait, xp);
 
@@ -102,13 +102,19 @@ function finishActivity() {
     placeFurniture(activity.recipe);   // crafting.js
     let message = recipe.icon + " " + recipe.name + " crafted! It's in your room.";
     if (recipe.trait && recipe.xp > 0) {
-      const levelsGained = addTraitXp(recipe.trait, recipe.xp);
-      message += " +" + recipe.xp + " " + recipe.trait + " XP";
+      const xp = applyHealth(recipe.xp, "xp");
+      const levelsGained = addTraitXp(recipe.trait, xp);
+      message += " +" + xp + " " + recipe.trait + " XP";
       if (levelsGained > 0) message += ". 🎉 Level up!";
     }
     showMessage(message);
     devLog("Craft finished: " + message);
   }
+
+  // Chance rolls for the health state (health.js), AFTER the reward,
+  // so a new state only affects the NEXT activities.
+  const healthNews = rollHealth(activity);
+  if (healthNews) addToMessage(healthNews);
 
   state.activity = null;
   saveState();
@@ -135,6 +141,11 @@ function formatTime(totalSeconds) {
   const s = totalSeconds % 60;
   const two = (n) => String(n).padStart(2, "0");   // 5 -> "05"
   return h > 0 ? h + ":" + two(m) + ":" + two(s) : m + ":" + two(s);
+}
+
+// Adds more text to the message that's already showing.
+function addToMessage(text) {
+  document.getElementById("info").textContent += " " + text;
 }
 
 // Shows a short message under the room.

@@ -7,29 +7,31 @@
 //   start(item)  -> runs when the character starts using it
 //   end(item)    -> runs when the character stops (even if interrupted)
 //   seconds      -> a fixed duration (otherwise a random one)
-//   chance       -> how often the character picks it ON ITS OWN
-//                   (1 = always, 0.3 = 30% of the times it's picked).
-//                   Clicking the furniture always works.
+//   weight       -> how often the character picks it ON ITS OWN.
+//                   Default 1 (the starting furniture). 2 = twice as
+//                   often, 0.5 = half as often. Clicking always works.
 // =========================================================
 
 const INTERACTIONS = {
-  readOnChair: {},
-  sitOnSofa: {},
+  // New furniture is exciting: weight 2, so it's used more than the old ones
+  readOnChair: { weight: 2 },
+  sitOnSofa: { weight: 2 },
 
   watchTV: {
+    weight: 2,
     start: (item) => setTvOn(item, true),
     end: (item) => setTvOn(item, false),
   },
 
   useLamp: {
+    weight: 0.5,          // turns the lamp on/off only "sometimes"
     seconds: 2,
-    chance: 0.3,          // turns the lamp on/off only "sometimes"
     start: toggleLamp,
   },
 
   kickBall: {
+    weight: 2,
     seconds: 1.5,
-    chance: 0.5,          // kicks the ball "sometimes"
     start: kickBall,
   },
 };

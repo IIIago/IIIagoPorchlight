@@ -1,12 +1,13 @@
 // =========================================================
 // HUD ("heads-up display")
 // The bar at the top of the screen that is always visible:
-// gold and resources.
+// gold, health and resources.
 // Call updateHud() every time gold or resources change.
 // =========================================================
 
 function updateHud() {
   document.getElementById("gold").textContent = state.gold;
+  updateHealthChip();
 
   // Build one small label per resource, e.g. "logs: 0"
   const list = document.getElementById("resources");
@@ -17,4 +18,17 @@ function updateHud() {
     item.textContent = name + ": " + state.resources[name];
     list.appendChild(item);
   }
+}
+
+// The health chip, e.g. "🤒 Sick 0:45". main.js also calls this every
+// second, so the time left counts down. Hover it to see the effects.
+function updateHealthChip() {
+  const chip = document.getElementById("health");
+  const info = getHealth();
+  const timeLeft = state.health.until
+    ? " " + formatTime(Math.max(0, Math.ceil((state.health.until - Date.now()) / 1000)))
+    : "";
+  chip.textContent = info.icon + " " + info.name + timeLeft;
+  chip.title = healthEffectsText(state.health.status);   // tooltip on hover
+  chip.className = "health-chip " + state.health.status;  // colors in style.css
 }

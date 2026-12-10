@@ -52,6 +52,13 @@ function setupDevPanel() {
     furnitureButtons += `<button data-furniture="${id}" title="Place ${id}">${RULES.crafting.recipes[id].icon}</button>`;
   }
 
+  // One button per health state, to force it
+  let healthButtons = "";
+  for (const status in RULES.health.states) {
+    const info = RULES.health.states[status];
+    healthButtons += `<button data-health="${status}" title="${info.name}">${info.icon}</button>`;
+  }
+
   // The panel's HTML. "data-..." attributes store what each button does.
   const panel = document.createElement("div");
   panel.id = "dev-panel";
@@ -81,6 +88,9 @@ function setupDevPanel() {
         ${furnitureButtons}
         <button data-action="unfurnish">Remove</button>
       </div>
+
+      <h3>Health</h3>
+      <div class="dev-row">${healthButtons}</div>
 
       <h3>Timers</h3>
       <div class="dev-row">
@@ -143,6 +153,9 @@ function setupDevPanel() {
       const amount = data.action === "xp" ? 100 : getXpForLevel(getLevel(xp) + 1) - xp;
       addTraitXp(traitId, amount);
       devLog(traitId + " +" + amount + " XP -> level " + getLevel(state.traits[traitId]));
+    }
+    else if (data.health) {
+      setHealth(data.health);
     }
     else if (data.furniture) {
       placeFurniture(data.furniture);

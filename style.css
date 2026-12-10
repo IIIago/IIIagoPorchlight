@@ -554,3 +554,34 @@ button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
   animation: tv-show 3s ease-in-out infinite alternate;
 }
 @keyframes tv-show { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+
+/* =========================================================
+   HEALTH
+   ========================================================= */
+
+/* HUD chip: gold and health side by side */
+.hud-left { display: flex; align-items: center; gap: 12px; }
+.health-chip { padding: 2px 10px; border-radius: 12px; font-size: 14px; cursor: help; }
+.health-chip.healthy   { background: #2a9d8f; }
+.health-chip.motivated { background: #e9c46a; color: #1b1c2e; }
+.health-chip.sick      { background: #6a994e; }
+.health-chip.exhausted { background: #7d6b91; }
+.health-chip.injured   { background: #c1121f; }
+
+/* The character's looks for each state ([data-health="..."] matches
+   the data-health attribute set by health.js) */
+.character[data-health="sick"] .head { background: #b5d99c; }          /* green face */
+.character[data-health="exhausted"] .eye { height: 6%; top: 52%; }     /* sleepy eyes */
+/* A bandage. It's attached to the hair, because the hair is drawn
+   ON TOP of the head and would cover it. */
+.character[data-health="injured"] .hair::after {
+  content: "";
+  position: absolute;
+  left: -2%;
+  top: 55%;
+  width: 104%;
+  height: 50%;
+  background: #ffffff;
+  border-radius: 4px;
+}
+.character[data-health="motivated"] .eye { height: 22%; width: 12%; }  /* big happy eyes */
