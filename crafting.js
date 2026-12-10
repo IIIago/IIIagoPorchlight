@@ -12,12 +12,20 @@
 // Where each crafted furniture appears in the room, and its colors.
 // (x, y, width, height in % of the room, like the starting furniture)
 // Moving furniture freely comes later; for now each has a fixed place.
+//
+// spot = where the character stands to use it, measured FROM the
+// furniture (dx, dy), plus the interaction (see interactions.js).
 const FURNITURE_LOOKS = {
-  ball:  { x: 62, y: 89, width: 3.5, height: 5.6, colors: { color: "#e63946" } },
-  chair: { x: 70, y: 64, width: 7,   height: 22,  colors: { wood: "#a0522d", seat: "#e9c46a" } },
-  lamp:  { x: 39, y: 46, width: 6,   height: 42,  colors: { shade: "#f4a261", metal: "#444444" } },
-  sofa:  { x: 40, y: 64, width: 22,  height: 24,  colors: { fabric: "#6d597a" } },
-  tv:    { x: 10, y: 14, width: 18,  height: 20,  colors: { frame: "#222222", screen: "#3d405b" } },
+  ball:  { x: 62, y: 89, width: 3.5, height: 5.6, colors: { color: "#e63946" },
+           spot: { dx: -3, dy: 5.6, action: "kickBall" } },      // just left of the ball
+  chair: { x: 70, y: 64, width: 7,   height: 22,  colors: { wood: "#a0522d", seat: "#e9c46a" },
+           spot: { dx: 3.5, dy: 22, action: "readOnChair" } },   // sitting on the seat
+  lamp:  { x: 39, y: 46, width: 6,   height: 42,  colors: { shade: "#f4a261", metal: "#444444" },
+           spot: { dx: 7, dy: 44, action: "useLamp" } },         // next to the lamp
+  sofa:  { x: 40, y: 64, width: 22,  height: 24,  colors: { fabric: "#6d597a" },
+           spot: { dx: 11, dy: 22.5, action: "sitOnSofa" } },    // in the middle of the seat
+  tv:    { x: 10, y: 14, width: 18,  height: 20,  colors: { frame: "#222222", screen: "#3d405b" },
+           spot: { dx: 9, dy: 79, action: "watchTV" } },         // on the floor, under the TV
 };
 
 // Is this furniture already in the room? (one of each, for now)
@@ -77,7 +85,7 @@ function placeFurniture(recipeId) {
     type: recipeId,
     x: looks.x, y: looks.y, width: looks.width, height: looks.height,
     colors: { ...looks.colors },
-    spot: null,   // interactions (sit, watch TV...) come in roadmap step 7
+    spot: null,   // null: the spot comes from FURNITURE_LOOKS (see getSpot)
   });
   saveState();
   drawRoom();

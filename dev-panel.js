@@ -94,6 +94,13 @@ function setupDevPanel() {
         <button data-activity="readInBed">Bed</button>
         <button data-activity="wander">Wander</button>
       </div>
+      <div class="dev-row">
+        <button data-activity="readOnChair" title="Chair">🪑</button>
+        <button data-activity="sitOnSofa" title="Sofa">🛋️</button>
+        <button data-activity="watchTV" title="TV">📺</button>
+        <button data-activity="useLamp" title="Lamp">💡</button>
+        <button data-activity="kickBall" title="Ball">⚽</button>
+      </div>
 
       <h3>Save</h3>
       <div class="dev-row">

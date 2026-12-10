@@ -251,8 +251,8 @@ body {
 .character.walking .leg.right, .character.walking .arm.left  { animation: swing 0.4s ease-in-out infinite alternate-reverse; }
 
 /* lookOutside and useComputer: we see the character's back, so no eyes, more hair */
-.character.lookOutside .eye,  .character.useComputer .eye  { display: none; }
-.character.lookOutside .hair, .character.useComputer .hair { height: 26%; }
+.character.lookOutside .eye,  .character.useComputer .eye,  .character.watchTV .eye  { display: none; }
+.character.lookOutside .hair, .character.useComputer .hair, .character.watchTV .hair { height: 26%; }
 
 /* useComputer: arms move fast, like typing */
 .character.useComputer .arm { animation: swing 0.15s linear infinite alternate; }
@@ -512,3 +512,45 @@ button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
 }
 /* A disabled button (can't craft): grey, and shows the reason */
 .craft-button:disabled { background: rgba(0, 0, 0, 0.3); color: #ddd; cursor: default; font-weight: normal; }
+
+/* =========================================================
+   FURNITURE INTERACTIONS (see interactions.js)
+   ========================================================= */
+
+/* Sitting (chair, sofa): the spot puts the hips on the seat,
+   and shorter legs look like knees bent toward us. */
+.character.readOnChair .leg,
+.character.sitOnSofa .leg { height: 24%; }
+
+/* Reading on the chair: arms up, holding the book */
+.character.readOnChair .arm { transform: rotate(-25deg); }
+.character.readOnChair .arm.right { transform: rotate(25deg); }
+
+/* Kicking: the right leg swings out and back (2 times) */
+.character.kickBall .leg.right { animation: kick 0.35s ease-out 2 alternate; }
+@keyframes kick { to { transform: rotate(-55deg); } }
+
+/* The ball rolls smoothly when its position changes */
+.ball { transition: left 1s ease-out, transform 1s ease-out; }
+
+/* Lamp ON: bright shade, plus a soft circle of light around it.
+   ::after adds an extra "invisible element" we can style, without HTML. */
+.lamp.on .shade { background: #ffe066; }
+.lamp.on::after {
+  content: "";
+  position: absolute;
+  left: -250%;
+  top: -60%;
+  width: 600%;
+  height: 120%;
+  background: radial-gradient(circle, rgba(255, 230, 120, 0.45), transparent 60%);
+  pointer-events: none;        /* the light can't be clicked */
+}
+
+/* TV ON: moving colors on the screen */
+.tv.on .screen {
+  background: linear-gradient(135deg, #4cc9f0, #f72585, #ffd93d, #4cc9f0);
+  background-size: 300% 300%;
+  animation: tv-show 3s ease-in-out infinite alternate;
+}
+@keyframes tv-show { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
