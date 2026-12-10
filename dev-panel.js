@@ -40,6 +40,12 @@ function setupDevPanel() {
       </div>`;
   }
 
+  // One <option> per trait for the trait dropdown
+  let traitOptions = "";
+  for (const trait of RULES.traits) {
+    traitOptions += `<option value="${trait.id}">${trait.icon} ${trait.id}</option>`;
+  }
+
   // The panel's HTML. "data-..." attributes store what each button does.
   const panel = document.createElement("div");
   panel.id = "dev-panel";
@@ -56,6 +62,13 @@ function setupDevPanel() {
 
       <h3>Resources</h3>
       ${resourceRows}
+
+      <h3>Traits</h3>
+      <div class="dev-row">
+        <select id="dev-trait">${traitOptions}</select>
+        <button data-action="xp">+100 XP</button>
+        <button data-action="level">+1 Lv</button>
+      </div>
 
       <h3>Timers</h3>
       <div class="dev-row">
@@ -103,6 +116,14 @@ function setupDevPanel() {
     }
     else if (data.activity) {
       forceActivity(data.activity);
+    }
+    else if (data.action === "xp" || data.action === "level") {
+      const traitId = document.getElementById("dev-trait").value;   // the chosen trait
+      const xp = state.traits[traitId];
+      // +1 level = exactly the XP missing to reach the next level
+      const amount = data.action === "xp" ? 100 : getXpForLevel(getLevel(xp) + 1) - xp;
+      addTraitXp(traitId, amount);
+      devLog(traitId + " +" + amount + " XP -> level " + getLevel(state.traits[traitId]));
     }
     else if (data.action === "finish" && state.activity) {
       state.activity.endsAt = Date.now();   // pretend the time is up

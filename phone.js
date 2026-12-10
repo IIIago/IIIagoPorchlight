@@ -10,7 +10,7 @@
 
 const PHONE_APPS = [
   { id: "work",     name: "Work",     icon: "💼", draw: drawWorkApp },
-  { id: "study",    name: "Study",    icon: "📚", comingInStep: 6 },
+  { id: "study",    name: "Study",    icon: "📚", draw: drawStudyApp },
   { id: "craft",    name: "Craft",    icon: "🔨", comingInStep: 6 },
   { id: "market",   name: "Market",   icon: "🛒", comingInStep: 6 },
   { id: "friends",  name: "Friends",  icon: "👥", comingInStep: 11 },
@@ -21,6 +21,9 @@ const PHONE_APPS = [
 
 // Which app is open right now (null = home screen)
 let openAppId = null;
+
+// The trait picked in the Study app (null = show the list of traits)
+let studyTraitId = null;
 
 // ---------------------------------------------------------
 // Opening, closing, navigating
@@ -38,6 +41,9 @@ function setupPhone() {
   document.getElementById("phone-screen").addEventListener("click", (event) => {
     const appButton = event.target.closest("[data-app]");
     const shiftButton = event.target.closest("[data-shift]");
+    const traitButton = event.target.closest("[data-trait]");
+    const studyButton = event.target.closest("[data-study]");
+    const backButton = event.target.closest("[data-back]");
 
     if (appButton) {
       devLog("Phone: opened " + appButton.dataset.app);
@@ -45,6 +51,18 @@ function setupPhone() {
     }
     if (shiftButton) {
       startWork(Number(shiftButton.dataset.shift));
+      refreshPhone();
+    }
+    if (traitButton) {
+      studyTraitId = traitButton.dataset.trait;   // open this trait's page
+      refreshPhone();
+    }
+    if (studyButton) {
+      startStudy(studyTraitId, Number(studyButton.dataset.study));
+      refreshPhone();
+    }
+    if (backButton) {
+      studyTraitId = null;                         // back to the trait list
       refreshPhone();
     }
   });
@@ -124,16 +142,57 @@ function updatePhoneClock() {
 // Apps
 // ---------------------------------------------------------
 
+// Pieces shared by several apps ------------------------------
+
+// The running timer: a progress bar and the time left.
+function drawTimer() {
+  return `
+    <div class="progress"><div style="width: ${activityProgress()}%"></div></div>
+    <p class="time-left">⏳ ${formatTime(secondsLeft())} left</p>`;
+}
+
+// Shown when the character is busy with a DIFFERENT activity.
+function drawBusy() {
+  return `
+    <p class="coming-soon">
+      Busy with ${state.activity.type}.<br>
+      <small>${formatTime(secondsLeft())} left</small>
+    </p>`;
+}
+
+// All traits with their level, grouped. If "clickable" is true,
+// each trait is a button (Study app). Otherwise just text (Profile).
+function drawTraitList(clickable) {
+  let html = "";
+  let currentGroup = "";
+
+  for (const trait of RULES.traits) {
+    // A title each time a new group starts
+    if (trait.group !== currentGroup) {
+      currentGroup = trait.group;
+      html += `<h3>${currentGroup}</h3>`;
+    }
+    const level = getLevel(state.traits[trait.id]);
+    const tag = clickable ? "button" : "div";
+    const data = clickable ? `data-trait="${trait.id}"` : "";
+    html += `
+      <${tag} class="trait-row" ${data}>
+        <span>${trait.icon} ${trait.id}</span> <b>Lv ${level}</b>
+      </${tag}>`;
+  }
+  return html;
+}
+
 // WORK: pick a shift, or watch the current one.
 function drawWorkApp() {
   // Already working: show the progress
   if (state.activity && state.activity.type === "work") {
     return `
       <p>Working a ${state.activity.hours}h shift at the computer...</p>
-      <div class="progress"><div style="width: ${activityProgress()}%"></div></div>
-      <p class="time-left">⏳ ${formatTime(secondsLeft())} left</p>
+      ${drawTimer()}
       <p>You'll earn <b>🪙 ${getWorkReward(state.activity.hours)}</b></p>`;
   }
+  if (state.activity) return drawBusy();
 
   // Free: one button per shift length from the rules
   let buttons = "";
@@ -146,6 +205,51 @@ function drawWorkApp() {
       </button>`;
   }
   return `<p>You're a freelancer. Pick a shift:</p>${buttons}`;
+}
+
+// STUDY: pick a trait, then a session length. Or watch the current one.
+function drawStudyApp() {
+  const activity = state.activity;
+
+  // 1. Studying right now: show the progress
+  if (activity && activity.type === "study") {
+    const trait = getTrait(activity.trait);
+    return `
+      <p>Studying ${trait.icon} <span class="cap">${trait.id}</span> for ${activity.hours}h...</p>
+      ${drawTimer()}
+      <p>You'll gain <b>${getStudyXp(activity.hours)} XP</b></p>`;
+  }
+  if (activity) return drawBusy();
+
+  // 2. No trait picked yet: show the list
+  if (!studyTraitId) {
+    return `<p>What do you want to study?</p>${drawTraitList(true)}`;
+  }
+
+  // 3. A trait is picked: its level, XP bar, and session buttons
+  const trait = getTrait(studyTraitId);
+  const xp = state.traits[trait.id];
+  const level = getLevel(xp);
+  const levelStart = getXpForLevel(level);       // XP where this level began
+  const levelEnd = getXpForLevel(level + 1);     // XP needed for the next one
+  const percent = ((xp - levelStart) / (levelEnd - levelStart)) * 100;
+
+  let buttons = "";
+  for (const hours of RULES.study.sessions) {
+    const realSeconds = hours * RULES.secondsPerGameHour;
+    buttons += `
+      <button class="shift" data-study="${hours}">
+        <b>${hours}h</b>
+        <span>+${getStudyXp(hours)} XP · ${formatTime(realSeconds)}</span>
+      </button>`;
+  }
+
+  return `
+    <button class="back" data-back>← All traits</button>
+    <h3>${trait.icon} <span class="cap">${trait.id}</span> · Level ${level}</h3>
+    <div class="progress"><div style="width: ${percent}%"></div></div>
+    <p class="small">${xp} / ${levelEnd} XP to level ${level + 1}</p>
+    ${buttons}`;
 }
 
 // PROFILE: everything the game tracks about you.
@@ -162,6 +266,5 @@ function drawProfileApp() {
     </ul>
     <h3>Resources</h3>
     <ul class="profile-list">${resources}</ul>
-    <h3>Traits</h3>
-    <p class="coming-soon"><small>Roadmap step 6</small></p>`;
+    ${drawTraitList(false)}`;
 }

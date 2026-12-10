@@ -3,6 +3,7 @@
 //
 // Only ONE activity runs at a time. It's saved in state.activity:
 //   { type: "work", hours: 2, startedAt: <time>, endsAt: <time> }
+//   { type: "study", trait: "mining", hours: 1, startedAt: ..., endsAt: ... }
 // or null when the character is free.
 //
 // We save WHEN it ends (a timestamp), not "seconds left".
@@ -17,22 +18,31 @@
 
 // Starts a work shift of "hours" game hours.
 function startWork(hours) {
-  if (state.activity) return;   // already busy
-
   // Only accept the shift lengths from the rules. The server will do
   // this same check later, because the browser can't be trusted.
   if (!RULES.work.shifts.includes(hours)) return;
+  startActivity({ type: "work", hours: hours });
+}
+
+// Starts studying one trait for "hours" game hours.
+function startStudy(traitId, hours) {
+  if (!getTrait(traitId)) return;                       // only real traits
+  if (!RULES.study.sessions.includes(hours)) return;    // only allowed lengths
+  startActivity({ type: "study", trait: traitId, hours: hours });
+}
+
+// Shared by every activity: set the times, save, send the character.
+function startActivity(activity) {
+  if (state.activity) return;   // already busy: one activity at a time
 
   const now = Date.now();   // milliseconds since 1970: the usual way to store time
-  state.activity = {
-    type: "work",
-    hours: hours,
-    startedAt: now,
-    endsAt: now + hours * RULES.secondsPerGameHour * 1000,
-  };
+  activity.startedAt = now;
+  activity.endsAt = now + activity.hours * RULES.secondsPerGameHour * 1000;
+
+  state.activity = activity;
   saveState();
-  devLog("Work started: " + hours + "h shift");
-  forceActivity("useComputer");   // the character goes to work at the computer
+  devLog("Started " + activity.type + " (" + activity.hours + "h) " + (activity.trait || ""));
+  forceActivity("useComputer");   // work and study both happen at the computer
 }
 
 // Called every second by main.js: is the current activity done?
@@ -51,6 +61,17 @@ function finishActivity() {
     addGold(gold);
     showMessage("💼 Work done! +" + gold + " gold");
     devLog("Work finished: +" + gold + " gold");
+  }
+
+  if (activity.type === "study") {
+    const xp = getStudyXp(activity.hours);
+    const levelsGained = addTraitXp(activity.trait, xp);
+    const level = getLevel(state.traits[activity.trait]);
+
+    let message = "📚 " + activity.trait + " +" + xp + " XP";
+    if (levelsGained > 0) message += ". 🎉 Level up! Now level " + level;
+    showMessage(message);
+    devLog("Study finished: " + message);
   }
 
   state.activity = null;

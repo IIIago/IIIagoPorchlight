@@ -30,9 +30,12 @@ function createNewState() {
     resources: { ...RULES.startingResources },   // "..." copies the object
 
     // The timed activity running right now (see activities.js), or null.
-    // Old saves don't have this field at all. That reads as "undefined",
-    // which counts as "no activity", so we don't need a new SAVE_VERSION.
     activity: null,
+
+    // XP for each trait, e.g. { woodcraft: 0, mining: 0, ... }.
+    // We only save XP: the level is calculated from it (getLevel),
+    // so the two can never disagree.
+    traits: createStartingTraits(),
 
     // How the character looks. Each color becomes a CSS variable,
     // just like furniture. Clothes customization will change these.
@@ -81,6 +84,15 @@ function createNewState() {
   };
 }
 
+// Everyone starts with 0 XP in every trait from the rules.
+function createStartingTraits() {
+  const traits = {};
+  for (const trait of RULES.traits) {
+    traits[trait.id] = 0;
+  }
+  return traits;
+}
+
 // Writes the state into localStorage as text (JSON).
 function saveState() {
   localStorage.setItem(SAVE_KEY, JSON.stringify(state));
@@ -92,7 +104,13 @@ function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (saved && saved.version === SAVE_VERSION) {
-      state = saved;
+      // Fill in fields that were added AFTER this save was made.
+      // "..." copies fields: first all fields of a new game, then the
+      // saved ones on top, so saved values win and missing ones get a default.
+      // This way new features don't need to erase old saves.
+      const fresh = createNewState();
+      state = { ...fresh, ...saved };
+      state.traits = { ...fresh.traits, ...saved.traits };   // new traits too
       return;
     }
   } catch (error) {
@@ -113,6 +131,14 @@ function addGold(amount) {
 function addResource(name, amount) {
   state.resources[name] = Math.max(0, state.resources[name] + amount);
   saveState();
+}
+
+// Adds XP to a trait and returns how many levels were gained (usually 0).
+function addTraitXp(traitId, amount) {
+  const levelBefore = getLevel(state.traits[traitId]);
+  state.traits[traitId] = Math.max(0, state.traits[traitId] + amount);
+  saveState();
+  return getLevel(state.traits[traitId]) - levelBefore;
 }
 
 // Throws away the save and starts over (the dev panel uses this).
