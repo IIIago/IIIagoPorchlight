@@ -66,7 +66,17 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 - **Crafting & Production:** Woodcraft, Cooking, Engineering.
 - **Gathering & Resources:** Mining, Logging, Herbalism, Hunting, Farming.
 - **Knowledge & Utility:** Trading, Negotiation, Leadership.
-- Raise traits by studying at home on the computer: 1h, 2h, 4h, 8h.
+- Raise Crafting and Knowledge traits by studying at home on the computer: 1h, 2h, 4h, 8h.
+- Gathering traits can't be studied: they only gain XP by gathering.
+- Traits use XP. Level = √(XP ÷ 100): each level costs more than the last.
+
+## Gathering
+- Click the window to go outside. Not in the phone.
+- Logging → logs, Mining → ores, Herbalism → herbs, Hunting → meat, Farming → crops.
+- The character leaves the room during the trip.
+- Higher trait level brings more resources (+10% per level).
+- Trips of 2h, 4h, 8h, 12h. **Short trips give more per hour** (rewards active players),
+  long trips still allow AFK. Example: 4 × 2h trips beat one 8h trip.
 
 ## Work and gold
 - Everyone starts as a freelancer.

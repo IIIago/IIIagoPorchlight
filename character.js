@@ -30,6 +30,10 @@ const BUSY_BUBBLES = {
   study: "📚",
 };
 
+// Where the character goes to "leave" the room: past the left edge.
+// The room hides anything outside it (overflow: hidden in style.css).
+const OUTSIDE_SPOT = { x: -8, y: 92 };
+
 // The character's current situation (not saved: it resets on refresh)
 const character = {
   x: 50,          // feet position, in % of the room
@@ -118,7 +122,12 @@ function setCharacterState(stateName) {
 
 // State "idle": stand still for a moment, then choose what to do.
 function rest() {
-  // Busy with a timed activity (activities.js)? Keep working at the computer.
+  // Gathering? Go outside (or stay there) until the timer ends.
+  if (state.activity && state.activity.type === "gather") {
+    goOutside();
+    return;
+  }
+  // Working or studying? Stay at the computer.
   if (state.activity) {
     forceActivity("useComputer");
     return;
@@ -137,6 +146,18 @@ function chooseNextActivity() {
     walkTo(randomBetween(10, 90), randomBetween(82, 95), rest);
   } else {
     goUse(pickRandom(usable));
+  }
+}
+
+// State "away": walk out of the room, then wait outside.
+// Every few seconds rest() runs again, to check if it's time to come back.
+function goOutside() {
+  const alreadyOutside = character.x === OUTSIDE_SPOT.x && character.y === OUTSIDE_SPOT.y;
+  if (alreadyOutside) {
+    setCharacterState("away");
+    waitThen(2, rest);
+  } else {
+    walkTo(OUTSIDE_SPOT.x, OUTSIDE_SPOT.y, goOutside);
   }
 }
 

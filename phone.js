@@ -151,22 +151,33 @@ function drawTimer() {
     <p class="time-left">⏳ ${formatTime(secondsLeft())} left</p>`;
 }
 
+// What the character is doing, for the "busy" screens
+const BUSY_TEXT = {
+  work: "working",
+  study: "studying",
+  gather: "outside gathering",
+};
+
 // Shown when the character is busy with a DIFFERENT activity.
 function drawBusy() {
   return `
     <p class="coming-soon">
-      Busy with ${state.activity.type}.<br>
+      Busy ${BUSY_TEXT[state.activity.type]}.<br>
       <small>${formatTime(secondsLeft())} left</small>
     </p>`;
 }
 
 // All traits with their level, grouped. If "clickable" is true,
 // each trait is a button (Study app). Otherwise just text (Profile).
-function drawTraitList(clickable) {
+// If "skipGathering" is true, gathering traits are left out
+// (you can't study them: they're trained by going outside).
+function drawTraitList(clickable, skipGathering) {
   let html = "";
   let currentGroup = "";
 
   for (const trait of RULES.traits) {
+    if (skipGathering && isGatheringTrait(trait.id)) continue;   // jump to the next trait
+
     // A title each time a new group starts
     if (trait.group !== currentGroup) {
       currentGroup = trait.group;
@@ -223,7 +234,10 @@ function drawStudyApp() {
 
   // 2. No trait picked yet: show the list
   if (!studyTraitId) {
-    return `<p>What do you want to study?</p>${drawTraitList(true)}`;
+    return `
+      <p>What do you want to study?</p>
+      ${drawTraitList(true, true)}
+      <p class="small">Gathering traits are trained outside: click the window.</p>`;
   }
 
   // 3. A trait is picked: its level, XP bar, and session buttons

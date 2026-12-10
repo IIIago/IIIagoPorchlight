@@ -407,3 +407,25 @@ button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
 }
 .cap { text-transform: capitalize; }
 .small { font-size: 12px; opacity: 0.8; }
+
+/* =========================================================
+   POPUP (the window's "go outside" menu)
+   Centered on the screen with "fixed" + translate(-50%, -50%).
+   ========================================================= */
+#popup {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 300px;
+  padding: 12px 14px;
+  background: linear-gradient(160deg, #52b788, #1b4332);   /* green, like outside */
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  text-align: left;
+  z-index: 60;
+}
+.popup-top { display: flex; justify-content: space-between; margin-bottom: 6px; }
+#popup-close { background: none; border: none; color: white; cursor: pointer; }
+#popup h3 { margin: 8px 0 4px; font-size: 14px; color: #ffd93d; }
+#popup .shift span { font-size: 12px; }
