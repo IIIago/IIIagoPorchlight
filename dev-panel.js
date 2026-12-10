@@ -1,0 +1,103 @@
+// =========================================================
+// DEVELOPER PANEL (cheats for testing)
+// Only appears when the page address ends with ?dev
+//   example: index.html?dev
+//
+// SECURITY NOTE: hiding this panel only stops players from
+// using it BY ACCIDENT. Anyone can still change the game with
+// the browser's developer tools. Real protection comes later:
+// the server will only accept cheats from admin accounts.
+// =========================================================
+
+// true when the address has "?dev" in it
+const DEV_MODE = new URLSearchParams(window.location.search).has("dev");
+
+// Writes a line in the dev log, with the time.
+// Safe to call from anywhere: it does nothing outside dev mode.
+// Later, chance rolls will log here, e.g. "Sick roll: 0.42 vs 5% -> safe".
+function devLog(message) {
+  if (!DEV_MODE) return;
+  console.log("[dev]", message);
+
+  const line = document.createElement("li");
+  line.textContent = new Date().toLocaleTimeString() + "  " + message;
+  const log = document.getElementById("dev-log");
+  log.prepend(line);   // newest message on top
+}
+
+// Builds the panel. main.js calls this once at start.
+function setupDevPanel() {
+  if (!DEV_MODE) return;   // not in dev mode: no panel at all
+
+  // One row of buttons per resource, e.g. "Logs +10 +100"
+  let resourceRows = "";
+  for (const name in state.resources) {
+    resourceRows += `
+      <div class="dev-row">
+        <span>${name}</span>
+        <button data-resource="${name}" data-amount="10">+10</button>
+        <button data-resource="${name}" data-amount="100">+100</button>
+      </div>`;
+  }
+
+  // The panel's HTML. "data-..." attributes store what each button does.
+  const panel = document.createElement("div");
+  panel.id = "dev-panel";
+  panel.innerHTML = `
+    <button id="dev-toggle">🛠 Dev</button>
+    <div id="dev-content" hidden>
+      <h3>Gold</h3>
+      <div class="dev-row">
+        <button data-gold="10">+10</button>
+        <button data-gold="100">+100</button>
+        <button data-gold="1000">+1000</button>
+        <button data-gold="-100">-100</button>
+      </div>
+
+      <h3>Resources</h3>
+      ${resourceRows}
+
+      <h3>Save</h3>
+      <div class="dev-row">
+        <button data-action="print">Print state</button>
+        <button data-action="reset">Reset save</button>
+      </div>
+
+      <h3>Log</h3>
+      <ul id="dev-log"></ul>
+    </div>`;
+  document.body.appendChild(panel);
+
+  // ONE click listener for the whole panel ("event delegation").
+  // We check which button was clicked by reading its data- attributes.
+  panel.addEventListener("click", (event) => {
+    const data = event.target.dataset;
+
+    if (event.target.id === "dev-toggle") {
+      const content = document.getElementById("dev-content");
+      content.hidden = !content.hidden;   // show/hide
+    }
+    else if (data.gold) {
+      addGold(Number(data.gold));   // data- values are text, so convert to a number
+      devLog("Gold " + data.gold + " -> " + state.gold);
+    }
+    else if (data.resource) {
+      addResource(data.resource, Number(data.amount));
+      devLog(data.resource + " +" + data.amount + " -> " + state.resources[data.resource]);
+    }
+    else if (data.action === "print") {
+      devLog("Gold " + state.gold + ", resources " + JSON.stringify(state.resources));
+      console.log(state);   // the FULL state goes to the browser console (press F12)
+      devLog("Full state printed in the console (F12)");
+    }
+    else if (data.action === "reset" && confirm("Erase the save and start over?")) {
+      resetState();
+      drawRoom();
+      devLog("Save reset. New game started.");
+    }
+
+    updateHud();   // show the new numbers
+  });
+
+  devLog("Dev mode ON");
+}
