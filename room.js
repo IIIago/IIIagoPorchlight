@@ -79,6 +79,12 @@ function selectFurniture(item) {
   document.getElementById(item.id).classList.add("selected");
   document.getElementById("info").textContent = "Selected: " + item.name;
 
+  // The window is the way outside: open the gathering menu (outside.js)
+  if (item.type === "window") {
+    openOutside();
+    return;
+  }
+
   // If the furniture can be used, send the character to use it (character.js)
   // (not while it's busy with a timed activity, like work or study)
   if (item.spot && state.activity) {

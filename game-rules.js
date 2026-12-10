@@ -14,6 +14,9 @@ const RULES = {
   startingResources: {
     logs: 0,
     ores: 0,
+    herbs: 0,
+    meat: 0,
+    crops: 0,
     cloth: 0,
   },
 
@@ -32,6 +35,33 @@ const RULES = {
   study: {
     sessions: [1, 2, 4, 8],  // the session lengths you can choose, in game hours
     xpPerHour: 50,
+  },
+
+  // Gathering: go outside (through the window menu) and bring back resources.
+  // Gathering traits get XP ONLY by gathering, never by studying.
+  gathering: {
+    // Which trait gathers which resource
+    resources: {
+      logging: "logs",
+      mining: "ores",
+      herbalism: "herbs",
+      hunting: "meat",
+      farming: "crops",
+    },
+
+    // Trip lengths and their "efficiency". Shorter trips pay more PER HOUR,
+    // to reward active players. Long trips still exist for AFK players.
+    // Example (level 0): 4 trips of 2h = 40 logs, one 8h trip = 30 logs.
+    trips: [
+      { hours: 2,  efficiency: 1.0 },
+      { hours: 4,  efficiency: 0.9 },
+      { hours: 8,  efficiency: 0.75 },
+      { hours: 12, efficiency: 0.65 },
+    ],
+
+    resourcesPerHour: 5,
+    xpPerHour: 50,
+    bonusPerLevel: 0.1,   // +10% resources for each trait level
   },
 
   // XP needed for level 1 (see getLevel below)
@@ -76,6 +106,29 @@ function getLevel(xp) {
 // The total XP needed to reach a level (the opposite of getLevel).
 function getXpForLevel(level) {
   return RULES.xpPerLevel * level * level;
+}
+
+// Is this a gathering trait? (true for logging, mining...)
+function isGatheringTrait(traitId) {
+  return traitId in RULES.gathering.resources;
+}
+
+// Finds a trip's info by its length, e.g. getTrip(8).efficiency -> 0.75
+function getTrip(hours) {
+  return RULES.gathering.trips.find((trip) => trip.hours === hours);
+}
+
+// How many resources a trip brings back, for a trait level.
+//   hours × per hour × trip efficiency × level bonus, rounded
+function getGatherAmount(level, hours) {
+  const g = RULES.gathering;
+  const levelBonus = 1 + level * g.bonusPerLevel;   // level 3 -> 1.3 (= +30%)
+  return Math.round(hours * g.resourcesPerHour * getTrip(hours).efficiency * levelBonus);
+}
+
+// How much XP a trip gives. Same efficiency idea: short trips win.
+function getGatherXp(hours) {
+  return Math.round(hours * RULES.gathering.xpPerHour * getTrip(hours).efficiency);
 }
 
 // Finds a trait's info by its id, e.g. getTrait("mining").icon -> "⛏️"

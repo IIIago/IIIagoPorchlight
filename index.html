@@ -21,6 +21,15 @@
 
   <p id="info">Click an object to select it.</p>
 
+  <!-- POPUP: the window's "go outside" menu. outside.js fills it. -->
+  <div id="popup" hidden>
+    <div class="popup-top">
+      <b>🌳 Go outside</b>
+      <button id="popup-close" title="Close">✕</button>
+    </div>
+    <div id="popup-content"></div>
+  </div>
+
   <!-- PHONE: the game's main menu. phone.js fills the screen. -->
   <button id="phone-button" title="Open phone">📱</button>
   <div id="phone" hidden>
@@ -45,6 +54,7 @@
   <script src="activities.js"></script>
   <script src="hud.js"></script>
   <script src="phone.js"></script>
+  <script src="outside.js"></script>
   <script src="dev-panel.js"></script>
   <script src="main.js"></script>
 </body>

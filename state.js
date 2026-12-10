@@ -110,7 +110,8 @@ function loadState() {
       // This way new features don't need to erase old saves.
       const fresh = createNewState();
       state = { ...fresh, ...saved };
-      state.traits = { ...fresh.traits, ...saved.traits };   // new traits too
+      state.traits = { ...fresh.traits, ...saved.traits };            // new traits too
+      state.resources = { ...fresh.resources, ...saved.resources };   // new resources too
       return;
     }
   } catch (error) {

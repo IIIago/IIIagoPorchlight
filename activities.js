@@ -3,7 +3,8 @@
 //
 // Only ONE activity runs at a time. It's saved in state.activity:
 //   { type: "work", hours: 2, startedAt: <time>, endsAt: <time> }
-//   { type: "study", trait: "mining", hours: 1, startedAt: ..., endsAt: ... }
+//   { type: "study", trait: "cooking", hours: 1, startedAt: ..., endsAt: ... }
+//   { type: "gather", trait: "logging", hours: 2, startedAt: ..., endsAt: ... }
 // or null when the character is free.
 //
 // We save WHEN it ends (a timestamp), not "seconds left".
@@ -27,8 +28,16 @@ function startWork(hours) {
 // Starts studying one trait for "hours" game hours.
 function startStudy(traitId, hours) {
   if (!getTrait(traitId)) return;                       // only real traits
+  if (isGatheringTrait(traitId)) return;                // those are trained outside
   if (!RULES.study.sessions.includes(hours)) return;    // only allowed lengths
   startActivity({ type: "study", trait: traitId, hours: hours });
+}
+
+// Goes outside to gather with a gathering trait, e.g. startGather("logging", 2).
+function startGather(traitId, hours) {
+  if (!isGatheringTrait(traitId)) return;   // only gathering traits
+  if (!getTrip(hours)) return;              // only allowed trip lengths
+  startActivity({ type: "gather", trait: traitId, hours: hours });
 }
 
 // Shared by every activity: set the times, save, send the character.
@@ -42,7 +51,7 @@ function startActivity(activity) {
   state.activity = activity;
   saveState();
   devLog("Started " + activity.type + " (" + activity.hours + "h) " + (activity.trait || ""));
-  forceActivity("useComputer");   // work and study both happen at the computer
+  rest();   // character.js: goes to the computer, or outside when gathering
 }
 
 // Called every second by main.js: is the current activity done?
@@ -74,9 +83,23 @@ function finishActivity() {
     devLog("Study finished: " + message);
   }
 
+  if (activity.type === "gather") {
+    const resource = RULES.gathering.resources[activity.trait];
+    const amount = getGatherAmount(getLevel(state.traits[activity.trait]), activity.hours);
+    const xp = getGatherXp(activity.hours);
+    addResource(resource, amount);
+    const levelsGained = addTraitXp(activity.trait, xp);
+
+    let message = getTrait(activity.trait).icon + " Back home with " + amount + " " + resource + "! +" + xp + " " + activity.trait + " XP";
+    if (levelsGained > 0) message += ". 🎉 Level up! Now level " + getLevel(state.traits[activity.trait]);
+    showMessage(message);
+    devLog("Gather finished: " + message);
+  }
+
   state.activity = null;
   saveState();
   updateHud();
+  rest();   // character.js: free again (comes back inside after gathering)
 }
 
 // Seconds left in the current activity (0 if none).
