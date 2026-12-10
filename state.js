@@ -29,6 +29,9 @@ function createNewState() {
     gold: RULES.startingGold,
     resources: { ...RULES.startingResources },   // "..." copies the object
 
+    // Health state (see health.js). "until" = when it ends (null = never).
+    health: { status: "healthy", until: null },
+
     // The timed activity running right now (see activities.js), or null.
     activity: null,
 

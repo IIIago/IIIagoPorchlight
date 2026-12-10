@@ -79,6 +79,39 @@ const RULES = {
     },
   },
 
+  // Health: one state at a time. It lasts some game hours, then you're Healthy again.
+  //   effects -> multiplies rewards: 1.2 = +20%, 0.8 = -20%
+  //             (gold = work pay, xp = all XP, resources = gathering)
+  health: {
+    states: {
+      healthy:   { icon: "🙂", name: "Healthy",   hours: 0, effects: {} },
+      motivated: { icon: "🤩", name: "Motivated", hours: 4, effects: { gold: 1.2, xp: 1.2 } },
+      sick:      { icon: "🤒", name: "Sick",      hours: 6, effects: { gold: 0.9, xp: 0.8 } },
+      exhausted: { icon: "😩", name: "Exhausted", hours: 4, effects: { resources: 0.75 } },
+      injured:   { icon: "🤕", name: "Injured",   hours: 8, effects: { resources: 0.75, xp: 0.75 } },
+    },
+
+    // The chance rolls made when an activity ENDS: [state, chance].
+    // Outside is riskier than home. Gathering risks depend on the trait.
+    risks: {
+      work:  [["motivated", 0.30], ["sick", 0.03]],
+      study: [["sick", 0.03]],
+      craft: [["sick", 0.03]],
+      gather: {
+        logging:   [["exhausted", 0.25]],
+        mining:    [["exhausted", 0.25]],
+        hunting:   [["injured", 0.20]],
+        herbalism: [["sick", 0.08]],
+        farming:   [["sick", 0.08]],
+      },
+    },
+
+    // Each level of the trait you used lowers BAD risks by 10%...
+    riskDropPerLevel: 0.1,
+    // ...but never below 20% of the normal risk.
+    minRiskFactor: 0.2,
+  },
+
   // XP needed for level 1 (see getLevel below)
   xpPerLevel: 100,
 
@@ -144,6 +177,16 @@ function getGatherAmount(level, hours) {
 // How much XP a trip gives. Same efficiency idea: short trips win.
 function getGatherXp(hours) {
   return Math.round(hours * RULES.gathering.xpPerHour * getTrip(hours).efficiency);
+}
+
+// The real chance of a health roll, after the trait level discount.
+// Example: exhausted 25%, logging level 3 -> 25% × (1 - 0.3) = 17.5%
+// Good states (motivated) don't get smaller with level.
+function getRiskChance(healthState, baseChance, traitLevel) {
+  if (healthState === "motivated") return baseChance;
+  const h = RULES.health;
+  const factor = Math.max(h.minRiskFactor, 1 - traitLevel * h.riskDropPerLevel);
+  return baseChance * factor;
 }
 
 // Finds a trait's info by its id, e.g. getTrait("mining").icon -> "⛏️"

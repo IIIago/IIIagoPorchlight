@@ -11,6 +11,7 @@ updateHud();      // hud.js:       show gold and resources
 setupPhone();     // phone.js:     connect the phone buttons
 setupOutside();   // outside.js:   connect the window menu
 setupCharacter(); // character.js: create the character and start it
+updateHealthLook(); // health.js:  show the health state on the character
 
 // The game "tick": runs every second (1000 milliseconds).
 function gameTick() {
@@ -18,6 +19,8 @@ function gameTick() {
                     //                 for timers that ended while the page was closed)
   refreshPhone();   // phone.js:      keep the open app's numbers up to date
   refreshOutside(); // outside.js:    same for the window menu
+  checkHealth();    // health.js:     has the health state run out?
+  updateHealthChip(); // hud.js:      count down the time left
 }
 gameTick();                     // once right now
 setInterval(gameTick, 1000);    // then every second

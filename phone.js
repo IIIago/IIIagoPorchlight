@@ -208,7 +208,7 @@ function drawWorkApp() {
     return `
       <p>Working a ${state.activity.hours}h shift at the computer...</p>
       ${drawTimer()}
-      <p>You'll earn <b>🪙 ${getWorkReward(state.activity.hours)}</b></p>`;
+      <p>You'll earn <b>🪙 ${applyHealth(getWorkReward(state.activity.hours), "gold")}</b></p>`;
   }
   if (state.activity) return drawBusy();
 
@@ -219,7 +219,7 @@ function drawWorkApp() {
     buttons += `
       <button class="shift" data-shift="${hours}">
         <b>${hours}h shift</b>
-        <span>🪙 +${getWorkReward(hours)} · ${formatTime(realSeconds)}</span>
+        <span>🪙 +${applyHealth(getWorkReward(hours), "gold")} · ${formatTime(realSeconds)}</span>
       </button>`;
   }
   return `<p>You're a freelancer. Pick a shift:</p>${buttons}`;
@@ -235,7 +235,7 @@ function drawStudyApp() {
     return `
       <p>Studying ${trait.icon} <span class="cap">${trait.id}</span> for ${activity.hours}h...</p>
       ${drawTimer()}
-      <p>You'll gain <b>${getStudyXp(activity.hours)} XP</b></p>`;
+      <p>You'll gain <b>${applyHealth(getStudyXp(activity.hours), "xp")} XP</b></p>`;
   }
   if (activity) return drawBusy();
 
@@ -261,7 +261,7 @@ function drawStudyApp() {
     buttons += `
       <button class="shift" data-study="${hours}">
         <b>${hours}h</b>
-        <span>+${getStudyXp(hours)} XP · ${formatTime(realSeconds)}</span>
+        <span>+${applyHealth(getStudyXp(hours), "xp")} XP · ${formatTime(realSeconds)}</span>
       </button>`;
   }
 
@@ -318,8 +318,10 @@ function drawProfileApp() {
 
   return `
     <ul class="profile-list">
+      <li><span>${getHealth().icon} Health</span> <b>${getHealth().name}</b></li>
       <li><span>🪙 Gold</span> <b>${state.gold}</b></li>
     </ul>
+    <p class="small">Effects: ${healthEffectsText(state.health.status)}</p>
     <h3>Resources</h3>
     <ul class="profile-list">${resources}</ul>
     ${drawTraitList(false)}`;

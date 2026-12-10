@@ -49,6 +49,7 @@ const character = {
   y: 90,
   timer: null,    // the waiting timer, so we can cancel it
   onLeave: null,  // what to do when the current activity stops (e.g. TV off)
+  lastAction: null, // the last furniture activity, so we don't repeat it
   el: null,       // the HTML element
 };
 
@@ -162,19 +163,43 @@ function rest() {
 // Picks something random to do next.
 function chooseNextActivity() {
   // Only furniture that has a spot can be used (getSpot: interactions.js)
-  const usable = state.room.objects.filter((item) => getSpot(item));
-  const item = pickRandom(usable);
+  let usable = state.room.objects.filter((item) => getSpot(item));
 
-  // Some interactions only happen "sometimes" (their chance, e.g. 0.3)
-  const interaction = item ? INTERACTIONS[getSpot(item).action] : null;
-  const skipIt = interaction && interaction.chance && Math.random() > interaction.chance;
+  // For variety: leave out what we just did (if there's anything else)
+  const different = usable.filter((item) => getSpot(item).action !== character.lastAction);
+  if (different.length > 0) usable = different;
 
-  if (!item || skipIt || Math.random() < 0.3) {
-    // Otherwise (and 30% of the time anyway): walk to a random place
+  if (usable.length === 0 || Math.random() < 0.2) {
+    // 20% of the time: just walk to a random place
     walkTo(randomBetween(10, 90), randomBetween(82, 95), rest);
   } else {
-    goUse(item);
+    goUse(pickWeighted(usable));
   }
+}
+
+// Picks a furniture at random, but items with a bigger "weight" win more often.
+// Imagine a line where each item takes up "weight" length,
+// then we drop a pin at a random place on the line.
+function pickWeighted(items) {
+  const weightOf = (item) => {
+    const action = getSpot(item).action;
+    // Sick, exhausted or injured? Resting in bed gets much more likely.
+    const feelingBad = ["sick", "exhausted", "injured"].includes(state.health.status);
+    if (action === "readInBed" && feelingBad) return 5;
+
+    const interaction = INTERACTIONS[action];
+    return interaction && interaction.weight ? interaction.weight : 1;
+  };
+
+  let total = 0;
+  for (const item of items) total += weightOf(item);
+
+  let pin = Math.random() * total;
+  for (const item of items) {
+    pin -= weightOf(item);
+    if (pin < 0) return item;
+  }
+  return items[items.length - 1];   // (only reached by rounding errors)
 }
 
 // Walks to a spot and stays there in a state ("away" outside, "crafting"...).
@@ -221,6 +246,7 @@ function walkTo(x, y, onArrive) {
 // "item" is the furniture being used, for interactions that change it.
 function doActivity(activity, item) {
   setCharacterState(activity);
+  character.lastAction = activity;
 
   // Furniture interactions (interactions.js): start now, end when leaving
   const interaction = INTERACTIONS[activity];
