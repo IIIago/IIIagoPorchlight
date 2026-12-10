@@ -4,22 +4,33 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My First Game - My Room</title>
-  <!-- Load the styles (colors, sizes, shapes) -->
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>My Room</h1>
+  <!-- HUD: always visible at the top. hud.js fills in the numbers. -->
+  <header id="hud">
+    <div class="gold">🪙 <span id="gold">0</span></div>
+    <div id="resources"></div>
+  </header>
 
-  <!-- The room. It starts empty: game.js fills it with objects. -->
+  <!-- The room. room.js fills it with furniture. -->
   <div id="room">
     <div class="wall"></div>
     <div class="floor"></div>
   </div>
 
-  <!-- A small text line that tells you what you clicked -->
   <p id="info">Click an object to select it.</p>
 
-  <!-- Load the game logic LAST, so the room above already exists -->
-  <script src="game.js"></script>
+  <!--
+    Scripts load in this order, top to bottom.
+    They all share the same global variables (like "state"),
+    so a file can only use things from files ABOVE it,
+    unless it waits until main.js starts the game.
+  -->
+  <script src="game-rules.js"></script>
+  <script src="state.js"></script>
+  <script src="room.js"></script>
+  <script src="hud.js"></script>
+  <script src="main.js"></script>
 </body>
 </html>

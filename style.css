@@ -10,6 +10,28 @@ body {
 }
 
 /* =========================================================
+   HUD (top bar, always visible)
+   ========================================================= */
+#hud {
+  display: flex;               /* put children side by side */
+  justify-content: space-between;
+  align-items: center;
+  max-width: 800px;
+  margin: 12px auto;
+  padding: 8px 16px;
+  background: #1b1c2e;
+  border-radius: 8px;
+}
+#hud .gold { font-size: 1.4em; font-weight: bold; color: #ffd93d; }
+#resources { display: flex; gap: 12px; }
+.resource {
+  padding: 2px 8px;
+  background: #3d405b;
+  border-radius: 4px;
+  text-transform: capitalize;  /* "logs" shows as "Logs" */
+}
+
+/* =========================================================
    THE ROOM
    The room keeps a 16:10 shape at any screen size.
    Every object inside uses PERCENTAGES, so it scales too.

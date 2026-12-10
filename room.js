@@ -1,0 +1,81 @@
+// =========================================================
+// ROOM
+// Draws the room and its furniture from state.room,
+// and lets you click an item to select it.
+// =========================================================
+
+// The inner parts (HTML) of each type of furniture.
+// style.css gives each part its shape and color.
+const furnitureTemplates = {
+  window: `
+    <div class="glass"><div class="sun"></div></div>
+    <div class="bar-v"></div>
+    <div class="bar-h"></div>
+    <div class="sill"></div>`,
+
+  desk: `
+    <div class="monitor"><div class="screen"></div></div>
+    <div class="stand"></div>
+    <div class="keyboard"></div>
+    <div class="top"></div>
+    <div class="leg left"></div>
+    <div class="leg right"></div>`,
+
+  bed: `
+    <div class="headboard"></div>
+    <div class="mattress"></div>
+    <div class="pillow"></div>
+    <div class="blanket"></div>
+    <div class="base"></div>
+    <div class="leg left"></div>
+    <div class="leg right"></div>`,
+
+  carpet: `
+    <div class="eye left"></div>
+    <div class="eye right"></div>
+    <div class="mouth"></div>`,
+};
+
+// Builds ONE furniture element from its data and returns it.
+function createFurnitureElement(item) {
+  const el = document.createElement("div");
+
+  el.className = "object " + item.type;   // e.g. "object desk"
+  el.id = item.id;
+  el.innerHTML = furnitureTemplates[item.type];
+
+  // Position and size (in % so it scales with the room)
+  el.style.left = item.x + "%";
+  el.style.top = item.y + "%";
+  el.style.width = item.width + "%";
+  el.style.height = item.height + "%";
+
+  // Every color becomes a CSS variable: { frame: "#fff" } -> --frame: #fff
+  for (const colorName in item.colors) {
+    el.style.setProperty("--" + colorName, item.colors[colorName]);
+  }
+
+  el.addEventListener("click", () => selectFurniture(item));
+  return el;
+}
+
+// Draws the whole room from state.room.
+function drawRoom() {
+  const roomEl = document.getElementById("room");
+
+  roomEl.style.setProperty("--wall", state.room.colors.wall);
+  roomEl.style.setProperty("--floor", state.room.colors.floor);
+
+  // Remove old furniture, then add every item again
+  roomEl.querySelectorAll(".object").forEach((el) => el.remove());
+  state.room.objects.forEach((item) => roomEl.appendChild(createFurnitureElement(item)));
+}
+
+// Highlights the clicked item and shows its name.
+function selectFurniture(item) {
+  document.querySelectorAll(".object.selected")
+    .forEach((el) => el.classList.remove("selected"));
+
+  document.getElementById(item.id).classList.add("selected");
+  document.getElementById("info").textContent = "Selected: " + item.name;
+}
