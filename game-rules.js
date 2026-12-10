@@ -16,4 +16,22 @@ const RULES = {
     ores: 0,
     cloth: 0,
   },
+
+  // How many REAL seconds one GAME hour lasts.
+  // 10 = fast, for testing (a 2h shift takes 20 seconds).
+  // When the game is real, this becomes 3600 (one real hour).
+  secondsPerGameHour: 10,
+
+  // Work: everyone starts as a freelancer, working at the computer.
+  work: {
+    shifts: [2, 4, 8, 12],   // the shift lengths you can choose, in game hours
+    goldPerHour: 10,
+  },
 };
+
+// How much gold a work shift pays.
+// It's a function, so the formula can get smarter later
+// (bonuses for long shifts, the "Motivated" health state...).
+function getWorkReward(hours) {
+  return hours * RULES.work.goldPerHour;
+}

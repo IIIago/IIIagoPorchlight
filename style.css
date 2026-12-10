@@ -352,3 +352,29 @@ body {
   border-bottom: 1px solid rgba(255, 255, 255, 0.15);
   text-transform: capitalize;
 }
+
+/* Work app */
+.shift {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.shift:hover { background: rgba(255, 255, 255, 0.35); }
+.progress {                    /* the empty bar */
+  height: 14px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.progress div {                /* the filled part; its width is set in phone.js */
+  height: 100%;
+  background: #ffd93d;
+}
+.time-left { font-size: 20px; text-align: center; }

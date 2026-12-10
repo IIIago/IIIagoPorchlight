@@ -29,6 +29,11 @@ function createNewState() {
     gold: RULES.startingGold,
     resources: { ...RULES.startingResources },   // "..." copies the object
 
+    // The timed activity running right now (see activities.js), or null.
+    // Old saves don't have this field at all. That reads as "undefined",
+    // which counts as "no activity", so we don't need a new SAVE_VERSION.
+    activity: null,
+
     // How the character looks. Each color becomes a CSS variable,
     // just like furniture. Clothes customization will change these.
     character: {

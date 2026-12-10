@@ -9,7 +9,7 @@
 // =========================================================
 
 const PHONE_APPS = [
-  { id: "work",     name: "Work",     icon: "💼", comingInStep: 6 },
+  { id: "work",     name: "Work",     icon: "💼", draw: drawWorkApp },
   { id: "study",    name: "Study",    icon: "📚", comingInStep: 6 },
   { id: "craft",    name: "Craft",    icon: "🔨", comingInStep: 6 },
   { id: "market",   name: "Market",   icon: "🛒", comingInStep: 6 },
@@ -18,6 +18,9 @@ const PHONE_APPS = [
   { id: "pharmacy", name: "Pharmacy", icon: "💊", comingInStep: 13 },
   { id: "profile",  name: "Profile",  icon: "👤", draw: drawProfileApp },
 ];
+
+// Which app is open right now (null = home screen)
+let openAppId = null;
 
 // ---------------------------------------------------------
 // Opening, closing, navigating
@@ -28,6 +31,23 @@ function setupPhone() {
   document.getElementById("phone-button").addEventListener("click", togglePhone);
   document.getElementById("phone-close").addEventListener("click", togglePhone);
   document.getElementById("phone-home").addEventListener("click", showHomeScreen);
+
+  // ONE click listener for everything inside the screen (event delegation).
+  // The screen's content is replaced often, but this listener stays.
+  // closest() finds the button even if you click the emoji inside it.
+  document.getElementById("phone-screen").addEventListener("click", (event) => {
+    const appButton = event.target.closest("[data-app]");
+    const shiftButton = event.target.closest("[data-shift]");
+
+    if (appButton) {
+      devLog("Phone: opened " + appButton.dataset.app);
+      openApp(appButton.dataset.app);
+    }
+    if (shiftButton) {
+      startWork(Number(shiftButton.dataset.shift));
+      refreshPhone();
+    }
+  });
 
   // The Escape key closes the phone too
   document.addEventListener("keydown", (event) => {
@@ -45,6 +65,7 @@ function togglePhone() {
 
 // The home screen: a grid with one button per app.
 function showHomeScreen() {
+  openAppId = null;
   updatePhoneClock();
 
   let icons = "";
@@ -58,19 +79,14 @@ function showHomeScreen() {
 
   const screen = document.getElementById("phone-screen");
   screen.innerHTML = `<div class="app-grid">${icons}</div>`;
-
-  // One listener for the whole grid (event delegation, like the dev panel).
-  // closest() finds the app button even if you click the emoji inside it.
-  screen.querySelector(".app-grid").addEventListener("click", (event) => {
-    const button = event.target.closest(".app-icon");
-    if (button) openApp(button.dataset.app);
-  });
+  screen.dataset.lastHtml = "";   // forget the last app screen
 }
 
 // Shows one app's screen.
 function openApp(appId) {
   const app = PHONE_APPS.find((a) => a.id === appId);
-  devLog("Phone: opened " + app.name);
+  openAppId = appId;
+  updatePhoneClock();
 
   // If the app has a draw function, use it. Otherwise: "coming soon".
   const content = app.draw ? app.draw() : `
@@ -79,9 +95,22 @@ function openApp(appId) {
       <small>Roadmap step ${app.comingInStep}</small>
     </p>`;
 
-  document.getElementById("phone-screen").innerHTML = `
-    <h2 class="app-title">${app.icon} ${app.name}</h2>
-    ${content}`;
+  const html = `<h2 class="app-title">${app.icon} ${app.name}</h2>${content}`;
+
+  // Only replace the screen if something changed. Replacing it destroys
+  // the buttons, so a click at that exact moment would get lost.
+  const screen = document.getElementById("phone-screen");
+  if (screen.dataset.lastHtml !== html) {
+    screen.innerHTML = html;
+    screen.dataset.lastHtml = html;
+  }
+}
+
+// Draws the open app again, so numbers and timers stay up to date.
+// main.js calls this every second.
+function refreshPhone() {
+  const phoneIsOpen = !document.getElementById("phone").hidden;
+  if (phoneIsOpen && openAppId) openApp(openAppId);
 }
 
 // Shows the real time at the top of the phone, like a real phone.
@@ -94,6 +123,30 @@ function updatePhoneClock() {
 // ---------------------------------------------------------
 // Apps
 // ---------------------------------------------------------
+
+// WORK: pick a shift, or watch the current one.
+function drawWorkApp() {
+  // Already working: show the progress
+  if (state.activity && state.activity.type === "work") {
+    return `
+      <p>Working a ${state.activity.hours}h shift at the computer...</p>
+      <div class="progress"><div style="width: ${activityProgress()}%"></div></div>
+      <p class="time-left">⏳ ${formatTime(secondsLeft())} left</p>
+      <p>You'll earn <b>🪙 ${getWorkReward(state.activity.hours)}</b></p>`;
+  }
+
+  // Free: one button per shift length from the rules
+  let buttons = "";
+  for (const hours of RULES.work.shifts) {
+    const realSeconds = hours * RULES.secondsPerGameHour;
+    buttons += `
+      <button class="shift" data-shift="${hours}">
+        <b>${hours}h shift</b>
+        <span>🪙 +${getWorkReward(hours)} · ${formatTime(realSeconds)}</span>
+      </button>`;
+  }
+  return `<p>You're a freelancer. Pick a shift:</p>${buttons}`;
+}
 
 // PROFILE: everything the game tracks about you.
 // It grows as the game grows (traits, health, house...).

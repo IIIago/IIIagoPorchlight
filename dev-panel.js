@@ -57,6 +57,11 @@ function setupDevPanel() {
       <h3>Resources</h3>
       ${resourceRows}
 
+      <h3>Timers</h3>
+      <div class="dev-row">
+        <button data-action="finish">Finish timer now</button>
+      </div>
+
       <h3>Character</h3>
       <div class="dev-row">
         <button data-activity="lookOutside">Window</button>
@@ -98,6 +103,10 @@ function setupDevPanel() {
     }
     else if (data.activity) {
       forceActivity(data.activity);
+    }
+    else if (data.action === "finish" && state.activity) {
+      state.activity.endsAt = Date.now();   // pretend the time is up
+      checkActivity();
     }
     else if (data.action === "print") {
       devLog("Gold " + state.gold + ", resources " + JSON.stringify(state.resources));
