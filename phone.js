@@ -11,7 +11,7 @@
 const PHONE_APPS = [
   { id: "work",     name: "Work",     icon: "💼", draw: drawWorkApp },
   { id: "study",    name: "Study",    icon: "📚", draw: drawStudyApp },
-  { id: "craft",    name: "Craft",    icon: "🔨", comingInStep: 6 },
+  { id: "craft",    name: "Craft",    icon: "🔨", draw: drawCraftApp },
   { id: "market",   name: "Market",   icon: "🛒", comingInStep: 6 },
   { id: "friends",  name: "Friends",  icon: "👥", comingInStep: 11 },
   { id: "city",     name: "City",     icon: "🏙️", comingInStep: 13 },
@@ -44,6 +44,12 @@ function setupPhone() {
     const traitButton = event.target.closest("[data-trait]");
     const studyButton = event.target.closest("[data-study]");
     const backButton = event.target.closest("[data-back]");
+    const craftButton = event.target.closest("[data-craft]");
+
+    if (craftButton) {
+      startCraft(craftButton.dataset.craft);
+      refreshPhone();
+    }
 
     if (appButton) {
       devLog("Phone: opened " + appButton.dataset.app);
@@ -156,6 +162,7 @@ const BUSY_TEXT = {
   work: "working",
   study: "studying",
   gather: "outside gathering",
+  craft: "crafting",
 };
 
 // Shown when the character is busy with a DIFFERENT activity.
@@ -264,6 +271,41 @@ function drawStudyApp() {
     <div class="progress"><div style="width: ${percent}%"></div></div>
     <p class="small">${xp} / ${levelEnd} XP to level ${level + 1}</p>
     ${buttons}`;
+}
+
+// CRAFT: every recipe with its cost, and a button to build it.
+function drawCraftApp() {
+  // Crafting right now: show the progress
+  if (state.activity && state.activity.type === "craft") {
+    const recipe = RULES.crafting.recipes[state.activity.recipe];
+    return `<p>Building a ${recipe.icon} ${recipe.name}...</p>${drawTimer()}`;
+  }
+
+  let html = "";
+  for (const id in RULES.crafting.recipes) {
+    const recipe = RULES.crafting.recipes[id];
+
+    // The cost as text, e.g. "30 logs · 🪙 10"
+    const costs = [];
+    for (const thing in recipe.cost) {
+      costs.push(thing === "gold" ? "🪙 " + recipe.cost.gold : recipe.cost[thing] + " " + thing);
+    }
+    if (recipe.trait) costs.push(getTrait(recipe.trait).icon + " Lv " + recipe.level);
+
+    const reason = whyCantCraft(id);   // "" when you can craft it
+    html += `
+      <div class="recipe">
+        <div class="recipe-top">
+          <b>${recipe.icon} ${recipe.name}</b>
+          <span class="small">⏱ ${formatTime(recipe.hours * RULES.secondsPerGameHour)}</span>
+        </div>
+        <div class="small">${costs.join(" · ")}</div>
+        <button class="craft-button" data-craft="${id}" ${reason ? "disabled" : ""}>
+          ${reason || "Craft"}
+        </button>
+      </div>`;
+  }
+  return html;
 }
 
 // PROFILE: everything the game tracks about you.

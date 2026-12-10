@@ -46,6 +46,12 @@ function setupDevPanel() {
     traitOptions += `<option value="${trait.id}">${trait.icon} ${trait.id}</option>`;
   }
 
+  // One button per craftable furniture, to place it instantly
+  let furnitureButtons = "";
+  for (const id in RULES.crafting.recipes) {
+    furnitureButtons += `<button data-furniture="${id}" title="Place ${id}">${RULES.crafting.recipes[id].icon}</button>`;
+  }
+
   // The panel's HTML. "data-..." attributes store what each button does.
   const panel = document.createElement("div");
   panel.id = "dev-panel";
@@ -68,6 +74,12 @@ function setupDevPanel() {
         <select id="dev-trait">${traitOptions}</select>
         <button data-action="xp">+100 XP</button>
         <button data-action="level">+1 Lv</button>
+      </div>
+
+      <h3>Furniture</h3>
+      <div class="dev-row">
+        ${furnitureButtons}
+        <button data-action="unfurnish">Remove</button>
       </div>
 
       <h3>Timers</h3>
@@ -124,6 +136,14 @@ function setupDevPanel() {
       const amount = data.action === "xp" ? 100 : getXpForLevel(getLevel(xp) + 1) - xp;
       addTraitXp(traitId, amount);
       devLog(traitId + " +" + amount + " XP -> level " + getLevel(state.traits[traitId]));
+    }
+    else if (data.furniture) {
+      placeFurniture(data.furniture);
+      devLog("Placed " + data.furniture);
+    }
+    else if (data.action === "unfurnish") {
+      removeCraftedFurniture();
+      devLog("Removed all crafted furniture");
     }
     else if (data.action === "finish" && state.activity) {
       state.activity.endsAt = Date.now();   // pretend the time is up

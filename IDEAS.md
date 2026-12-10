@@ -86,6 +86,10 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 ## Crafting
 - Furniture needs gold, resources, a trait level and time.
 - Example: Chair = 100 logs + 10 gold, Woodcraft level 1, takes 1 hour.
+- Crafting happens at home: the character builds it in the middle of the room.
+- Crafting gives XP to the recipe's trait (a second way to train crafting traits).
+- First recipes (prototype numbers): Ball, Chair, Lamp, Sofa, TV. One of each for now.
+- Crafted furniture appears in a fixed place for now. Moving and rotating it comes later.
 
 ## Neighborhood (social)
 - Visit friends, clean their yard, give gifts.

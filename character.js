@@ -22,6 +22,7 @@ const ACTIVITY_BUBBLES = {
   lookOutside: "☀️",
   useComputer: "⌨️",
   readInBed: "📖",
+  crafting: "🔨",
 };
 
 // Bubbles at the computer during a timed activity (activities.js)
@@ -33,6 +34,9 @@ const BUSY_BUBBLES = {
 // Where the character goes to "leave" the room: past the left edge.
 // The room hides anything outside it (overflow: hidden in style.css).
 const OUTSIDE_SPOT = { x: -8, y: 92 };
+
+// Where the character builds furniture: the middle of the floor.
+const CRAFT_SPOT = { x: 50, y: 92 };
 
 // The character's current situation (not saved: it resets on refresh)
 const character = {
@@ -124,7 +128,12 @@ function setCharacterState(stateName) {
 function rest() {
   // Gathering? Go outside (or stay there) until the timer ends.
   if (state.activity && state.activity.type === "gather") {
-    goOutside();
+    goAndStay(OUTSIDE_SPOT, "away");
+    return;
+  }
+  // Crafting? Build it in the middle of the room.
+  if (state.activity && state.activity.type === "craft") {
+    goAndStay(CRAFT_SPOT, "crafting");
     return;
   }
   // Working or studying? Stay at the computer.
@@ -149,15 +158,15 @@ function chooseNextActivity() {
   }
 }
 
-// State "away": walk out of the room, then wait outside.
-// Every few seconds rest() runs again, to check if it's time to come back.
-function goOutside() {
-  const alreadyOutside = character.x === OUTSIDE_SPOT.x && character.y === OUTSIDE_SPOT.y;
-  if (alreadyOutside) {
-    setCharacterState("away");
+// Walks to a spot and stays there in a state ("away" outside, "crafting"...).
+// Every few seconds rest() runs again, to check if the activity is over.
+function goAndStay(spot, stateName) {
+  const alreadyThere = character.x === spot.x && character.y === spot.y;
+  if (alreadyThere) {
+    setCharacterState(stateName);
     waitThen(2, rest);
   } else {
-    walkTo(OUTSIDE_SPOT.x, OUTSIDE_SPOT.y, goOutside);
+    walkTo(spot.x, spot.y, () => goAndStay(spot, stateName));
   }
 }
 

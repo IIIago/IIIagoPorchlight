@@ -5,6 +5,7 @@
 //   { type: "work", hours: 2, startedAt: <time>, endsAt: <time> }
 //   { type: "study", trait: "cooking", hours: 1, startedAt: ..., endsAt: ... }
 //   { type: "gather", trait: "logging", hours: 2, startedAt: ..., endsAt: ... }
+//   { type: "craft", recipe: "chair", hours: 1, startedAt: ..., endsAt: ... }
 // or null when the character is free.
 //
 // We save WHEN it ends (a timestamp), not "seconds left".
@@ -50,7 +51,7 @@ function startActivity(activity) {
 
   state.activity = activity;
   saveState();
-  devLog("Started " + activity.type + " (" + activity.hours + "h) " + (activity.trait || ""));
+  devLog("Started " + activity.type + " (" + activity.hours + "h) " + (activity.trait || activity.recipe || ""));
   rest();   // character.js: goes to the computer, or outside when gathering
 }
 
@@ -94,6 +95,19 @@ function finishActivity() {
     if (levelsGained > 0) message += ". 🎉 Level up! Now level " + getLevel(state.traits[activity.trait]);
     showMessage(message);
     devLog("Gather finished: " + message);
+  }
+
+  if (activity.type === "craft") {
+    const recipe = RULES.crafting.recipes[activity.recipe];
+    placeFurniture(activity.recipe);   // crafting.js
+    let message = recipe.icon + " " + recipe.name + " crafted! It's in your room.";
+    if (recipe.trait && recipe.xp > 0) {
+      const levelsGained = addTraitXp(recipe.trait, recipe.xp);
+      message += " +" + recipe.xp + " " + recipe.trait + " XP";
+      if (levelsGained > 0) message += ". 🎉 Level up!";
+    }
+    showMessage(message);
+    devLog("Craft finished: " + message);
   }
 
   state.activity = null;

@@ -3,6 +3,7 @@
    ========================================================= */
 body {
   margin: 0;
+  overflow: hidden;            /* the room fills the screen: no scrollbars */
   font-family: sans-serif;
   background: #2b2d42;
   color: white;
@@ -12,18 +13,25 @@ body {
 /* =========================================================
    HUD (top bar, always visible)
    ========================================================= */
+/* It floats ON TOP of the room ("fixed"), see-through, so the room
+   can use the whole screen. */
 #hud {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);   /* center it horizontally */
+  width: min(900px, 94vw);
+  box-sizing: border-box;
   display: flex;               /* put children side by side */
   justify-content: space-between;
   align-items: center;
-  max-width: 800px;
-  margin: 12px auto;
   padding: 8px 16px;
-  background: #1b1c2e;
+  background: rgba(27, 28, 46, 0.85);
   border-radius: 8px;
+  z-index: 40;
 }
 #hud .gold { font-size: 1.4em; font-weight: bold; color: #ffd93d; }
-#resources { display: flex; gap: 12px; }
+#resources { display: flex; flex-wrap: wrap; gap: 8px; }
 .resource {
   padding: 2px 8px;
   background: #3d405b;
@@ -33,18 +41,31 @@ body {
 
 /* =========================================================
    THE ROOM
-   The room keeps a 16:10 shape at any screen size.
+   The room keeps a 16:10 shape and is as BIG as the screen allows.
+   vw = 1% of the screen width, vh = 1% of the screen height.
+   min(100vw, 160vh): the full width, unless that would make it
+   taller than the screen (16:10 means width = 1.6 × height).
    Every object inside uses PERCENTAGES, so it scales too.
    ========================================================= */
 #room {
   position: relative;          /* children are positioned inside it */
-  width: 90%;
-  max-width: 800px;
+  width: min(100vw, 160vh);
   aspect-ratio: 16 / 10;
   margin: 0 auto;
   overflow: hidden;
-  border: 6px solid #111;
-  border-radius: 8px;
+}
+
+/* The message line floats over the bottom of the room */
+#info {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 14px;
+  background: rgba(27, 28, 46, 0.85);
+  border-radius: 16px;
+  z-index: 40;
 }
 
 /* --wall and --floor are CSS variables set by game.js */
@@ -216,7 +237,7 @@ body {
 .character .bubble {
   left: 50%;
   top: -30%;
-  font-size: 22px;
+  font-size: min(3vw, 4.8vh);  /* grows with the room */
   transform: translateX(-50%) scaleX(var(--facing));   /* un-flip, so emoji never shows mirrored */
 }
 
@@ -429,3 +450,65 @@ button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
 #popup-close { background: none; border: none; color: white; cursor: pointer; }
 #popup h3 { margin: 8px 0 4px; font-size: 14px; color: #ffd93d; }
 #popup .shift span { font-size: 12px; }
+
+/* =========================================================
+   CRAFTED FURNITURE
+   ========================================================= */
+
+/* BALL (colors: --color): a circle with a shiny spot */
+.ball {
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #ffffff 12%, var(--color) 16%);
+}
+
+/* CHAIR (colors: --wood, --seat), seen from the side, facing the desk */
+.chair .back  { left: 0;   top: 0;   width: 14%; height: 60%; background: var(--wood); border-radius: 4px 4px 0 0; }
+.chair .seat  { left: 0;   top: 52%; width: 100%; height: 12%; background: var(--seat); border-radius: 3px; }
+.chair .leg   { top: 64%; width: 12%; height: 36%; background: var(--wood); }
+.chair .leg.left  { left: 2%; }
+.chair .leg.right { right: 2%; }
+
+/* LAMP (colors: --shade, --metal). clip-path cuts the shade into a trapezoid. */
+.lamp .shade { left: 0;   top: 0;   width: 100%; height: 22%; background: var(--shade); clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%); }
+.lamp .pole  { left: 45%; top: 22%; width: 10%;  height: 74%; background: var(--metal); }
+.lamp .base  { left: 15%; bottom: 0; width: 70%; height: 5%;  background: var(--metal); border-radius: 50% 50% 0 0; }
+
+/* SOFA (colors: --fabric), seen from the front */
+.sofa .back { left: 8%; top: 0;   width: 84%; height: 60%; background: var(--fabric); border-radius: 12px 12px 0 0; filter: brightness(0.85); }
+.sofa .seat { left: 8%; top: 50%; width: 84%; height: 28%; background: var(--fabric); border-radius: 6px; }
+.sofa .arm  { top: 30%; width: 13%; height: 55%; background: var(--fabric); border-radius: 10px; filter: brightness(0.75); }
+.sofa .arm.left  { left: 0; }
+.sofa .arm.right { right: 0; }
+.sofa .leg  { top: 85%; width: 5%; height: 15%; background: #3b2a1a; }
+.sofa .leg.left  { left: 8%; }
+.sofa .leg.right { right: 8%; }
+
+/* TV (colors: --frame, --screen), hanging on the wall */
+.tv { background: var(--frame); border-radius: 6px; }
+.tv .screen { inset: 7%; background: var(--screen); border-radius: 2px; }
+
+/* The character hammering while crafting */
+.character.crafting .arm.right { animation: swing 0.25s ease-in-out infinite alternate; }
+
+/* Craft app */
+.recipe {
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+}
+.recipe-top { display: flex; justify-content: space-between; align-items: center; }
+.recipe .small { text-transform: capitalize; }
+.craft-button {
+  width: 100%;
+  margin-top: 4px;
+  padding: 5px;
+  background: #ffd93d;
+  color: #1b1c2e;
+  border: none;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+}
+/* A disabled button (can't craft): grey, and shows the reason */
+.craft-button:disabled { background: rgba(0, 0, 0, 0.3); color: #ddd; cursor: default; font-weight: normal; }
