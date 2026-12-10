@@ -78,4 +78,7 @@ function selectFurniture(item) {
 
   document.getElementById(item.id).classList.add("selected");
   document.getElementById("info").textContent = "Selected: " + item.name;
+
+  // If the furniture can be used, send the character to use it (character.js)
+  if (item.spot) goUse(item);
 }

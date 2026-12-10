@@ -17,7 +17,7 @@ const SAVE_KEY = "iiiago-first-game-save";
 // Change this number when the shape of the state changes.
 // Old saves with a different version get replaced by a fresh game,
 // so they can't break the new code.
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;   // 2: added the character
 
 // The game's current state. Every other file reads and changes this.
 let state;
@@ -28,6 +28,12 @@ function createNewState() {
     version: SAVE_VERSION,
     gold: RULES.startingGold,
     resources: { ...RULES.startingResources },   // "..." copies the object
+
+    // How the character looks. Each color becomes a CSS variable,
+    // just like furniture. Clothes customization will change these.
+    character: {
+      look: { skin: "#f1c27d", hair: "#4a2c1a", shirt: "#2a9d8f", pants: "#264653" },
+    },
 
     room: {
       colors: { wall: "#f6d6a8", floor: "#b07a4f" },
@@ -63,7 +69,7 @@ function createNewState() {
           id: "bed1", name: "Bed", type: "bed",
           x: 4, y: 55, width: 34, height: 33,
           colors: { frame: "#6b4226", blanket: "#e63946", pillow: "#ffffff" },
-          spot: { x: 20, y: 70, action: "readInBed" },
+          spot: { x: 31, y: 66, action: "readInBed" },   // feet here, head on the pillow
         },
       ],
     },

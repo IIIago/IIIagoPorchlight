@@ -22,7 +22,7 @@ function devLog(message) {
   const line = document.createElement("li");
   line.textContent = new Date().toLocaleTimeString() + "  " + message;
   const log = document.getElementById("dev-log");
-  log.prepend(line);   // newest message on top
+  if (log) log.prepend(line);   // newest on top (if the panel exists yet)
 }
 
 // Builds the panel. main.js calls this once at start.
@@ -57,6 +57,14 @@ function setupDevPanel() {
       <h3>Resources</h3>
       ${resourceRows}
 
+      <h3>Character</h3>
+      <div class="dev-row">
+        <button data-activity="lookOutside">Window</button>
+        <button data-activity="useComputer">Computer</button>
+        <button data-activity="readInBed">Bed</button>
+        <button data-activity="wander">Wander</button>
+      </div>
+
       <h3>Save</h3>
       <div class="dev-row">
         <button data-action="print">Print state</button>
@@ -85,6 +93,12 @@ function setupDevPanel() {
       addResource(data.resource, Number(data.amount));
       devLog(data.resource + " +" + data.amount + " -> " + state.resources[data.resource]);
     }
+    else if (data.activity === "wander") {
+      walkTo(randomBetween(10, 90), randomBetween(82, 95), rest);
+    }
+    else if (data.activity) {
+      forceActivity(data.activity);
+    }
     else if (data.action === "print") {
       devLog("Gold " + state.gold + ", resources " + JSON.stringify(state.resources));
       console.log(state);   // the FULL state goes to the browser console (press F12)
@@ -93,6 +107,7 @@ function setupDevPanel() {
     else if (data.action === "reset" && confirm("Erase the save and start over?")) {
       resetState();
       drawRoom();
+      applyCharacterLook();
       devLog("Save reset. New game started.");
     }
 
