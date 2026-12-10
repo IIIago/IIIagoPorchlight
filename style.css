@@ -1,0 +1,114 @@
+/* =========================================================
+   PAGE
+   ========================================================= */
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: #2b2d42;
+  color: white;
+  text-align: center;
+}
+
+/* =========================================================
+   THE ROOM
+   The room keeps a 16:10 shape at any screen size.
+   Every object inside uses PERCENTAGES, so it scales too.
+   ========================================================= */
+#room {
+  position: relative;          /* children are positioned inside it */
+  width: 90%;
+  max-width: 800px;
+  aspect-ratio: 16 / 10;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 6px solid #111;
+  border-radius: 8px;
+}
+
+/* --wall and --floor are CSS variables set by game.js */
+.wall {
+  position: absolute;
+  inset: 0 0 30% 0;            /* top right bottom left: wall = top 70% */
+  background: var(--wall);
+}
+
+.floor {
+  position: absolute;
+  inset: 70% 0 0 0;            /* floor = bottom 30% */
+  background: var(--floor);
+  border-top: 6px solid rgba(0, 0, 0, 0.25);   /* a simple baseboard */
+}
+
+/* =========================================================
+   SHARED RULES FOR EVERY OBJECT
+   ========================================================= */
+.object {
+  position: absolute;          /* game.js sets left/top/width/height */
+  cursor: pointer;
+}
+
+/* Every part of an object is also placed absolutely, in % of the object */
+.object div {
+  position: absolute;
+}
+
+/* Highlight the clicked object */
+.object.selected {
+  outline: 3px dashed yellow;
+  outline-offset: 4px;
+}
+
+/* =========================================================
+   WINDOW   (colors: --frame, --glass, --sun)
+   ========================================================= */
+.window {
+  background: var(--frame);
+  border-radius: 4px;
+}
+.window .glass { inset: 6%; background: var(--glass); overflow: hidden; }
+.window .sun   { top: 12%; right: 12%; width: 30%; aspect-ratio: 1; border-radius: 50%; background: var(--sun); }
+.window .bar-v { left: 48%; top: 0; width: 4%; height: 100%; background: var(--frame); }
+.window .bar-h { top: 48%; left: 0; height: 4%; width: 100%; background: var(--frame); }
+.window .sill  { left: -8%; bottom: -6%; width: 116%; height: 7%; background: var(--frame); filter: brightness(0.9); }
+
+/* =========================================================
+   DESK + COMPUTER   (colors: --wood, --computer, --screen)
+   ========================================================= */
+.desk .monitor  { left: 30%; top: 0;   width: 40%; height: 34%; background: var(--computer); border-radius: 4px; }
+.desk .screen   { inset: 8%; background: var(--screen); border-radius: 2px; }
+.desk .stand    { left: 47%; top: 34%; width: 6%;  height: 7%;  background: var(--computer); }
+.desk .keyboard { left: 22%; top: 40%; width: 30%; height: 4%;  background: var(--computer); border-radius: 2px; }
+.desk .top      { left: 0;   top: 44%; width: 100%; height: 7%; background: var(--wood); border-radius: 3px; }
+/* filter: brightness() makes the legs a bit darker than the top */
+.desk .leg      { top: 51%; width: 6%; height: 49%; background: var(--wood); filter: brightness(0.8); }
+.desk .leg.left  { left: 4%; }
+.desk .leg.right { right: 4%; }
+
+/* =========================================================
+   BED   (colors: --frame, --blanket, --pillow)
+   ========================================================= */
+.bed .headboard { left: 0;   top: 0;   width: 7%;  height: 100%; background: var(--frame); border-radius: 8px 8px 0 0; }
+.bed .mattress  { left: 7%;  top: 45%; width: 92%; height: 22%; background: #fafafa; border-radius: 6px; }
+.bed .pillow    { left: 9%;  top: 30%; width: 20%; height: 20%; background: var(--pillow); border-radius: 40%; }
+.bed .blanket   { left: 30%; top: 40%; width: 69%; height: 30%; background: var(--blanket); border-radius: 8px; }
+.bed .base      { left: 7%;  top: 67%; width: 93%; height: 12%; background: var(--frame); }
+.bed .leg       { top: 79%; width: 5%; height: 21%; background: var(--frame); filter: brightness(0.8); }
+.bed .leg.left  { left: 8%; }
+.bed .leg.right { right: 1%; }
+
+/* =========================================================
+   SILLY CARPET   (colors: --rug, --dots)
+   An oval with polka dots and a smiley face.
+   ========================================================= */
+.carpet {
+  border-radius: 50%;          /* turns the box into an oval */
+  border: 4px dashed rgba(255, 255, 255, 0.6);
+  /* a repeating pattern of small circles = polka dots */
+  background:
+    radial-gradient(circle, var(--dots) 18%, transparent 20%) 0 0 / 22px 22px,
+    var(--rug);
+}
+.carpet .eye       { top: 22%; width: 5%; height: 25%; background: #222; border-radius: 50%; }
+.carpet .eye.left  { left: 40%; }
+.carpet .eye.right { right: 40%; }
+.carpet .mouth     { left: 40%; top: 45%; width: 20%; height: 25%; border-bottom: 4px solid #222; border-radius: 0 0 50% 50%; }
