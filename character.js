@@ -23,6 +23,11 @@ const ACTIVITY_BUBBLES = {
   useComputer: "⌨️",
   readInBed: "📖",
   crafting: "🔨",
+  readOnChair: "📖",
+  sitOnSofa: "😌",
+  watchTV: "📺",
+  useLamp: "💡",
+  kickBall: "⚽",
 };
 
 // Bubbles at the computer during a timed activity (activities.js)
@@ -43,6 +48,7 @@ const character = {
   x: 50,          // feet position, in % of the room
   y: 90,
   timer: null,    // the waiting timer, so we can cancel it
+  onLeave: null,  // what to do when the current activity stops (e.g. TV off)
   el: null,       // the HTML element
 };
 
@@ -120,6 +126,14 @@ function setCharacterState(stateName) {
   character.el.querySelector(".bubble").textContent = bubble;
 
   if (character.el.className === "character " + stateName) return;   // same state
+
+  // Leaving an activity? Run its "end" (turn the TV off...).
+  // This also happens when a click interrupts it.
+  if (character.onLeave) {
+    character.onLeave();
+    character.onLeave = null;
+  }
+
   character.el.className = "character " + stateName;
   devLog("Character: " + stateName);
 }
@@ -147,14 +161,19 @@ function rest() {
 
 // Picks something random to do next.
 function chooseNextActivity() {
-  // Only furniture that has a "spot" can be used
-  const usable = state.room.objects.filter((item) => item.spot);
+  // Only furniture that has a spot can be used (getSpot: interactions.js)
+  const usable = state.room.objects.filter((item) => getSpot(item));
+  const item = pickRandom(usable);
 
-  if (usable.length === 0 || Math.random() < 0.3) {
-    // 30% of the time: just walk to a random place on the floor
+  // Some interactions only happen "sometimes" (their chance, e.g. 0.3)
+  const interaction = item ? INTERACTIONS[getSpot(item).action] : null;
+  const skipIt = interaction && interaction.chance && Math.random() > interaction.chance;
+
+  if (!item || skipIt || Math.random() < 0.3) {
+    // Otherwise (and 30% of the time anyway): walk to a random place
     walkTo(randomBetween(10, 90), randomBetween(82, 95), rest);
   } else {
-    goUse(pickRandom(usable));
+    goUse(item);
   }
 }
 
@@ -172,11 +191,12 @@ function goAndStay(spot, stateName) {
 
 // Walks to a furniture's spot, then does its activity.
 function goUse(item) {
-  const alreadyThere = character.x === item.spot.x && character.y === item.spot.y;
+  const spot = getSpot(item);
+  const alreadyThere = character.x === spot.x && character.y === spot.y;
   if (alreadyThere) {
-    doActivity(item.spot.action);
+    doActivity(spot.action, item);
   } else {
-    walkTo(item.spot.x, item.spot.y, () => doActivity(item.spot.action));
+    walkTo(spot.x, spot.y, () => doActivity(spot.action, item));
   }
 }
 
@@ -198,9 +218,20 @@ function walkTo(x, y, onArrive) {
 }
 
 // States "lookOutside", "useComputer", "readInBed": do it for a while, then rest.
-function doActivity(activity) {
+// "item" is the furniture being used, for interactions that change it.
+function doActivity(activity, item) {
   setCharacterState(activity);
-  waitThen(randomBetween(...ACTIVITY_SECONDS), rest);
+
+  // Furniture interactions (interactions.js): start now, end when leaving
+  const interaction = INTERACTIONS[activity];
+  if (interaction && interaction.start) interaction.start(item);
+  if (interaction && interaction.end) character.onLeave = () => interaction.end(item);
+
+  // A fixed time (kicking is quick), or a random one
+  const seconds = interaction && interaction.seconds
+    ? interaction.seconds
+    : randomBetween(...ACTIVITY_SECONDS);
+  waitThen(seconds, rest);
 }
 
 // Waits some seconds, then runs "next".
@@ -212,6 +243,6 @@ function waitThen(seconds, next) {
 
 // Makes the character do a specific activity right now (dev panel uses this).
 function forceActivity(activity) {
-  const item = state.room.objects.find((obj) => obj.spot && obj.spot.action === activity);
+  const item = state.room.objects.find((obj) => getSpot(obj) && getSpot(obj).action === activity);
   if (item) goUse(item);
 }

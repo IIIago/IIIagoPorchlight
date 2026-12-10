@@ -80,6 +80,8 @@ function createFurnitureElement(item) {
     el.style.setProperty("--" + colorName, item.colors[colorName]);
   }
 
+  if (item.on) el.classList.add("on");   // a lamp left on stays on
+
   el.addEventListener("click", () => selectFurniture(item));
   return el;
 }
@@ -112,9 +114,9 @@ function selectFurniture(item) {
 
   // If the furniture can be used, send the character to use it (character.js)
   // (not while it's busy with a timed activity, like work or study)
-  if (item.spot && state.activity) {
+  if (getSpot(item) && state.activity) {
     document.getElementById("info").textContent = "Busy! Wait for the timer.";
-  } else if (item.spot) {
+  } else if (getSpot(item)) {
     goUse(item);
   }
 }
