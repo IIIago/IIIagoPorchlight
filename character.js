@@ -1,0 +1,164 @@
+// =========================================================
+// CHARACTER
+// The little person living in the room.
+//
+// It works as a "STATE MACHINE": the character is always in
+// exactly ONE state, and moves from one state to the next:
+//
+//   idle ──> walking ──> lookOutside / useComputer / readInBed ──> idle ...
+//
+// Every few seconds it picks a random new activity.
+// Clicking furniture makes it go use that furniture instead.
+// =========================================================
+
+// How it moves. These only change how things LOOK, not the game's
+// economy, so they stay here instead of game-rules.js.
+const WALK_SPEED = 20;               // % of the room per second
+const IDLE_SECONDS = [2, 4];         // [min, max] time standing still
+const ACTIVITY_SECONDS = [5, 10];    // [min, max] time doing an activity
+
+// The little emoji bubble shown above the head for each activity
+const ACTIVITY_BUBBLES = {
+  lookOutside: "☀️",
+  useComputer: "⌨️",
+  readInBed: "📖",
+};
+
+// The character's current situation (not saved: it resets on refresh)
+const character = {
+  x: 50,          // feet position, in % of the room
+  y: 90,
+  timer: null,    // the waiting timer, so we can cancel it
+  el: null,       // the HTML element
+};
+
+// The body parts. style.css draws each one.
+const characterTemplate = `
+  <div class="bubble"></div>
+  <div class="leg left"></div>
+  <div class="leg right"></div>
+  <div class="arm left"></div>
+  <div class="arm right"></div>
+  <div class="torso"></div>
+  <div class="head">
+    <div class="eye left"></div>
+    <div class="eye right"></div>
+  </div>
+  <div class="hair"></div>`;
+
+// ---------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------
+
+// A random number between min and max, e.g. randomBetween(2, 4) -> 3.17
+function randomBetween(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+// Picks one random item from a list
+function pickRandom(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+// ---------------------------------------------------------
+// Setup and looks
+// ---------------------------------------------------------
+
+// Creates the character in the room. main.js calls this once.
+function setupCharacter() {
+  character.el = document.createElement("div");
+  character.el.innerHTML = characterTemplate;
+  document.getElementById("room").appendChild(character.el);
+
+  applyCharacterLook();
+  moveCharacterElement(0);   // place it instantly (0 seconds)
+  rest();                    // start the state machine
+}
+
+// Turns the saved colors into CSS variables (--skin, --hair, ...)
+function applyCharacterLook() {
+  const look = state.character.look;
+  for (const part in look) {
+    character.el.style.setProperty("--" + part, look[part]);
+  }
+}
+
+// Moves the element to character.x / character.y, taking "seconds" to get there.
+// The CSS "transition" does the smooth movement for us.
+function moveCharacterElement(seconds) {
+  character.el.style.transition = `left ${seconds}s linear, top ${seconds}s linear`;
+  character.el.style.left = character.x + "%";
+  character.el.style.top = character.y + "%";
+}
+
+// ---------------------------------------------------------
+// The state machine
+// ---------------------------------------------------------
+
+// Changes the current state. The state name is also a CSS class,
+// so style.css can draw each state differently (e.g. lying in bed).
+function setCharacterState(stateName) {
+  character.el.className = "character " + stateName;
+  character.el.querySelector(".bubble").textContent = ACTIVITY_BUBBLES[stateName] || "";
+  devLog("Character: " + stateName);
+}
+
+// State "idle": stand still for a moment, then choose what to do.
+function rest() {
+  setCharacterState("idle");
+  waitThen(randomBetween(...IDLE_SECONDS), chooseNextActivity);
+}
+
+// Picks something random to do next.
+function chooseNextActivity() {
+  // Only furniture that has a "spot" can be used
+  const usable = state.room.objects.filter((item) => item.spot);
+
+  if (usable.length === 0 || Math.random() < 0.3) {
+    // 30% of the time: just walk to a random place on the floor
+    walkTo(randomBetween(10, 90), randomBetween(82, 95), rest);
+  } else {
+    goUse(pickRandom(usable));
+  }
+}
+
+// Walks to a furniture's spot, then does its activity.
+function goUse(item) {
+  walkTo(item.spot.x, item.spot.y, () => doActivity(item.spot.action));
+}
+
+// State "walking": move to (x, y), then call onArrive.
+function walkTo(x, y, onArrive) {
+  // Face left or right depending on where we're going
+  // (-1 flips the drawing horizontally, see style.css)
+  character.el.style.setProperty("--facing", x < character.x ? -1 : 1);
+
+  // Time = distance / speed  (Math.hypot measures a straight line)
+  const distance = Math.hypot(x - character.x, y - character.y);
+  const seconds = distance / WALK_SPEED;
+
+  character.x = x;
+  character.y = y;
+  moveCharacterElement(seconds);
+  setCharacterState("walking");
+  waitThen(seconds, onArrive);
+}
+
+// States "lookOutside", "useComputer", "readInBed": do it for a while, then rest.
+function doActivity(activity) {
+  setCharacterState(activity);
+  waitThen(randomBetween(...ACTIVITY_SECONDS), rest);
+}
+
+// Waits some seconds, then runs "next".
+// Cancels any older wait first, so a click can interrupt the character.
+function waitThen(seconds, next) {
+  clearTimeout(character.timer);
+  character.timer = setTimeout(next, seconds * 1000);
+}
+
+// Makes the character do a specific activity right now (dev panel uses this).
+function forceActivity(activity) {
+  const item = state.room.objects.find((obj) => obj.spot && obj.spot.action === activity);
+  if (item) goUse(item);
+}

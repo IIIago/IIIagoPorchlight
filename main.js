@@ -4,7 +4,8 @@
 // from the other files already exists when it runs.
 // =========================================================
 
-loadState();   // from state.js: load the save, or start a new game
-drawRoom();    // from room.js:  draw the room and furniture
-updateHud();   // from hud.js:   show gold and resources
-setupDevPanel(); // from dev-panel.js: only does something with ?dev
+loadState();      // state.js:     load the save, or start a new game
+setupDevPanel();  // dev-panel.js: only does something with ?dev
+drawRoom();       // room.js:      draw the room and furniture
+updateHud();      // hud.js:       show gold and resources
+setupCharacter(); // character.js: create the character and start it

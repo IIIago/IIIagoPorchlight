@@ -179,3 +179,67 @@ body {
   font-size: 11px;
   overflow-wrap: anywhere;     /* break long lines instead of scrolling sideways */
 }
+
+/* =========================================================
+   CHARACTER   (colors: --skin, --hair, --shirt, --pants)
+   The element's (left, top) point is where the FEET are.
+   translate(-50%, -100%) moves the drawing up and left so the
+   feet land exactly on that point.
+   ========================================================= */
+.character {
+  --facing: 1;                 /* 1 = facing right, -1 = flipped (set by JS) */
+  position: absolute;
+  width: 7%;
+  height: 30%;
+  z-index: 10;                 /* always in front of furniture */
+  transform-origin: 50% 100%;  /* flip and rotate around the feet */
+  transform: translate(-50%, -100%) scaleX(var(--facing));
+  pointer-events: none;        /* clicks go through to the furniture */
+}
+.character div { position: absolute; }
+
+/* Body parts, in % of the character's box */
+.character .head  { left: 18%; top: 0;   width: 64%; height: 30%; background: var(--skin); border-radius: 50%; }
+.character .hair  { left: 14%; top: -3%; width: 72%; height: 14%; background: var(--hair); border-radius: 50% 50% 20% 20%; }
+.character .eye   { top: 45%; width: 10%; height: 18%; background: #222; border-radius: 50%; }
+.character .eye.left  { left: 30%; }
+.character .eye.right { right: 30%; }
+.character .torso { left: 20%; top: 29%; width: 60%; height: 36%; background: var(--shirt); border-radius: 30% 30% 10% 10%; }
+.character .arm   { top: 31%; width: 15%; height: 30%; background: var(--shirt); border-radius: 40%; transform-origin: 50% 0; }
+.character .arm.left  { left: 6%; }
+.character .arm.right { right: 6%; }
+.character .leg   { top: 62%; width: 20%; height: 38%; background: var(--pants); border-radius: 0 0 30% 30%; transform-origin: 50% 0; }
+.character .leg.left  { left: 28%; }
+.character .leg.right { right: 28%; }
+
+/* The emoji bubble above the head (empty = invisible) */
+.character .bubble {
+  left: 50%;
+  top: -30%;
+  font-size: 22px;
+  transform: translateX(-50%) scaleX(var(--facing));   /* un-flip, so emoji never shows mirrored */
+}
+
+/* ---------- One look per state ---------- */
+
+/* idle: gentle breathing */
+.character.idle .torso { animation: breathe 2s ease-in-out infinite; }
+
+/* walking: legs and arms swing back and forth */
+.character.walking .leg.left,  .character.walking .arm.right { animation: swing 0.4s ease-in-out infinite alternate; }
+.character.walking .leg.right, .character.walking .arm.left  { animation: swing 0.4s ease-in-out infinite alternate-reverse; }
+
+/* lookOutside and useComputer: we see the character's back, so no eyes, more hair */
+.character.lookOutside .eye,  .character.useComputer .eye  { display: none; }
+.character.lookOutside .hair, .character.useComputer .hair { height: 26%; }
+
+/* useComputer: arms move fast, like typing */
+.character.useComputer .arm { animation: swing 0.15s linear infinite alternate; }
+
+/* readInBed: lie down by rotating 90° around the feet (head goes left, onto the pillow) */
+.character.readInBed { transform: translate(-50%, -100%) rotate(-90deg); }
+.character.readInBed .bubble { transform: rotate(90deg); }   /* keep the emoji upright */
+
+/* Animations: "keyframes" describe how something changes over time */
+@keyframes swing   { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+@keyframes breathe { 50% { transform: scaleY(1.04); } }
