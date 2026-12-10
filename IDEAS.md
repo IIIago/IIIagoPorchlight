@@ -1,0 +1,126 @@
+# Game Ideas (living design doc)
+
+_Started 2026-12-10. Everything here is an idea, open to polish._
+
+## Vision
+- A social web game (mobile later). People play because their friends and celebrities play.
+- Grows with time: short sessions, timers, come back later.
+- Goal: successful and earns money.
+- Sign in with Google. Security matters from day one.
+- You are alive: you must take care of your character.
+
+## World structure
+- **House** inside a **Neighborhood** (up to 10 houses) inside a **City**.
+- Multiple cities eventually.
+- New players spawn in a random city and random neighborhood.
+- Players earn money to move out if they desire.
+
+## Your house
+- A 2D space, not blank: starts with walls, a bed and a computer desk in the bedroom.
+- 3 rooms: bedroom, kitchen, living room. **Focus on the bedroom first.**
+- Craft furniture and place it freely. Rotate items. Unlock new colors for each furniture. Everything fully customizable by the player.
+
+## Furniture unlocks interactions
+- Acquiring furniture is exciting because each piece unlocks new character interactions.
+- Can unlock 5 furnitures to test:
+  - **Chair:** sits and reads a book.
+  - **Ball:** kicks it sometimes.
+  - **Lamp:** turns it on or off sometimes.
+  - **TV:** turns it on and watches.
+  - **Sofa:** sits on it.
+
+## Character
+- Visible, animated character you customize: clothes, accessories.
+- Interactions are random, unless you click an object to interact.
+- **Idle animations:** walks around the room, looks out the window, sits at the computer, lies on the bed and reads.
+- **Action animations:** when studying, sits at the computer for the whole timer (typing, reading, taking notes).
+- Customization is a strong attraction and a fair way to monetize.
+
+## Health states
+- Default state: **Healthy**.
+- **Motivated:** can happen after work. More XP and more money.
+- **Sick:** -20% XP and -10% money. Low chance at home, but possible.
+- **Exhausted:** from logging or mining. -25% resources. Needs time to recover.
+- **Injured:** from hunting.
+- Activities outside home carry higher risk.
+- Higher trait level lowers the risk. Example: good hunters get hurt less.
+- Recover with medicine, bought at a pharmacy (if the city has one).
+- Detailed buffs and states to be designed later.
+
+## Food
+- Eating is optional.
+- Eating gives buffs. Details later.
+
+## Phone (main menu)
+- The character's phone is the in-game hub.
+- Buy and sell resources. Prices in gold only.
+- Call friends to help.
+- Access city facilities: pharmacy, supermarket, public market, and more.
+- Shows profile details, trait levels, gold and everything the game tracks.
+
+## Screen layout (HUD)
+- Gold tracker always visible at the top.
+- Resources tab: logs, ores, cloth, and more.
+
+## Traits (skills)
+- **Crafting & Production:** Woodcraft, Cooking, Engineering.
+- **Gathering & Resources:** Mining, Logging, Herbalism, Hunting, Farming.
+- **Knowledge & Utility:** Trading, Negotiation, Leadership.
+- Raise traits by studying at home on the computer: 1h, 2h, 4h, 8h.
+
+## Work and gold
+- Everyone starts as a freelancer.
+- Work for 2h, 4h, 8h, 12h. Working generates gold.
+- City buildings later create new jobs.
+
+## Crafting
+- Furniture needs gold, resources, a trait level and time.
+- Example: Chair = 100 logs + 10 gold, Woodcraft level 1, takes 1 hour.
+
+## Neighborhood (social)
+- Visit friends, clean their yard, give gifts.
+- Weekly title like "Neighborhood Friend" for the most helpful neighbor.
+- That person can request resources from the mayor, split among neighbors.
+- Neighborhood owner can remove someone (they stay in the city).
+- **Craft help:** invite a friend with a high craft level to speed up your craft. Their character appears in your house working on it.
+
+## City and Mayor
+- Mayor is a player elected by majority vote. Term around 2 weeks.
+- If the mayor doesn't log in for 3 days, the second most voted player takes over.
+- Mayor receives a small contribution from each neighborhood to construct buildings.
+- Every city has a City Hall. Possible buildings: police station, fire department, prison, schools (high school, college), research center, hospital, pharmacy, shopping, grocery, bank, hotel, restaurant, supermarket, and more.
+- Buildings cost a lot and take about 5 days. They create jobs for the population.
+- Mayor can buff something for 24h. Example: research 20% faster and 20% more XP (or money, to decide).
+- Advanced cities give benefits to their population.
+- Players can donate to the city. Donations are ranked.
+
+## Moving and joining cities
+- Move to another city, for example to live near a friend or a famous player.
+- Search players, find their city, apply to join.
+- If there's room, join instantly. If full, an application message goes to the mayor, who must make room.
+
+## Developer tools (very important)
+- A cheat panel for testing: add gold, resources, furnitures, trait levels.
+- Speed up or finish timers instantly.
+- Force health states and see chance rolls happen live, with a log of each roll and its odds, to spot bugs.
+- **Security:** in the browser prototype, show it only in dev mode. Once there is a server, only admin accounts can use it, checked on the server. It must never ship open to players.
+
+## Risks to solve
+- Empty cities: launch with one small city first.
+- Bad or absent mayors: inactivity rule, plus limits on mayor power and kicks.
+- Pay-to-win: sell looks and convenience, not power.
+- Scope: ship a small version first.
+- Cheating: game rules must run on the server, never trusted from the browser.
+
+## Roadmap (suggested order)
+1. Starter room (done).
+2. Core loop: work, study, gather, craft. Rules kept in their own file. **Add the developer cheat panel here.**
+3. Animated character with idle animations, plus the 5 test furnitures and their interactions.
+4. Health states and chance rolls, visible in the dev panel.
+5. Phone menu and HUD (gold and resources).
+6. Google sign-in, server, database, API. Move rules to the server.
+7. Character customization saved to profile.
+8. Friends, visits, gifts, craft help.
+9. Neighborhoods and weekly titles.
+10. City, mayor elections, buildings, buffs, pharmacy and food.
+11. Deployment, then mobile.
