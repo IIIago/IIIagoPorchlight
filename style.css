@@ -243,3 +243,112 @@ body {
 /* Animations: "keyframes" describe how something changes over time */
 @keyframes swing   { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
 @keyframes breathe { 50% { transform: scaleY(1.04); } }
+
+/* =========================================================
+   PHONE (main menu)
+   ========================================================= */
+
+/* The round 📱 button, fixed in the bottom-left corner */
+#phone-button {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  width: 64px;
+  height: 64px;
+  font-size: 32px;
+  background: #3d405b;
+  border: 3px solid #ffd93d;
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 50;
+}
+#phone-button:hover { transform: scale(1.1); }
+
+/* The phone itself */
+#phone {
+  position: fixed;
+  left: 16px;
+  bottom: 92px;                /* just above the button */
+  width: 240px;
+  height: 440px;
+  display: flex;
+  flex-direction: column;      /* top bar, screen, home button stacked */
+  padding: 10px;
+  background: #111;
+  border-radius: 28px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  z-index: 50;
+}
+/* display:flex above would beat the "hidden" attribute, so we
+   say it again here: hidden means not shown. */
+#phone[hidden] { display: none; }
+
+.phone-top {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 10px 6px;
+  font-size: 12px;
+}
+#phone-close { background: none; border: none; color: white; cursor: pointer; }
+
+#phone-screen {
+  flex: 1;                     /* take all the space left */
+  overflow-y: auto;
+  padding: 10px;
+  background: linear-gradient(160deg, #457b9d, #1d3557);
+  border-radius: 16px;
+  text-align: left;
+}
+
+/* The round home button under the screen */
+#phone-home {
+  width: 36px;
+  height: 36px;
+  margin: 8px auto 0;
+  background: #222;
+  border: 2px solid #555;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* Home screen: 3 app icons per row */
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.app-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: white;
+  font-size: 11px;
+  cursor: pointer;
+}
+.app-icon .emoji {
+  width: 48px;
+  height: 48px;
+  line-height: 48px;
+  font-size: 26px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+}
+.app-icon:hover .emoji { background: rgba(255, 255, 255, 0.35); }
+
+/* Inside an app */
+.app-title { margin: 0 0 10px; font-size: 18px; }
+#phone-screen h3 { margin: 12px 0 4px; font-size: 13px; color: #ffd93d; }
+.coming-soon { margin-top: 40px; text-align: center; opacity: 0.8; }
+.profile-list { margin: 0; padding: 0; list-style: none; }
+.profile-list li {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  text-transform: capitalize;
+}
