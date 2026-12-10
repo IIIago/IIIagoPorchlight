@@ -24,6 +24,12 @@ const ACTIVITY_BUBBLES = {
   readInBed: "📖",
 };
 
+// Bubbles at the computer during a timed activity (activities.js)
+const BUSY_BUBBLES = {
+  work: "💼",
+  study: "📚",
+};
+
 // The character's current situation (not saved: it resets on refresh)
 const character = {
   x: 50,          // feet position, in % of the room
@@ -98,9 +104,15 @@ function moveCharacterElement(seconds) {
 // Changes the current state. The state name is also a CSS class,
 // so style.css can draw each state differently (e.g. lying in bed).
 function setCharacterState(stateName) {
-  if (character.el.className === "character " + stateName) return;   // no change
+  // At the computer for a timed activity? Show 💼 for work, 📚 for study.
+  let bubble = ACTIVITY_BUBBLES[stateName] || "";
+  if (stateName === "useComputer" && state.activity) {
+    bubble = BUSY_BUBBLES[state.activity.type];
+  }
+  character.el.querySelector(".bubble").textContent = bubble;
+
+  if (character.el.className === "character " + stateName) return;   // same state
   character.el.className = "character " + stateName;
-  character.el.querySelector(".bubble").textContent = ACTIVITY_BUBBLES[stateName] || "";
   devLog("Character: " + stateName);
 }
 

@@ -378,3 +378,32 @@ body {
   background: #ffd93d;
 }
 .time-left { font-size: 20px; text-align: center; }
+
+/* Study app and trait lists */
+.trait-row {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 5px 8px;
+  margin-bottom: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: left;
+  text-transform: capitalize;  /* "woodcraft" shows as "Woodcraft" */
+  box-sizing: border-box;      /* count padding INSIDE the 100% width, so it fits */
+}
+button.trait-row { cursor: pointer; }
+button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
+.back {
+  margin-bottom: 6px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: #ffd93d;
+  cursor: pointer;
+}
+.cap { text-transform: capitalize; }
+.small { font-size: 12px; opacity: 0.8; }
