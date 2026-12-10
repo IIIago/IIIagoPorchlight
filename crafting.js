@@ -9,23 +9,23 @@
 // edit their save and craft for free.
 // =========================================================
 
-// Where each crafted furniture appears in the room, and its colors.
-// (x, y, width, height in % of the room, like the starting furniture)
+// Where each crafted furniture appears in the room (world pixels,
+// top-left corner of its picture), and the colors it's drawn with.
 // Moving furniture freely comes later; for now each has a fixed place.
 //
-// spot = where the character stands to use it, measured FROM the
+// spot = where the character's FEET go to use it, measured FROM the
 // furniture (dx, dy), plus the interaction (see interactions.js).
 const FURNITURE_LOOKS = {
-  ball:  { x: 62, y: 89, width: 3.5, height: 5.6, colors: { color: "#e63946" },
-           spot: { dx: -3, dy: 5.6, action: "kickBall" } },      // just left of the ball
-  chair: { x: 70, y: 64, width: 7,   height: 22,  colors: { wood: "#a0522d", seat: "#e9c46a" },
-           spot: { dx: 3.5, dy: 22, action: "readOnChair" } },   // sitting on the seat
-  lamp:  { x: 39, y: 46, width: 6,   height: 42,  colors: { shade: "#f4a261", metal: "#444444" },
-           spot: { dx: 7, dy: 44, action: "useLamp" } },         // next to the lamp
-  sofa:  { x: 40, y: 64, width: 22,  height: 24,  colors: { fabric: "#6d597a" },
-           spot: { dx: 11, dy: 22.5, action: "sitOnSofa" } },    // in the middle of the seat
-  tv:    { x: 10, y: 14, width: 18,  height: 20,  colors: { frame: "#222222", screen: "#3d405b" },
-           spot: { dx: 9, dy: 79, action: "watchTV" } },         // on the floor, under the TV
+  ball:  { x: 180, y: 168, colors: { color: "#e63946" },
+           spot: { dx: -8, dy: 8, action: "kickBall" } },       // just left of the ball
+  chair: { x: 24, y: 140, colors: { wood: "#8d5a35", seat: "#e9c46a" },
+           spot: { dx: 9, dy: 24, action: "readOnChair" } },    // sitting on the seat
+  lamp:  { x: 46, y: 128, colors: { shade: "#f4a261", metal: "#4a4a4a" },
+           spot: { dx: 16, dy: 42, action: "useLamp" } },       // just right of the lamp
+  sofa:  { x: 220, y: 148, colors: { fabric: "#6d597a" },
+           spot: { dx: 28, dy: 28, action: "sitOnSofa" } },     // middle of the seat
+  tv:    { x: 66, y: 12, colors: { frame: "#2b2b2b", screen: "#2b2d42" },
+           spot: { dx: 20, dy: 90, action: "watchTV" } },       // on the floor, under the TV
 };
 
 // Is this furniture already in the room? (one of each, for now)
@@ -76,19 +76,23 @@ function startCraft(recipeId) {
 function placeFurniture(recipeId) {
   if (ownsFurniture(recipeId)) return;
 
-  const recipe = RULES.crafting.recipes[recipeId];
-  const looks = FURNITURE_LOOKS[recipeId];
-
-  state.room.objects.push({
-    id: recipeId + "-" + Date.now(),   // unique, e.g. "chair-1765390000000"
-    name: recipe.name,
-    type: recipeId,
-    x: looks.x, y: looks.y, width: looks.width, height: looks.height,
-    colors: { ...looks.colors },
-    spot: null,   // null: the spot comes from FURNITURE_LOOKS (see getSpot)
-  });
+  state.room.objects.push(createFurnitureItem(recipeId));
   saveState();
   drawRoom();
+}
+
+// A new furniture item, in its default place, with its default colors.
+function createFurnitureItem(recipeId) {
+  const looks = FURNITURE_LOOKS[recipeId];
+  return {
+    id: recipeId + "-" + Date.now(),   // unique, e.g. "chair-1765390000000"
+    name: RULES.crafting.recipes[recipeId].name,
+    type: recipeId,
+    x: looks.x,
+    y: looks.y,
+    colors: { ...looks.colors },
+    spot: null,   // null: the spot comes from FURNITURE_LOOKS (see getSpot)
+  };
 }
 
 // Removes all crafted furniture (dev panel, for testing).

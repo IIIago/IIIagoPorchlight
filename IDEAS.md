@@ -2,6 +2,17 @@
 
 _Started 2026-12-10. Everything here is an idea, open to polish._
 
+## Art direction (most important for the look)
+- **Pixel art everywhere:** room, furniture, character, and later the UI.
+- **3/4 top-down view:** back wall at the top, floor seen from above, furniture shows its top and front.
+  The character walks anywhere on the floor and goes behind or in front of furniture (depth by height on screen).
+- Low resolution world (320 × 200 pixels) scaled up with sharp pixels.
+- Detailed and cozy: shading (light top, dark front), outlines, small props (mug, plant, curtains, door mat).
+- **Built for customization:** every sprite is drawn from the item's colors, so any furniture can be recolored.
+  The character is built in layers (body, clothes, hair, extras) so hair, clothes and accessories can be swapped.
+- Original art made for this game (no copied sprites).
+- Next art steps: more hairstyles, clothes layers, facial features, character customization screen, pixel-art UI.
+
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
 - Grows with time: short sessions, timers, come back later.

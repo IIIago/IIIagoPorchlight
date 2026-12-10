@@ -1,85 +1,42 @@
 // =========================================================
 // ROOM
-// Draws the room and its furniture from state.room,
+// Draws the room and its furniture from state.room (as pixel art),
 // and lets you click an item to select it.
 // =========================================================
 
-// The inner parts (HTML) of each type of furniture.
-// style.css gives each part its shape and color.
-const furnitureTemplates = {
-  window: `
-    <div class="glass"><div class="sun"></div></div>
-    <div class="bar-v"></div>
-    <div class="bar-h"></div>
-    <div class="sill"></div>`,
+// The picture of one furniture, drawn with its own colors (sprites-furniture.js).
+// "variant" = "normal", or "on" (lamp), "on1"/"on2" (TV), "roll" (ball)
+function furniturePicture(item, variant = "normal") {
+  const sprite = FURNITURE_SPRITES[item.type];
+  const key = [item.type, variant, JSON.stringify(item.colors)].join("|");
+  return cachedPicture(key, sprite.w, sprite.h, (p) => sprite.draw(p, item.colors, variant));
+}
 
-  desk: `
-    <div class="monitor"><div class="screen"></div></div>
-    <div class="stand"></div>
-    <div class="keyboard"></div>
-    <div class="top"></div>
-    <div class="leg left"></div>
-    <div class="leg right"></div>`,
-
-  bed: `
-    <div class="headboard"></div>
-    <div class="mattress"></div>
-    <div class="pillow"></div>
-    <div class="blanket"></div>
-    <div class="base"></div>
-    <div class="leg left"></div>
-    <div class="leg right"></div>`,
-
-  // Crafted furniture (see crafting.js)
-  ball: ``,   // just a circle: style.css draws it on the element itself
-
-  chair: `
-    <div class="back"></div>
-    <div class="seat"></div>
-    <div class="leg left"></div>
-    <div class="leg right"></div>`,
-
-  lamp: `
-    <div class="shade"></div>
-    <div class="pole"></div>
-    <div class="base"></div>`,
-
-  sofa: `
-    <div class="back"></div>
-    <div class="arm left"></div>
-    <div class="arm right"></div>
-    <div class="seat"></div>
-    <div class="leg left"></div>
-    <div class="leg right"></div>`,
-
-  tv: `
-    <div class="screen"></div>`,
-
-  carpet: `
-    <div class="eye left"></div>
-    <div class="eye right"></div>
-    <div class="mouth"></div>`,
-};
+// Shows a different variant of a furniture's picture (e.g. the lamp "on").
+function showFurnitureVariant(item, variant) {
+  const el = document.getElementById(item.id);
+  if (el) el.style.backgroundImage = "url(" + furniturePicture(item, variant) + ")";
+}
 
 // Builds ONE furniture element from its data and returns it.
 function createFurnitureElement(item) {
+  const sprite = FURNITURE_SPRITES[item.type];
   const el = document.createElement("div");
 
   el.className = "object " + item.type;   // e.g. "object desk"
   el.id = item.id;
-  el.innerHTML = furnitureTemplates[item.type];
 
-  // Position and size (in % so it scales with the room)
-  el.style.left = item.x + "%";
-  el.style.top = item.y + "%";
-  el.style.width = item.width + "%";
-  el.style.height = item.height + "%";
+  // Position (x, y = top-left corner) and size, in world pixels -> % of the room
+  el.style.left = worldX(item.x);
+  el.style.top = worldY(item.y);
+  el.style.width = worldX(sprite.w);
+  el.style.height = worldY(sprite.h);
 
-  // Every color becomes a CSS variable: { frame: "#fff" } -> --frame: #fff
-  for (const colorName in item.colors) {
-    el.style.setProperty("--" + colorName, item.colors[colorName]);
-  }
+  // DEPTH: things lower on the screen are drawn in front ("z-index").
+  // We use the furniture's bottom edge. Flat things (the carpet) stay under all.
+  el.style.zIndex = sprite.flat ? 1 : item.y + sprite.h;
 
+  el.style.backgroundImage = "url(" + furniturePicture(item, item.on ? "on" : "normal") + ")";
   if (item.on) el.classList.add("on");   // a lamp left on stays on
 
   el.addEventListener("click", () => selectFurniture(item));
@@ -90,8 +47,8 @@ function createFurnitureElement(item) {
 function drawRoom() {
   const roomEl = document.getElementById("room");
 
-  roomEl.style.setProperty("--wall", state.room.colors.wall);
-  roomEl.style.setProperty("--floor", state.room.colors.floor);
+  // The room itself (wall, floor, door) is one big picture
+  roomEl.style.backgroundImage = "url(" + drawRoomPicture(state.room.colors) + ")";
 
   // Remove old furniture, then add every item again
   roomEl.querySelectorAll(".object").forEach((el) => el.remove());

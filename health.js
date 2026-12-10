@@ -89,7 +89,9 @@ function rollHealth(activity) {
   return "";
 }
 
-// Shows the state on the character (style.css draws it: green face, bandage...)
+// The character's pixel art reads state.health every frame and draws
+// the green face, bandage... (sprites-character.js). We still mark the
+// element with data-health="sick", handy to inspect with F12.
 function updateHealthLook() {
-  character.el.dataset.health = state.health.status;   // becomes data-health="sick"
+  character.el.dataset.health = state.health.status;
 }

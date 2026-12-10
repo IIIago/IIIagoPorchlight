@@ -103,6 +103,7 @@ function setupDevPanel() {
         <button data-activity="useComputer">Computer</button>
         <button data-activity="readInBed">Bed</button>
         <button data-activity="wander">Wander</button>
+        <button data-action="hair" title="Next hairstyle">💇</button>
       </div>
       <div class="dev-row">
         <button data-activity="readOnChair" title="Chair">🪑</button>
@@ -141,7 +142,15 @@ function setupDevPanel() {
       devLog(data.resource + " +" + data.amount + " -> " + state.resources[data.resource]);
     }
     else if (data.activity === "wander") {
-      walkTo(randomBetween(10, 90), randomBetween(82, 95), rest);
+      wander();
+    }
+    else if (data.action === "hair") {
+      // Switch to the next hairstyle (sprites-character.js)
+      const styles = Object.keys(HAIR_STYLES);
+      const now = styles.indexOf(state.character.look.hairStyle);
+      state.character.look.hairStyle = styles[(now + 1) % styles.length];
+      saveState();
+      devLog("Hair: " + state.character.look.hairStyle);
     }
     else if (data.activity) {
       forceActivity(data.activity);

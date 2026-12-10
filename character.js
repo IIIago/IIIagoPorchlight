@@ -13,7 +13,9 @@
 
 // How it moves. These only change how things LOOK, not the game's
 // economy, so they stay here instead of game-rules.js.
-const WALK_SPEED = 20;               // % of the room per second
+// Positions are in WORLD PIXELS (the room is 320 × 200, see pixel-art.js).
+const WALK_SPEED = 45;               // pixels per second
+const FRAME_MS = 150;                // how long each walking picture shows
 const IDLE_SECONDS = [2, 4];         // [min, max] time standing still
 const ACTIVITY_SECONDS = [5, 10];    // [min, max] time doing an activity
 
@@ -36,36 +38,52 @@ const BUSY_BUBBLES = {
   study: "📚",
 };
 
-// Where the character goes to "leave" the room: past the left edge.
-// The room hides anything outside it (overflow: hidden in style.css).
-const OUTSIDE_SPOT = { x: -8, y: 92 };
+// Where the character goes to "leave" the room: the door's doormat.
+const OUTSIDE_SPOT = { x: 212, y: 70 };
 
-// Where the character builds furniture: the middle of the floor.
-const CRAFT_SPOT = { x: 50, y: 92 };
+// Where the character builds furniture: on the carpet.
+const CRAFT_SPOT = { x: 160, y: 134 };
+
+// The free floor area where it wanders around
+const WANDER_AREA = { x1: 96, x2: 210, y1: 100, y2: 186 };
+
+// How the character looks in each state: [direction, pose, facing]
+// (facing: 1 = right, -1 = left; only matters for "side")
+const STATE_LOOKS = {
+  idle:        ["down", "stand"],
+  lookOutside: ["up", "stand"],
+  useComputer: ["up", "stand"],
+  watchTV:     ["up", "stand"],
+  readInBed:   ["down", "stand"],
+  crafting:    ["down", "stand"],
+  readOnChair: ["down", "sit"],
+  sitOnSofa:   ["down", "sit"],
+  useLamp:     ["side", "stand", -1],
+  kickBall:    ["side", "walkA", 1],
+  away:        ["up", "stand"],
+};
+
+// States where the character is ON a furniture: drawn in front of it
+const ON_FURNITURE = ["readInBed", "readOnChair", "sitOnSofa"];
 
 // The character's current situation (not saved: it resets on refresh)
 const character = {
-  x: 50,          // feet position, in % of the room
-  y: 90,
+  x: 150,         // feet position, in world pixels
+  y: 150,
+  dir: "down",    // which way it looks: "down", "up" or "side"
+  facing: 1,      // 1 = right, -1 = left
+  target: null,   // where it's walking to: { x, y, onArrive }
+  state: null,    // the current state (null until the first one is set)
   timer: null,    // the waiting timer, so we can cancel it
   onLeave: null,  // what to do when the current activity stops (e.g. TV off)
   lastAction: null, // the last furniture activity, so we don't repeat it
   el: null,       // the HTML element
 };
 
-// The body parts. style.css draws each one.
+// The character's HTML: a speech bubble and the pixel-art picture
 const characterTemplate = `
   <div class="bubble"></div>
-  <div class="leg left"></div>
-  <div class="leg right"></div>
-  <div class="arm left"></div>
-  <div class="arm right"></div>
-  <div class="torso"></div>
-  <div class="head">
-    <div class="eye left"></div>
-    <div class="eye right"></div>
-  </div>
-  <div class="hair"></div>`;
+  <div class="sprite"></div>`;
 
 // ---------------------------------------------------------
 // Helpers
@@ -91,25 +109,84 @@ function setupCharacter() {
   character.el.innerHTML = characterTemplate;
   document.getElementById("room").appendChild(character.el);
 
-  applyCharacterLook();
-  moveCharacterElement(0);   // place it instantly (0 seconds)
-  rest();                    // start the state machine
+  placeCharacter();
+  rest();                                  // start the state machine
+  setInterval(characterLoop, 1000 / 60);   // start the animation loop: 60 times per second
 }
 
-// Turns the saved colors into CSS variables (--skin, --hair, ...)
-function applyCharacterLook() {
-  const look = state.character.look;
-  for (const part in look) {
-    character.el.style.setProperty("--" + part, look[part]);
+// The looks are drawn from state.character.look every frame
+// (sprites-character.js), so nothing to do here. Kept so other files
+// can call it after changing the looks.
+function applyCharacterLook() {}
+
+// Puts the element at character.x / character.y.
+// "z-index" decides who's in front: lower on the screen = in front.
+function placeCharacter() {
+  character.el.style.left = worldX(character.x);
+  character.el.style.top = worldY(character.y);
+  character.el.style.zIndex = ON_FURNITURE.includes(character.state) ? 500 : Math.round(character.y);
+}
+
+// ---------------------------------------------------------
+// The animation loop: runs 60 times per second.
+// Each time: move a little, then pick the right picture.
+// ---------------------------------------------------------
+function characterLoop() {
+  const now = performance.now();   // milliseconds since the page opened
+  // Time since the last loop, in seconds (max 0.1, so a slow moment
+  // doesn't make the character jump far)
+  const seconds = Math.min(0.1, (now - (character.lastTime || now)) / 1000);
+  character.lastTime = now;
+
+  moveTowardTarget(seconds);
+  drawCharacter(now);
+}
+
+// Walks a little bit toward the target. Arrived? Call onArrive.
+function moveTowardTarget(seconds) {
+  const target = character.target;
+  if (!target) return;
+
+  const dx = target.x - character.x;
+  const dy = target.y - character.y;
+  const distance = Math.hypot(dx, dy);
+  const step = WALK_SPEED * seconds;
+
+  if (distance <= step) {
+    character.x = target.x;
+    character.y = target.y;
+    character.target = null;
+    placeCharacter();
+    target.onArrive();
+  } else {
+    character.x += (dx / distance) * step;
+    character.y += (dy / distance) * step;
+    placeCharacter();
   }
 }
 
-// Moves the element to character.x / character.y, taking "seconds" to get there.
-// The CSS "transition" does the smooth movement for us.
-function moveCharacterElement(seconds) {
-  character.el.style.transition = `left ${seconds}s linear, top ${seconds}s linear`;
-  character.el.style.left = character.x + "%";
-  character.el.style.top = character.y + "%";
+// Picks the right picture for the current state and time.
+function drawCharacter(now) {
+  let dir, pose, facing;
+  if (character.state === "walking") {
+    dir = character.dir;
+    facing = character.facing;
+    // Walking = switching pictures every FRAME_MS milliseconds
+    const frames = dir === "side" ? ["walkA", "stand"] : ["walkA", "stand", "walkB", "stand"];
+    pose = frames[Math.floor(now / FRAME_MS) % frames.length];
+  } else {
+    [dir, pose, facing] = STATE_LOOKS[character.state] || STATE_LOOKS.idle;
+    facing = facing || character.facing;
+  }
+
+  const blinking = now % 3200 < 140;   // close the eyes for a moment every 3.2 s
+  const picture = getCharacterPicture(dir, pose, blinking);
+
+  // Only touch the page when something changed (faster)
+  const sprite = character.el.querySelector(".sprite");
+  const image = "url(" + picture + ")";
+  if (sprite.style.backgroundImage !== image) sprite.style.backgroundImage = image;
+  sprite.classList.toggle("flip", dir === "side" && facing === -1);
 }
 
 // ---------------------------------------------------------
@@ -126,7 +203,7 @@ function setCharacterState(stateName) {
   }
   character.el.querySelector(".bubble").textContent = bubble;
 
-  if (character.el.className === "character " + stateName) return;   // same state
+  if (character.state === stateName) return;   // same state
 
   // Leaving an activity? Run its "end" (turn the TV off...).
   // This also happens when a click interrupts it.
@@ -135,7 +212,9 @@ function setCharacterState(stateName) {
     character.onLeave = null;
   }
 
+  character.state = stateName;
   character.el.className = "character " + stateName;
+  placeCharacter();   // the z-index may change (sitting on furniture)
   devLog("Character: " + stateName);
 }
 
@@ -171,7 +250,7 @@ function chooseNextActivity() {
 
   if (usable.length === 0 || Math.random() < 0.2) {
     // 20% of the time: just walk to a random place
-    walkTo(randomBetween(10, 90), randomBetween(82, 95), rest);
+    wander();
   } else {
     goUse(pickWeighted(usable));
   }
@@ -225,21 +304,25 @@ function goUse(item) {
   }
 }
 
+// Walks to a random free place on the floor, then rests.
+function wander() {
+  const a = WANDER_AREA;
+  walkTo(Math.round(randomBetween(a.x1, a.x2)), Math.round(randomBetween(a.y1, a.y2)), rest);
+}
+
 // State "walking": move to (x, y), then call onArrive.
+// The animation loop (moveTowardTarget) does the actual moving.
 function walkTo(x, y, onArrive) {
-  // Face left or right depending on where we're going
-  // (-1 flips the drawing horizontally, see style.css)
-  character.el.style.setProperty("--facing", x < character.x ? -1 : 1);
+  clearTimeout(character.timer);   // cancel whatever we were waiting for
 
-  // Time = distance / speed  (Math.hypot measures a straight line)
-  const distance = Math.hypot(x - character.x, y - character.y);
-  const seconds = distance / WALK_SPEED;
+  // Which way to look: sideways if moving more left/right than up/down
+  const dx = x - character.x;
+  const dy = y - character.y;
+  character.dir = Math.abs(dx) > Math.abs(dy) ? "side" : (dy < 0 ? "up" : "down");
+  if (dx !== 0) character.facing = dx < 0 ? -1 : 1;
 
-  character.x = x;
-  character.y = y;
-  moveCharacterElement(seconds);
+  character.target = { x, y, onArrive };
   setCharacterState("walking");
-  waitThen(seconds, onArrive);
 }
 
 // States "lookOutside", "useComputer", "readInBed": do it for a while, then rest.
@@ -263,6 +346,7 @@ function doActivity(activity, item) {
 // Waits some seconds, then runs "next".
 // Cancels any older wait first, so a click can interrupt the character.
 function waitThen(seconds, next) {
+  character.target = null;   // stop walking, if we were
   clearTimeout(character.timer);
   character.timer = setTimeout(next, seconds * 1000);
 }
