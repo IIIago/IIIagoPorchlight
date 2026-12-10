@@ -91,7 +91,20 @@ function loadState() {
   saveState();
 }
 
-// Throws away the save and starts over (the dev panel will use this).
+// Adds gold (use a negative number to remove). Gold never goes below 0.
+// All gold changes go through here, so the rules live in one place.
+function addGold(amount) {
+  state.gold = Math.max(0, state.gold + amount);
+  saveState();
+}
+
+// Same idea for resources, e.g. addResource("logs", 10).
+function addResource(name, amount) {
+  state.resources[name] = Math.max(0, state.resources[name] + amount);
+  saveState();
+}
+
+// Throws away the save and starts over (the dev panel uses this).
 function resetState() {
   state = createNewState();
   saveState();
