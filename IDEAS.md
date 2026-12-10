@@ -114,13 +114,16 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 
 ## Roadmap (suggested order)
 1. Starter room (done).
-2. Core loop: work, study, gather, craft. Rules kept in their own file. **Add the developer cheat panel here.**
-3. Animated character with idle animations, plus the 5 test furnitures and their interactions.
-4. Health states and chance rolls, visible in the dev panel.
-5. Phone menu and HUD (gold and resources).
-6. Google sign-in, server, database, API. Move rules to the server.
-7. Character customization saved to profile.
-8. Friends, visits, gifts, craft help.
-9. Neighborhoods and weekly titles.
-10. City, mayor elections, buildings, buffs, pharmacy and food.
-11. Deployment, then mobile.
+2. Foundation: split code into files, save game in the browser, gold HUD.
+3. Developer cheat panel (dev mode only), so every later step is easy to test.
+4. Animated character with idle animations, using furniture "interaction spots".
+5. Phone menu shell: phone icon, app icons, Profile app. Other apps "coming soon".
+6. Core loop inside the phone: work, study, gather, craft. Rules kept in their own file.
+7. The 5 test furnitures and their interactions.
+8. Health states and chance rolls, visible in the dev panel.
+9. Google sign-in, server, database, API. Move rules to the server.
+10. Character customization saved to profile.
+11. Friends, visits, gifts, craft help.
+12. Neighborhoods and weekly titles.
+13. City, mayor elections, buildings, buffs, pharmacy and food.
+14. Deployment, then mobile.
