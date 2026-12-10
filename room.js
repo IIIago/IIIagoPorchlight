@@ -30,6 +30,31 @@ const furnitureTemplates = {
     <div class="leg left"></div>
     <div class="leg right"></div>`,
 
+  // Crafted furniture (see crafting.js)
+  ball: ``,   // just a circle: style.css draws it on the element itself
+
+  chair: `
+    <div class="back"></div>
+    <div class="seat"></div>
+    <div class="leg left"></div>
+    <div class="leg right"></div>`,
+
+  lamp: `
+    <div class="shade"></div>
+    <div class="pole"></div>
+    <div class="base"></div>`,
+
+  sofa: `
+    <div class="back"></div>
+    <div class="arm left"></div>
+    <div class="arm right"></div>
+    <div class="seat"></div>
+    <div class="leg left"></div>
+    <div class="leg right"></div>`,
+
+  tv: `
+    <div class="screen"></div>`,
+
   carpet: `
     <div class="eye left"></div>
     <div class="eye right"></div>

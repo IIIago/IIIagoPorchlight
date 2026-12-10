@@ -64,6 +64,21 @@ const RULES = {
     bonusPerLevel: 0.1,   // +10% resources for each trait level
   },
 
+  // Crafting: spend gold and resources to build furniture, at home.
+  //   cost   -> what you pay when you START ("gold" or any resource)
+  //   trait / level -> the trait level you need (null = anyone can)
+  //   hours  -> how long it takes, in game hours
+  //   xp     -> XP for that trait when it's done
+  crafting: {
+    recipes: {
+      ball:  { name: "Ball",  icon: "⚽", cost: { crops: 10, gold: 5 },             trait: null,          level: 0, hours: 1, xp: 0 },
+      chair: { name: "Chair", icon: "🪑", cost: { logs: 30, gold: 10 },             trait: "woodcraft",   level: 1, hours: 1, xp: 50 },
+      lamp:  { name: "Lamp",  icon: "💡", cost: { ores: 10, logs: 10, gold: 20 },   trait: "engineering", level: 1, hours: 2, xp: 100 },
+      sofa:  { name: "Sofa",  icon: "🛋️", cost: { logs: 40, crops: 20, gold: 30 },  trait: "woodcraft",   level: 2, hours: 4, xp: 200 },
+      tv:    { name: "TV",    icon: "📺", cost: { ores: 25, gold: 50 },             trait: "engineering", level: 2, hours: 4, xp: 200 },
+    },
+  },
+
   // XP needed for level 1 (see getLevel below)
   xpPerLevel: 100,
 
