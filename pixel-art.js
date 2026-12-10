@@ -1,0 +1,92 @@
+// =========================================================
+// PIXEL ART ENGINE
+// Every picture in the game is drawn by code, pixel by pixel,
+// on a tiny invisible <canvas>. Then the browser scales it up
+// with sharp edges (image-rendering: pixelated in style.css).
+//
+// Why draw by code instead of using image files?
+//   - colors stay customizable: we redraw with the player's colors
+//   - no files to download, and easy to change
+//
+// The whole room is a 320 × 200 pixel world (16:10, like the screen).
+// =========================================================
+
+const WORLD = { width: 320, height: 200 };
+
+// Converts world pixels to % of the room, for CSS positions.
+function worldX(x) { return (x / WORLD.width) * 100 + "%"; }
+function worldY(y) { return (y / WORLD.height) * 100 + "%"; }
+
+// ---------------------------------------------------------
+// Colors
+// ---------------------------------------------------------
+
+// Makes a color lighter (amount > 0) or darker (amount < 0).
+//   shade("#808080", 0.5) -> halfway to white
+//   shade("#808080", -0.5) -> halfway to black
+// Pixel art uses 2-4 shades of each color to fake light and depth.
+function shade(hex, amount) {
+  const n = parseInt(hex.slice(1), 16);    // "#ff8000" -> one number
+  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const mix = (c) => amount >= 0 ? c + (255 - c) * amount : c * (1 + amount);
+  r = Math.round(mix(r)); g = Math.round(mix(g)); b = Math.round(mix(b));
+  return "#" + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+}
+
+// ---------------------------------------------------------
+// The painter: simple drawing tools on a tiny canvas
+// ---------------------------------------------------------
+
+// Creates a w × h picture. "draw" receives a painter "p" with tools:
+//   p.px(x, y, color)            one pixel
+//   p.rect(x, y, w, h, color)    a filled rectangle
+//   p.ellipse(cx, cy, rx, ry, color)  a filled oval
+//   p.grid(rows, colors, x, y)   a picture from text (see below)
+// Returns the picture as an image address (a "data URL").
+function makePicture(w, h, draw) {
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+
+  const p = {
+    px(x, y, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, 1, 1);
+    },
+    rect(x, y, rw, rh, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, rw, rh);
+    },
+    // An oval, filled row by row so the edges stay pixel-sharp
+    ellipse(cx, cy, rx, ry, color) {
+      ctx.fillStyle = color;
+      for (let dy = -ry; dy <= ry; dy++) {
+        const half = Math.round(rx * Math.sqrt(1 - (dy * dy) / (ry * ry)));
+        ctx.fillRect(cx - half, cy + dy, half * 2, 1);
+      }
+    },
+    // Draws a picture written as text: each letter is a color,
+    // "." is transparent. Example: [".oo.", "oSSo"] with { o: "#000", S: "#fc9" }
+    grid(rows, colors, x = 0, y = 0) {
+      rows.forEach((row, ry) => {
+        for (let rx = 0; rx < row.length; rx++) {
+          const color = colors[row[rx]];
+          if (color) p.px(x + rx, y + ry, color);
+        }
+      });
+    },
+  };
+
+  draw(p);
+  return canvas.toDataURL();
+}
+
+// Drawing the same picture again and again is slow, so we remember
+// every picture by a "key" (its name + colors) and reuse it.
+const pictureCache = {};
+
+function cachedPicture(key, w, h, draw) {
+  if (!pictureCache[key]) pictureCache[key] = makePicture(w, h, draw);
+  return pictureCache[key];
+}

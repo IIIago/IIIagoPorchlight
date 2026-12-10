@@ -54,10 +54,22 @@ function getSpot(item) {
 
 // ---------------------------------------------------------
 // TV: on while watching. (Not saved: it's only on while in use.)
+// While on, it switches between two pictures: a tiny cartoon.
 // ---------------------------------------------------------
+let tvTimer = null;
+
 function setTvOn(item, on) {
-  const el = document.getElementById(item.id);
-  if (el) el.classList.toggle("on", on);   // toggle(class, true/false) adds or removes it
+  clearInterval(tvTimer);
+  if (!on) {
+    showFurnitureVariant(item, "normal");
+    return;
+  }
+  let frame = 1;
+  showFurnitureVariant(item, "on1");
+  tvTimer = setInterval(() => {
+    frame = frame === 1 ? 2 : 1;
+    showFurnitureVariant(item, "on" + frame);   // "on1" / "on2"
+  }, 400);
 }
 
 // ---------------------------------------------------------
@@ -66,7 +78,8 @@ function setTvOn(item, on) {
 function toggleLamp(item) {
   item.on = !item.on;
   saveState();
-  document.getElementById(item.id).classList.toggle("on", item.on);
+  document.getElementById(item.id).classList.toggle("on", item.on);   // the glow (style.css)
+  showFurnitureVariant(item, item.on ? "on" : "normal");               // the picture
   devLog("Lamp " + (item.on ? "on" : "off"));
 }
 
@@ -74,18 +87,22 @@ function toggleLamp(item) {
 // BALL: rolls to a new place on the floor (saved in the item).
 // ---------------------------------------------------------
 function kickBall(item) {
-  character.el.style.setProperty("--facing", 1);   // face the ball (it's on our right)
+  // Roll 30 to 70 pixels to the right, or back left near the wall
+  let newX = item.x + Math.round(randomBetween(30, 70));
+  if (newX > 290) newX = item.x - Math.round(randomBetween(30, 70));
+  newX = Math.max(100, Math.min(290, newX));   // keep it on the open floor
 
-  // Roll 10 to 25% to the right, or bounce back left near the wall
-  let newX = item.x + randomBetween(10, 25);
-  if (newX > 85) newX = item.x - randomBetween(10, 25);
-  newX = Math.max(10, Math.min(85, newX));   // keep it inside the room
-
+  // The CSS transition slides it; switching pictures makes it look like it rolls
   const el = document.getElementById(item.id);
-  el.style.left = newX + "%";
-  el.style.transform = "rotate(" + (newX - item.x) * 25 + "deg)";   // spin while rolling
+  el.style.left = worldX(newX);
+  let frame = 0;
+  const rolling = setInterval(() => {
+    frame++;
+    showFurnitureVariant(item, frame % 2 ? "roll" : "normal");
+    if (frame >= 8) clearInterval(rolling);
+  }, 120);
 
   item.x = newX;
   saveState();
-  devLog("Kicked the ball to x=" + Math.round(newX));
+  devLog("Kicked the ball to x=" + newX);
 }

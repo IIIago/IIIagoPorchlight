@@ -17,7 +17,7 @@ const SAVE_KEY = "iiiago-first-game-save";
 // Change this number when the shape of the state changes.
 // Old saves with a different version get replaced by a fresh game,
 // so they can't break the new code.
-const SAVE_VERSION = 2;   // 2: added the character
+const SAVE_VERSION = 3;   // 2: added the character. 3: pixel-art room, in pixels
 
 // The game's current state. Every other file reads and changes this.
 let state;
@@ -40,51 +40,66 @@ function createNewState() {
     // so the two can never disagree.
     traits: createStartingTraits(),
 
-    // How the character looks. Each color becomes a CSS variable,
-    // just like furniture. Clothes customization will change these.
+    // How the character looks (sprites-character.js draws it with these).
+    // Clothes and hair customization will change these.
     character: {
-      look: { skin: "#f1c27d", hair: "#4a2c1a", shirt: "#2a9d8f", pants: "#264653" },
+      look: { hairStyle: "short", skin: "#f1c27d", hair: "#4a2c1a", shirt: "#e9c46a", pants: "#3d5a80" },
     },
 
-    room: {
-      colors: { wall: "#f6d6a8", floor: "#b07a4f" },
-
-      // Each furniture item:
-      //   id     -> unique name, to find this exact item
-      //   type   -> kind of furniture (matches a CSS class)
-      //   x, y, width, height -> position and size, in % of the room
-      //   colors -> each one becomes a CSS variable (e.g. --frame)
-      //   spot   -> where the character stands to use it, in % of the room,
-      //             and what it does there. The character uses this later.
-      // Items are drawn in list order: later items appear on top.
-      objects: [
-        {
-          id: "window1", name: "Window", type: "window",
-          x: 41, y: 10, width: 18, height: 34,
-          colors: { frame: "#ffffff", glass: "#9fd8ff", sun: "#ffd93d" },
-          spot: { x: 50, y: 85, action: "lookOutside" },
-        },
-        {
-          id: "carpet1", name: "Silly Carpet", type: "carpet",
-          x: 34, y: 80, width: 30, height: 15,
-          colors: { rug: "#ff7eb6", dots: "#ffe066" },
-          spot: null,   // nothing to do with the carpet (yet!)
-        },
-        {
-          id: "desk1", name: "Desk with Computer", type: "desk",
-          x: 64, y: 40, width: 30, height: 46,
-          colors: { wood: "#8b5a2b", computer: "#333333", screen: "#3a7bd5" },
-          spot: { x: 76, y: 86, action: "useComputer" },
-        },
-        {
-          id: "bed1", name: "Bed", type: "bed",
-          x: 4, y: 55, width: 34, height: 33,
-          colors: { frame: "#6b4226", blanket: "#e63946", pillow: "#ffffff" },
-          spot: { x: 31, y: 66, action: "readInBed" },   // feet here, head on the pillow
-        },
-      ],
-    },
+    room: createStartingRoom(),
   };
+}
+
+// The starting bedroom. Positions are in WORLD PIXELS: the room is
+// 320 × 200 (pixel-art.js). The wall is the top 64 pixels.
+//
+// Each furniture item:
+//   id     -> unique name, to find this exact item
+//   type   -> kind of furniture (its picture in sprites-furniture.js)
+//   x, y   -> top-left corner of its picture (the size comes from the picture)
+//   colors -> the colors its picture is drawn with
+//   spot   -> where the character's FEET go to use it, and what it does there
+function createStartingRoom() {
+  return {
+    colors: { wall: "#9fc5c8", floor: "#b07a4f" },
+    objects: [
+      {
+        id: "window1", name: "Window", type: "window", x: 136, y: 8,
+        colors: { frame: "#f4f1ea", glass: "#8fd3ff", sun: "#ffd93d", curtain: "#e07a5f" },
+        spot: { x: 160, y: 80, action: "lookOutside" },
+      },
+      {
+        id: "carpet1", name: "Silly Carpet", type: "carpet", x: 120, y: 112,
+        colors: { rug: "#ff7eb6", dots: "#ffe066" },
+        spot: null,   // nothing to do with the carpet (yet!)
+      },
+      {
+        id: "desk1", name: "Desk with Computer", type: "desk", x: 232, y: 40,
+        colors: { wood: "#9c6b3f", computer: "#3a3f4b", screen: "#3a7bd5" },
+        spot: { x: 258, y: 92, action: "useComputer" },
+      },
+      {
+        id: "bed1", name: "Bed", type: "bed", x: 16, y: 44,
+        colors: { frame: "#7a4b2a", blanket: "#e63946", pillow: "#ffffff" },
+        spot: { x: 36, y: 80, action: "readInBed" },   // feet here = head on the pillow
+      },
+    ],
+  };
+}
+
+// Version 3 measures the room in pixels instead of %, with a new layout.
+// We keep gold, traits, health... and rebuild the room: the starting
+// furniture in its new places, plus every crafted furniture you had.
+// (This is called a "migration": changing old saved data to a new shape.)
+function upgradeFromVersion2(saved) {
+  const crafted = saved.room.objects.filter((item) => RULES.crafting.recipes[item.type]);
+  saved.room = createStartingRoom();
+  for (const old of crafted) {
+    const item = createFurnitureItem(old.type);   // crafting.js: new position, default colors
+    item.on = old.on;                              // a lamp that was on stays on
+    saved.room.objects.push(item);
+  }
+  saved.version = 3;
 }
 
 // Everyone starts with 0 XP in every trait from the rules.
@@ -106,6 +121,9 @@ function saveState() {
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+    // Old version 2 save? Upgrade it instead of erasing it.
+    if (saved && saved.version === 2) upgradeFromVersion2(saved);
+
     if (saved && saved.version === SAVE_VERSION) {
       // Fill in fields that were added AFTER this save was made.
       // "..." copies fields: first all fields of a new game, then the
@@ -115,6 +133,7 @@ function loadState() {
       state = { ...fresh, ...saved };
       state.traits = { ...fresh.traits, ...saved.traits };            // new traits too
       state.resources = { ...fresh.resources, ...saved.resources };   // new resources too
+      state.character.look = { ...fresh.character.look, ...saved.character.look };  // new look fields
       return;
     }
   } catch (error) {

@@ -68,93 +68,49 @@ body {
   z-index: 40;
 }
 
-/* --wall and --floor are CSS variables set by game.js */
-.wall {
-  position: absolute;
-  inset: 0 0 30% 0;            /* top right bottom left: wall = top 70% */
-  background: var(--wall);
-}
-
-.floor {
-  position: absolute;
-  inset: 70% 0 0 0;            /* floor = bottom 30% */
-  background: var(--floor);
-  border-top: 6px solid rgba(0, 0, 0, 0.25);   /* a simple baseboard */
-}
-
 /* =========================================================
-   SHARED RULES FOR EVERY OBJECT
+   PIXEL ART
+   Every picture is tiny (the room is 320 × 200 pixels) and scaled up.
+   "image-rendering: pixelated" keeps the pixels sharp squares
+   instead of blurring them.
    ========================================================= */
+#room,
+.object,
+.character .sprite {
+  image-rendering: pixelated;
+  background-size: 100% 100%;  /* stretch the picture to the element's size */
+  background-repeat: no-repeat;
+}
+
+/* Furniture: room.js sets position, size, picture and z-index (depth) */
 .object {
-  position: absolute;          /* game.js sets left/top/width/height */
+  position: absolute;
   cursor: pointer;
 }
+.object:hover { filter: brightness(1.08); }
 
-/* Every part of an object is also placed absolutely, in % of the object */
-.object div {
-  position: absolute;
-}
-
-/* Highlight the clicked object */
+/* The clicked object gets a yellow glow that follows its pixel shape
+   (drop-shadow follows the picture's outline, unlike a box border) */
 .object.selected {
-  outline: 3px dashed yellow;
-  outline-offset: 4px;
+  filter: drop-shadow(2px 0 0 #ffd93d) drop-shadow(-2px 0 0 #ffd93d)
+          drop-shadow(0 2px 0 #ffd93d) drop-shadow(0 -2px 0 #ffd93d);
 }
 
-/* =========================================================
-   WINDOW   (colors: --frame, --glass, --sun)
-   ========================================================= */
-.window {
-  background: var(--frame);
-  border-radius: 4px;
+/* The ball slides when kicked */
+.ball { transition: left 1s ease-out; }
+
+/* Lamp ON: a soft circle of light around the shade.
+   ::after adds an extra "invisible element" we can style, without HTML. */
+.lamp.on::after {
+  content: "";
+  position: absolute;
+  left: -300%;
+  top: -60%;
+  width: 700%;
+  height: 120%;
+  background: radial-gradient(circle, rgba(255, 230, 120, 0.4), transparent 60%);
+  pointer-events: none;        /* the light can't be clicked */
 }
-.window .glass { inset: 6%; background: var(--glass); overflow: hidden; }
-.window .sun   { top: 12%; right: 12%; width: 30%; aspect-ratio: 1; border-radius: 50%; background: var(--sun); }
-.window .bar-v { left: 48%; top: 0; width: 4%; height: 100%; background: var(--frame); }
-.window .bar-h { top: 48%; left: 0; height: 4%; width: 100%; background: var(--frame); }
-.window .sill  { left: -8%; bottom: -6%; width: 116%; height: 7%; background: var(--frame); filter: brightness(0.9); }
-
-/* =========================================================
-   DESK + COMPUTER   (colors: --wood, --computer, --screen)
-   ========================================================= */
-.desk .monitor  { left: 30%; top: 0;   width: 40%; height: 34%; background: var(--computer); border-radius: 4px; }
-.desk .screen   { inset: 8%; background: var(--screen); border-radius: 2px; }
-.desk .stand    { left: 47%; top: 34%; width: 6%;  height: 7%;  background: var(--computer); }
-.desk .keyboard { left: 22%; top: 40%; width: 30%; height: 4%;  background: var(--computer); border-radius: 2px; }
-.desk .top      { left: 0;   top: 44%; width: 100%; height: 7%; background: var(--wood); border-radius: 3px; }
-/* filter: brightness() makes the legs a bit darker than the top */
-.desk .leg      { top: 51%; width: 6%; height: 49%; background: var(--wood); filter: brightness(0.8); }
-.desk .leg.left  { left: 4%; }
-.desk .leg.right { right: 4%; }
-
-/* =========================================================
-   BED   (colors: --frame, --blanket, --pillow)
-   ========================================================= */
-.bed .headboard { left: 0;   top: 0;   width: 7%;  height: 100%; background: var(--frame); border-radius: 8px 8px 0 0; }
-.bed .mattress  { left: 7%;  top: 45%; width: 92%; height: 22%; background: #fafafa; border-radius: 6px; }
-.bed .pillow    { left: 9%;  top: 30%; width: 20%; height: 20%; background: var(--pillow); border-radius: 40%; }
-.bed .blanket   { left: 30%; top: 40%; width: 69%; height: 30%; background: var(--blanket); border-radius: 8px; }
-.bed .base      { left: 7%;  top: 67%; width: 93%; height: 12%; background: var(--frame); }
-.bed .leg       { top: 79%; width: 5%; height: 21%; background: var(--frame); filter: brightness(0.8); }
-.bed .leg.left  { left: 8%; }
-.bed .leg.right { right: 1%; }
-
-/* =========================================================
-   SILLY CARPET   (colors: --rug, --dots)
-   An oval with polka dots and a smiley face.
-   ========================================================= */
-.carpet {
-  border-radius: 50%;          /* turns the box into an oval */
-  border: 4px dashed rgba(255, 255, 255, 0.6);
-  /* a repeating pattern of small circles = polka dots */
-  background:
-    radial-gradient(circle, var(--dots) 18%, transparent 20%) 0 0 / 22px 22px,
-    var(--rug);
-}
-.carpet .eye       { top: 22%; width: 5%; height: 25%; background: #222; border-radius: 50%; }
-.carpet .eye.left  { left: 40%; }
-.carpet .eye.right { right: 40%; }
-.carpet .mouth     { left: 40%; top: 45%; width: 20%; height: 25%; border-bottom: 4px solid #222; border-radius: 0 0 50% 50%; }
 
 /* =========================================================
    DEVELOPER PANEL (only exists with ?dev in the address)
@@ -202,68 +158,65 @@ body {
 }
 
 /* =========================================================
-   CHARACTER   (colors: --skin, --hair, --shirt, --pants)
-   The element's (left, top) point is where the FEET are.
-   translate(-50%, -100%) moves the drawing up and left so the
-   feet land exactly on that point.
+   CHARACTER (pixel art: 16 × 24 pixels = 5% × 12% of the room)
+   The element's (left, top) point is where the FEET are:
+   translate(-50%, -100%) moves the picture up and left onto it.
    ========================================================= */
 .character {
-  --facing: 1;                 /* 1 = facing right, -1 = flipped (set by JS) */
   position: absolute;
-  width: 7%;
-  height: 30%;
-  z-index: 10;                 /* always in front of furniture */
-  transform-origin: 50% 100%;  /* flip and rotate around the feet */
-  transform: translate(-50%, -100%) scaleX(var(--facing));
+  width: 5%;
+  height: 12%;
+  transform: translate(-50%, -100%);
   pointer-events: none;        /* clicks go through to the furniture */
+  transition: opacity 0.4s;
 }
-.character div { position: absolute; }
+.character .sprite { width: 100%; height: 100%; }
 
-/* Body parts, in % of the character's box */
-.character .head  { left: 18%; top: 0;   width: 64%; height: 30%; background: var(--skin); border-radius: 50%; }
-.character .hair  { left: 14%; top: -3%; width: 72%; height: 14%; background: var(--hair); border-radius: 50% 50% 20% 20%; }
-.character .eye   { top: 45%; width: 10%; height: 18%; background: #222; border-radius: 50%; }
-.character .eye.left  { left: 30%; }
-.character .eye.right { right: 30%; }
-.character .torso { left: 20%; top: 29%; width: 60%; height: 36%; background: var(--shirt); border-radius: 30% 30% 10% 10%; }
-.character .arm   { top: 31%; width: 15%; height: 30%; background: var(--shirt); border-radius: 40%; transform-origin: 50% 0; }
-.character .arm.left  { left: 6%; }
-.character .arm.right { right: 6%; }
-.character .leg   { top: 62%; width: 20%; height: 38%; background: var(--pants); border-radius: 0 0 30% 30%; transform-origin: 50% 0; }
-.character .leg.left  { left: 28%; }
-.character .leg.right { right: 28%; }
+/* Facing left = the "side" picture mirrored.
+   "scale" and "translate" are separate properties, so the flip and
+   the bobbing animation below don't overwrite each other. */
+.character .sprite.flip { scale: -1 1; }
+
+/* A soft shadow on the floor under the feet */
+.character::after {
+  content: "";
+  position: absolute;
+  left: 15%;
+  bottom: -3%;
+  width: 70%;
+  height: 9%;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 50%;
+  z-index: -1;                 /* behind the picture */
+}
 
 /* The emoji bubble above the head (empty = invisible) */
 .character .bubble {
+  position: absolute;
   left: 50%;
-  top: -30%;
-  font-size: min(3vw, 4.8vh);  /* grows with the room */
-  transform: translateX(-50%) scaleX(var(--facing));   /* un-flip, so emoji never shows mirrored */
+  bottom: 100%;
+  transform: translateX(-50%);
+  font-size: min(2.6vw, 4.2vh);  /* grows with the room */
 }
 
-/* ---------- One look per state ---------- */
+/* ---------- Looks per state ---------- */
 
-/* idle: gentle breathing */
-.character.idle .torso { animation: breathe 2s ease-in-out infinite; }
+/* Typing at the computer, hammering while crafting: a little bob */
+.character.useComputer .sprite { animation: bob 0.5s steps(2) infinite; }
+.character.crafting .sprite    { animation: bob 0.25s steps(2) infinite; }
+@keyframes bob { 50% { translate: 0 -4%; } }
 
-/* walking: legs and arms swing back and forth */
-.character.walking .leg.left,  .character.walking .arm.right { animation: swing 0.4s ease-in-out infinite alternate; }
-.character.walking .leg.right, .character.walking .arm.left  { animation: swing 0.4s ease-in-out infinite alternate-reverse; }
+/* In bed: only the head shows, on the pillow (the blanket covers the rest) */
+.character.readInBed .sprite { clip-path: inset(0 0 54% 0); }
 
-/* lookOutside and useComputer: we see the character's back, so no eyes, more hair */
-.character.lookOutside .eye,  .character.useComputer .eye,  .character.watchTV .eye  { display: none; }
-.character.lookOutside .hair, .character.useComputer .hair, .character.watchTV .hair { height: 26%; }
+/* No floor shadow when lying, sitting or outside */
+.character.readInBed::after,
+.character.readOnChair::after,
+.character.sitOnSofa::after,
+.character.away::after { display: none; }
 
-/* useComputer: arms move fast, like typing */
-.character.useComputer .arm { animation: swing 0.15s linear infinite alternate; }
-
-/* readInBed: lie down by rotating 90° around the feet (head goes left, onto the pillow) */
-.character.readInBed { transform: translate(-50%, -100%) rotate(-90deg); }
-.character.readInBed .bubble { transform: rotate(90deg); }   /* keep the emoji upright */
-
-/* Animations: "keyframes" describe how something changes over time */
-@keyframes swing   { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
-@keyframes breathe { 50% { transform: scaleY(1.04); } }
+/* Outside: fades out through the door */
+.character.away { opacity: 0; }
 
 /* =========================================================
    PHONE (main menu)
@@ -451,45 +404,6 @@ button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
 #popup h3 { margin: 8px 0 4px; font-size: 14px; color: #ffd93d; }
 #popup .shift span { font-size: 12px; }
 
-/* =========================================================
-   CRAFTED FURNITURE
-   ========================================================= */
-
-/* BALL (colors: --color): a circle with a shiny spot */
-.ball {
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, #ffffff 12%, var(--color) 16%);
-}
-
-/* CHAIR (colors: --wood, --seat), seen from the side, facing the desk */
-.chair .back  { left: 0;   top: 0;   width: 14%; height: 60%; background: var(--wood); border-radius: 4px 4px 0 0; }
-.chair .seat  { left: 0;   top: 52%; width: 100%; height: 12%; background: var(--seat); border-radius: 3px; }
-.chair .leg   { top: 64%; width: 12%; height: 36%; background: var(--wood); }
-.chair .leg.left  { left: 2%; }
-.chair .leg.right { right: 2%; }
-
-/* LAMP (colors: --shade, --metal). clip-path cuts the shade into a trapezoid. */
-.lamp .shade { left: 0;   top: 0;   width: 100%; height: 22%; background: var(--shade); clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%); }
-.lamp .pole  { left: 45%; top: 22%; width: 10%;  height: 74%; background: var(--metal); }
-.lamp .base  { left: 15%; bottom: 0; width: 70%; height: 5%;  background: var(--metal); border-radius: 50% 50% 0 0; }
-
-/* SOFA (colors: --fabric), seen from the front */
-.sofa .back { left: 8%; top: 0;   width: 84%; height: 60%; background: var(--fabric); border-radius: 12px 12px 0 0; filter: brightness(0.85); }
-.sofa .seat { left: 8%; top: 50%; width: 84%; height: 28%; background: var(--fabric); border-radius: 6px; }
-.sofa .arm  { top: 30%; width: 13%; height: 55%; background: var(--fabric); border-radius: 10px; filter: brightness(0.75); }
-.sofa .arm.left  { left: 0; }
-.sofa .arm.right { right: 0; }
-.sofa .leg  { top: 85%; width: 5%; height: 15%; background: #3b2a1a; }
-.sofa .leg.left  { left: 8%; }
-.sofa .leg.right { right: 8%; }
-
-/* TV (colors: --frame, --screen), hanging on the wall */
-.tv { background: var(--frame); border-radius: 6px; }
-.tv .screen { inset: 7%; background: var(--screen); border-radius: 2px; }
-
-/* The character hammering while crafting */
-.character.crafting .arm.right { animation: swing 0.25s ease-in-out infinite alternate; }
-
 /* Craft app */
 .recipe {
   margin-bottom: 8px;
@@ -514,48 +428,6 @@ button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
 .craft-button:disabled { background: rgba(0, 0, 0, 0.3); color: #ddd; cursor: default; font-weight: normal; }
 
 /* =========================================================
-   FURNITURE INTERACTIONS (see interactions.js)
-   ========================================================= */
-
-/* Sitting (chair, sofa): the spot puts the hips on the seat,
-   and shorter legs look like knees bent toward us. */
-.character.readOnChair .leg,
-.character.sitOnSofa .leg { height: 24%; }
-
-/* Reading on the chair: arms up, holding the book */
-.character.readOnChair .arm { transform: rotate(-25deg); }
-.character.readOnChair .arm.right { transform: rotate(25deg); }
-
-/* Kicking: the right leg swings out and back (2 times) */
-.character.kickBall .leg.right { animation: kick 0.35s ease-out 2 alternate; }
-@keyframes kick { to { transform: rotate(-55deg); } }
-
-/* The ball rolls smoothly when its position changes */
-.ball { transition: left 1s ease-out, transform 1s ease-out; }
-
-/* Lamp ON: bright shade, plus a soft circle of light around it.
-   ::after adds an extra "invisible element" we can style, without HTML. */
-.lamp.on .shade { background: #ffe066; }
-.lamp.on::after {
-  content: "";
-  position: absolute;
-  left: -250%;
-  top: -60%;
-  width: 600%;
-  height: 120%;
-  background: radial-gradient(circle, rgba(255, 230, 120, 0.45), transparent 60%);
-  pointer-events: none;        /* the light can't be clicked */
-}
-
-/* TV ON: moving colors on the screen */
-.tv.on .screen {
-  background: linear-gradient(135deg, #4cc9f0, #f72585, #ffd93d, #4cc9f0);
-  background-size: 300% 300%;
-  animation: tv-show 3s ease-in-out infinite alternate;
-}
-@keyframes tv-show { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
-
-/* =========================================================
    HEALTH
    ========================================================= */
 
@@ -568,20 +440,5 @@ button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
 .health-chip.exhausted { background: #7d6b91; }
 .health-chip.injured   { background: #c1121f; }
 
-/* The character's looks for each state ([data-health="..."] matches
-   the data-health attribute set by health.js) */
-.character[data-health="sick"] .head { background: #b5d99c; }          /* green face */
-.character[data-health="exhausted"] .eye { height: 6%; top: 52%; }     /* sleepy eyes */
-/* A bandage. It's attached to the hair, because the hair is drawn
-   ON TOP of the head and would cover it. */
-.character[data-health="injured"] .hair::after {
-  content: "";
-  position: absolute;
-  left: -2%;
-  top: 55%;
-  width: 104%;
-  height: 50%;
-  background: #ffffff;
-  border-radius: 4px;
-}
-.character[data-health="motivated"] .eye { height: 22%; width: 12%; }  /* big happy eyes */
+/* The character's health looks (green face, bandage...) are drawn
+   in its pixel art: see sprites-character.js */
