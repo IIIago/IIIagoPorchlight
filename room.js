@@ -80,5 +80,10 @@ function selectFurniture(item) {
   document.getElementById("info").textContent = "Selected: " + item.name;
 
   // If the furniture can be used, send the character to use it (character.js)
-  if (item.spot) goUse(item);
+  // (not while it's busy with a timed activity, like work)
+  if (item.spot && state.activity) {
+    document.getElementById("info").textContent = "Busy working! Wait for the timer.";
+  } else if (item.spot) {
+    goUse(item);
+  }
 }

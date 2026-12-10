@@ -98,6 +98,7 @@ function moveCharacterElement(seconds) {
 // Changes the current state. The state name is also a CSS class,
 // so style.css can draw each state differently (e.g. lying in bed).
 function setCharacterState(stateName) {
+  if (character.el.className === "character " + stateName) return;   // no change
   character.el.className = "character " + stateName;
   character.el.querySelector(".bubble").textContent = ACTIVITY_BUBBLES[stateName] || "";
   devLog("Character: " + stateName);
@@ -105,6 +106,11 @@ function setCharacterState(stateName) {
 
 // State "idle": stand still for a moment, then choose what to do.
 function rest() {
+  // Busy with a timed activity (activities.js)? Keep working at the computer.
+  if (state.activity) {
+    forceActivity("useComputer");
+    return;
+  }
   setCharacterState("idle");
   waitThen(randomBetween(...IDLE_SECONDS), chooseNextActivity);
 }
@@ -124,7 +130,12 @@ function chooseNextActivity() {
 
 // Walks to a furniture's spot, then does its activity.
 function goUse(item) {
-  walkTo(item.spot.x, item.spot.y, () => doActivity(item.spot.action));
+  const alreadyThere = character.x === item.spot.x && character.y === item.spot.y;
+  if (alreadyThere) {
+    doActivity(item.spot.action);
+  } else {
+    walkTo(item.spot.x, item.spot.y, () => doActivity(item.spot.action));
+  }
 }
 
 // State "walking": move to (x, y), then call onArrive.
