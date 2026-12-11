@@ -81,6 +81,7 @@ function cleanLeaf(houseId, leafId, el) {
   if (index === -1) return;                                // already cleaned
   const leaf = place.leaves[index];
   place.leaves.splice(index, 1);
+  playSound("rustle");   // sound.js
 
   // Roll each possible reward: [thing, amount, chance]
   const table = houseId === "me" ? RULES.leaves.reward.own : RULES.leaves.reward.neighbor;

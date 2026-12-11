@@ -480,6 +480,23 @@ const PIXEL_ICONS = {
     p.rect(5, 5, 6, 6, "#ffd35a");
     p.rect(6, 6, 4, 4, "#fff6c8");
   },
+  sound(p) {       // a speaker with sound waves (sound.js)
+    p.rect(2, 6, 3, 4, "#8d99ae");
+    p.rect(5, 5, 1, 6, "#5c677d");
+    p.rect(6, 4, 1, 8, "#5c677d");
+    p.rect(7, 3, 1, 10, "#5c677d");
+    p.rect(10, 6, 1, 4, "#f4f1ea");
+    p.rect(12, 4, 1, 8, "#f4f1ea");
+    p.px(11, 5, "#f4f1ea"); p.px(11, 10, "#f4f1ea");
+    p.px(13, 3, "#f4f1ea"); p.px(13, 12, "#f4f1ea");
+  },
+  mute(p) {        // the speaker with a red X: no sound
+    p.rect(2, 6, 3, 4, "#8d99ae");
+    p.rect(5, 5, 1, 6, "#5c677d");
+    p.rect(6, 4, 1, 8, "#5c677d");
+    p.rect(7, 3, 1, 10, "#5c677d");
+    for (let i = 0; i < 5; i++) { p.px(10 + i, 5 + i, "#e63946"); p.px(14 - i, 5 + i, "#e63946"); }
+  },
   notifications(p) {   // a golden bell
     p.rect(7, 1, 2, 2, "#c98a1a");
     p.rect(5, 3, 6, 2, "#ffd35a");

@@ -149,6 +149,7 @@ function setupCharacter() {
   character.el.innerHTML = characterTemplate;
   // The hammer and the workpiece (only visible while crafting: style.css)
   character.el.querySelector(".craft-hammer").src = hammerPicture();     // sprites-character.js
+  setupHammerSound(character.el.querySelector(".craft-hammer"));          // sound.js: knock, knock
   character.el.querySelector(".craft-piece").src = workPiecePicture();
   document.getElementById("room").appendChild(character.el);
 

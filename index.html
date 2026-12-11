@@ -24,11 +24,14 @@
       <button id="comfort" class="hud-chip" title="Comfort"></button>
       <div id="health"></div>
       <div id="weather" class="hud-chip"></div>
+      <button id="sound-button" class="hud-chip" title="Music and sounds"></button>
       <button id="bag-button" class="hud-chip" title="Your bag: everything you have"></button>
     </div>
   </header>
   <!-- The Bag: all your materials, opened from the HUD (hud.js fills it) -->
   <div id="bag-panel" hidden></div>
+  <!-- Music and sound volumes, opened from the HUD speaker (sound.js fills it) -->
+  <div id="sound-panel" hidden></div>
 
   <!-- The room. room.js fills it with furniture. -->
   <div id="room"></div>
@@ -153,6 +156,8 @@
   <script src="trip-events.js"></script>
   <script src="notifications.js"></script>
   <script src="unlocks.js"></script>
+  <script src="sound.js"></script>
+  <script src="tutorial.js"></script>
   <script src="trip-scenes.js"></script>
   <script src="home.js"></script>
   <script src="market.js"></script>

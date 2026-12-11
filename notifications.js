@@ -21,6 +21,7 @@ function notify(text) {
   if (state.notifications.length > NOTIFICATIONS_KEPT) state.notifications.length = NOTIFICATIONS_KEPT;
   saveState();
   updateNotificationBadge();
+  playSound("ding");   // sound.js (skipped right after a ta-da)
 }
 
 // How many notifications you haven't seen yet
@@ -111,6 +112,7 @@ function gainTile(thing, amount) {
 //   gains: [["herbs", 6], ...],          (from gainsSince)
 //   xp: { amount: 100, trait: "Gardening" },   (optional)
 //   notes: [{ picture: "<img ...>", text: "Level up!" }, ...],   (optional)
+//   sound: "levelup",                     (optional, sound.js; "reward" if not given)
 // }
 // The texts are escaped here; "picture" must be HTML made by the game.
 function showReport(report) {
@@ -127,6 +129,7 @@ function showReport(report) {
     ${story ? `<p class="report-story">${story}</p>` : ""}
     <button class="craft-button" data-report-close>${story ? "See what happened" : "Nice!"}</button>`;
   document.getElementById("report-popup").hidden = false;
+  playSound(report.sound || "reward");   // sound.js: a little ta-da
 }
 
 // Closing the report: if a trip story is waiting, show it now

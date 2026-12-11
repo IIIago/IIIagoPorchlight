@@ -7,6 +7,7 @@
 loadState();      // state.js:     load the save, or start a new game
 recordLogin();    // state.js:     write down this login (last login, Profile)
 setupUnlocks();   // unlocks.js:   your player level and what's open (others ask isUnlocked)
+setupSound();     // sound.js:     music and sounds start on the first click
 setupPixelUi();   // ui-pixel.js:  draw the pixel-art frames and icons
 setupDevPanel();  // dev-panel.js: only does something with ?dev
 drawRoom();       // room.js:      draw the room and furniture
@@ -34,6 +35,7 @@ setupHome();      // home.js:      the storage crate (catch up on time away), co
 setupCharacter(); // character.js: create the character and start it
 updateHealthLook(); // health.js:  show the health state on the character
 applyUnlocks();   // unlocks.js:   hide the buttons that aren't open yet (map, city, chat)
+setupTutorial();  // tutorial.js:  a neighbor shows new players around
 
 // The game "tick": runs every second (1000 milliseconds).
 function gameTick() {
@@ -47,6 +49,7 @@ function gameTick() {
   checkHealth();    // health.js:     has the health state run out?
   updateHealthChip(); // hud.js:      count down the time left
   checkWeather();   // weather.js:    new weather? (maybe a storm)
+  soundTick();      // sound.js:      rain and wind sounds follow the weather
   tickLeaves();     // leaves.js:     leaves fall in the yards
   checkTaxes();     // city.js:       time to pay city taxes?
   checkElections(); // election.js:   a new mandate? count the votes

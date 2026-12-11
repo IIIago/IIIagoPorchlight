@@ -52,9 +52,13 @@ function startActivity(activity) {
   const now = Date.now();   // milliseconds since 1970: the usual way to store time
   activity.startedAt = now;
   activity.endsAt = now + activity.hours * RULES.secondsPerGameHour * 1000;
+  // The tutorial's first trip and first craft are quick (tutorial.js)
+  const cap = tutorialTimeCap(activity);
+  if (cap) activity.endsAt = Math.min(activity.endsAt, now + cap * 1000);
 
   state.activity = activity;
   saveState();
+  if (activity.type === "gather") playSound("whoosh");   // sound.js: off you go
   devLog("Started " + activity.type + " (" + activity.hours + "h) " + (activity.trait || activity.recipe || ""));
   rest();   // character.js: goes to the computer, or outside when gathering
 }

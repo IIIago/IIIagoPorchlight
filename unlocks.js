@@ -43,6 +43,12 @@ function lockedText(id) {
   return "🔒 " + unlock.name + " opens at level " + unlock.level + ". Play to earn XP!";
 }
 
+// Says it's locked: the toast + a soft "bonk" (sound.js)
+function showLocked(id) {
+  showMessage(lockedText(id));
+  playSound("locked");
+}
+
 // Does this thing still have its "NEW" tag? Opening it removes the tag.
 function isNewUnlock(id) {
   return state.newUnlocks.includes(id);
@@ -76,7 +82,7 @@ function checkPlayerLevel() {
   const notes = opened.map((unlock) => ({ picture: pixelIcon(unlock.icon, "big"), text: "New: " + unlock.name + "! " + unlock.text }));
   const next = nextUnlock();
   if (next) notes.push({ text: "Next: " + next.name + " at level " + next.level + "." });
-  showReport({ title: "⭐ Level " + level + "!", gains: [], notes });
+  showReport({ title: "⭐ Level " + level + "!", gains: [], notes, sound: "levelup" });
   notify("⭐ You reached level " + level + "!" + (opened.length ? " New: " + opened.map((u) => u.name).join(", ") + "." : ""));
   devLog("Player level " + level + (opened.length ? ", opened " + opened.map((u) => u.id).join(", ") : ""));
 }

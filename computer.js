@@ -135,7 +135,7 @@ function setupComputer() {
     const study = event.target.closest("[data-study]");
 
     const locked = event.target.closest("[data-computer-locked]");
-    if (locked) showMessage(lockedText(locked.dataset.computerLocked));
+    if (locked) showLocked((locked.dataset.computerLocked));
     if (tab && Object.hasOwn(COMPUTER_TABS, tab.dataset.computerTab) && isUnlocked(tab.dataset.computerTab)) {
       computerTab = tab.dataset.computerTab;
       studyTraitId = null;

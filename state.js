@@ -87,6 +87,10 @@ function createNewState() {
     notifications: [],       // notifications.js: the last 50 { text, time }
     notificationsSeen: 0,    // time of the newest one you saw
 
+    // The tutorial (tutorial.js): { step: "door" }, "done" = finished or skipped.
+    // null = decide on load (players who already played skip it)
+    tutorial: null,
+
     // Gradual unlocks (unlocks.js). Your player LEVEL comes from your trait XP.
     //   unlocked   -> parts of the game already opened, e.g. ["quests", "study"]
     //   newUnlocks -> opened but not tried yet (they get a "NEW" tag)
