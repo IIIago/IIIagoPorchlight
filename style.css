@@ -26,7 +26,7 @@ button { font-family: inherit; }
   image-rendering: pixelated;  /* sharp pixels, no blur */
 }
 .px-icon.big { width: 40px; height: 40px; }
-#hud, #info, #phone, #phone-screen, #popup, #shelter-popup, #event-popup, #report-popup, .recipe, .trait-row, .shift,
+#hud, #info, #activity-card, #phone, #phone-screen, #popup, #shelter-popup, #event-popup, #report-popup, .recipe, .trait-row, .shift,
 .craft-button, .resource, .hud-chip, #phone-button, #edit-button, #view-button,
 #edit-colors, .look-style, .thumb, .look-preview {
   image-rendering: pixelated;  /* the frames' pixels stay sharp too */
@@ -89,19 +89,25 @@ button { font-family: inherit; }
   isolation: isolate;
 }
 
-/* The message line floats over the bottom of the room */
+/* A short hint under the HUD for a few seconds (showMessage), then it fades away */
 #info {
   position: fixed;
-  bottom: 10px;
+  top: 70px;
   left: 50%;
   transform: translateX(-50%);
+  max-width: min(520px, 90vw);
   margin: 0;
   padding: 0 8px;
   border: 12px solid transparent;
   border-image: var(--px-panel) 5 fill / 12px;
   color: #4a2c17;
-  z-index: 40;
+  text-align: center;
+  z-index: 80;
+  pointer-events: none;      /* never blocks a click */
+  opacity: 0;
+  transition: opacity 0.3s;
 }
+#info.show { opacity: 1; }
 
 /* =========================================================
    PIXEL ART
@@ -323,6 +329,8 @@ button { font-family: inherit; }
 #phone-screen {
   flex: 1;                     /* take all the space left */
   overflow-y: auto;
+  overflow-x: hidden;          /* never scroll sideways */
+  overflow-wrap: anywhere;     /* a very long word breaks instead of making the screen wider */
   padding: 2px 4px;
   border: 6px solid transparent;
   border-image: var(--px-screen) 3 fill / 6px;
@@ -346,13 +354,17 @@ button { font-family: inherit; }
 #phone-home:hover { background-image: var(--px-homeButtonHover); }
 #phone-home:active { translate: 0 1px; }
 
-/* Home screen: 3 app icons per row */
+/* Home screen: 3 app icons per row, one page at a time (phone-home.js) */
 .app-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px 4px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));   /* minmax(0, ...): a long name can't make a column wider */
+  grid-auto-rows: 82px;        /* APP_ROW_HEIGHT in phone-home.js = 82 + the 6px gap */
+  gap: 6px 4px;
   padding-top: 4px;
+  touch-action: none;          /* on touch screens, dragging an app doesn't scroll the page */
+  user-select: none;
 }
+.app-name { max-width: 100%; height: 26px; line-height: 13px; overflow: hidden; text-align: center; font-size: 11px; }
 .app-icon {
   display: flex;
   flex-direction: column;
@@ -1228,6 +1240,7 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .badge[hidden] { display: none; }
 #phone-button .badge, .app-icon .badge { position: absolute; top: -6px; right: -6px; }
 .app-icon { position: relative; }
+.app-icon .badge { right: calc(50% - 33px); }   /* on the icon's corner, so it never sticks out of the screen */
 
 /* =========================================================
    FRIENDS (friends.js) and the Requests folder (messages.js)
@@ -1450,3 +1463,52 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .report-note { display: flex; align-items: center; gap: 8px; margin: 4px 0; padding: 4px 6px; background: #fbefd0; text-align: left; font-size: 13px; }
 .report-note .thumb img, .report-pet { height: 34px; image-rendering: pixelated; }
 .report-story { font-weight: 600; color: #8a4f1f; }
+
+/* =========================================================
+   PHONE PAGES and moving apps (phone-home.js)
+   ========================================================= */
+#phone-screen:has(.app-grid) { display: flex; flex-direction: column; overflow: hidden; }
+.app-grid { flex: 1; align-content: start; }
+.app-pages { display: flex; align-items: center; justify-content: center; gap: 8px; height: 30px; }
+.page-arrow { padding: 2px 4px; background: none; border: none; cursor: pointer; }
+.page-arrow .px-icon { width: 20px; height: 20px; }
+.page-arrow:disabled { opacity: 0.25; cursor: default; }
+.page-dots { display: flex; gap: 5px; }
+.page-dot { width: 9px; height: 9px; padding: 0; background: #e6c88e; border: 2px solid #9a6233; cursor: pointer; }
+.page-dot.on { background: #9a6233; }
+.app-icon.dragging { opacity: 0.3; }
+.app-ghost { position: fixed; z-index: 100; width: 74px; pointer-events: none; opacity: 0.9; scale: 1.1; }
+
+/* =========================================================
+   TRIP SCENES and the ACTIVITY CARD (trip-scenes.js)
+   ========================================================= */
+canvas.trip-scene { display: block; image-rendering: pixelated; }
+#popup.wide { width: 420px; }
+#popup canvas.trip-scene { width: 384px; height: 192px; margin: 4px auto; border: 3px solid #9a6233; }
+#activity-card {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 190px;
+  padding: 0 4px;
+  border: 12px solid transparent;
+  border-image: var(--px-panel) 5 fill / 12px;
+  background: none;
+  color: #4a2c17;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  z-index: 40;
+}
+#activity-card[hidden] { display: none; }
+#activity-card:hover { filter: brightness(1.05); }
+#activity-card canvas.trip-scene { width: 192px; height: 96px; border: 2px solid #9a6233; }
+#activity-card .activity-title { font-weight: 600; }
+#activity-card .progress { display: block; width: 100%; }
+#activity-card .progress span { display: block; height: 100%; background: repeating-linear-gradient(90deg, #ffd35a 0 6px, #f0a33a 6px 8px); }
+#activity-card .activity-time { font-size: 12px; }

@@ -79,8 +79,9 @@ function setupPhone() {
     friendsClick(event);                                                    // friends.js
     petsClick(event);                                                       // pets.js
     homeClick(event);                                                       // home.js
-    questsClick(event);
-    notificationsClick(event);                                              // notifications.js                                                     // quests.js
+    questsClick(event);                                                     // quests.js
+    notificationsClick(event);                                              // notifications.js
+    phoneHomeClick(event);                                                  // phone-home.js: page arrows
     const medicineButton = event.target.closest("[data-medicine]");
     if (medicineButton) {
       buyMedicine(medicineButton.dataset.medicine);                         // market.js
@@ -130,7 +131,7 @@ function setupPhone() {
       refreshPhone();
     }
 
-    if (appButton) {
+    if (appButton && !justDraggedApp) {          // (not right after dragging it: phone-home.js)
       devLog("Phone: opened " + appButton.dataset.app);
       studyTraitId = null;                         // every app starts on its first page
       appSection = null;
@@ -178,22 +179,8 @@ function showHomeScreen() {
   openAppId = null;
   updatePhoneClock();
 
-  let icons = "";
-  for (const app of PHONE_APPS) {
-    icons += `
-      <button class="app-icon" data-app="${app.id}">
-        <span class="emoji">${pixelIcon(app.id, "big")}</span>
-        ${["messages", "friends", "quests", "notifications"].includes(app.id) ? `<span class="badge" hidden></span>` : ""}
-        <span>${app.name}</span>
-      </button>`;
-  }
-
-  const screen = document.getElementById("phone-screen");
-  screen.innerHTML = `<div class="app-grid">${icons}</div>`;
-  screen.dataset.lastHtml = "";   // forget the last app screen
-  updateMessageBadges();          // messages.js: the unread number
-  updateQuestBadge();             // quests.js: requests you can deliver now
-  updateNotificationBadge();      // notifications.js: ones you haven't seen
+  document.getElementById("phone-screen").dataset.lastHtml = "";   // forget the last app screen
+  drawAppPages();   // phone-home.js: the apps in YOUR order, one page at a time (and the badges)
 }
 
 // Shows one app's screen.

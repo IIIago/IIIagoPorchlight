@@ -239,9 +239,9 @@ function toggleCityEdit() {
   selectedBuilding = null;
   document.getElementById("room").classList.toggle("city-editing", cityEditing);
   document.getElementById("edit-button").innerHTML = pixelIcon(cityEditing ? "check" : "pencil");
-  document.getElementById("info").textContent = cityEditing
+  showMessage(cityEditing
     ? "Click a building, then an empty plot to move it (or another building to swap)."
-    : "City saved!";
+    : "City saved!");
   refreshCity();
 }
 

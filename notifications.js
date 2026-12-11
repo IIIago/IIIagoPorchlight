@@ -1,11 +1,11 @@
 // =========================================================
 // NOTIFICATIONS and REPORTS
-// 1. notify(text): shows the line under the room AND keeps it in the
-//    Notifications app (the last 50), with a red badge for new ones.
+// 1. notify(text): keeps it in the Notifications app (the last 50),
+//    with a red badge on the app and on the phone button.
 // 2. showReport(report): the "what you got" popup after something that
 //    took time (a trip, work, study, crafting, collecting the crate).
-// showMessage() (activities.js) is still used for small hints like
-// "Busy! Wait for the timer." that don't need to be kept.
+// showMessage() (activities.js) shows small hints like "Busy! Wait for
+// the timer." for a few seconds; they are not kept.
 // =========================================================
 
 const NOTIFICATIONS_KEPT = 50;
@@ -14,10 +14,9 @@ const NOTIFICATIONS_KEPT = 50;
 // the app is open, so the new ones keep their highlight).
 let notificationsHighlightAfter = 0;
 
-// Shows the line under the room and keeps it in the app.
+// Keeps it in the app and shows the red badges.
 function notify(text) {
   text = String(text).trim();
-  showMessage(text);
   state.notifications.unshift({ text, time: Date.now() });   // newest first
   if (state.notifications.length > NOTIFICATIONS_KEPT) state.notifications.length = NOTIFICATIONS_KEPT;
   saveState();
@@ -45,6 +44,7 @@ function drawNotificationsApp() {
     notificationsHighlightAfter = state.notificationsSeen;
     state.notificationsSeen = newest.time;
     saveState();
+    updateMessageBadges();   // the phone button's number goes down
   }
   if (!state.notifications.length) return `<p class="small">Nothing yet. What happens in the game shows up here.</p>`;
 
@@ -69,14 +69,15 @@ function notificationsClick(event) {
 
 // The red number on the app icon
 function updateNotificationBadge() {
+  updateMessageBadges();   // messages.js: the phone button counts these too
   const badge = document.querySelector('.app-icon[data-app="notifications"] .badge');
   if (!badge) return;
   const n = unseenNotifications();
-  badge.textContent = n;
+  badge.textContent = n > 9 ? "9+" : n;
   badge.hidden = n === 0;
 }
 
-// Opens the app (clicking the line under the room does this)
+// Opens the app
 function openNotifications() {
   if (document.getElementById("phone").hidden) togglePhone();
   appSection = null;
@@ -149,6 +150,9 @@ function setupNotifications() {
   document.getElementById("report-popup").addEventListener("click", (event) => {
     if (event.target.closest("[data-report-close]")) closeReport();
   });
-  // Click the line under the room to see all notifications
-  document.getElementById("info").addEventListener("click", openNotifications);
+  // Escape or Enter closes the report too, like the other windows
+  document.addEventListener("keydown", (event) => {
+    const open = !document.getElementById("report-popup").hidden;
+    if (open && (event.key === "Escape" || event.key === "Enter")) closeReport();
+  });
 }

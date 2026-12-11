@@ -27,7 +27,11 @@
   <!-- The room. room.js fills it with furniture. -->
   <div id="room"></div>
 
-  <p id="info" title="Click to see all notifications">Click an object to select it.</p>
+  <!-- A short hint at the top for a few seconds (showMessage in activities.js) -->
+  <p id="info"></p>
+
+  <!-- What you're doing right now + the time left (trip-scenes.js) -->
+  <button id="activity-card" hidden></button>
 
   <!-- POPUP: the door's "go outside" menu. outside.js fills it. -->
   <div id="popup" hidden>
@@ -128,9 +132,11 @@
   <script src="quests.js"></script>
   <script src="trip-events.js"></script>
   <script src="notifications.js"></script>
+  <script src="trip-scenes.js"></script>
   <script src="home.js"></script>
   <script src="market.js"></script>
   <script src="phone.js"></script>
+  <script src="phone-home.js"></script>
   <script src="outside.js"></script>
   <script src="layout.js"></script>
   <script src="dev-panel.js"></script>

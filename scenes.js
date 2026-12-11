@@ -22,7 +22,7 @@
 //   extras(el)  -> (optional) draws more things: mini houses, cars...
 //   outdoor     -> true = the weather shows (rain, wind)
 //   editable    -> true = your own place: Edit layout works here
-//   info()      -> the message at the bottom when you arrive
+//   info()      -> the short hint shown when you arrive
 // =========================================================
 
 // Clickable parts of the backgrounds (world pixels)
@@ -180,7 +180,7 @@ function enterScene(name) {
 
   // The view button: from your yard it goes inside, from anywhere else to your yard
   document.getElementById("view-button").innerHTML = pixelIcon(name === "yard" ? "bed" : "house");
-  document.getElementById("info").textContent = scene.info();   // textContent: names stay text
+  if (name !== "room") showMessage(scene.info());   // a short hint about the place (not for your own room)
   devLog("Scene: " + name);
 }
 

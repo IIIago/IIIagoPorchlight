@@ -11,6 +11,7 @@ setupDevPanel();  // dev-panel.js: only does something with ?dev
 drawRoom();       // room.js:      draw the room and furniture
 updateHud();      // hud.js:       show gold and resources
 setupPhone();     // phone.js:     connect the phone buttons
+setupPhoneHome(); // phone-home.js: your app order, pages, dragging apps
 setupOutside();   // outside.js:   connect the bus stop menu
 setupLayout();    // layout.js:    connect the Edit layout button
 setupScenes();    // scenes.js:    connect the Room / Yard button
@@ -25,6 +26,7 @@ setupBlueprints(); // blueprints.js: check saved blueprints
 setupQuests();    // quests.js:    today's quest board
 setupNotifications(); // notifications.js: the saved list, the report popup
 setupTripEvents(); // trip-events.js: a story waiting for your choice?
+setupTripScenes(); // trip-scenes.js: the trip animation and the activity card
 setupHome();      // home.js:      the storage crate (catch up on time away), comfort chip
 setupCharacter(); // character.js: create the character and start it
 updateHealthLook(); // health.js:  show the health state on the character
@@ -35,6 +37,7 @@ function gameTick() {
                     //                 for timers that ended while the page was closed)
   refreshPhone();   // phone.js:      keep the open app's numbers up to date
   refreshOutside(); // outside.js:    same for the window menu
+  updateActivityCard(); // trip-scenes.js: what you're doing + time left
   checkHealth();    // health.js:     has the health state run out?
   updateHealthChip(); // hud.js:      count down the time left
   checkWeather();   // weather.js:    new weather? (maybe a storm)

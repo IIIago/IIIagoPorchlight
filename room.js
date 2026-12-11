@@ -97,12 +97,11 @@ function selectFurniture(item) {
     .forEach((el) => el.classList.remove("selected"));
 
   document.getElementById(item.id).classList.add("selected");
-  document.getElementById("info").textContent = "Selected: " + item.name;
 
   // If the furniture can be used, send the character to use it (character.js)
   // (not while it's busy with a timed activity, like work or study)
   if (getSpot(item) && state.activity) {
-    document.getElementById("info").textContent = "Busy! Wait for the timer.";
+    showMessage("Busy! Wait for the timer.");
   } else if (getSpot(item)) {
     goUse(item);
   }
