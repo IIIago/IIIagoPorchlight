@@ -4,10 +4,11 @@
 // The styles are drawn in sprites-character.js; this file is the
 // menu, plus the lists of colors you can pick.
 //
-// Each style has arrows: ◀ Eyes: Sparkly (9 / 10) ▶
-// so the screen stays small even with dozens of options later.
-// Two tabs: "Face" zooms the preview in on the face, "Clothes"
-// shows the whole body.
+// You change ONE part at a time: pick it with a chip (Eyes, Mouth...),
+// then use its arrows ◀ Eyes: Sparkly (9 / 10) ▶ and/or its colors.
+// Everything fits under the preview, so you never scroll away from
+// your face. The preview zooms on the part: the eyes, the mouth, the
+// head, or the whole body for clothes.
 //
 // SECURITY NOTE: buttons send a field and a value, e.g.
 // data-look="shirt" data-value="#e76f51". A player can edit those
@@ -46,16 +47,31 @@ const LOOK_OPTIONS = {
   pants: CLOTHES_COLORS,   // the bottom's color
 };
 
-// What each tab shows, in order: [field, title]
-const LOOK_TABS = {
-  Face: [["skin", "Skin"], ["face", "Face shape"], ["eyes", "Eyes"], ["nose", "Nose"], ["mouth", "Mouth"],
-    ["hairStyle", "Hair"], ["hair", "Hair color"], ["beard", "Facial hair"], ["accessory", "Decoration"]],
-  Clothes: [["top", "Top"], ["shirt", "Top color"], ["bottom", "Bottom"], ["pants", "Bottom color"]],
+// The parts you can change, one at a time, in two tabs.
+//   style -> the field changed with the arrows (or none)
+//   color -> the field changed with the color squares (or none)
+//   zoom  -> where the preview zooms: "head", "eyes", "mouth" or "body"
+const LOOK_PARTS = {
+  Face: {
+    skin:      { name: "Skin",       color: "skin",      zoom: "head" },
+    face:      { name: "Shape",      style: "face",      zoom: "head" },
+    eyes:      { name: "Eyes",       style: "eyes",      zoom: "eyes" },
+    nose:      { name: "Nose",       style: "nose",      zoom: "mouth" },
+    mouth:     { name: "Mouth",      style: "mouth",     zoom: "mouth" },
+    hair:      { name: "Hair",       style: "hairStyle", color: "hair", zoom: "head" },
+    beard:     { name: "Beard",      style: "beard",     color: "hair", zoom: "mouth" },
+    accessory: { name: "Extras",     style: "accessory", zoom: "head" },
+  },
+  Clothes: {
+    top:    { name: "Top",    style: "top",    color: "shirt", zoom: "body" },
+    bottom: { name: "Bottom", style: "bottom", color: "pants", zoom: "body" },
+  },
 };
 
-// The open tab, and the last zoom drawn (to play the zoom animation only
-// when it changes). Not saved.
+// The open tab and part, and the zoom drawn last time (so the preview
+// can glide from the old zoom to the new one). Not saved.
 let lookTab = "Face";
+let lookPart = { Face: "eyes", Clothes: "top" };   // the part open in each tab
 let lastLookZoom = null;
 
 // Is this value allowed for this field?
@@ -118,40 +134,55 @@ function drawColorRow(title, field) {
 }
 
 function drawAppearanceApp() {
-  // A big picture of the character. On the Face tab it zooms in on the face.
-  const zoom = lookTab === "Face" ? "face" : "body";
-  const animate = lastLookZoom !== null && zoom !== lastLookZoom ? "animate" : "";
+  const parts = LOOK_PARTS[lookTab];
+  const partId = lookPart[lookTab];
+  const part = parts[partId];
+
+  // The preview zooms on the part you're changing. If the zoom changed, the
+  // picture starts at the OLD zoom and glides to the new one (the CSS
+  // "transition" animates it; setTimeout switches the class right after drawing).
+  const zoom = part.zoom;
+  const from = lastLookZoom && lastLookZoom !== zoom ? lastLookZoom : zoom;
+  if (from !== zoom) {
+    setTimeout(() => {
+      const img = document.querySelector(".look-preview[data-zoom-to]");
+      if (img) img.className = "look-preview zoom-" + img.dataset.zoomTo;
+    }, 30);
+  }
   lastLookZoom = zoom;
   const preview = getCharacterPicture("down", "stand", false);
-  const wearsDress = TOPS[state.character.look.top] && TOPS[state.character.look.top].skirt;
 
-  let rows = "";
-  for (const [field, title] of LOOK_TABS[lookTab]) {
-    if (field === "bottom" && wearsDress) {   // with a dress, there's no bottom to choose
-      rows += `<p class="small look-note">Bottom: the dress covers it.</p>`;
-    } else if (field === "pants" && wearsDress) {
-      continue;
-    } else {
-      rows += Array.isArray(LOOK_OPTIONS[field]) ? drawColorRow(title, field) : drawStepRow(title, field);
-    }
-  }
-
-  const tabs = Object.keys(LOOK_TABS).map((tab) =>
+  const tabs = Object.keys(LOOK_PARTS).map((tab) =>
     `<button class="look-tab ${tab === lookTab ? "chosen" : ""}" data-look-tab="${tab}">${tab}</button>`).join("");
+  const chips = Object.entries(parts).map(([id, p]) =>
+    `<button class="look-chip ${id === partId ? "chosen" : ""}" data-look-part="${id}">${p.name}</button>`).join("");
+
+  // The open part: its arrows and/or its colors
+  const wearsDress = TOPS[state.character.look.top] && TOPS[state.character.look.top].skirt;
+  let controls = "";
+  if (partId === "bottom" && wearsDress) {
+    controls = `<p class="small look-note">The dress covers the bottom.</p>`;   // nothing to choose
+  } else {
+    if (part.style) controls += drawStepRow(part.name, part.style);
+    if (part.color) controls += drawColorRow(part.style ? "Color" : part.name, part.color);
+  }
 
   return `
     <div class="look-preview-box">
-      <img class="look-preview ${zoom} ${animate}" src="${preview}" alt="Your character">
+      <img class="look-preview zoom-${from}" ${from !== zoom ? `data-zoom-to="${zoom}"` : ""} src="${preview}" alt="Your character">
     </div>
     <div class="look-tabs">${tabs}</div>
-    ${rows}`;
+    <div class="look-chips">${chips}</div>
+    ${controls}`;
 }
 
 // The phone's click listener sends Appearance clicks here
 function appearanceClick(event) {
   const step = event.target.closest("[data-look-step]");
   const tab = event.target.closest("[data-look-tab]");
+  const chip = event.target.closest("[data-look-part]");
   if (step) stepLook(step.dataset.lookStep, Number(step.dataset.step));
-  if (tab && Object.hasOwn(LOOK_TABS, tab.dataset.lookTab)) lookTab = tab.dataset.lookTab;
-  if (step || tab) refreshPhone();
+  if (tab && Object.hasOwn(LOOK_PARTS, tab.dataset.lookTab)) lookTab = tab.dataset.lookTab;
+  if (chip && Object.hasOwn(LOOK_PARTS[lookTab], chip.dataset.lookPart)) lookPart[lookTab] = chip.dataset.lookPart;
+  if (step || tab || chip) refreshPhone();
 }

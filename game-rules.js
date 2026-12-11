@@ -208,6 +208,31 @@ const RULES = {
   // "About me" text at the bottom of your profile
   bio: { maxLength: 256 },
 
+  // CHAT (chat.js): 4 channels. Local = the people in the same house.
+  //   maxLength       -> characters per message
+  //   cooldownSeconds -> wait this long between two messages (no spam)
+  //   keep            -> messages kept per channel (older ones disappear)
+  //   collapsedLines  -> lines shown when the chat box is closed
+  //   npcSeconds      -> made-up players say something about every N seconds
+  chat: {
+    maxLength: 200,
+    cooldownSeconds: 2,
+    keep: 50,
+    collapsedLines: 3,
+    npcSeconds: { local: 25, neighborhood: 30, city: 20, global: 12 },
+  },
+
+  // PRIVATE MESSAGES and FRIENDS (messages.js)
+  //   keep         -> messages kept per conversation
+  //   replySeconds -> made-up players answer after [min, max] seconds
+  messages: {
+    maxLength: 300,
+    cooldownSeconds: 1,
+    keep: 50,
+    replySeconds: [3, 8],
+    friendsMax: 100,
+  },
+
   // PHARMACY (a section of the Market). Only if the city has a Pharmacy building.
   // Each medicine cures one health state at once.
   pharmacy: {

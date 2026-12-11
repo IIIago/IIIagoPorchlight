@@ -1,0 +1,315 @@
+// =========================================================
+// CHAT: talk with other players, in 4 channels
+//   Local        -> people in the same house (yours, or the one you visit)
+//   Neighborhood -> your street
+//   City         -> everyone in your city
+//   Global       -> every city
+//
+// The chat box sits on the right of the screen. Closed, it shows only
+// the last 3 messages; click it to open it and write. The phone has a
+// Chat app too, with the same messages.
+//
+// For now the other players are made up: they say random things from the
+// lists below, and sometimes answer you. Messages are not saved (like a
+// real chat room, you see what was said while you're there).
+//
+// SECURITY: messages are PLAYER TEXT, the most dangerous kind:
+// - they are always shown with textContent / escapeHtml, never as HTML
+// - they are cleaned (no invisible characters) and cut to 200 characters
+// - you must wait 2 seconds between messages (no spam)
+// Later the SERVER must do the same checks (the browser can be edited),
+// plus a bad-words filter, reports and mutes.
+// =========================================================
+
+const CHAT_CHANNELS = {
+  local:        { name: "Local" },
+  neighborhood: { name: "Neighborhood" },
+  city:         { name: "City" },
+  global:       { name: "Global" },
+};
+
+// Made-up players from OTHER cities, for the global channel
+const GLOBAL_PEOPLE = [["Yuki", "Pine Harbor"], ["Omar", "Red Rock"], ["Lena", "Silver Lake"], ["Kai", "Pine Harbor"],
+  ["Nina", "Sunny Hills"], ["Leo", "Red Rock"], ["Ava", "Silver Lake"], ["Ravi", "Sunny Hills"]];
+
+// What made-up players say. {nh} = your neighborhood, {city} = your city, {me} = your name
+const CHAT_LINES = {
+  local: [
+    "Make yourself at home!", "Do you like my garden?", "I just finished crafting a new chair.",
+    "Careful with the leaves, I haven't cleaned yet :)", "Want something to drink?", "Thanks for visiting, {me}!",
+  ],
+  neighborhood: [
+    "Good morning, {nh}!", "Anyone needs help with leaves? I have time.", "Storm coming, check your roofs!",
+    "Who wants to trade wood for herbs?", "My garden finally has every flower color.", "Hi {me}, welcome to the street!",
+    "Our leader should ask the mayor for a park.", "Who's running in the next election?",
+  ],
+  city: [
+    "{city} needs a hospital. Donate to the storage!", "Selling 50 metal, message me.", "Did you see the new building?",
+    "Taxes paid, my wallet cries.", "Anyone knows a good carpenter?", "Vote in the election, it matters!",
+    "The fish at the pier are huge today.", "Looking for friends in {city}!",
+  ],
+  global: [
+    "Hello from {from}!", "Which city has the best mayor?", "Just hit level 10 in Fishing!", "{from} is looking for new neighbors.",
+    "Any tips for new players?", "Rare find on a thrift trip today!", "What's the weather in your city?", "GG everyone, good night!",
+  ],
+};
+const CHAT_REPLIES = ["Haha, true!", "Nice one, {me}!", "I agree.", "Hi {me}!", "Same here.", "Good idea!", "Really? Tell me more.", ":)"];
+
+let chatChannel = "neighborhood";   // the channel you're looking at (not saved)
+let chatOpen = false;               // is the chat box open?
+const chatLog = { local: [], neighborhood: [], city: [], global: [] };   // messages, not saved
+let lastChatSent = 0;
+const nextNpcChat = {};             // channel -> when a made-up player talks next
+let lastChatPlace = null;           // to notice when you walk into another house
+let lastPhoneChatCount = -1;        // to scroll the phone chat down only when there's something new
+
+// The house you're in, for local chat ("house:me", "house:n3"), or null on the maps
+function chatPlace() {
+  if (currentScene === "room" || currentScene === "yard") return "house:me";
+  if (currentScene === "visit" && visitingId) return "house:" + visitingId;
+  return null;
+}
+
+// The messages to show for a channel (local: only the ones from this house)
+function chatMessages(channel) {
+  const list = chatLog[channel];
+  return channel === "local" ? list.filter((m) => m.place === chatPlace()) : list;
+}
+
+// Adds a message to a channel and redraws the chat
+//   who = { name, id } (id: a player id to open their profile, or null)
+function addChat(channel, who, text, place = null) {
+  const list = chatLog[channel];
+  list.push({ name: who.name, id: who.id, text: text, place: place, at: Date.now() });
+  if (list.length > RULES.chat.keep) list.shift();          // forget the oldest
+  drawChatBox();
+}
+
+// A random line, but never the same one twice in a row in a channel
+const lastNpcLine = {};
+function freshLine(channel, list) {
+  let line = pickRandom(list);
+  if (line === lastNpcLine[channel] && list.length > 1) line = list[(list.indexOf(line) + 1) % list.length];
+  lastNpcLine[channel] = line;
+  return line;
+}
+
+// Fills in {nh}, {city}, {me}, {from}
+function chatText(line, from) {
+  return line.replaceAll("{nh}", neighborhoodName(MY_NEIGHBORHOOD)).replaceAll("{city}", CITY.name)
+    .replaceAll("{me}", state.name).replaceAll("{from}", from || CITY.name);
+}
+
+// Player text: no invisible control characters, trimmed, not too long
+function cleanChatText(text, max) {
+  return String(text).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+}
+
+// ---------------------------------------------------------
+// Sending (you)
+// ---------------------------------------------------------
+function whyCantChat(channel, text) {
+  if (!Object.hasOwn(CHAT_CHANNELS, channel)) return "Unknown channel";
+  if (!text) return "Write something first";
+  if (channel === "local" && !chatPlace()) return "Local chat works inside a house";
+  if (Date.now() - lastChatSent < RULES.chat.cooldownSeconds * 1000) return "Slow down a little!";
+  return "";
+}
+
+function sendChat(channel, rawText) {
+  const text = cleanChatText(rawText, RULES.chat.maxLength);
+  const reason = whyCantChat(channel, text);
+  if (reason) { showMessage(reason); return false; }
+  lastChatSent = Date.now();
+  addChat(channel, { name: state.name, id: "me" }, text, channel === "local" ? chatPlace() : null);
+  devLog("Chat " + channel + ": " + text);
+  maybeChatReply(channel);
+  return true;
+}
+
+// Sometimes somebody answers you (always the host, in their own house)
+function maybeChatReply(channel) {
+  const place = chatPlace();
+  const host = channel === "local" && currentScene === "visit" ? visitedHouse() : null;
+  if (channel === "local" && !host) return;                  // nobody else in your house
+  if (!host && Math.random() > 0.4) return;
+  const who = host || pickChatter(channel);
+  if (!who) return;
+  setTimeout(() => {
+    if (channel === "local" && chatPlace() !== place) return;   // you left
+    addChat(channel, who, chatText(pickRandom(CHAT_REPLIES)), place);
+  }, 2000 + Math.random() * 3000);
+}
+
+// ---------------------------------------------------------
+// Made-up players talking
+// ---------------------------------------------------------
+
+// Somebody who could talk in a channel: { name, id, from? }
+function pickChatter(channel) {
+  if (channel === "global") {
+    const [name, from] = pickRandom(GLOBAL_PEOPLE);
+    return { name: name, id: null, from: from };
+  }
+  const people = channel === "neighborhood" ? myNeighbors() : PLAYERS.filter((p) => !isMovedOut(p));
+  const online = people.filter((p) => activityStatus(p.lastLogin) === "active");
+  if (!online.length) return null;
+  const p = pickRandom(online);
+  return { name: p.name, id: p.id };
+}
+
+// main.js calls this every second
+function chatTick() {
+  const now = Date.now();
+  // You moved to another house (or a map): local chat shows other messages
+  if (chatPlace() !== lastChatPlace) {
+    lastChatPlace = chatPlace();
+    if (currentScene === "visit") nextNpcChat.local = now + 1500;   // the host says hi soon
+    drawChatBox();
+  }
+  for (const channel of Object.keys(CHAT_CHANNELS)) {
+    if (nextNpcChat[channel] === undefined) nextNpcChat[channel] = now + Math.random() * 6000;   // first lines come fast
+    if (now < nextNpcChat[channel]) continue;
+    nextNpcChat[channel] = now + RULES.chat.npcSeconds[channel] * 1000 * (0.5 + Math.random());
+
+    if (channel === "local") {
+      // Only the host talks, when you visit an active player's house
+      const host = currentScene === "visit" ? visitedHouse() : null;
+      if (host && activityStatus(host.lastLogin) === "active") {
+        addChat("local", { name: host.name, id: host.id }, chatText(freshLine("local", CHAT_LINES.local)), chatPlace());
+      }
+      continue;
+    }
+    const who = pickChatter(channel);
+    if (who) addChat(channel, who, chatText(freshLine(channel, CHAT_LINES[channel]), who.from));
+  }
+}
+
+// ---------------------------------------------------------
+// The chat box (right side of the screen)
+// ---------------------------------------------------------
+
+// One message line, built with textContent: a name or message can never become HTML
+function chatLine(message) {
+  const line = document.createElement("div");
+  line.className = "chat-line" + (message.id === "me" ? " mine" : "");
+  const name = document.createElement(message.id ? "button" : "b");
+  name.className = "chat-name";
+  name.textContent = message.name;
+  if (message.id) { name.dataset.chatProfile = message.id; name.title = "Open profile"; }
+  line.append(name, ": " + message.text);
+  return line;
+}
+
+// Redraws the messages and tabs (not the text box, so typing is never lost)
+function drawChatBox() {
+  const box = document.getElementById("chat");
+  if (!box) return;
+  box.classList.toggle("open", chatOpen);
+  box.querySelector(".chat-title").textContent = CHAT_CHANNELS[chatChannel].name;
+  box.querySelectorAll("[data-chat-tab]").forEach((tab) => tab.classList.toggle("chosen", tab.dataset.chatTab === chatChannel));
+
+  const log = box.querySelector(".chat-log");
+  const messages = chatMessages(chatChannel);
+  const shown = chatOpen ? messages : messages.slice(-RULES.chat.collapsedLines);
+  log.replaceChildren(...shown.map(chatLine));
+  if (!shown.length) log.textContent = chatChannel === "local" && !chatPlace()
+    ? "Local chat works inside a house." : "No messages yet. Say hi!";
+  log.scrollTop = log.scrollHeight;                         // newest at the bottom
+  if (openAppId === "chat") refreshPhone();
+}
+
+function setChatChannel(channel) {
+  if (!Object.hasOwn(CHAT_CHANNELS, channel)) return;
+  chatChannel = channel;
+  drawChatBox();
+}
+
+// Opens someone's profile in the phone (Search app)
+function openPlayerProfile(id) {
+  if (document.getElementById("phone").hidden) togglePhone();
+  appSection = "player:" + id;                              // search.js checks the id
+  openApp("search");
+}
+
+// Builds the box once. main.js calls this.
+function setupChat() {
+  const box = document.createElement("div");
+  box.id = "chat";
+  const tabs = Object.entries(CHAT_CHANNELS).map(([id, c]) => `<button data-chat-tab="${id}">${c.name}</button>`).join("");
+  box.innerHTML = `
+    <div class="chat-head">
+      ${pixelIcon("chat")} <b class="chat-title"></b>
+      <button class="chat-toggle" title="Open / close the chat"></button>
+    </div>
+    <div class="chat-tabs">${tabs}</div>
+    <div class="chat-log"></div>
+    <form class="chat-form">
+      <input class="chat-input" maxlength="${RULES.chat.maxLength}" placeholder="Say something..." autocomplete="off" aria-label="Chat message">
+      <button class="craft-button">Send</button>
+    </form>`;
+  document.body.appendChild(box);
+
+  box.addEventListener("click", (event) => {
+    const tab = event.target.closest("[data-chat-tab]");
+    const profile = event.target.closest("[data-chat-profile]");
+    if (tab) return setChatChannel(tab.dataset.chatTab);
+    if (profile) return openPlayerProfile(profile.dataset.chatProfile);
+    if (event.target.closest(".chat-toggle")) { chatOpen = !chatOpen; drawChatBox(); return; }
+    if (!chatOpen) { chatOpen = true; drawChatBox(); box.querySelector(".chat-input").focus(); }   // click the closed box to open it
+  });
+  box.querySelector(".chat-form").addEventListener("submit", (event) => {
+    event.preventDefault();                                  // a form would reload the page
+    const input = box.querySelector(".chat-input");
+    if (sendChat(chatChannel, input.value)) input.value = "";
+  });
+  // Typing in the chat must not move the character or trigger shortcuts
+  box.addEventListener("keydown", (event) => event.stopPropagation());
+  drawChatBox();
+}
+
+// ---------------------------------------------------------
+// The Chat app in the phone (same messages, bigger)
+// ---------------------------------------------------------
+function drawChatApp() {
+  const chips = Object.entries(CHAT_CHANNELS).map(([id, c]) =>
+    `<button class="look-chip ${id === chatChannel ? "chosen" : ""}" data-chat-channel="${id}">${c.name}</button>`).join("");
+  const messages = chatMessages(chatChannel);
+  // escapeHtml: player names and messages must never become HTML
+  const lines = messages.map((m) => `
+    <div class="chat-line ${m.id === "me" ? "mine" : ""}">
+      ${m.id ? `<button class="chat-name" data-profile-chat="${escapeHtml(m.id)}">${escapeHtml(m.name)}</button>` : `<b class="chat-name">${escapeHtml(m.name)}</b>`}:
+      ${escapeHtml(m.text)}
+    </div>`).join("");
+  if (messages.length !== lastPhoneChatCount) {             // something new: scroll to the bottom
+    lastPhoneChatCount = messages.length;
+    setTimeout(() => {
+      const log = document.querySelector(".phone-chat-log");
+      if (log) log.scrollTop = log.scrollHeight;
+    }, 0);
+  }
+  return `
+    <div class="look-chips">${chips}</div>
+    <div class="phone-chat-log">${lines || `<p class="small">No messages yet. Say hi!</p>`}</div>
+    <div class="name-row">
+      <input id="chat-input-phone" maxlength="${RULES.chat.maxLength}" placeholder="Say something..." autocomplete="off" aria-label="Chat message">
+      <button class="craft-button" data-chat-send>Send</button>
+    </div>`;
+}
+
+// The phone's click and Enter-key listeners send chat actions here
+function chatPhoneClick(event) {
+  const channel = event.target.closest("[data-chat-channel]");
+  const profile = event.target.closest("[data-profile-chat]");
+  if (channel) { setChatChannel(channel.dataset.chatChannel); refreshPhone(); }
+  if (profile) openPlayerProfile(profile.dataset.profileChat);
+  if (event.target.closest("[data-chat-send]")) sendChatFromPhone();
+}
+function sendChatFromPhone() {
+  const input = document.getElementById("chat-input-phone");
+  if (input && sendChat(chatChannel, input.value)) {
+    input.value = "";
+    input.blur();               // so the phone can redraw with the new message
+    refreshPhone();
+  }
+}

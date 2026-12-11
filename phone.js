@@ -18,6 +18,8 @@ const PHONE_APPS = [
   { id: "friends",  name: "Friends",  icon: "👥", comingInStep: 11 },
   { id: "city",     name: "City",     icon: "🏙️", draw: drawCityApp },
   { id: "ranking",  name: "Ranking",  icon: "🏆", draw: drawRankingApp },
+  { id: "chat",     name: "Chat",     icon: "💬", draw: drawChatApp },
+  { id: "messages", name: "Messages", icon: "✉️", draw: drawMessagesApp },
   { id: "search",   name: "Search",   icon: "🔍", draw: drawSearchApp },
   { id: "elections", name: "Elections", icon: "🗳️", draw: drawElectionsApp },
   { id: "profile",  name: "Profile",  icon: "👤", draw: drawProfileApp },
@@ -68,6 +70,8 @@ function setupPhone() {
     if (event.target.closest("[data-save-bio]")) saveBioFromProfile();
     electionClick(event);                                                   // election.js
     appearanceClick(event);                                                 // appearance.js: arrows and tabs
+    chatPhoneClick(event);                                                  // chat.js
+    messagesClick(event);                                                   // messages.js
     const medicineButton = event.target.closest("[data-medicine]");
     if (medicineButton) {
       buyMedicine(medicineButton.dataset.medicine);                         // market.js
@@ -142,6 +146,8 @@ function setupPhone() {
   document.getElementById("phone-screen").addEventListener("keydown", (event) => {
     if (event.key === "Enter" && event.target.id === "name-input") renameFromProfile();
     if (event.key === "Enter" && event.target.id === "search-input") runSearch();
+    if (event.key === "Enter" && event.target.id === "chat-input-phone") sendChatFromPhone();      // chat.js
+    if (event.key === "Enter" && event.target.id === "dm-input") sendMessageFromPhone(appSection.slice(3));   // messages.js
   });
 
   // The Escape key closes the phone too
@@ -168,6 +174,7 @@ function showHomeScreen() {
     icons += `
       <button class="app-icon" data-app="${app.id}">
         <span class="emoji">${pixelIcon(app.id, "big")}</span>
+        ${app.id === "messages" ? `<span class="badge" hidden></span>` : ""}
         <span>${app.name}</span>
       </button>`;
   }
@@ -175,6 +182,7 @@ function showHomeScreen() {
   const screen = document.getElementById("phone-screen");
   screen.innerHTML = `<div class="app-grid">${icons}</div>`;
   screen.dataset.lastHtml = "";   // forget the last app screen
+  updateMessageBadges();          // messages.js: the unread number
 }
 
 // Shows one app's screen.
@@ -469,7 +477,8 @@ function drawProfileApp() {
       <li><span>${pixelIcon("profile")} Player id</span> <b>#${state.playerId}</b></li>
       <li><span>${pixelIcon("visits")} Visits</span> <b>${house.visits}</b></li>
       <li><span>${pixelIcon("like")} Likes</span> <b>${house.likes}</b></li>
-      <li><span>${pixelIcon("heart")} Hearts</span> <b>${state.friendship} · #${myFriendRank()}</b></li>`)}
+      <li><span>${pixelIcon("heart")} Hearts</span> <b>${state.friendship} · #${myFriendRank()}</b></li>
+      <li><span>${pixelIcon("profile")} Friends</span> <b>${state.friends.length}</b></li>`)}
     <p class="small">Effects: ${healthEffectsText(state.health.status)}</p>
     <h3>Login history</h3>
     <p class="small">Other players can see your last login.</p>

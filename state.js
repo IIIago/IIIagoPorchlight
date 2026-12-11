@@ -59,6 +59,16 @@ function createNewState() {
     // "About me": a few words at the bottom of your profile (anyone can read it)
     bio: "",
 
+    // Friends and private messages (messages.js)
+    //   friends  -> player ids, e.g. ["n0", "h2-4"]
+    //   messages -> one conversation per player: { n0: [{ from: "me" | "them", text, at }] }
+    //   unread   -> how many new messages from each player: { n0: 2 }
+    //   welcomed -> a neighbor already sent you the welcome message
+    friends: [],
+    messages: {},
+    unread: {},
+    welcomed: false,
+
     // Elections (election.js). Only YOUR part is saved here:
     //   term       -> the mandate your candidacy and votes are for (null = none)
     //   applied    -> your candidacy: { role, message, at } (null = not running)
@@ -281,6 +291,11 @@ function loadState() {
       if (!Number.isInteger(state.playerId)) state.playerId = fresh.playerId;
       // New fields for elections and the profile
       if (typeof state.bio !== "string") state.bio = "";
+      // Friends and messages (messages.js checks the ids again)
+      if (!Array.isArray(state.friends)) state.friends = [];
+      for (const field of ["messages", "unread"]) {
+        if (!state[field] || typeof state[field] !== "object" || Array.isArray(state[field])) state[field] = {};
+      }
       state.bio = state.bio.slice(0, RULES.bio.maxLength);
       state.election = { ...fresh.election, ...state.election };
       if (!state.election.votes || typeof state.election.votes !== "object") state.election.votes = {};

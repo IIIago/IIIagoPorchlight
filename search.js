@@ -121,6 +121,11 @@ function drawPlayerProfile(player) {
       <li><span>${pixelIcon("heart")} Hearts</span> <b>${player.hearts}</b></li>`)}
     ${movedOut ? `<p class="small">Moved out · data stored.</p>`
       : `<button class="craft-button" data-visit-nh="${player.neighborhood}" data-visit-house="${player.id}">Visit neighborhood</button>`}
+    ${player.mine ? "" : `
+      <div class="profile-actions">
+        <button class="craft-button" data-dm-open="${player.id}">${pixelIcon("messages")} Message</button>
+        <button class="craft-button" data-friend="${player.id}">${isFriend(player.id) ? "Remove friend" : "Add friend"}</button>
+      </div>`}
     <h3>About me</h3>
     <p class="about-me">${player.bio ? escapeHtml(player.bio) : "<i>Nothing here yet.</i>"}</p>`;
 }
