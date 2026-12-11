@@ -10,17 +10,24 @@
 
 // The DEFAULT order (players can arrange their own: phone-home.js).
 // Grouped in rows of 3, most used first:
-//   every day | earn and make | home and shopping | friends | then the city and the rest.
+//   every day | your home (craft, market, pets) | friends, messages, city | you.
+// 11 apps = one page. (Work and Study are on the computer in your room: computer.js.
+// Yard decorations are the Craft app's Yard tab.)
 // If you change this order, raise PHONE_LAYOUT_VERSION in phone-home.js.
 const PHONE_APPS = [
   { id: "myhome",   name: "My Home",  icon: "🏠", draw: drawHomeApp },   // the heart of the game
   { id: "quests",   name: "Quests",   icon: "📋", draw: drawQuestsApp },   // the daily board
   { id: "notifications", name: "Notifications", icon: "🔔", draw: drawNotificationsApp },   // last 50 events
-  { id: "work",     name: "Work",     icon: "💼", draw: drawWorkApp },
-  { id: "study",    name: "Study",    icon: "📚", draw: drawStudyApp },
-  { id: "craft",    name: "Craft",    icon: "🔨", draw: drawCraftApp },
-  { id: "garden",   name: "Garden",   icon: "🌷", draw: drawGardenApp },
-  { id: "market",   name: "Market",   icon: "🛒", draw: drawMarketApp },
+  { id: "craft",    name: "Craft",    icon: "🔨", tabs: [                     // everything for your home
+    { id: "room", name: "🏠 Room", draw: drawCraftApp },                        // furniture, built with a timer
+    { id: "yard", name: "🌳 Yard", draw: drawCraftYard },                       // yard.js: decorations, placed right away
+  ] },
+  { id: "market",   name: "Market",   icon: "🛒", tabs: [                     // market.js
+    { id: "materials", name: "Goods",     draw: drawMarketApp },
+    { id: "room",      name: "Room",      draw: drawShopRoom },                     // ready-made furniture
+    { id: "yard",      name: "Yard",      draw: drawShopYard },                     // ready-made decorations
+    { id: "pharmacy",  name: "Meds",      draw: drawPharmacy },
+  ] },
   { id: "pets",     name: "Pets",     icon: "🐾", draw: drawPetsApp },
   // Apps with TABS: several small apps in one (decided 2026-12-11, fewer icons)
   { id: "friends",  name: "Friends",  icon: "👥", tabs: [
@@ -80,10 +87,8 @@ const quietCount = (n) => (n ? ` <span class="quiet-count">${n}</span>` : "");
 // Which app is open right now (null = home screen)
 let openAppId = null;
 
-// The trait picked in the Study app (null = show the list of traits)
-let studyTraitId = null;
 
-// The SECTION open in the Craft, Garden or Market app
+// The SECTION open in the Craft or Market app
 // (null = show the list of sections). Long lists stay easy to browse.
 let appSection = null;
 
@@ -103,9 +108,6 @@ function setupPhone() {
   document.getElementById("phone-screen").addEventListener("click", (event) => {
     if (phoneHomeClick(event)) return;   // phone-home.js: page arrows, and edit mode (no app opens)
     const appButton = event.target.closest("[data-app]");
-    const shiftButton = event.target.closest("[data-shift]");
-    const traitButton = event.target.closest("[data-trait]");
-    const studyButton = event.target.closest("[data-study]");
     const backButton = event.target.closest("[data-back]");
     const craftButton = event.target.closest("[data-craft]");
     const lookButton = event.target.closest("[data-look]");
@@ -130,6 +132,7 @@ function setupPhone() {
     homeClick(event);                                                       // home.js
     questsClick(event);                                                     // quests.js
     notificationsClick(event);                                              // notifications.js
+    marketClick(event);                                                     // market.js: the shop
     const medicineButton = event.target.closest("[data-medicine]");
     if (medicineButton) {
       buyMedicine(medicineButton.dataset.medicine);                         // market.js
@@ -184,21 +187,8 @@ function setupPhone() {
 
     if (appButton) {
       devLog("Phone: opened " + appButton.dataset.app);
-      studyTraitId = null;                         // every app starts on its first page
       appSection = null;
       openApp(appButton.dataset.app);
-    }
-    if (shiftButton) {
-      startWork(Number(shiftButton.dataset.shift));
-      refreshPhone();
-    }
-    if (traitButton) {
-      studyTraitId = traitButton.dataset.trait;   // open this trait's page
-      refreshPhone();
-    }
-    if (studyButton) {
-      startStudy(studyTraitId, Number(studyButton.dataset.study));
-      refreshPhone();
     }
     if (backButton) goBack();
   });
@@ -274,7 +264,7 @@ function openApp(appId) {
 
 // Is the app showing a page INSIDE it (a section, a trait)?
 function onInnerPage() {
-  return appSection !== null || studyTraitId !== null;
+  return appSection !== null;
 }
 
 // The back button: an arrow plus the icon of WHERE it takes you.
@@ -293,7 +283,6 @@ function drawBackButton(app) {
 // or from the app's first page to the home screen.
 function goBack() {
   if (onInnerPage()) {
-    studyTraitId = null;
     appSection = null;
     refreshPhone();
   } else {
@@ -363,7 +352,7 @@ function drawBusy() {
 }
 
 // All traits with their level, grouped. If "clickable" is true,
-// each trait is a button (Study app). Otherwise just text (Profile).
+// each trait is a button (Study, on the computer). Otherwise just text (Profile).
 // If "skipGathering" is true, gathering traits are left out
 // (you can't study them: they're trained by going outside).
 function drawTraitList(clickable, skipGathering) {
@@ -389,78 +378,7 @@ function drawTraitList(clickable, skipGathering) {
   return html;
 }
 
-// WORK: pick a shift, or watch the current one.
-function drawWorkApp() {
-  // Already working: show the progress
-  if (state.activity && state.activity.type === "work") {
-    return `
-      <p>Working a ${state.activity.hours}h shift at the computer...</p>
-      ${drawTimer()}
-      <p>You'll earn <b>🪙 ${applyHealth(getWorkReward(state.activity.hours, state.profession), "gold")}</b></p>`;
-  }
-  if (state.activity) return drawBusy();
-
-  // Free: one button per shift length from the rules
-  let buttons = "";
-  for (const hours of RULES.work.shifts) {
-    const realSeconds = hours * RULES.secondsPerGameHour;
-    buttons += `
-      <button class="shift" data-shift="${hours}">
-        <b>${hours}h shift</b>
-        <span>🪙 +${applyHealth(getWorkReward(hours, state.profession), "gold")} · ${formatTime(realSeconds)}</span>
-      </button>`;
-  }
-  return `<p>You're a ${RULES.professions[state.profession].name.toLowerCase()}. Pick a shift:</p>${buttons}`;
-}
-
-// STUDY: pick a trait, then a session length. Or watch the current one.
-function drawStudyApp() {
-  const activity = state.activity;
-
-  // 1. Studying right now: show the progress
-  if (activity && activity.type === "study") {
-    const trait = getTrait(activity.trait);
-    return `
-      <p>Studying ${trait.icon} ${trait.name} for ${activity.hours}h...</p>
-      ${drawTimer()}
-      <p>You'll gain <b>${applyHealth(getStudyXp(activity.hours), "xp")} XP</b></p>`;
-  }
-  if (activity) return drawBusy();
-
-  // 2. No trait picked yet: show the list
-  if (!studyTraitId) {
-    return `
-      <p>What do you want to study?</p>
-      ${drawTraitList(true, true)}
-      <p class="small">Gathering traits are trained in the city: take the bus in front of your house.</p>`;
-  }
-
-  // 3. A trait is picked: its level, XP bar, and session buttons
-  const trait = getTrait(studyTraitId);
-  const xp = state.traits[trait.id];
-  const level = getLevel(xp);
-  const levelStart = getXpForLevel(level);       // XP where this level began
-  const levelEnd = getXpForLevel(level + 1);     // XP needed for the next one
-  const percent = ((xp - levelStart) / (levelEnd - levelStart)) * 100;
-
-  let buttons = "";
-  for (const hours of RULES.study.sessions) {
-    const realSeconds = hours * RULES.secondsPerGameHour;
-    buttons += `
-      <button class="shift" data-study="${hours}">
-        <b>${hours}h</b>
-        <span>+${applyHealth(getStudyXp(hours), "xp")} XP · ${formatTime(realSeconds)}</span>
-      </button>`;
-  }
-
-  return `
-    <h3>${trait.icon} ${trait.name} · Level ${level}</h3>
-    <div class="progress"><div style="width: ${percent}%"></div></div>
-    <p class="small">${xp} / ${levelEnd} XP to level ${level + 1}</p>
-    ${buttons}`;
-}
-
-// CRAFT: first the sections (Beds & seating, Kitchen...),
+// CRAFT, Room tab: first the sections (Beds & seats, Kitchen...),
 // then the recipes of the section you picked.
 function drawCraftApp() {
   // Crafting right now: show the progress

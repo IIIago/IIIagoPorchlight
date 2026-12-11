@@ -438,18 +438,16 @@ function updateActivityCard() {
   card.querySelector(".activity-title").textContent = activityTitle(activity);
   card.querySelector(".progress span").style.width = activityProgress() + "%";
   card.querySelector(".activity-time").textContent = "⏳ " + formatTime(secondsLeft()) + " left";
-  card.title = isTrip ? "Click to see your trip" : "Click to open the app";
+  card.title = isTrip ? "Click to see your trip" : "Click to see more";
 }
 
-// Click the card: the trip menu, or the app of what you're doing
+// Click the card: the trip menu, the computer, or the Craft app
 function openActivity() {
   const activity = state.activity;
   if (!activity) return;
   if (activity.type === "gather") return openOutside();   // outside.js
-  if (document.getElementById("phone").hidden) togglePhone();
-  appSection = null;
-  studyTraitId = activity.type === "study" ? activity.trait : null;
-  openApp(activity.type);   // the Work, Study or Craft app
+  if (activity.type === "work" || activity.type === "study") return openComputer(activity.type);   // computer.js
+  openAppTab("craft", "room");   // phone.js: the Craft app
 }
 
 // main.js calls this once

@@ -216,7 +216,7 @@ const RULES = {
   },
 
   // Crafting: spend gold and resources to build furniture, at home.
-  //   section -> which group it shows in, in the Craft app
+  //   section -> which group it shows in, in the Craft app (Room tab)
   //   cost    -> what you pay when you START ("gold" or any resource)
   //   trait / level -> the trait level you need (null = anyone can)
   //   hours   -> how long it takes, in game hours
@@ -225,74 +225,74 @@ const RULES = {
   // so specialists need each other (see IDEAS.md).
   // You can build as many of each as you like (up to the room's max).
   crafting: {
-    sections: ["Beds & seating", "Tables & storage", "Kitchen", "Lights & walls", "Tech & games", "Hobbies", "Plants & pets", "Rugs"],
+    // The sections of the Craft app's Room tab, by what you use things for (reviewed 2026-12-11).
+    sections: ["Beds & seats", "Tables & storage", "Kitchen", "Lights & decor", "Music & games", "Art & sport", "Plants & pets"],
     recipes: {
-      // Beds & seating
-      bed:     { section: "Beds & seating", name: "Bed",      icon: "🛏️", cost: { wood: 60, cloth: 30, gold: 40 },  trait: "carpentry",   level: 2, hours: 4, xp: 200 },
-      chair:   { section: "Beds & seating", name: "Chair",    icon: "🪑", cost: { wood: 30, gold: 10 },             trait: "carpentry",   level: 1, hours: 1, xp: 50 },
-      sofa:    { section: "Beds & seating", name: "Sofa",     icon: "🛋️", cost: { wood: 40, cloth: 20, silk: 4, gold: 30 },  trait: "carpentry",   level: 2, hours: 4, xp: 200 },
-      beanbag: { section: "Beds & seating", name: "Bean bag", icon: "🫘", cost: { cloth: 25, crops: 10, wool: 3, gold: 15 }, trait: "tailoring",   level: 1, hours: 2, xp: 100 },
+      // Beds & seats
+      bed:          { section: "Beds & seats", name: "Bed",      icon: "🛏️", cost: { wood: 60, cloth: 30, gold: 40 },  trait: "carpentry",   level: 2, hours: 4, xp: 200 },
+      chair:        { section: "Beds & seats", name: "Chair",    icon: "🪑", cost: { wood: 30, gold: 10 },             trait: "carpentry",   level: 1, hours: 1, xp: 50 },
+      sofa:         { section: "Beds & seats", name: "Sofa",     icon: "🛋️", cost: { wood: 40, cloth: 20, silk: 4, gold: 30 },  trait: "carpentry",   level: 2, hours: 4, xp: 200 },
+      beanbag:      { section: "Beds & seats", name: "Bean bag", icon: "🫘", cost: { cloth: 25, crops: 10, wool: 3, gold: 15 }, trait: "tailoring",   level: 1, hours: 2, xp: 100 },
       // Tables & storage
-      desk:        { section: "Tables & storage", name: "Desk with Computer", icon: "🖥️", cost: { wood: 40, metal: 20, parts: 20, gold: 60 }, trait: "engineering", level: 2, hours: 4, xp: 200 },
-      nightstand:  { section: "Tables & storage", name: "Nightstand",  icon: "🗄️", cost: { wood: 20, gold: 10 },           trait: "carpentry", level: 1, hours: 1, xp: 50 },
-      coffeeTable: { section: "Tables & storage", name: "Coffee table", icon: "🪵", cost: { wood: 30, gold: 15 },          trait: "carpentry", level: 1, hours: 2, xp: 80 },
-      bookshelf:   { section: "Tables & storage", name: "Bookshelf",   icon: "📚", cost: { wood: 50, cloth: 10, oak: 3, gold: 25 }, trait: "carpentry", level: 2, hours: 3, xp: 150 },
-      wardrobe:    { section: "Tables & storage", name: "Wardrobe",    icon: "🚪", cost: { wood: 70, metal: 5, oak: 4, gold: 35 },  trait: "carpentry", level: 3, hours: 5, xp: 250 },
+      desk:         { section: "Tables & storage", name: "Desk with Computer", icon: "🖥️", cost: { wood: 40, metal: 20, parts: 20, gold: 60 }, trait: "engineering", level: 2, hours: 4, xp: 200 },
+      nightstand:   { section: "Tables & storage", name: "Nightstand",  icon: "🗄️", cost: { wood: 20, gold: 10 },           trait: "carpentry", level: 1, hours: 1, xp: 50 },
+      coffeeTable:  { section: "Tables & storage", name: "Coffee table", icon: "🪵", cost: { wood: 30, gold: 15 },          trait: "carpentry", level: 1, hours: 2, xp: 80 },
+      bookshelf:    { section: "Tables & storage", name: "Bookshelf",   icon: "📚", cost: { wood: 50, cloth: 10, oak: 3, gold: 25 }, trait: "carpentry", level: 2, hours: 3, xp: 150 },
+      wardrobe:     { section: "Tables & storage", name: "Wardrobe",    icon: "🚪", cost: { wood: 70, metal: 5, oak: 4, gold: 35 },  trait: "carpentry", level: 3, hours: 5, xp: 250 },
       // Kitchen
-      fridge: { section: "Kitchen", name: "Mini fridge", icon: "🧊", cost: { metal: 30, parts: 15, copper: 3, gold: 50 }, trait: "engineering", level: 2, hours: 3, xp: 150 },
-      mug:    { section: "Kitchen", name: "Coffee mug",  icon: "☕", cost: { metal: 2, crops: 3, gold: 5 },    trait: null, level: 0, hours: 0.5, xp: 0 },
-      // Lights & walls
-      lamp:     { section: "Lights & walls", name: "Floor lamp",   icon: "💡", cost: { metal: 10, parts: 5, gold: 20 }, trait: "engineering", level: 1, hours: 2, xp: 100 },
-      window:   { section: "Lights & walls", name: "Window",       icon: "🪟", cost: { wood: 20, metal: 10, cloth: 10, gold: 20 }, trait: "carpentry", level: 1, hours: 2, xp: 80 },
-      poster:   { section: "Lights & walls", name: "Band poster",  icon: "🎸", cost: { cloth: 5, gold: 10 },             trait: null, level: 0, hours: 0.5, xp: 0 },
-      clock:    { section: "Lights & walls", name: "Wall clock",   icon: "🕐", cost: { metal: 5, parts: 3, gold: 10 },   trait: "engineering", level: 1, hours: 1, xp: 40 },
-      painting: { section: "Lights & walls", name: "Painting",     icon: "🖼️", cost: { wood: 10, cloth: 10, flowers: 5, pearl: 1, gold: 20 }, trait: "tailoring", level: 1, hours: 2, xp: 80 },
-      // Tech & games
-      tv:           { section: "Tech & games", name: "TV",            icon: "📺", cost: { metal: 20, parts: 15, copper: 3, gold: 50 }, trait: "engineering", level: 2, hours: 4, xp: 200 },
-      arcade:       { section: "Tech & games", name: "Arcade machine", icon: "🕹️", cost: { wood: 30, metal: 20, parts: 30, copper: 5, gold: 80 }, trait: "engineering", level: 3, hours: 6, xp: 300 },
-      recordPlayer: { section: "Tech & games", name: "Record player", icon: "🎵", cost: { wood: 10, metal: 10, parts: 10, silk: 2, copper: 1, gold: 30 }, trait: "engineering", level: 1, hours: 2, xp: 100 },
-      // Hobbies
-      guitar:  { section: "Hobbies", name: "Guitar",     icon: "🎸", cost: { wood: 25, metal: 5, pearl: 1, gold: 30 },  trait: "carpentry", level: 2, hours: 3, xp: 150 },
-      piano:   { section: "Hobbies", name: "Piano",      icon: "🎹", cost: { wood: 80, metal: 20, oak: 6, gold: 100 }, trait: "carpentry", level: 3, hours: 8, xp: 400 },
-      easel:   { section: "Hobbies", name: "Easel",      icon: "🎨", cost: { wood: 20, cloth: 10, flowers: 5, seeds: 1, gold: 15 }, trait: "carpentry", level: 1, hours: 2, xp: 80 },
-      weights: { section: "Hobbies", name: "Dumbbells",  icon: "🏋️", cost: { metal: 30, gold: 20 },           trait: null, level: 0, hours: 1, xp: 0 },
-      yogaMat: { section: "Hobbies", name: "Yoga mat",   icon: "🧘", cost: { cloth: 15, gold: 10 },            trait: "tailoring", level: 1, hours: 1, xp: 50 },
-      ball:    { section: "Hobbies", name: "Ball",       icon: "⚽", cost: { cloth: 10, gold: 5 },             trait: null, level: 0, hours: 1, xp: 0 },
+      fridge:       { section: "Kitchen", name: "Mini fridge", icon: "🧊", cost: { metal: 30, parts: 15, copper: 3, gold: 50 }, trait: "engineering", level: 2, hours: 3, xp: 150 },
+      mug:          { section: "Kitchen", name: "Coffee mug",  icon: "☕", cost: { metal: 2, crops: 3, gold: 5 },    trait: null, level: 0, hours: 0.5, xp: 0 },
+      // Lights & decor
+      lamp:         { section: "Lights & decor", name: "Floor lamp",   icon: "💡", cost: { metal: 10, parts: 5, gold: 20 }, trait: "engineering", level: 1, hours: 2, xp: 100 },
+      window:       { section: "Lights & decor", name: "Window",       icon: "🪟", cost: { wood: 20, metal: 10, cloth: 10, gold: 20 }, trait: "carpentry", level: 1, hours: 2, xp: 80 },
+      clock:        { section: "Lights & decor", name: "Wall clock",   icon: "🕐", cost: { metal: 5, parts: 3, gold: 10 },   trait: "engineering", level: 1, hours: 1, xp: 40 },
+      poster:       { section: "Lights & decor", name: "Band poster",  icon: "📜", cost: { cloth: 5, gold: 10 },             trait: null, level: 0, hours: 0.5, xp: 0 },
+      painting:     { section: "Lights & decor", name: "Painting",     icon: "🖼️", cost: { wood: 10, cloth: 10, flowers: 5, pearl: 1, gold: 20 }, trait: "tailoring", level: 1, hours: 2, xp: 80 },
+      carpet:       { section: "Lights & decor", name: "Carpet",       icon: "🟣", cost: { cloth: 30, flowers: 5, gold: 15 }, trait: "tailoring", level: 1, hours: 2, xp: 80 },
+      rug:          { section: "Lights & decor", name: "Striped rug",  icon: "🟫", cost: { cloth: 25, wool: 3, gold: 10 },             trait: "tailoring", level: 1, hours: 2, xp: 80 },
+      // Music & games
+      tv:           { section: "Music & games", name: "TV",            icon: "📺", cost: { metal: 20, parts: 15, copper: 3, gold: 50 }, trait: "engineering", level: 2, hours: 4, xp: 200 },
+      recordPlayer: { section: "Music & games", name: "Record player", icon: "🎵", cost: { wood: 10, metal: 10, parts: 10, silk: 2, copper: 1, gold: 30 }, trait: "engineering", level: 1, hours: 2, xp: 100 },
+      arcade:       { section: "Music & games", name: "Arcade machine", icon: "🕹️", cost: { wood: 30, metal: 20, parts: 30, copper: 5, gold: 80 }, trait: "engineering", level: 3, hours: 6, xp: 300 },
+      guitar:       { section: "Music & games", name: "Guitar",     icon: "🎸", cost: { wood: 25, metal: 5, pearl: 1, gold: 30 },  trait: "carpentry", level: 2, hours: 3, xp: 150 },
+      piano:        { section: "Music & games", name: "Piano",      icon: "🎹", cost: { wood: 80, metal: 20, oak: 6, gold: 100 }, trait: "carpentry", level: 3, hours: 8, xp: 400 },
+      // Art & sport
+      easel:        { section: "Art & sport", name: "Easel",      icon: "🎨", cost: { wood: 20, cloth: 10, flowers: 5, seeds: 1, gold: 15 }, trait: "carpentry", level: 1, hours: 2, xp: 80 },
+      weights:      { section: "Art & sport", name: "Dumbbells",  icon: "🏋️", cost: { metal: 30, gold: 20 },           trait: null, level: 0, hours: 1, xp: 0 },
+      yogaMat:      { section: "Art & sport", name: "Yoga mat",   icon: "🧘", cost: { cloth: 15, gold: 10 },            trait: "tailoring", level: 1, hours: 1, xp: 50 },
+      ball:         { section: "Art & sport", name: "Ball",       icon: "⚽", cost: { cloth: 10, gold: 5 },             trait: null, level: 0, hours: 1, xp: 0 },
       // Plants & pets
-      plant:    { section: "Plants & pets", name: "Big plant", icon: "🪴", cost: { herbs: 15, wood: 5, seeds: 2, gold: 15 }, trait: null, level: 0, hours: 1, xp: 0 },
-      cactus:   { section: "Plants & pets", name: "Cactus",    icon: "🌵", cost: { herbs: 5, gold: 5 },            trait: null, level: 0, hours: 0.5, xp: 0 },
-      fishbowl: { section: "Plants & pets", name: "Fishbowl",  icon: "🐟", cost: { fish: 2, metal: 5, pearl: 1, gold: 15 },  trait: null, level: 0, hours: 1, xp: 0 },
-      // Rugs
-      carpet: { section: "Rugs", name: "Carpet",       icon: "🟣", cost: { cloth: 30, flowers: 5, gold: 15 }, trait: "tailoring", level: 1, hours: 2, xp: 80 },
-      rug:    { section: "Rugs", name: "Striped rug",  icon: "🟫", cost: { cloth: 25, wool: 3, gold: 10 },             trait: "tailoring", level: 1, hours: 2, xp: 80 },
+      plant:        { section: "Plants & pets", name: "Big plant", icon: "🪴", cost: { herbs: 15, wood: 5, seeds: 2, gold: 15 }, trait: null, level: 0, hours: 1, xp: 0 },
+      cactus:       { section: "Plants & pets", name: "Cactus",    icon: "🌵", cost: { herbs: 5, gold: 5 },            trait: null, level: 0, hours: 0.5, xp: 0 },
+      fishbowl:     { section: "Plants & pets", name: "Fishbowl",  icon: "🐟", cost: { fish: 2, metal: 5, pearl: 1, gold: 15 },  trait: null, level: 0, hours: 1, xp: 0 },
     },
   },
 
-  // Yard decorations: bought in the Garden app, placed right away (no timer).
+  // Yard decorations: bought in the Craft app's Yard tab, placed right away (no timer).
   // You can have many of each, up to "max" in total.
   // Plants need materials from Gardening, so gardeners have customers.
   decorations: {
     max: 50,
-    sections: ["Plants", "Fun", "Decor"],
+    sections: ["Flowers & trees", "Outdoor fun", "Yard decor"],   // the Craft app's Yard tab
     items: {
-      // Plants
-      flowers:    { section: "Plants", name: "Flower bed",  icon: "🌷", cost: { flowers: 8, gold: 10 } },
-      roses:      { section: "Plants", name: "Rose bush",   icon: "🌹", cost: { flowers: 12, herbs: 4, seeds: 1, gold: 20 } },
-      sunflowers: { section: "Plants", name: "Sunflowers",  icon: "🌻", cost: { flowers: 10, crops: 5, seeds: 1, gold: 15 } },
-      bush:       { section: "Plants", name: "Bush",        icon: "🌿", cost: { herbs: 6, gold: 15 } },
-      tree:       { section: "Plants", name: "Tree",        icon: "🌳", cost: { herbs: 10, wood: 10, seeds: 2, gold: 60 } },
-      pineTree:   { section: "Plants", name: "Pine tree",   icon: "🌲", cost: { herbs: 12, wood: 12, seeds: 2, gold: 70 } },
-      // Fun
-      bench:      { section: "Fun", name: "Bench",      icon: "🪑", cost: { wood: 25, metal: 5, gold: 30 } },
-      grill:      { section: "Fun", name: "BBQ grill",  icon: "🍖", cost: { metal: 25, gold: 50 } },
-      pond:       { section: "Fun", name: "Fish pond",  icon: "🐟", cost: { fish: 5, metal: 5, pearl: 1, gold: 60 } },
-      birdbath:   { section: "Fun", name: "Bird bath",  icon: "🐦", cost: { metal: 15, gold: 25 } },
-      doghouse:   { section: "Fun", name: "Doghouse",   icon: "🐶", cost: { wood: 40, cloth: 5, gold: 40 } },
-      // Decor
-      gnome:      { section: "Decor", name: "Gnome",       icon: "🧙", cost: { metal: 5, gold: 40 } },
-      flamingo:   { section: "Decor", name: "Flamingo",    icon: "🦩", cost: { metal: 5, gold: 25 } },
-      fence:      { section: "Decor", name: "Fence",       icon: "🚧", cost: { wood: 15, gold: 5 } },
-      lampPost:   { section: "Decor", name: "Garden lamp", icon: "🏮", cost: { metal: 15, parts: 5, gold: 30 } },
+      // Flowers & trees
+      flowers:    { section: "Flowers & trees", name: "Flower bed",  icon: "🌷", cost: { flowers: 8, gold: 10 } },
+      roses:      { section: "Flowers & trees", name: "Rose bush",   icon: "🌹", cost: { flowers: 12, herbs: 4, seeds: 1, gold: 20 } },
+      sunflowers: { section: "Flowers & trees", name: "Sunflowers",  icon: "🌻", cost: { flowers: 10, crops: 5, seeds: 1, gold: 15 } },
+      bush:       { section: "Flowers & trees", name: "Bush",        icon: "🌿", cost: { herbs: 6, gold: 15 } },
+      tree:       { section: "Flowers & trees", name: "Tree",        icon: "🌳", cost: { herbs: 10, wood: 10, seeds: 2, gold: 60 } },
+      pineTree:   { section: "Flowers & trees", name: "Pine tree",   icon: "🌲", cost: { herbs: 12, wood: 12, seeds: 2, gold: 70 } },
+      // Outdoor fun
+      bench:      { section: "Outdoor fun", name: "Bench",      icon: "🪑", cost: { wood: 25, metal: 5, gold: 30 } },
+      grill:      { section: "Outdoor fun", name: "BBQ grill",  icon: "🍖", cost: { metal: 25, gold: 50 } },
+      pond:       { section: "Outdoor fun", name: "Fish pond",  icon: "🐟", cost: { fish: 5, metal: 5, pearl: 1, gold: 60 } },
+      birdbath:   { section: "Outdoor fun", name: "Bird bath",  icon: "🐦", cost: { metal: 15, gold: 25 } },
+      doghouse:   { section: "Outdoor fun", name: "Doghouse",   icon: "🐶", cost: { wood: 40, cloth: 5, gold: 40 } },
+      // Yard decor
+      gnome:      { section: "Yard decor", name: "Gnome",       icon: "🧙", cost: { metal: 5, gold: 40 } },
+      flamingo:   { section: "Yard decor", name: "Flamingo",    icon: "🦩", cost: { metal: 5, gold: 25 } },
+      fence:      { section: "Yard decor", name: "Fence",       icon: "🚧", cost: { wood: 15, gold: 5 } },
+      lampPost:   { section: "Yard decor", name: "Garden lamp", icon: "🏮", cost: { metal: 15, parts: 5, gold: 30 } },
     },
   },
 
@@ -310,6 +310,11 @@ const RULES = {
       wood: [3, 1], metal: [4, 2], parts: [6, 3], cloth: [4, 2],
       herbs: [3, 1], flowers: [3, 1], fish: [5, 2], crops: [2, 1],
     },
+    // The furniture SHOP (Market app, Room and Yard tabs): ready-made, delivered at once,
+    // no trait level, no timer. Gold ONLY, and MUCH more than crafting (decided 2026-12-11),
+    // so making things at home is the smart way. Blueprint furniture is never sold.
+    //   priceMultiplier -> × what it's worth (see getShopPrice)
+    shop: { priceMultiplier: 3, roundTo: 5 },
   },
 
   // Professions: your job. Everyone starts as a freelancer.
@@ -1043,4 +1048,26 @@ function getQuest(day, playerId, slot, variant, neighbors) {
 // A pet's bond level from its walks: 0 walks -> 0, 3 -> 1, 8 -> 2... (RULES.trips.bond)
 function getPetBond(walks) {
   return RULES.trips.bond.walks.filter((needed) => walks >= needed).length;
+}
+
+// The Market's price for a ready-made furniture or decoration, from its crafting cost:
+// gold + every material at the Market's BUY price (special materials at the quest value),
+// times priceMultiplier, rounded up to 5.
+//   getShopPrice({ wood: 30, gold: 10 }) -> (30 × 3 + 10) × 3 = 300
+function getShopPrice(cost) {
+  let worth = 0;
+  for (const [thing, amount] of Object.entries(cost)) {
+    if (thing === "gold") worth += amount;
+    else if (RULES.market.prices[thing]) worth += amount * RULES.market.prices[thing][0];
+    else worth += amount * RULES.quests.specialValue;   // a special material from trips
+  }
+  const shop = RULES.market.shop;
+  return Math.ceil((worth * shop.priceMultiplier) / shop.roundTo) * shop.roundTo;
+}
+
+// Can the Market sell this? Only real furniture / decorations, never blueprint ones.
+function isSoldInShop(kind, id) {
+  if (kind === "room") return Object.hasOwn(RULES.crafting.recipes, id) && !blueprintPlace(id);
+  if (kind === "yard") return Object.hasOwn(RULES.decorations.items, id);
+  return false;
 }

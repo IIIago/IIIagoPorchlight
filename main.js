@@ -14,6 +14,7 @@ updateHud();      // hud.js:       show gold, hearts, comfort...
 setupPhone();     // phone.js:     connect the phone buttons
 setupPhoneHome(); // phone-home.js: your app order, pages, dragging apps
 setupOutside();   // outside.js:   connect the bus stop menu
+setupComputer();  // computer.js:  the computer in your room (work and study)
 setupLayout();    // layout.js:    connect the Edit layout button
 setupScenes();    // scenes.js:    connect the Room / Yard button
 setupNeighborhood(); // neighborhood.js: the map button and repairs
@@ -38,6 +39,7 @@ function gameTick() {
                     //                 for timers that ended while the page was closed)
   refreshPhone();   // phone.js:      keep the open app's numbers up to date
   refreshOutside(); // outside.js:    same for the window menu
+  refreshComputer(); // computer.js:  same for the computer (the timers)
   updateActivityCard(); // trip-scenes.js: what you're doing + time left
   checkHealth();    // health.js:     has the health state run out?
   updateHealthChip(); // hud.js:      count down the time left

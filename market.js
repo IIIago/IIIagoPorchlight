@@ -1,8 +1,10 @@
 // =========================================================
-// MARKET (phone app)
-// Buy and sell materials for gold, in lots (e.g. 10 wood at a time).
-// Materials are grouped in sections (game-rules.js), because the
-// list will grow a lot.
+// MARKET (phone app), 4 tabs:
+//   Goods     -> buy and sell materials for gold, in lots (e.g. 10 wood at a time)
+//   Room, Yard -> the SHOP: ready-made furniture and decorations, gold only,
+//                 3× what they're worth (crafting at home is much cheaper).
+//                 Same sections as the Craft app. Blueprint furniture: never sold.
+//   Meds      -> medicine (only if the city built a Pharmacy)
 //
 // Buying costs MORE than selling gives back: the market keeps the
 // difference. Otherwise you could buy and sell forever for free gold.
@@ -46,12 +48,15 @@ function sellResource(resource) {
   showMessage("Sold " + lot + " " + resource);
 }
 
-// The app's screen.
+// Where a material comes from: "the lumber yard" (for the material cards)
+function whereFrom(resource) {
+  const place = Object.keys(RULES.gathering.places).find((id) => RULES.gathering.places[id].gives[resource]);
+  return place ? thePlace(place) : "";   // blueprints.js
+}
+
+// The Materials tab
 function drawMarketApp() {
   const sections = RULES.market.sections;
-
-  // The Pharmacy is a special section: medicine, not materials
-  if (appSection === "Pharmacy") return drawPharmacy();
 
   // 1. No section picked: the list of sections
   if (!appSection || !Object.hasOwn(sections, appSection)) {
@@ -59,7 +64,6 @@ function drawMarketApp() {
     for (const name in sections) {
       html += sectionButton(name, pixelIcon(sections[name][0]), sections[name].length + " items");
     }
-    html += sectionButton("Pharmacy", pixelIcon("pharmacy"), "Medicine");
     return html;
   }
 
@@ -76,6 +80,7 @@ function drawMarketApp() {
           <b>${pixelIcon(resource)} <span class="cap">${resource}</span></b>
           <span class="small">You have ${amountOwned(resource)}</span>
         </div>
+        <div class="small">Gathered at ${whereFrom(resource)}</div>
         <div class="trade-buttons">
           <button class="craft-button" data-buy="${resource}" ${cantBuy ? "disabled" : ""}
             >${cantBuy || `Buy ${lot} ${pixelIcon("gold")} ${buy * lot}`}</button>
@@ -85,6 +90,91 @@ function drawMarketApp() {
       </div>`;
   }
   return html;
+}
+
+// ---------------------------------------------------------
+// THE SHOP: ready-made furniture (Room tab) and decorations (Yard tab)
+// kind = "room" or "yard". Prices come from getShopPrice (game-rules.js).
+// ---------------------------------------------------------
+const SHOP = {
+  room: { things: () => RULES.crafting.recipes, sections: () => RULES.crafting.sections },
+  yard: { things: () => RULES.decorations.items, sections: () => RULES.decorations.sections },
+};
+
+function shopPrice(kind, id) {
+  return getShopPrice(SHOP[kind].things()[id].cost);
+}
+
+// Says why you can't buy it, or "" if you can.
+// SECURITY: the id comes from a button, so check everything again.
+function whyCantShop(kind, id) {
+  if (!Object.hasOwn(SHOP, kind) || !isSoldInShop(kind, id)) return "Not sold here";
+  if (kind === "room" && roomIsFull()) return "Room is full";                                     // crafting.js
+  if (kind === "yard" && yardDecorations().length >= RULES.decorations.max) return "Yard is full";  // yard.js
+  if (state.gold < shopPrice(kind, id)) return "Need 🪙 " + shopPrice(kind, id);
+  return "";
+}
+
+// Buys it: pay the gold, and it's delivered right away
+function buyFromShop(kind, id) {
+  if (whyCantShop(kind, id) !== "") return;
+  const thing = SHOP[kind].things()[id];
+  addGold(-shopPrice(kind, id));
+  if (kind === "room") placeFurniture(id);   // crafting.js
+  else placeDecoration(id);                  // yard.js
+  updateHud();
+  notify("🛒 Bought " + thing.name + " for " + shopPrice(kind, id) + " gold. It's in your " + kind + "!");
+  devLog("Shop: " + kind + "/" + id + " for " + shopPrice(kind, id));
+}
+
+// The Room and Yard tabs: sections first, then the things of one section
+function drawShop(kind) {
+  const things = SHOP[kind].things();
+  const forSale = (section) => Object.keys(things).filter((id) => things[id].section === section && isSoldInShop(kind, id));
+  const craftOnly = (section) => Object.keys(things).filter((id) => things[id].section === section && !isSoldInShop(kind, id)).length;
+  const intro = `<p class="small">Ready-made, delivered at once. ${pixelIcon("gold")} Gold only, and about
+    ${RULES.market.shop.priceMultiplier}× more than making it yourself in the Craft app.</p>`;
+
+  // 1. The sections (one with nothing for sale doesn't show)
+  if (!appSection || !SHOP[kind].sections().includes(appSection)) {
+    let html = intro;
+    for (const section of SHOP[kind].sections()) {
+      const ids = forSale(section);
+      if (ids.length) html += sectionButton(section, furnitureThumb(ids[0]), ids.length + " items");
+    }
+    return html;
+  }
+
+  // 2. One section
+  let html = `<h3>${appSection}</h3>`;
+  for (const id of forSale(appSection)) {
+    const reason = whyCantShop(kind, id);
+    html += `
+      <div class="recipe">
+        <div class="recipe-top">
+          ${furnitureThumb(id)}
+          <div class="recipe-name"><b>${things[id].name}</b>
+            <span class="small">To craft: ${costHtml(things[id].cost)}</span></div>
+        </div>
+        ${homeInfoLine(id)}
+        <button class="craft-button" data-shop="${kind}" data-shop-id="${id}" ${reason ? "disabled" : ""}
+          >${reason || `Buy ${pixelIcon("gold")} ${shopPrice(kind, id)}`}</button>
+      </div>`;
+  }
+  const hidden = craftOnly(appSection);
+  if (hidden) html += `<p class="small">${pixelIcon("blueprint")} +${hidden} more you can only craft (they need a blueprint).</p>`;
+  return html;
+}
+
+const drawShopRoom = () => drawShop("room");
+const drawShopYard = () => drawShop("yard");
+
+// Clicks in the Market (phone.js sends every click here)
+function marketClick(event) {
+  const button = event.target.closest("[data-shop]");
+  if (!button) return;
+  buyFromShop(button.dataset.shop, button.dataset.shopId);
+  refreshPhone();
 }
 
 // ---------------------------------------------------------
@@ -110,7 +200,7 @@ function buyMedicine(id) {
 
 function drawPharmacy() {
   const open = Object.hasOwn(state.city.buildings, "pharmacy");
-  let html = `<h3>Pharmacy</h3>
+  let html = `
     <p class="small">${open ? "Medicine cures you at once." : "The city has no Pharmacy yet. The mayor can build one with the city storage."}</p>`;
   for (const [id, medicine] of Object.entries(RULES.pharmacy)) {
     const cures = RULES.health.states[medicine.cures];

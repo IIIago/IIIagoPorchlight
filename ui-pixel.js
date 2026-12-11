@@ -569,7 +569,7 @@ function pixelIcon(name, extraClass = "") {
   return `<img class="px-icon ${extraClass}" src="${iconPicture(name)}" alt="${name}">`;
 }
 
-// A furniture's picture as a small thumbnail, for the Craft and Garden apps.
+// A furniture's picture as a small thumbnail, for the Craft app (Room and Yard tabs).
 // It uses the default colors from crafting.js / yard.js.
 function furnitureThumb(type) {
   const looks = (typeof FURNITURE_LOOKS !== "undefined" && FURNITURE_LOOKS[type])

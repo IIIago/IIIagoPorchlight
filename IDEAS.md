@@ -154,10 +154,15 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   everything you got after trips, work, study, crafting and collecting the crate.
 - UX polish: hints as a short toast (no bottom message line), trip animations for all 6 places with your
   pet, the activity card, phone apps in pages (no scrolling) that you can drag to arrange.
-- Merged apps with tabs (Messages, Friends, City). New top bar: face, gold, hearts, comfort, health,
+- Merged apps with tabs (Messages, Friends, City). Work and Study on the computer (click it in your room). New top bar: face, gold, hearts, comfort, health,
   weather and the Bag (all materials in one panel), with floating "+6 wood" gains.
 - Phone edit mode (pencil: wiggle, drag or click-to-swap, Reset) and a new default app order.
   Crafting at home: you face a little stool and swing a hammer at the nail (sparks fly).
+- Garden became the Craft app's Yard tab; craft sections reorganized (Beds & seats, Tables & storage, Kitchen,
+  Lights & decor, Music & games, Art & sport, Plants & pets / Flowers & trees, Outdoor fun, Yard decor).
+- Market shop: tabs Goods (materials), Room, Yard (ready-made furniture, same sections as Craft) and Meds
+  (pharmacy). Shop items cost gold only, about 3x what crafting costs. Blueprint furniture is never sold.
+  Material cards say where you can gather them ("Gathered at the forest").
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -242,12 +247,12 @@ Everyone can see each player's **last login** (built). Then, step by step:
 ## Your yard (street view)
 - A second screen: your house seen from the street, with neighbor houses on the sides,
   the sidewalk and the street in front. Same pixel art and 3/4 depth as the room.
-- Starts with just the house and a mailbox. Decorate it with things from the **Garden** phone app
-  (plants cost Gardening materials, so gardeners have customers).
+- Starts with just the house and a mailbox. Decorate it from the **Craft app's Yard tab** (it was the Garden
+  app until 2026-12-11) (plants cost Gardening materials, so gardeners have customers).
 - **15 decorations in 3 sections**, up to 50 in the yard, bought instantly (no timer for now):
-  - Plants: flower bed, rose bush, sunflowers, bush, tree, pine tree
-  - Fun: bench, BBQ grill, fish pond, bird bath, doghouse
-  - Decor: gnome, flamingo, fence, garden lamp
+  - Flowers & trees: flower bed, rose bush, sunflowers, bush, tree, pine tree
+  - Outdoor fun: bench, BBQ grill, fish pond, bird bath, doghouse
+  - Yard decor: gnome, flamingo, fence, garden lamp
 - **Edit layout works here too:** drag decorations (only on the grass) and repaint the house
   (walls, roof, door). The room can be repainted the same way (wall, floor).
 - **How you move around:** room door → yard. Front door → room. **Bus stop** → the city (gathering trips).
@@ -393,20 +398,30 @@ they hate feeling pushed to pay to finish a set.
   saved; new apps appear at the end.
 - **Fewer apps, with tabs (decided 2026-12-11):** small apps that belong together are ONE app with tabs:
   **Messages** = Inbox · Requests · Chat; **Friends** = Friends · Requests · Find people (the old Search);
-  **City** = City · Elections · Ranking. Each app remembers the tab you used last. 18 apps -> 14.
+  **City** = City · Elections · Ranking. Each app remembers the tab you used last.
+- **Work and Study are on the COMPUTER in your room (decided 2026-12-11), not on the phone.** Click the
+  computer: a little screen with Work and Study tabs. Your room matters more, and you see your character
+  walk to the desk. While working or studying, the computer (or the activity card) shows the timer.
+  The Garden app became the Craft app's Yard tab. 18 apps -> 11 = ONE page, no arrows needed.
 - **Default order, rows of 3, most used first:** My Home, Quests, Notifications (every day) ·
-  Work, Study, Craft (earn and make) · Garden, Market, Pets (home and shopping) · Friends, Messages, City ·
-  then Appearance, Profile.
-- Idea: move Work and Study to the computer in your room (12 apps = one page).
-- Apps now (14): My Home, Quests, Notifications, Work, Study, Craft, Garden, Market (with a Pharmacy section),
+  Craft, Market, Pets (your home) · Friends, Messages, City · Appearance, Profile.
+- Apps now (11): My Home, Quests, Notifications, Craft (Room + Yard), Market (Goods, Room, Yard, Meds),
   Pets, Friends (+ Find people), Messages (+ Chat), City (+ Elections, Ranking), Appearance, Profile.
+  Work and Study: on the computer in your room.
   (Pharmacy is a Market section, not its own app: decided 2026-12-11.)
 - **Navigation:** every app page has a round back button at the top (an arrow + the icon of where it goes:
   the menu, or the app's first page). The top bar stays visible while scrolling.
   The phone's home button is round. The city popup has the same back button.
-- **Long lists use sections:** Craft, Garden and Market show their sections first, because there will be hundreds of items.
+- **Long lists use sections:** Craft (both tabs) and Market show their sections first, because there will be hundreds of items.
 - **Market app:** buy and sell materials in lots of 10, in sections (Building materials, Nature, Food).
   Buying costs more than selling gives back, so it's never free money. Prices in gold only.
+- **Market shop (decided 2026-12-11):** the Room and Yard tabs sell ready-made furniture and decorations,
+  in the same sections as the Craft app. **Gold only, about 3 x what it's worth** (its gold + materials at
+  Market prices; specials count as quest value), rounded to 5. Delivered at once: no trait level, no timer.
+  It's expensive on purpose: crafting at home should almost always be the better choice. The shop is for
+  rich players in a hurry. **Blueprint furniture is never sold** (craft only, for now).
+  Rule in game-rules.js: RULES.market.shop (priceMultiplier, roundTo) and getShopPrice / isSoldInShop.
+  Security: the price and "is it sold" are checked again when buying; later the server decides.
 - Call friends to help.
 - Access city facilities: pharmacy, supermarket, public market, and more.
 - **Profile:** profession, specialty (your best trait), health, gold, resources, trait levels.
@@ -450,8 +465,8 @@ they hate feeling pushed to pay to finish a set.
   long trips still allow AFK. Example: 4 × 2h trips beat one 8h trip.
 
 ## Work and gold
-- Everyone starts as a **Freelancer** (shown in the HUD and the Profile). Your best trait is your "specialty".
-- Work for 2h, 4h, 8h, 12h. Working generates gold.
+- Everyone starts as a **Freelancer** (shown in the face tooltip and the Profile). Your best trait is your "specialty".
+- Work for 2h, 4h, 8h, 12h at the **computer in your room**. Working generates gold.
 - City buildings later create new jobs.
 
 ## Crafting
@@ -465,6 +480,17 @@ they hate feeling pushed to pay to finish a set.
   (hours or days for big furniture). Then you can **call a friend with a higher craft speed** to finish
   faster, and the friend gets XP, so specialists are wanted.
 - Crafting happens at home: the character builds it in the middle of the room.
+- **The Craft app has two tabs (decided 2026-12-11): 🏠 Room (furniture, with a timer) and 🌳 Yard
+  (decorations, placed right away).** Room sections, by what you use things for (30 items):
+  - Beds & seats: bed, chair, sofa, bean bag
+  - Tables & storage: desk with computer, nightstand, coffee table, bookshelf, wardrobe
+  - Kitchen: mini fridge, coffee mug (grows when Cooking comes)
+  - Lights & decor: floor lamp, window, wall clock, poster, painting, carpet, striped rug
+  - Music & games: TV, record player, arcade, guitar, piano
+  - Art & sport: easel, dumbbells, yoga mat, ball
+  - Plants & pets: big plant, cactus, fishbowl
+  Rule of thumb for new furniture: put it where a player would LOOK for it (what it's used for), and
+  split a section when it passes ~10 items.
 - Crafting gives XP to the recipe's trait (a second way to train crafting traits).
 - **30 recipes in 8 sections** (prototype numbers, in game-rules.js):
   - Beds & seating: bed, chair, sofa, bean bag
@@ -613,6 +639,9 @@ they hate feeling pushed to pay to finish a set.
    Then: phone edit mode, default app order, hammer when crafting (done).
    Then: merged apps with tabs: Messages, Friends, City (done).
    Then: new top bar: face, gold, hearts / comfort, health, weather, Bag + floating gains (done).
+   Then: Work and Study moved to the computer in your room; the phone fits on one page (done).
+   Then: Garden became the Craft app's Yard tab; craft sections reorganized (done).
+   Then: Market shop: ready-made furniture for gold only (3x), no blueprint items; Goods / Room / Yard / Meds tabs (done).
    **Next:** play and balance the numbers, then new places unlocked by level, or start multiplayer (step 9).
    **Then (before multiplayer):** balance the numbers by playing, playtest with a friend (GitHub Pages).
    **Next:** rare finds on city trips (see "Luck and collecting"). Browser prototype first,
