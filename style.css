@@ -26,7 +26,7 @@ button { font-family: inherit; }
   image-rendering: pixelated;  /* sharp pixels, no blur */
 }
 .px-icon.big { width: 40px; height: 40px; }
-#hud, #info, #phone, #phone-screen, #popup, #shelter-popup, #event-popup, .recipe, .trait-row, .shift,
+#hud, #info, #phone, #phone-screen, #popup, #shelter-popup, #event-popup, #report-popup, .recipe, .trait-row, .shift,
 .craft-button, .resource, .hud-chip, #phone-button, #edit-button, #view-button,
 #edit-colors, .look-style, .thumb, .look-preview {
   image-rendering: pixelated;  /* the frames' pixels stay sharp too */
@@ -470,7 +470,7 @@ button { font-family: inherit; }
    POPUP (the bus stop's "go out into the city" menu)
    Centered on the screen with "fixed" + translate(-50%, -50%).
    ========================================================= */
-#popup, #shelter-popup, #event-popup {
+#popup, #shelter-popup, #event-popup, #report-popup {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -1433,3 +1433,20 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .walk-pet { display: inline-flex; align-items: center; gap: 3px; padding: 2px 5px; background: #fff6dd; border: 2px solid #d4b077; font: inherit; font-size: 12px; color: inherit; cursor: pointer; }
 .walk-pet img { height: 16px; image-rendering: pixelated; }
 .walk-pet.chosen { background: #ffd35a; border-color: #e6a700; }
+
+/* =========================================================
+   NOTIFICATIONS and the REPORT popup (notifications.js)
+   ========================================================= */
+#info { cursor: pointer; }
+.notification { display: flex; justify-content: space-between; gap: 6px; padding: 4px 6px; margin-bottom: 3px; background: #fff6dd; border: 2px solid #e6d1a3; font-size: 12px; }
+.notification small { flex-shrink: 0; color: #9a7a55; }
+.notification.new { background: #fff1c4; border-color: #e6b450; }
+#report-popup { width: 360px; z-index: 75; text-align: center; }
+#report-popup[hidden] { display: none; }
+.gains { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0 8px; }
+.gain { display: flex; flex-direction: column; align-items: center; width: 70px; padding: 6px 2px; background: #fff6dd; border: 2px solid #d4b077; }
+.gain b { font-size: 16px; color: #3f7a2f; }
+.gain small { font-size: 11px; }
+.report-note { display: flex; align-items: center; gap: 8px; margin: 4px 0; padding: 4px 6px; background: #fbefd0; text-align: left; font-size: 13px; }
+.report-note .thumb img, .report-pet { height: 34px; image-rendering: pixelated; }
+.report-story { font-weight: 600; color: #8a4f1f; }

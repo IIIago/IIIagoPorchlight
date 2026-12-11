@@ -105,7 +105,7 @@ function buyMedicine(id) {
   const medicine = RULES.pharmacy[id];
   addGold(-medicine.price);
   setHealth("healthy");                        // health.js
-  showMessage("You took the " + medicine.name.toLowerCase() + ". You feel healthy again!");
+  notify("You took the " + medicine.name.toLowerCase() + ". You feel healthy again!");
 }
 
 function drawPharmacy() {

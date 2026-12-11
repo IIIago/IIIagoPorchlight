@@ -67,25 +67,37 @@ function checkActivity() {
 }
 
 // Gives the reward and frees the character.
+// It builds two things: a one-line message (kept in the Notifications app)
+// and a report popup with everything you got (notifications.js).
 function finishActivity() {
   const activity = state.activity;
+  const before = ownedSnapshot();         // notifications.js: to see what went up
+  const blueprintsBefore = state.blueprints.length;
+  const report = { title: "", notes: [] };
+  let message = "";
+
+  // Level up? Adds a note to the report and text to the message.
+  const levelUp = (traitId, levelsGained) => {
+    if (levelsGained <= 0) return;
+    const text = "🎉 Level up! " + getTrait(traitId).name + " is now level " + getLevel(state.traits[traitId]) + ".";
+    report.notes.push({ text });
+    message += " " + text;
+  };
 
   if (activity.type === "work") {
     const gold = applyHealth(getWorkReward(activity.hours, state.profession), "gold");   // health.js
     addGold(gold);
-    showMessage("💼 Work done! +" + gold + " gold");
-    devLog("Work finished: +" + gold + " gold");
+    report.title = "💼 Work done!";
+    message = "💼 Work done! +" + gold + " gold.";
   }
 
   if (activity.type === "study") {
     const xp = applyHealth(getStudyXp(activity.hours), "xp");
-    const levelsGained = addTraitXp(activity.trait, xp);
-    const level = getLevel(state.traits[activity.trait]);
-
-    let message = "📚 " + getTrait(activity.trait).name + " +" + xp + " XP";
-    if (levelsGained > 0) message += ". 🎉 Level up! Now level " + level;
-    showMessage(message);
-    devLog("Study finished: " + message);
+    const trait = getTrait(activity.trait);
+    report.title = "📚 Study done!";
+    report.xp = { amount: xp, trait: trait.name };
+    message = "📚 " + trait.name + " +" + xp + " XP.";
+    levelUp(activity.trait, addTraitXp(activity.trait, xp));
   }
 
   if (activity.type === "gather") {
@@ -93,38 +105,50 @@ function finishActivity() {
     const haul = getHealthyHaul(activity.trait, activity.hours);
     const xp = applyHealth(getGatherXp(activity.hours), "xp");
     for (const resource in haul) addResource(resource, haul[resource]);
-    const levelsGained = addTraitXp(activity.trait, xp);
-
-    let message = trait.icon + " Back home with " + haulText(haul) + "! +" + xp + " " + trait.name + " XP";
-    if (levelsGained > 0) message += ". 🎉 Level up! Now level " + getLevel(state.traits[activity.trait]);
-    message += "." + rollTripFinds(activity.trait, activity.hours, walkBonus(activity, "blueprintChance"));   // blueprints.js
-    message += finishPetWalk(activity);         // trip-events.js: the pet's help and +1 walk
+    report.title = trait.icon + " Back from the " + placeName(activity.trait);   // blueprints.js
+    report.xp = { amount: xp, trait: trait.name };
+    message = trait.icon + " Back home with " + haulText(haul) + "! +" + xp + " " + trait.name + " XP.";
+    levelUp(activity.trait, addTraitXp(activity.trait, xp));
+    message += rollTripFinds(activity.trait, activity.hours, walkBonus(activity, "blueprintChance"));   // blueprints.js
+    const pet = petById(activity.pet);
+    const petText = finishPetWalk(activity);    // trip-events.js: the pet's help and +1 walk
+    if (pet) report.notes.push({ picture: `<img class="report-pet" src="${petImage(pet)}" alt="">`, text: petText.trim() });
+    message += petText;
     message += maybeStartTripEvent(activity);   // trip-events.js: maybe a little story
-    showMessage(message);
-    devLog("Gather finished: " + message);
   }
 
   if (activity.type === "craft") {
     const recipe = RULES.crafting.recipes[activity.recipe];
     placeFurniture(activity.recipe);   // crafting.js
-    let message = recipe.icon + " " + recipe.name + " crafted! It's in your room.";
+    report.title = recipe.icon + " " + recipe.name + " crafted!";
+    report.notes.push({ picture: furnitureThumb(activity.recipe), text: "It's in your room." });
+    message = recipe.icon + " " + recipe.name + " crafted! It's in your room.";
     if (recipe.trait && recipe.xp > 0) {
       const xp = applyHealth(recipe.xp, "xp");
-      const levelsGained = addTraitXp(recipe.trait, xp);
-      message += " +" + xp + " " + getTrait(recipe.trait).name + " XP";
-      if (levelsGained > 0) message += ". 🎉 Level up!";
+      report.xp = { amount: xp, trait: getTrait(recipe.trait).name };
+      message += " +" + xp + " " + getTrait(recipe.trait).name + " XP.";
+      levelUp(recipe.trait, addTraitXp(recipe.trait, xp));
     }
-    showMessage(message);
-    devLog("Craft finished: " + message);
+  }
+
+  // A new blueprint found on this trip? Show its furniture.
+  for (const recipeId of state.blueprints.slice(blueprintsBefore)) {
+    report.notes.push({ picture: furnitureThumb(recipeId), text: "📘 New blueprint: " + RULES.crafting.recipes[recipeId].name + "! You can craft it now." });
   }
 
   // Chance rolls for the health state (health.js), AFTER the reward,
   // so a new state only affects the NEXT activities.
   const healthNews = rollHealth(activity);
-  if (healthNews) addToMessage(healthNews);
+  if (healthNews) {
+    report.notes.push({ text: healthNews });
+    message += " " + healthNews;
+  }
 
   state.activity = null;
-  saveState();
+  notify(message);                     // notifications.js: the line + the app (also saves)
+  devLog("Activity finished: " + message);
+  report.gains = gainsSince(before);
+  showReport(report);                  // notifications.js: the popup
   updateHud();
   rest();   // character.js: free again (comes back inside after gathering)
 }
@@ -148,11 +172,6 @@ function formatTime(totalSeconds) {
   const s = totalSeconds % 60;
   const two = (n) => String(n).padStart(2, "0");   // 5 -> "05"
   return h > 0 ? h + ":" + two(m) + ":" + two(s) : m + ":" + two(s);
-}
-
-// Adds more text to the message that's already showing.
-function addToMessage(text) {
-  document.getElementById("info").textContent += " " + text;
 }
 
 // Shows a short message under the room.

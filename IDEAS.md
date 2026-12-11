@@ -150,6 +150,8 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   daily bonus, 1 swap a day, opens from the City Hall or the Quests app (badge = requests you can deliver).
 - Trip events: 16 little stories with 2 choices after some trips. Pet walks: bring a pet on a trip for a
   bonus, walks build bond levels that boost the pet's home job (shown in the Pets app).
+- Notifications app (last 50, badge for new ones, click the line under the room) and a report popup with
+  everything you got after trips, work, study, crafting and collecting the crate.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -354,6 +356,17 @@ they hate feeling pushed to pay to finish a set.
 - Eating is optional.
 - Eating gives buffs. Details later.
 
+## Notifications and reports (built 2026-12-11)
+- **Notifications app** (phone, 3rd app, bell icon): keeps the last 50 things that happened (trips, work,
+  friends, elections, disasters, quests, adoptions, trip stories...), newest first, with "5 min ago".
+  A red badge counts the ones you haven't seen. Click the line under the room to open it. "Clear all".
+  Small hints ("Busy! Wait for the timer.") still show under the room but aren't kept.
+- **Report popup** after things that take time (trips, work, study, crafting, collecting the crate):
+  big tiles for every gain (+12 herbs, +4 rare seeds, +180 XP...) and notes for the special moments
+  (level up, your pet's help, a new blueprint with its picture, a health change). If a trip story
+  happened, the button says "See what happened" and the story comes right after.
+- Later: group notifications by kind (tabs), a sound, push notifications when the game is closed (server).
+
 ## Phone (main menu)
 - The character's phone is the in-game hub.
 - Apps now: My Home (first: the heart of the game), Quests (the daily board), Work, Study, Craft, Appearance, Garden, Market (with a Pharmacy section), City, Ranking, Chat,
@@ -556,6 +569,7 @@ they hate feeling pushed to pay to finish a set.
    Then: the core loop: home production + storage crate, comfort, sets, pets' jobs (done).
    Then: special materials + blueprints from trips (done). Then: the quest board (done).
    Then: trip events with choices + pet walks with bond levels (done).
+   Then: Notifications app + "what you got" report popup (done).
    **Next:** play and balance the numbers, then new places unlocked by level, or start multiplayer (step 9).
    **Then (before multiplayer):** balance the numbers by playing, playtest with a friend (GitHub Pages).
    **Next:** rare finds on city trips (see "Luck and collecting"). Browser prototype first,

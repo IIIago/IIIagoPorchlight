@@ -84,6 +84,8 @@ function createNewState() {
 
     // A story from a trip waiting for your choice (trip-events.js): { id, place, pet } or null
     tripEvent: null,
+    notifications: [],       // notifications.js: the last 50 { text, time }
+    notificationsSeen: 0,    // time of the newest one you saw
 
     // Blueprints you found on trips (blueprints.js), e.g. ["piano", "tv"]
     //   blueprintLuck -> trips to each place without finding one (pity): { woodworking: 2 }

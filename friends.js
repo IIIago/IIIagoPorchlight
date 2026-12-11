@@ -73,7 +73,7 @@ function acceptFriend(id) {
   if (!requestFrom(id) || !messagePlayer(id)) return;
   if (state.friends.length >= RULES.friends.max) return showMessage("Your friends list is full.");
   makeFriends(id);
-  showMessage("You and " + messagePlayer(id).name + " are friends now!");
+  notify("You and " + messagePlayer(id).name + " are friends now!");
 }
 
 function declineFriend(id) {
@@ -87,7 +87,7 @@ function removeFriend(id) {
   if (!isFriend(id)) return;
   state.friends = state.friends.filter((f) => f !== id);
   saveState();
-  showMessage(messagePlayer(id).name + " is no longer your friend.");
+  notify(messagePlayer(id).name + " is no longer your friend.");
 }
 
 // ---------------------------------------------------------
@@ -104,7 +104,7 @@ function scheduleFriendAnswer(id) {
   setTimeout(() => {
     if (!requestSentTo(id)) return;                                // you cancelled it
     makeFriends(id);
-    showMessage("🤝 " + player.name + " accepted your friend request!");
+    notify("🤝 " + player.name + " accepted your friend request!");
     refreshPhone();
   }, (min + Math.random() * (max - min)) * 1000);
 }
@@ -114,7 +114,7 @@ function receiveFriendRequest(id) {
   if (!messagePlayer(id) || isFriend(id) || requestFrom(id) || requestSentTo(id)) return;
   state.friendRequests.received[id] = Date.now();
   saveState();
-  showMessage("🤝 " + messagePlayer(id).name + " wants to be your friend!");
+  notify("🤝 " + messagePlayer(id).name + " wants to be your friend!");
   updateMessageBadges();
   refreshPhone();
 }

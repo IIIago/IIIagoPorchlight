@@ -98,7 +98,7 @@ function cleanLeaf(houseId, leafId, el) {
   }
   saveState();
   updateHud();
-  showMessage(got.length ? "Cleaned! " + got.map(([thing, n]) => "+" + n + " " + thing).join(", ") : "Cleaned!");
+  notify(got.length ? "Cleaned! " + got.map(([thing, n]) => "+" + n + " " + thing).join(", ") : "Cleaned!");
   showFloatingReward(leaf.x, leaf.y, got);
 
   // The leaf flies away (style.css), then disappears

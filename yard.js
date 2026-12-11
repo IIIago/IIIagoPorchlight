@@ -65,7 +65,7 @@ function buyDecoration(decorId) {
   }
   updateHud();
   placeDecoration(decorId);
-  showMessage(decor.icon + " " + decor.name + " placed in your yard!");
+  notify(decor.icon + " " + decor.name + " placed in your yard!");
 }
 
 // Adds a decoration to the yard (when bought, or from the dev panel).

@@ -99,7 +99,7 @@ function deliverQuest(slot) {
   }
   saveState();
   updateHud();
-  showMessage(message);
+  notify(message);
   devLog("Quest " + slot + " delivered to " + quest.from + ": " + JSON.stringify(quest.needs));
 }
 

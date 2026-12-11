@@ -106,7 +106,7 @@ function receiveMessage(id, text) {
   const reading = openAppId === "messages" && appSection === "dm:" + id && !document.getElementById("phone").hidden;
   if (!reading) {
     state.unread[id] = unreadFrom(id) + 1;
-    if (isFriend(id)) showMessage("📩 " + player.name + ": " + text);   // showMessage uses textContent: safe
+    if (isFriend(id)) notify("📩 " + player.name + ": " + text);   // showMessage uses textContent: safe
   }
   saveState();
   updateMessageBadges();

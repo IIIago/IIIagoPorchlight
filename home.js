@@ -83,6 +83,7 @@ function collectHome() {
   updateHomeStorage();
   const ready = readyToCollect();
   if (!Object.keys(ready).length) return showMessage("The crate is still empty. Come back a bit later!");
+  const before = ownedSnapshot();   // notifications.js: for the report popup
   for (const [res, amount] of Object.entries(ready)) {
     if (res === "gold") addGold(amount);
     else addResource(res, amount);
@@ -91,7 +92,8 @@ function collectHome() {
   state.home.filledHours = 0;
   saveState();
   updateHud();
-  showMessage("📦 Collected " + haulText(ready) + " from your home!");
+  notify("📦 Collected " + haulText(ready) + " from your home!");
+  showReport({ title: "📦 Collected from your home", gains: gainsSince(before) });
   devLog("Home collect: " + JSON.stringify(ready));
   refreshHomeViews();
 }
@@ -118,7 +120,7 @@ function upgradeStorage() {
   state.home.storageLevel++;
   saveState();
   updateHud();
-  showMessage("📦 Your crate now holds " + next.hours + " hours of production!");
+  notify("📦 Your crate now holds " + next.hours + " hours of production!");
 }
 
 // ---------------------------------------------------------
@@ -372,7 +374,7 @@ function setupHome() {
   saveState();
   if (home.filledHours - before >= 1) {
     const full = crateIsFull() ? " Your crate is FULL: collect it to keep your home working!" : "";
-    setTimeout(() => showMessage("🏠 Welcome back! Your home made things while you were away." + full), 1500);
+    setTimeout(() => notify("🏠 Welcome back! Your home made things while you were away." + full), 1500);
   }
 
   const chip = document.getElementById("comfort");
