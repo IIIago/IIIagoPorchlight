@@ -15,6 +15,8 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
   pier, community farm, thrift market). Later these become real places on the city map.
 
 ## Art direction (most important for the look)
+- **Phone navigation:** every app page has a round back button at the top (arrow + the icon of where it goes:
+  the menu, or the app's first page). The phone's home button is round.
 - **Pixel art everywhere:** room, furniture, character AND the UI: wooden HUD bar, phone with a cream paper
   screen, orange pixel buttons, 16 × 16 pixel icons for apps, resources and gold, and a pixel font (Pixelify Sans).
 - **3/4 top-down view:** back wall at the top, floor seen from above, furniture shows its top and front.
@@ -159,6 +161,9 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 - Clothes are crafted too (Tailoring + cloth), so the Appearance app becomes part of the economy:
   you can wear what you made or bought.
 - Crafting happens at home: the character builds it in the middle of the room.
+- **Every recipe has a timer.** Short now (testing), very long later (hours or days for big furniture).
+  Later: **call a friend with a higher craft speed** (a better trait level) to help and finish faster.
+  Helping gives the friend XP, so specialists are wanted.
 - Crafting gives XP to the recipe's trait (a second way to train crafting traits).
 - **The house is a reflection of the player:** furniture covers many styles and hobbies (gamer, musician,
   artist, gym lover, bookworm, plant lover, cozy homebody...), each with its own interaction.

@@ -61,7 +61,7 @@ function drawMarketApp() {
 
   // 2. One section: its resources, with prices and buttons
   const lot = RULES.market.lot;
-  let html = `<button class="back" data-back>← Market</button><h3>${appSection}</h3>`;
+  let html = `<h3>${appSection}</h3>`;
   for (const resource of sections[appSection]) {
     const [buy, sell] = RULES.market.prices[resource];
     const cantBuy = whyCantTrade(resource, true);

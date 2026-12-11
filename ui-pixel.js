@@ -64,9 +64,44 @@ const UI_FRAMES = {
   button: { size: 10, slice: 4, draw(p) { drawButton(p, "#f0a33a"); } },
   buttonHover: { size: 10, slice: 4, draw(p) { drawButton(p, "#ffbe55"); } },
   buttonOff: { size: 10, slice: 4, draw(p) { drawButton(p, "#b9a88c"); } },
+  // Round buttons. Stretched sideways, a circle becomes a "pill" with
+  // round pixel ends: that's the back button at the top of the apps.
+  round: { size: 12, slice: 5, draw(p) { drawRoundButton(p, 12, "#f0a33a"); } },
+  roundHover: { size: 12, slice: 5, draw(p) { drawRoundButton(p, 12, "#ffbe55"); } },
+  // The phone's round home button (dark, like the phone)
+  homeButton: { size: 14, slice: 6, draw(p) {
+    drawCircleRings(p, 14, ["#1b1c2e", "#6a7699", "#454e6b"]);
+    p.rect(5, 5, 4, 4, "#8d99ae");               // a little square, like real phones
+    p.rect(6, 6, 2, 2, "#454e6b");
+  } },
+  homeButtonHover: { size: 14, slice: 6, draw(p) {
+    drawCircleRings(p, 14, ["#1b1c2e", "#8d99ae", "#6a7699"]);
+    p.rect(5, 5, 4, 4, "#c5ced9");
+    p.rect(6, 6, 2, 2, "#6a7699");
+  } },
   // Green buttons, for the city popup
   buttonGreen: { size: 10, slice: 4, draw(p) { drawButton(p, "#6cbf4f"); } },
 };
+
+// Draws a round shape made of RINGS of color (like drawRings, but a circle).
+// Each row is measured from the exact middle, so both sides match.
+function drawCircleRings(p, size, rings) {
+  const middle = size / 2;
+  rings.forEach((color, i) => {
+    const r = middle - i;                      // each ring is 1 pixel smaller
+    for (let y = i; y < size - i; y++) {
+      const dy = y + 0.5 - middle;
+      const half = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)));
+      p.rect(middle - half, y, half * 2, 1, color);
+    }
+  });
+}
+
+// A round button: orange, light on top, dark at the bottom
+function drawRoundButton(p, size, color) {
+  drawCircleRings(p, size, [UI_COLORS.ink, shade(color, -0.25), color]);
+  p.rect(size / 2 - 2, 2, 4, 1, shade(color, 0.4));   // a shine on top
+}
 
 function drawButton(p, color) {
   drawRings(p, 10, [UI_COLORS.ink, color]);
@@ -266,6 +301,18 @@ const PIXEL_ICONS = {
     p.rect(3, 9, 10, 4, "#5fa8d3");
     p.rect(3, 7, 4, 2, "#f4f1ea");
     p.rect(3, 13, 10, 1, "#6d4320");
+  },
+  arrow(p) {   // "back": an arrow pointing left
+    for (let i = 0; i < 5; i++) p.rect(2 + i, 7 - i, 2, 2 + i * 2, "#4a2c17");
+    p.rect(7, 6, 7, 4, "#4a2c17");
+  },
+  home(p) {    // "back to the menu": the phone's grid of apps
+    for (const x of [2, 9]) {
+      for (const y of [2, 9]) {
+        p.rect(x, y, 5, 5, "#5fa8d3");
+        p.rect(x, y, 5, 1, "#a9def9");
+      }
+    }
   },
   check(p) {   // "done"
     for (let i = 0; i < 4; i++) p.rect(2 + i, 7 + i, 3, 3, "#6cbf4f");
