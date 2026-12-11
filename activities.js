@@ -35,10 +35,14 @@ function startStudy(traitId, hours) {
 }
 
 // Goes out into the city to gather with a gathering trait, e.g. startGather("recycling", 2).
-function startGather(traitId, hours) {
+// petId: a pet that comes along on the walk (trip-events.js), or nothing.
+function startGather(traitId, hours, petId) {
   if (!isGatheringTrait(traitId)) return;   // only gathering traits
   if (!getTrip(hours)) return;              // only allowed trip lengths
-  startActivity({ type: "gather", trait: traitId, hours: hours });
+  const activity = { type: "gather", trait: traitId, hours: hours };
+  const pet = validWalkPet(petId);          // trip-events.js: a real pet, not a fish
+  if (pet) activity.pet = pet;
+  startActivity(activity);
 }
 
 // Shared by every activity: set the times, save, send the character.
@@ -93,7 +97,9 @@ function finishActivity() {
 
     let message = trait.icon + " Back home with " + haulText(haul) + "! +" + xp + " " + trait.name + " XP";
     if (levelsGained > 0) message += ". 🎉 Level up! Now level " + getLevel(state.traits[activity.trait]);
-    message += "." + rollTripFinds(activity.trait, activity.hours);   // blueprints.js: special material, blueprints
+    message += "." + rollTripFinds(activity.trait, activity.hours, walkBonus(activity, "blueprintChance"));   // blueprints.js
+    message += finishPetWalk(activity);         // trip-events.js: the pet's help and +1 walk
+    message += maybeStartTripEvent(activity);   // trip-events.js: maybe a little story
     showMessage(message);
     devLog("Gather finished: " + message);
   }

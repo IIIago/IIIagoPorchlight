@@ -76,6 +76,15 @@ function createNewState() {
     pets: [],
     petLuck: { adoptions: 0, sinceRare: 0 },
 
+    // Today's quest board (quests.js). The requests themselves come from the day,
+    // so only YOUR progress is saved:
+    //   day -> which game day   done -> [easy, medium, hard] delivered?
+    //   variants -> how many times each was swapped   swaps -> swaps used   bonus -> daily bonus claimed
+    quests: { day: null },
+
+    // A story from a trip waiting for your choice (trip-events.js): { id, place, pet } or null
+    tripEvent: null,
+
     // Blueprints you found on trips (blueprints.js), e.g. ["piano", "tv"]
     //   blueprintLuck -> trips to each place without finding one (pity): { woodworking: 2 }
     blueprints: [],
@@ -324,6 +333,7 @@ function loadState() {
       if (!Array.isArray(state.pets)) state.pets = [];
       state.petLuck = { ...fresh.petLuck, ...state.petLuck };
       state.home = { ...fresh.home, ...state.home };   // (home.js checks the numbers)
+      if (!state.quests || typeof state.quests !== "object" || Array.isArray(state.quests)) state.quests = { day: null };   // (quests.js checks the rest)
       // Blueprints (blueprints.js checks the ids)
       if (!Array.isArray(state.blueprints)) state.blueprints = [];
       if (!state.blueprintLuck || typeof state.blueprintLuck !== "object" || Array.isArray(state.blueprintLuck)) state.blueprintLuck = {};

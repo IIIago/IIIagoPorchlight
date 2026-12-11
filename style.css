@@ -26,7 +26,7 @@ button { font-family: inherit; }
   image-rendering: pixelated;  /* sharp pixels, no blur */
 }
 .px-icon.big { width: 40px; height: 40px; }
-#hud, #info, #phone, #phone-screen, #popup, #shelter-popup, .recipe, .trait-row, .shift,
+#hud, #info, #phone, #phone-screen, #popup, #shelter-popup, #event-popup, .recipe, .trait-row, .shift,
 .craft-button, .resource, .hud-chip, #phone-button, #edit-button, #view-button,
 #edit-colors, .look-style, .thumb, .look-preview {
   image-rendering: pixelated;  /* the frames' pixels stay sharp too */
@@ -470,7 +470,7 @@ button { font-family: inherit; }
    POPUP (the bus stop's "go out into the city" menu)
    Centered on the screen with "fixed" + translate(-50%, -50%).
    ========================================================= */
-#popup, #shelter-popup {
+#popup, #shelter-popup, #event-popup {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -1400,3 +1400,36 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .place-finds { margin: 6px 0; padding: 6px; background: #e8f1fb; border: 2px solid #9fc0e6; }
 .special-chip { cursor: help; }
 .trait-row b { white-space: nowrap; }   /* "Lv 3" never splits in two lines */
+
+/* =========================================================
+   QUEST BOARD (quests.js)
+   ========================================================= */
+.quest-card { padding: 6px; margin-bottom: 6px; background: #fbefd0; border: 2px solid #d4b077; }
+.quest-card.done { background: #e6f6d8; border-color: #6fae4a; }
+.quest-top { display: flex; gap: 6px; align-items: center; }
+.quest-needs { margin: 4px 0; }
+.cost.short { color: #b0412e; }
+.quest-tier { padding: 0 4px; color: #fff; font-size: 10px; vertical-align: middle; }
+.quest-tier.easy { background: #6fae4a; }
+.quest-tier.medium { background: #e6a700; }
+.quest-tier.hard { background: #c0604a; }
+.quest-done { margin-top: 4px; font-weight: 600; color: #3f7a2f; }
+.link-button { margin-top: 2px; padding: 0; background: none; border: none; color: #6b5a2f; font: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; }
+.quest-bonus { padding: 6px; background: #fff1c4; border: 2px solid #e6b450; }
+.quest-bonus.claimed { background: #e6f6d8; border-color: #6fae4a; }
+
+/* =========================================================
+   TRIP EVENTS and PET WALKS (trip-events.js)
+   ========================================================= */
+#event-popup { width: 340px; z-index: 70; }
+#event-popup[hidden] { display: none; }
+.event-story { text-align: center; }
+.event-story p { margin: 6px 0; }
+.event-pet { height: 40px; image-rendering: pixelated; }
+.event-pet.bird, .event-pet.fish { height: 28px; }
+.event-choice small { display: block; font-size: 11px; font-weight: normal; }
+.walk-picker { margin: 6px 0; padding: 6px; background: #fbefd0; border: 2px solid #d4b077; }
+.walk-pets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.walk-pet { display: inline-flex; align-items: center; gap: 3px; padding: 2px 5px; background: #fff6dd; border: 2px solid #d4b077; font: inherit; font-size: 12px; color: inherit; cursor: pointer; }
+.walk-pet img { height: 16px; image-rendering: pixelated; }
+.walk-pet.chosen { background: #ffd35a; border-color: #e6a700; }

@@ -470,6 +470,18 @@ const PIXEL_ICONS = {
     p.rect(5, 5, 6, 6, "#ffd35a");
     p.rect(6, 6, 4, 4, "#fff6c8");
   },
+  quests(p) {      // a cork board with pinned notes
+    p.rect(1, 2, 14, 12, "#8a5a33");
+    p.rect(2, 3, 12, 10, "#c9955c");
+    p.rect(3, 4, 5, 4, "#f4f1ea");
+    p.rect(9, 5, 4, 4, "#ffe8a3");
+    p.rect(4, 9, 5, 3, "#cfe8f6");
+    p.px(5, 4, "#e63946");
+    p.px(11, 5, "#3d7dd1");
+    p.px(6, 9, "#2a9d8f");
+    p.rect(4, 14, 1, 2, "#6b4226");
+    p.rect(11, 14, 1, 2, "#6b4226");
+  },
   myhome(p) {      // My Home / comfort: a house with a heart
     p.rect(3, 7, 10, 8, "#f4e1c1");
     for (let i = 0; i < 7; i++) p.rect(1 + i, 7 - i, 14 - i * 2, 1, "#c0604a");

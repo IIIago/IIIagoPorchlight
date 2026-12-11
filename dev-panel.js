@@ -145,6 +145,17 @@ function setupDevPanel() {
         <button data-action="bp-specials">+10 specials</button>
       </div>
 
+      <h3>Trips</h3>
+      <div class="dev-row">
+        <button data-action="trip-event">Trip story now</button>
+        <button data-action="pet-walks">+5 walks (all pets)</button>
+      </div>
+
+      <h3>Quests</h3>
+      <div class="dev-row">
+        <button data-action="quest-new">New quest board</button>
+      </div>
+
       <h3>Home</h3>
       <div class="dev-row">
         <button data-action="crate-fill">Fill the crate</button>
@@ -242,6 +253,9 @@ function setupDevPanel() {
     else if (data.action === "pet-clear") devRemovePets();
     else if (data.action === "crate-fill") devFillCrate();   // home.js
     else if (data.action === "bp-all") devAllBlueprints();   // blueprints.js
+    else if (data.action === "quest-new") devNewBoard();      // quests.js
+    else if (data.action === "trip-event") devTripEvent();    // trip-events.js
+    else if (data.action === "pet-walks") { state.pets.forEach((p) => (p.walks += 5)); saveState(); showMessage("Dev: +5 walks for every pet."); }
     else if (data.action === "bp-none") devForgetBlueprints();
     else if (data.action === "bp-specials") devSpecials();
     else if (data.action === "crate-level") devCrateLevel();
