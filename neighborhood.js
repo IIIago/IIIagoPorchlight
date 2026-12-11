@@ -406,7 +406,7 @@ function hitHouse(houseId, type) {
   state.neighborhood.damage[houseId] = type;
   saveState();
   const who = house.mine ? "your house" : house.name + "'s house";
-  showMessage(RULES.disasters[type].name + " hit " + who + "! It needs repairs.");
+  notify(RULES.disasters[type].name + " hit " + who + "! It needs repairs.");
   devLog("Disaster: " + type + " -> " + houseId);
   redrawIfShowing(houseId);
 }
@@ -440,7 +440,7 @@ function repairHouse(houseId) {
   }
   saveState();
   updateHud();
-  showMessage(house.mine
+  notify(house.mine
     ? "Your house is repaired!"
     : house.name + " thanks you! +" + RULES.repairXp.xp + " " + getTrait(RULES.repairXp.trait).name
       + " XP, +" + RULES.friendship.repair + " hearts");

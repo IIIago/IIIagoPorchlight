@@ -1,0 +1,154 @@
+// =========================================================
+// NOTIFICATIONS and REPORTS
+// 1. notify(text): shows the line under the room AND keeps it in the
+//    Notifications app (the last 50), with a red badge for new ones.
+// 2. showReport(report): the "what you got" popup after something that
+//    took time (a trip, work, study, crafting, collecting the crate).
+// showMessage() (activities.js) is still used for small hints like
+// "Busy! Wait for the timer." that don't need to be kept.
+// =========================================================
+
+const NOTIFICATIONS_KEPT = 50;
+
+// Notifications newer than this were not seen yet (stays the same while
+// the app is open, so the new ones keep their highlight).
+let notificationsHighlightAfter = 0;
+
+// Shows the line under the room and keeps it in the app.
+function notify(text) {
+  text = String(text).trim();
+  showMessage(text);
+  state.notifications.unshift({ text, time: Date.now() });   // newest first
+  if (state.notifications.length > NOTIFICATIONS_KEPT) state.notifications.length = NOTIFICATIONS_KEPT;
+  saveState();
+  updateNotificationBadge();
+}
+
+// How many notifications you haven't seen yet
+function unseenNotifications() {
+  return state.notifications.filter((n) => n.time > state.notificationsSeen).length;
+}
+
+// "just now", "5 min ago", "3 h ago", "2 days ago"
+function timeAgo(time) {
+  const minutes = Math.floor((Date.now() - time) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return minutes + " min ago";
+  if (minutes < 60 * 24) return Math.floor(minutes / 60) + " h ago";
+  return Math.floor(minutes / 60 / 24) + " days ago";
+}
+
+// The Notifications app (phone.js calls this). Opening it marks all as seen.
+function drawNotificationsApp() {
+  const newest = state.notifications[0];
+  if (newest && newest.time > state.notificationsSeen) {
+    notificationsHighlightAfter = state.notificationsSeen;
+    state.notificationsSeen = newest.time;
+    saveState();
+  }
+  if (!state.notifications.length) return `<p class="small">Nothing yet. What happens in the game shows up here.</p>`;
+
+  // SECURITY: the save can be edited, so the text is escaped (never HTML)
+  const rows = state.notifications.map((n) => `
+    <div class="notification ${n.time > notificationsHighlightAfter ? "new" : ""}">
+      <span>${escapeHtml(n.text)}</span>
+      <small>${timeAgo(n.time)}</small>
+    </div>`).join("");
+  return `
+    <p class="small">Your last ${NOTIFICATIONS_KEPT} notifications, newest first.</p>
+    ${rows}
+    <button class="link-button" data-clear-notifications>Clear all</button>`;
+}
+
+// Clicks inside the app (phone.js sends every click here)
+function notificationsClick(event) {
+  if (!event.target.closest("[data-clear-notifications]")) return;
+  state.notifications = [];
+  saveState();
+}
+
+// The red number on the app icon
+function updateNotificationBadge() {
+  const badge = document.querySelector('.app-icon[data-app="notifications"] .badge');
+  if (!badge) return;
+  const n = unseenNotifications();
+  badge.textContent = n;
+  badge.hidden = n === 0;
+}
+
+// Opens the app (clicking the line under the room does this)
+function openNotifications() {
+  if (document.getElementById("phone").hidden) togglePhone();
+  appSection = null;
+  openApp("notifications");
+}
+
+// ---------------------------------------------------------
+// The report popup: what you got
+// ---------------------------------------------------------
+
+// Everything you own right now: { gold: 80, hearts: 3, wood: 5, ... }
+function ownedSnapshot() {
+  return { gold: state.gold, hearts: state.friendship, ...state.resources };
+}
+
+// What went UP since the snapshot: [["wood", 6], ["gold", 20]]
+function gainsSince(before) {
+  const now = ownedSnapshot();
+  return Object.keys(now).filter((thing) => now[thing] > before[thing]).map((thing) => [thing, now[thing] - before[thing]]);
+}
+
+// One tile: a big icon, "+6" and the name
+function gainTile(thing, amount) {
+  const icon = thing === "hearts" ? "heart" : thing;
+  const name = thing === "gold" || thing === "hearts" ? thing : thingName(thing);   // blueprints.js
+  return `<div class="gain">${pixelIcon(icon, "big")}<b>+${amount}</b><small>${name}</small></div>`;
+}
+
+// report = {
+//   title: "🌳 Back from the Park",
+//   gains: [["herbs", 6], ...],          (from gainsSince)
+//   xp: { amount: 100, trait: "Gardening" },   (optional)
+//   notes: [{ picture: "<img ...>", text: "Level up!" }, ...],   (optional)
+// }
+// The texts are escaped here; "picture" must be HTML made by the game.
+function showReport(report) {
+  const tiles = report.gains.map(([thing, n]) => gainTile(thing, n));
+  if (report.xp) tiles.push(`<div class="gain">${pixelIcon("study", "big")}<b>+${report.xp.amount}</b><small>${escapeHtml(report.xp.trait)} XP</small></div>`);
+  const notes = (report.notes || []).map((note) =>
+    `<div class="report-note">${note.picture || ""}<span>${escapeHtml(note.text)}</span></div>`).join("");
+  const story = state.tripEvent ? "📜 Something happened on the way home..." : "";
+
+  document.getElementById("report-title").textContent = report.title;
+  document.getElementById("report-content").innerHTML = `
+    ${tiles.length ? `<div class="gains">${tiles.join("")}</div>` : ""}
+    ${notes}
+    ${story ? `<p class="report-story">${story}</p>` : ""}
+    <button class="craft-button" data-report-close>${story ? "See what happened" : "Nice!"}</button>`;
+  document.getElementById("report-popup").hidden = false;
+}
+
+// Closing the report: if a trip story is waiting, show it now
+function closeReport() {
+  document.getElementById("report-popup").hidden = true;
+  if (state.tripEvent) showTripEvent();   // trip-events.js
+}
+
+// ---------------------------------------------------------
+// Setup (main.js calls this once)
+// ---------------------------------------------------------
+// SECURITY: the save can be edited. Keep only real notifications.
+function setupNotifications() {
+  if (!Array.isArray(state.notifications)) state.notifications = [];
+  state.notifications = state.notifications
+    .filter((n) => n && typeof n.text === "string" && Number.isFinite(n.time))
+    .slice(0, NOTIFICATIONS_KEPT)
+    .map((n) => ({ text: n.text.slice(0, 300), time: n.time }));
+  if (!Number.isFinite(state.notificationsSeen)) state.notificationsSeen = 0;
+
+  document.getElementById("report-popup").addEventListener("click", (event) => {
+    if (event.target.closest("[data-report-close]")) closeReport();
+  });
+  // Click the line under the room to see all notifications
+  document.getElementById("info").addEventListener("click", openNotifications);
+}

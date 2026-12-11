@@ -89,7 +89,7 @@ function maybeStartTripEvent(activity) {
     e.where === activity.trait || e.where === "any" || (e.where === "pet" && pet));
   const event = possible[Math.floor(Math.random() * possible.length)];
   state.tripEvent = { id: event.id, place: activity.trait, pet: pet ? pet.id : null };
-  setTimeout(showTripEvent, 600);
+  // The story shows when you close the report popup (notifications.js)
   return " 📜 Something happened on the way home...";
 }
 
@@ -183,7 +183,7 @@ function chooseTripEvent(i) {
   devLog("Trip event " + event.id + " choice " + i + (choice.chance ? " roll " + roll.toFixed(2) + " vs " + choice.chance : "") + " -> " + got.join(", "));
 
   state.tripEvent = null;
-  saveState();
+  notify("📜 " + result + (got.length ? " " + got.join(", ") + "." : ""));   // notifications.js (also saves)
   updateHud();
   document.getElementById("event-content").innerHTML = `
     <div class="event-story"><p><b>${result}</b></p><p class="small">${got.join(" · ") || "Nothing this time."}</p></div>

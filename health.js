@@ -54,7 +54,7 @@ function setHealth(status) {
 function checkHealth() {
   if (state.health.until && Date.now() >= state.health.until) {
     setHealth("healthy");
-    showMessage("🙂 You feel healthy again!");
+    notify("🙂 You feel healthy again!");
   }
 }
 

@@ -470,6 +470,15 @@ const PIXEL_ICONS = {
     p.rect(5, 5, 6, 6, "#ffd35a");
     p.rect(6, 6, 4, 4, "#fff6c8");
   },
+  notifications(p) {   // a golden bell
+    p.rect(7, 1, 2, 2, "#c98a1a");
+    p.rect(5, 3, 6, 2, "#ffd35a");
+    p.rect(4, 5, 8, 5, "#ffd35a");
+    p.rect(3, 10, 10, 2, "#e8a427");
+    p.rect(2, 12, 12, 1, "#c98a1a");
+    p.rect(6, 4, 1, 5, "#fff3b0");
+    p.rect(7, 13, 2, 2, "#8a5a1a");
+  },
   quests(p) {      // a cork board with pinned notes
     p.rect(1, 2, 14, 12, "#8a5a33");
     p.rect(2, 3, 12, 10, "#c9955c");

@@ -43,7 +43,7 @@ function donate(thing, amount) {
   city.donated[thing] = (city.donated[thing] || 0) + amount;   // your total, for a donors ranking later
   saveState();
   updateHud();
-  showMessage("Thank you! You gave " + amount + " " + thing + " to " + CITY.name + ".");
+  notify("Thank you! You gave " + amount + " " + thing + " to " + CITY.name + ".");
 }
 
 // ---------------------------------------------------------
@@ -73,7 +73,7 @@ function checkTaxes() {
   city.taxDebt = due - paid;
   saveState();
   updateHud();
-  showMessage("You paid " + paid + " gold of city taxes" + (city.taxDebt ? ". You still owe " + city.taxDebt + "." : "."));
+  notify("You paid " + paid + " gold of city taxes" + (city.taxDebt ? ". You still owe " + city.taxDebt + "." : "."));
 }
 
 // ---------------------------------------------------------

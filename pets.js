@@ -124,6 +124,7 @@ function adoptPet(species, free = false) {
   state.petLuck.sinceRare = lucky ? 0 : state.petLuck.sinceRare + 1;
   saveState();
   updateHud();
+  notify("🐾 You adopted " + pet.name + "! (" + coat.name + ", " + RULES.pets.rarities[coat.rarity].name + ")");   // notifications.js
   devLog("Adopt " + species + ": roll " + roll.toFixed(3) + (wish ? " (wish " + wish + ")" : "") +
     (pity ? " (pity!)" : "") + " -> " + coat.name + " (" + coat.rarity + "), " + pet.eyes + " eyes");
   return pet;
@@ -137,7 +138,7 @@ function releasePet(id) {
   delete petSpots[id];
   saveState();
   if (currentScene === "room") drawRoom();
-  showMessage(pet.name + " went back to the Adoption Center. Goodbye, " + pet.name + "!");
+  notify(pet.name + " went back to the Adoption Center. Goodbye, " + pet.name + "!");
   devLog("Pet released: " + pet.name);
 }
 

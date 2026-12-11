@@ -217,9 +217,9 @@ function checkElections() {
   else if (before === "mayor" || before === "leader") state.profession = "freelancer";
 
   if (!firstTime) {
-    if (won) showMessage("🎉 You won the election! You are now " + RULES.professions[won].name + ".");
-    else if (ranFor) showMessage(results[ranFor].name + " won the election for " + RULES.elections.roles[ranFor].name + ".");
-    else if (before !== state.profession) showMessage("Your mandate ended. You are a Freelancer again.");
+    if (won) notify("🎉 You won the election! You are now " + RULES.professions[won].name + ".");
+    else if (ranFor) notify(results[ranFor].name + " won the election for " + RULES.elections.roles[ranFor].name + ".");
+    else if (before !== state.profession) notify("Your mandate ended. You are a Freelancer again.");
   }
 
   // The campaign is over: forget your candidacy and votes
@@ -275,7 +275,7 @@ function applyForRole(role, rawMessage) {
   joinCampaign();
   state.election.applied = { role: role, message: message, at: electionNow() };
   saveState();
-  showMessage("You're running for " + RULES.elections.roles[role].name + "! Good luck.");
+  notify("You're running for " + RULES.elections.roles[role].name + "! Good luck.");
   devLog("Election: applied for " + role);
 }
 
