@@ -85,6 +85,104 @@ const RULES = {
   // The room: how many furniture pieces fit in it (all kinds together)
   room: { maxFurniture: 100 },
 
+  // TRIP EVENTS and PET WALKS (trip-events.js)
+  //   eventChance -> when a trip ends, the chance of a little story with a choice
+  //   petWalk     -> bring a pet on a trip (not fish!). Each species helps differently:
+  //                  special = +N special material, eventChance = more stories,
+  //                  gold = finds coins, blueprintChance = better blueprint chance
+  //   bond        -> every walk adds 1 to the pet's walks. Bond levels come at these walks.
+  //                  Each level: the pet's job at home makes +10% (care, not luck, makes pets better)
+  //   events      -> each one: where it happens ("any" = every place, "pet" = only on pet walks),
+  //                  the story, and 2 choices. A choice can cost things ("costs"), give things
+  //                  ("gives": gold, hearts, xp, bond, a resource, health: "motivated"...),
+  //                  or be a gamble ("chance": it gives "gives", or "fail" if unlucky).
+  //                  Special gives: clue = N trips closer to a blueprint here (pity),
+  //                  pet = a free pet of that species (if there's room), randomSpecial = N random special materials
+  trips: {
+    eventChance: 0.35,
+    petWalk: {
+      dog:    { special: 1,           text: "sniffs out +1 special material" },
+      cat:    { eventChance: 0.3,     text: "finds adventures (+30% story chance)" },
+      parrot: { gold: 20,             text: "finds shiny coins (+20 gold)" },
+      bird:   { blueprintChance: 0.1, text: "spots blueprints from above (+10% chance)" },
+    },
+    bond: { walks: [3, 8, 15, 25, 40], productionPerLevel: 0.1 },
+    events: [
+      // Lumber yard
+      { id: "fallenOak", where: "woodworking", text: "A storm knocked down an old oak tree.",
+        choices: [
+          { label: "Saw the best planks", gives: { oak: 3 }, result: "Beautiful oak planks!" },
+          { label: "Leave it for the birds", gives: { hearts: 4 }, result: "The neighbors love that you cared." } ] },
+      { id: "oldCarpenter", where: "woodworking", text: "An old carpenter is struggling with a heavy beam.",
+        choices: [
+          { label: "Help him carry it", gives: { hearts: 3, xp: 60 }, result: "He shows you a few tricks." },
+          { label: "Ask about his blueprints", chance: 0.5, gives: { clue: 3 }, fail: {}, result: "He draws you a map: a blueprint is closer!", failResult: "He's too busy to talk today." } ] },
+      // Scrapyard
+      { id: "radio", where: "recycling", text: "You find a broken old radio.",
+        choices: [
+          { label: "Take it apart", gives: { parts: 5, copper: 1 }, result: "Lots of useful bits!" },
+          { label: "Fix it for the guard", gives: { hearts: 4, xp: 60 }, result: "The guard dances to the music." } ] },
+      { id: "junkPile", where: "recycling", text: "A crane drops a pile of junk next to you.",
+        choices: [
+          { label: "Dig through it", chance: 0.5, gives: { copper: 3 }, fail: { metal: 5 }, result: "Copper wire!", failResult: "Just some metal." },
+          { label: "Help clean up", gives: { hearts: 3 }, result: "The workers thank you." } ] },
+      // Park
+      { id: "picnic", where: "gardening", text: "Some kids invite you to their picnic.",
+        choices: [
+          { label: "Join them", gives: { hearts: 3, health: "motivated" }, result: "What a lovely afternoon!" },
+          { label: "Teach them about plants", gives: { xp: 80 }, result: "You learned a lot by teaching." } ] },
+      { id: "rareFlower", where: "gardening", text: "You spot a very rare flower.",
+        choices: [
+          { label: "Collect its seeds", gives: { seeds: 2 }, result: "Rare seeds for your garden." },
+          { label: "Take a photo and leave it", gives: { hearts: 4 }, result: "Your photo is the talk of the neighborhood." } ] },
+      // Pier
+      { id: "kitten", where: "fishing", text: "A lost kitten is crying under the pier.",
+        choices: [
+          { label: "Find its owner", gives: { hearts: 5 }, result: "A little girl hugs her kitten. And you!" },
+          { label: "Share some fish (2 fish)", costs: { fish: 2 }, chance: 0.3, gives: { pet: "cat" }, fail: { hearts: 3 }, result: "The kitten follows you home. It's yours now!", failResult: "It eats happily, then runs back to its family." } ] },
+      { id: "oyster", where: "fishing", text: "An old fisherman offers you an oyster.",
+        choices: [
+          { label: "Open it now", chance: 0.4, gives: { pearl: 2 }, fail: { fish: 3 }, result: "Two pearls inside!", failResult: "No pearl... but he gives you some fish." },
+          { label: "Trade 5 fish for a sure pearl", costs: { fish: 5 }, gives: { pearl: 1 }, result: "A shiny pearl." } ] },
+      // Community farm
+      { id: "sheep", where: "farming", text: "A sheep escaped from the farm!",
+        choices: [
+          { label: "Chase it back", gives: { hearts: 3, wool: 2 }, result: "The farmer gives you some wool." },
+          { label: "Rest under a tree", gives: { health: "motivated" }, result: "You feel great after a nap." } ] },
+      { id: "harvest", where: "farming", text: "It's harvest day at the farm.",
+        choices: [
+          { label: "Help harvest", gives: { crops: 8, xp: 40 }, result: "Baskets full of vegetables." },
+          { label: "Buy a wool basket (20 gold)", costs: { gold: 20 }, gives: { wool: 3 }, result: "Soft, warm wool." } ] },
+      // Thrift market
+      { id: "trunk", where: "thrifting", text: "A dusty vintage trunk is for sale.",
+        choices: [
+          { label: "Buy it (20 gold)", costs: { gold: 20 }, chance: 0.5, gives: { silk: 3 }, fail: { cloth: 10 }, result: "Silk inside!", failResult: "Old clothes... still useful." },
+          { label: "Just look around", gives: { xp: 50 }, result: "You learn to spot good stuff." } ] },
+      { id: "busLady", where: "thrifting", text: "An old lady is carrying too many bags.",
+        choices: [
+          { label: "Carry them home for her", gives: { hearts: 4 }, result: "She bakes you cookies." },
+          { label: "Help, and accept her gift", gives: { hearts: 2, silk: 1 }, result: "A scarf made of silk!" } ] },
+      // Anywhere
+      { id: "coin", where: "any", text: "You find a coin on the ground.",
+        choices: [
+          { label: "Keep it", gives: { gold: 15 }, result: "Lucky day!" },
+          { label: "Take it to the lost and found", gives: { hearts: 3 }, result: "Honesty makes friends." } ] },
+      { id: "rain", where: "any", text: "It suddenly starts to pour!",
+        choices: [
+          { label: "Wait under a roof", gives: { xp: 30 }, result: "You chat with a stranger and learn something." },
+          { label: "Run home in the rain", chance: 0.5, gives: { health: "motivated" }, fail: { health: "sick" }, result: "Splashing in puddles feels amazing!", failResult: "Achoo! You caught a cold." } ] },
+      // Only on pet walks
+      { id: "petFriend", where: "pet", text: "Your pet makes a new friend on the way.",
+        choices: [
+          { label: "Let them play", gives: { bond: 2 }, result: "Your pet loves you even more." },
+          { label: "Keep going", gives: { xp: 40 }, result: "A long, nice walk." } ] },
+      { id: "petDig", where: "pet", text: "Your pet starts digging and won't stop!",
+        choices: [
+          { label: "Let it dig", gives: { randomSpecial: 2 }, result: "It found something special!" },
+          { label: "Gently pull it away", gives: { bond: 1 }, result: "Good pet." } ] },
+    ],
+  },
+
   // SPECIAL MATERIALS and BLUEPRINTS (blueprints.js): the reasons to go OUT.
   // Your home makes common things; the best furniture needs things only trips give:
   //   materials  -> each place in the city has ONE special material.
@@ -340,6 +438,30 @@ const RULES = {
   friendship: {
     leaf: 1,       // cleaning one leaf in a neighbor's yard
     repair: 20,    // repairing a neighbor's house after a disaster
+  },
+
+  // THE QUEST BOARD (quests.js): the DAILY reason to log in.
+  // Every day, neighbors post 3 requests. Bring what they ask for:
+  // gold + hearts (helping = hearts). Finish all 3 for a daily bonus.
+  //   dayHours    -> a new board every N game hours (24 = 4 real minutes while testing)
+  //   swapsPerDay -> you can swap a request you don't like for a new one
+  //   tiers       -> request 1 is easy, 2 medium, 3 hard:
+  //                  asks = how many different things, amount = [min, max] of each,
+  //                  special = [min, max] of a special material (only from trips!),
+  //                  gold = reward × what it would cost in the Market (always better than selling)
+  //   specialValue -> gold value of one special material, for the reward
+  //   bonus       -> all 3 done today: extra gold + random special materials
+  quests: {
+    dayHours: 24,
+    swapsPerDay: 1,
+    asks: ["wood", "metal", "parts", "herbs", "flowers", "fish", "crops", "cloth"],
+    tiers: [
+      { name: "Easy",   asks: 1, amount: [8, 15],  special: null,   gold: 1.6, hearts: 2 },
+      { name: "Medium", asks: 2, amount: [8, 18],  special: null,   gold: 1.6, hearts: 3 },
+      { name: "Hard",   asks: 1, amount: [12, 25], special: [2, 3], gold: 1.8, hearts: 5 },
+    ],
+    specialValue: 12,
+    bonus: { gold: 50, specials: 3 },
   },
 
   // THE CITY (city.js)
@@ -755,14 +877,15 @@ function countTypes(types) {
 
 // Everything about a home, from what's in it:
 //   roomTypes / yardTypes -> the furniture and decoration types, e.g. ["bed", "desk"]
-//   petSpecies            -> e.g. ["dog", "fish"]
+//   pets                  -> e.g. ["dog", "fish"], or [{ species: "dog", bond: 2 }]
+//                            (bond = the pet's bond level from walks: +10% to its job per level)
 // Returns:
 //   comfort    -> the total comfort score
 //   parts      -> where it comes from: { room, yard, pets, sets }
 //   sets       -> the ids of the COMPLETE sets
 //   effects    -> { gold, xp, resources, craft } extra from sets (0.1 = +10%)
 //   perHour    -> what the home makes per game hour, AFTER comfort and set bonuses
-function getHomeReport(roomTypes, yardTypes, petSpecies) {
+function getHomeReport(roomTypes, yardTypes, pets) {
   const h = RULES.home;
   const room = countTypes(roomTypes);
   const yard = countTypes(yardTypes);
@@ -776,7 +899,7 @@ function getHomeReport(roomTypes, yardTypes, petSpecies) {
     }
     return total;
   };
-  const parts = { room: comfortOf(room), yard: comfortOf(yard), pets: petSpecies.length * h.petComfort, sets: 0 };
+  const parts = { room: comfortOf(room), yard: comfortOf(yard), pets: pets.length * h.petComfort, sets: 0 };
 
   // 2. Complete sets: every piece is there (in the right place)
   const sets = [];
@@ -809,7 +932,11 @@ function getHomeReport(roomTypes, yardTypes, petSpecies) {
       if (Object.hasOwn(h.production, type) && type !== "house") add(h.production[type], Math.min(count, h.maxCopies));
     }
   }
-  for (const species of petSpecies) add(h.petProduction[species] || {}, 1);
+  for (const pet of pets) {
+    const species = typeof pet === "string" ? pet : pet.species;
+    const bond = typeof pet === "string" ? 0 : pet.bond || 0;
+    add(h.petProduction[species] || {}, 1 + bond * RULES.trips.bond.productionPerLevel);
+  }
 
   // × comfort (1 point = +1%) × the sets' bonus for that resource
   const perHour = {};
@@ -859,4 +986,61 @@ function blueprintPlace(recipeId) {
     if (list.includes(recipeId)) return place;
   }
   return null;
+}
+
+// ---------------------------------------------------------
+// QUEST BOARD (quests.js; later the SERVER makes the boards)
+// ---------------------------------------------------------
+
+// The game day number: it goes up by one every "dayHours" game hours
+function getQuestDay(now) {
+  return Math.floor(now / (RULES.quests.dayHours * RULES.secondsPerGameHour * 1000));
+}
+
+// A "random" number generator that always gives the SAME numbers for the same seed.
+// (So refreshing the page can't give you a new board: the board comes from the day.)
+function makeRng(seed) {
+  let a = Math.floor(seed) >>> 0;
+  return function () {   // "mulberry32": a tiny, well-known generator
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// One request for a day, a player and a slot (0 easy, 1 medium, 2 hard).
+//   variant   -> goes up when you swap it (a different request)
+//   neighbors -> the ids of who can ask
+// Returns { from, needs: { wood: 12, oak: 2 }, gold, hearts, tier }
+function getQuest(day, playerId, slot, variant, neighbors) {
+  const q = RULES.quests;
+  const tier = q.tiers[slot];
+  const rng = makeRng(day * 7919 + playerId * 31 + slot * 104729 + variant * 15485863);
+  const between = ([min, max]) => min + Math.floor(rng() * (max - min + 1));
+
+  const needs = {};
+  const asks = [...q.asks];
+  for (let i = 0; i < tier.asks; i++) {
+    const thing = asks.splice(Math.floor(rng() * asks.length), 1)[0];   // no repeats
+    needs[thing] = between(tier.amount);
+  }
+  if (tier.special) {
+    const specials = Object.values(RULES.special.materials);
+    needs[specials[Math.floor(rng() * specials.length)].id] = between(tier.special);
+  }
+
+  // Reward: what it would cost to BUY it in the Market, × the tier's bonus
+  let value = 0;
+  for (const [thing, amount] of Object.entries(needs)) {
+    value += amount * (RULES.market.prices[thing] ? RULES.market.prices[thing][0] : q.specialValue);
+  }
+  const from = neighbors.length ? neighbors[Math.floor(rng() * neighbors.length)] : null;
+  return { from, needs, gold: Math.round(value * tier.gold), hearts: tier.hearts, tier: tier.name };
+}
+
+// A pet's bond level from its walks: 0 walks -> 0, 3 -> 1, 8 -> 2... (RULES.trips.bond)
+function getPetBond(walks) {
+  return RULES.trips.bond.walks.filter((needed) => walks >= needed).length;
 }

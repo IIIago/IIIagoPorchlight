@@ -42,8 +42,23 @@ Inspired by what makes idle games (like AFK Arena) fun, but cozy and social:
   blueprint, found on trips to the right place: 25% on a 2h trip up to 60% on 12h; guaranteed on the 5th trip
   to a place without one (pity). Early sets (bedroom, office, gym) need no blueprints; the bigger sets do.
 - Garden plants (roses, sunflowers, trees, pond) need rare seeds or pearls.
-- Next: the quest board (3 daily requests from neighbors, later real players), trip events with choices,
-  pet walks, new places unlocked by level.
+- **Quest board (built 2026-12-11): the daily.** Click the City Hall (or the Quests app): every game day
+  3 neighbors post requests: Easy (1 common thing), Medium (2 things), Hard (a common thing + a SPECIAL
+  material from trips). Reward = what it would cost in the Market × 1.6-1.8 in gold (always better than
+  selling) + hearts (2 / 3 / 5). All 3 done = daily bonus (+50 gold, 3 random special materials).
+  One swap per day. The board comes from the day + your player number: refreshing can't reroll it.
+  It ties the loops together: your home and trips make the things, neighbors need them.
+- Later for quests: real players post requests (= trading and helping), a streak reward, weekly
+  neighborhood projects, quests that ask for crafted furniture.
+- **Trip events (built 2026-12-11):** after about 1 in 3 trips a little story pops up "on the way home"
+  (16 stories: a fallen oak, an old carpenter, a lost kitten, an oyster, a picnic, a sudden rain...).
+  Each has 2 choices: a safe one, or a small cost / gamble for something better (gold, hearts, XP,
+  a special material, a blueprint clue, even a free pet). An unanswered story is saved for later.
+- **Pet walks (built 2026-12-11):** bring a dog, cat, parrot or bird on a trip (fish stay home). While out,
+  the pet isn't in your room. Each one helps differently: dog sniffs out +1 special material, cat makes
+  a story more likely, parrot brings back 20 gold, bird adds +10% blueprint chance. Walks build **bond**
+  (5 levels at 3 / 8 / 15 / 25 / 40 walks); each bond level = +10% to that pet's home job.
+- Next: new places unlocked by level.
 - Next ideas: helping friends gives THEM a production boost (needs the server), pets get better with care,
   weekly neighborhood projects (like a cozy guild boss), short daily goals.
 
@@ -131,6 +146,10 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   comfort and set info on Craft and Garden cards, "welcome back" message after time away.
 - Special materials (6, one per place, only from trips) and blueprints (15 furniture pieces, found on trips,
   with pity): shown in the trip menu, the Craft app and a ✨ chip in the HUD.
+- Quest board: 3 daily neighbor requests (easy / medium / hard with a special material), gold + hearts,
+  daily bonus, 1 swap a day, opens from the City Hall or the Quests app (badge = requests you can deliver).
+- Trip events: 16 little stories with 2 choices after some trips. Pet walks: bring a pet on a trip for a
+  bonus, walks build bond levels that boost the pet's home job (shown in the Pets app).
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -337,7 +356,7 @@ they hate feeling pushed to pay to finish a set.
 
 ## Phone (main menu)
 - The character's phone is the in-game hub.
-- Apps now: My Home (first: the heart of the game), Work, Study, Craft, Appearance, Garden, Market (with a Pharmacy section), City, Ranking, Chat,
+- Apps now: My Home (first: the heart of the game), Quests (the daily board), Work, Study, Craft, Appearance, Garden, Market (with a Pharmacy section), City, Ranking, Chat,
   Pets, Direct Messages, Friends, Search, Elections, Profile. (Pharmacy is a Market section, not its own app: decided 2026-12-11.)
 - **Navigation:** every app page has a round back button at the top (an arrow + the icon of where it goes:
   the menu, or the app's first page). The top bar stays visible while scrolling.
@@ -535,7 +554,9 @@ they hate feeling pushed to pay to finish a set.
    Then: friend requests + Friends app, Direct Messages Inbox/Requests folders, real unread red dot (done).
    Then: pet adoption center (5 species, random coats and eyes, wish, pity, Pets app) (done).
    Then: the core loop: home production + storage crate, comfort, sets, pets' jobs (done).
-   Then: special materials + blueprints from trips (done). Next: the quest board.
+   Then: special materials + blueprints from trips (done). Then: the quest board (done).
+   Then: trip events with choices + pet walks with bond levels (done).
+   **Next:** play and balance the numbers, then new places unlocked by level, or start multiplayer (step 9).
    **Then (before multiplayer):** balance the numbers by playing, playtest with a friend (GitHub Pages).
    **Next:** rare finds on city trips (see "Luck and collecting"). Browser prototype first,
    rolls move to the server in step 9.

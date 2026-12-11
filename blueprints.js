@@ -50,7 +50,8 @@ function tripsWithout(placeId) {
 // What a trip finds (activities.js calls this when a trip ends)
 // ---------------------------------------------------------
 // Adds the special material and maybe a blueprint. Returns a text for the message.
-function rollTripFinds(placeId, hours) {
+// extraChance: more blueprint chance (a bird on a pet walk)
+function rollTripFinds(placeId, hours, extraChance = 0) {
   const material = RULES.special.materials[placeId];
   const level = getLevel(state.traits[placeId]);
   let text = "";
@@ -68,7 +69,7 @@ function rollTripFinds(placeId, hours) {
   if (left.length) {
     const pity = tripsWithout(placeId) >= RULES.special.pityTrips - 1;
     const roll = Math.random();
-    const found = pity || roll < getBlueprintChance(hours);
+    const found = pity || roll < getBlueprintChance(hours) + extraChance;
     devLog("Trip finds at " + placeId + ": " + material.id + " roll " + amountRoll.toFixed(2) + " -> " + amount +
       ", blueprint roll " + roll.toFixed(2) + " vs " + Math.round(getBlueprintChance(hours) * 100) + "%" + (pity ? " (pity!)" : "") +
       (found ? " -> FOUND" : ""));

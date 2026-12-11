@@ -185,6 +185,9 @@ function cityMapClick(event) {
   const type = buildingAt(cell);
   if (cityEditing) return editClick(cell, type);
 
+  // The City Hall: the quest board (quests.js)
+  if (type === "cityHall") return openQuestBoard();
+
   // The Adoption Center: go inside (pets.js)
   if (type === "shelter") return enterScene("shelter");
 
@@ -272,7 +275,7 @@ function drawCityPanel(panel) {
   if (cityEditing) {
     html += `<div class="small">${selectedBuilding ? "Now click where it goes." : "Pick a building to move."}</div>`;
   } else {
-    html += `<div class="small">Click a neighborhood to visit it, or the Adoption Center to adopt a pet.</div>`;
+    html += `<div class="small">Click a neighborhood to visit it. The City Hall has the quest board, the Adoption Center has pets.</div>`;
   }
   if (isMayor()) {
     html += `<button class="craft-button" data-city-edit>${cityEditing ? "Done" : "Move buildings"}</button>`;

@@ -28,7 +28,7 @@ function homeReport() {
   return getHomeReport(
     state.room.objects.map((item) => item.type),
     state.yard.objects.map((item) => item.type),
-    state.pets.map((pet) => pet.species),
+    state.pets.map((pet) => ({ species: pet.species, bond: getPetBond(pet.walks || 0) })),   // walks make jobs better
   );
 }
 

@@ -112,6 +112,7 @@ function adoptPet(species, free = false) {
     eyeColor: randomFrom(RULES.pets.eyes.colors),
     name: randomFrom(names.length ? names : RULES.pets.names),
     adoptedAt: Date.now(),
+    walks: 0,   // trips together (trip-events.js): more walks = a stronger bond
   };
 
   // 3. Pay, keep the pet, count for the pity rule, save: all at once,
@@ -325,6 +326,7 @@ function petSpot(pet) {
 
 function drawPetsAtHome(roomEl) {
   state.pets.forEach((pet) => {
+    if (isOnWalk(pet)) return;   // trip-events.js: out on a walk with you
     const spot = petSpot(pet);
     const sprite = PET_SPRITES[pet.species];
     const el = document.createElement("div");
@@ -360,6 +362,9 @@ function placePet(el, spot) {
 // Every second (main.js): now and then a pet walks somewhere else
 function petsTick() {
   if (currentScene !== "room") return;
+  // A pet left for a walk, or came back? Redraw the room.
+  const shown = document.querySelectorAll("#room .pet").length;
+  if (shown !== state.pets.filter((pet) => !isOnWalk(pet)).length) return drawRoom();
   const area = SCENES.room.wanderArea;
   for (const pet of state.pets) {
     const spot = petSpots[pet.id];
@@ -450,6 +455,7 @@ function drawPetsApp() {
           <div class="small">${coat.name} · ${species} ${rarityChip(coat.rarity)}</div>
           <div class="small">${eyesText(pet)} · adopted ${new Date(pet.adoptedAt).toLocaleDateString()}</div>
           <div class="small home-line">${petJobHtml(pet.species)}</div>
+          <div class="small">${bondText(pet)}${isOnWalk(pet) ? " · out on a walk with you" : ""}</div>
           <button class="craft-button small-button" data-pet-release="${pet.id}">Put up for adoption</button>
         </div>
       </div>`;
@@ -497,6 +503,7 @@ function setupPets() {
     if (!RULES.pets.eyes.styles.includes(pet.eyes) || !RULES.pets.eyes.colors.includes(pet.eyeColor)) return false;
     if (!RULES.pets.names.includes(pet.name)) return false;
     if (!Number.isFinite(pet.adoptedAt)) pet.adoptedAt = Date.now();
+    if (!Number.isInteger(pet.walks) || pet.walks < 0) pet.walks = 0;
     seen.add(pet.id);
     return true;
   }).slice(0, RULES.pets.max);

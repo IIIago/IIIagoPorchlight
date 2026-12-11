@@ -22,10 +22,12 @@ function setupOutside() {
     const traitButton = event.target.closest("[data-gather]");
     const tripButton = event.target.closest("[data-trip]");
     const backButton = event.target.closest("[data-back]");
+    const walkButton = event.target.closest("[data-walk-pet]");
 
-    if (!traitButton && !tripButton && !backButton) return;   // a click on nothing special
+    if (!traitButton && !tripButton && !backButton && !walkButton) return;   // a click on nothing special
+    if (walkButton) walkPetId = walkButton.dataset.walkPet;   // trip-events.js: the pet coming along
     if (traitButton) gatherTraitId = traitButton.dataset.gather;
-    if (tripButton) startGather(gatherTraitId, Number(tripButton.dataset.trip));
+    if (tripButton) startGather(gatherTraitId, Number(tripButton.dataset.trip), walkPetId);
     if (backButton) gatherTraitId = null;
     refreshOutside();
   });
@@ -79,7 +81,8 @@ function drawOutsideMenu() {
       ${drawTimer()}
       <p>Bringing back <b>${haulText(getHealthyHaul(trait.id, activity.hours))}</b>,
         <b>${specialOnTrip(trait.id, activity.hours)}</b> ${thingName(RULES.special.materials[trait.id].id)}
-        and <b>${applyHealth(getGatherXp(activity.hours), "xp")} XP</b>. Maybe a blueprint too!</p>`;
+        and <b>${applyHealth(getGatherXp(activity.hours), "xp")} XP</b>. Maybe a blueprint too!</p>
+      ${activity.pet && petById(activity.pet) ? `<p class="small">🐾 ${escapeHtml(petById(activity.pet).name)} is with you.</p>` : ""}`;
   }
   if (activity) return drawBusy();   // working or studying: can't go out
 
@@ -120,5 +123,6 @@ function drawOutsideMenu() {
     <p class="small">Each level brings +${RULES.gathering.bonusPerLevel * 100}% materials.
       Short trips give more per hour!</p>
     ${placeFindsHtml(trait.id)}
+    ${petPickerHtml()}
     ${trips}`;
 }

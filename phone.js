@@ -10,6 +10,7 @@
 
 const PHONE_APPS = [
   { id: "myhome",   name: "My Home",  icon: "🏠", draw: drawHomeApp },   // first: the heart of the game
+  { id: "quests",   name: "Quests",   icon: "📋", draw: drawQuestsApp },   // the daily board
   { id: "work",     name: "Work",     icon: "💼", draw: drawWorkApp },
   { id: "study",    name: "Study",    icon: "📚", draw: drawStudyApp },
   { id: "craft",    name: "Craft",    icon: "🔨", draw: drawCraftApp },
@@ -77,6 +78,7 @@ function setupPhone() {
     friendsClick(event);                                                    // friends.js
     petsClick(event);                                                       // pets.js
     homeClick(event);                                                       // home.js
+    questsClick(event);                                                     // quests.js
     const medicineButton = event.target.closest("[data-medicine]");
     if (medicineButton) {
       buyMedicine(medicineButton.dataset.medicine);                         // market.js
@@ -179,7 +181,7 @@ function showHomeScreen() {
     icons += `
       <button class="app-icon" data-app="${app.id}">
         <span class="emoji">${pixelIcon(app.id, "big")}</span>
-        ${app.id === "messages" || app.id === "friends" ? `<span class="badge" hidden></span>` : ""}
+        ${["messages", "friends", "quests"].includes(app.id) ? `<span class="badge" hidden></span>` : ""}
         <span>${app.name}</span>
       </button>`;
   }
@@ -188,6 +190,7 @@ function showHomeScreen() {
   screen.innerHTML = `<div class="app-grid">${icons}</div>`;
   screen.dataset.lastHtml = "";   // forget the last app screen
   updateMessageBadges();          // messages.js: the unread number
+  updateQuestBadge();             // quests.js: requests you can deliver now
 }
 
 // Shows one app's screen.
