@@ -53,6 +53,9 @@ body {
   aspect-ratio: 16 / 10;
   margin: 0 auto;
   overflow: hidden;
+  /* The furniture's z-index (depth) only counts INSIDE the room, so a
+     big number like 180 can't cover the phone or the HUD */
+  isolation: isolate;
 }
 
 /* The message line floats over the bottom of the room */
@@ -146,6 +149,7 @@ body {
 .dev-row { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
 .dev-row span { flex: 1; text-transform: capitalize; }
 .dev-row button { cursor: pointer; }
+.dev-row select { flex: 1; min-width: 0; }   /* the dropdown takes the free space */
 #dev-log {
   max-height: 120px;
   overflow-y: auto;            /* scroll when the log gets long */
@@ -442,3 +446,81 @@ button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
 
 /* The character's health looks (green face, bandage...) are drawn
    in its pixel art: see sprites-character.js */
+
+/* =========================================================
+   DOOR (an invisible box over the door in the room picture)
+   ========================================================= */
+#door {
+  position: absolute;
+  z-index: 2;                  /* above the rug, under standing furniture */
+  cursor: pointer;
+}
+#door:hover { background: rgba(255, 255, 255, 0.15); }
+
+/* =========================================================
+   EDIT LAYOUT (layout.js)
+   ========================================================= */
+#edit-button {
+  position: fixed;
+  left: 92px;                  /* right next to the phone button */
+  bottom: 16px;
+  width: 48px;
+  height: 48px;
+  font-size: 22px;
+  background: #3d405b;
+  border: 3px solid #ffd93d;
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 50;
+}
+#edit-button:hover { transform: scale(1.1); }
+
+/* In edit mode, furniture shows a dashed outline and a "grab" hand */
+#room.editing .object {
+  cursor: grab;
+  outline: 1px dashed rgba(255, 255, 255, 0.6);
+  transition: none;            /* no sliding ball while dragging */
+  touch-action: none;          /* a finger drags instead of scrolling the page */
+}
+#room.editing .object.dragging {
+  cursor: grabbing;
+  outline: 2px solid #ffd93d;
+}
+#room.editing .character { opacity: 0.4; }   /* fade the character out of the way */
+#room.editing #door { pointer-events: none; }
+
+/* =========================================================
+   APPEARANCE APP (appearance.js)
+   ========================================================= */
+.look-preview {
+  display: block;
+  width: 64px;                 /* the 16 × 24 picture, 4 times bigger */
+  height: 96px;
+  margin: 0 auto;
+  image-rendering: pixelated;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 4px 16px;
+}
+.look-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.look-style {
+  padding: 4px 8px;
+  font-size: 12px;
+  color: white;
+  background: rgba(255, 255, 255, 0.18);
+  border: 2px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.look-style:hover { background: rgba(255, 255, 255, 0.32); }
+.swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid rgba(0, 0, 0, 0.4);
+  border-radius: 50%;
+  cursor: pointer;
+}
+/* The style or color you're wearing now */
+.look-style.chosen,
+.swatch.chosen { border-color: #ffd93d; }

@@ -5,6 +5,7 @@
 //
 //   w, h  -> size in world pixels
 //   flat  -> lies on the floor (always drawn under everything)
+//   wall  -> hangs on the wall (Edit layout only lets it move on the wall)
 //   draw(p, c, variant) -> variant is "normal", or "on" (lamp),
 //                          "on1"/"on2" (TV frames), "roll" (ball)
 //
@@ -20,7 +21,7 @@ const FURNITURE_SPRITES = {
 
   // ---------- WINDOW, on the back wall (frame, glass, sun, curtain) ----------
   window: {
-    w: 48, h: 40,
+    w: 48, h: 40, wall: true,
     draw(p, c) {
       const frameLine = shade(c.frame, -0.55);
 
@@ -225,7 +226,7 @@ const FURNITURE_SPRITES = {
 
   // ---------- TV on the wall (frame, screen). Variants: off, on1, on2 ----------
   tv: {
-    w: 40, h: 28,
+    w: 40, h: 28, wall: true,
     draw(p, c, variant) {
       p.rect(2, 26, 36, 2, "rgba(0,0,0,0.15)");   // shadow on the wall
       p.rect(0, 0, 40, 26, shade(c.frame, -0.5));

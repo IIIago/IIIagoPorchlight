@@ -11,7 +11,12 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 - **Built for customization:** every sprite is drawn from the item's colors, so any furniture can be recolored.
   The character is built in layers (body, clothes, hair, extras) so hair, clothes and accessories can be swapped.
 - Original art made for this game (no copied sprites).
-- Next art steps: more hairstyles, clothes layers, facial features, character customization screen, pixel-art UI.
+- **Appearance app (phone):** hair (short, long, bald), beard (stubble, mustache, full), top (T-shirt, tank top, dress),
+  bottom (pants, shorts, skirt), plus colors for hair, top, bottom and skin. A dress covers the bottom.
+  Later: clothes are bought or crafted, and you can only wear what you own (checked by the server).
+- **Edit layout:** the ✏️ button lets you drag furniture. Wall items (window, TV) only move on the wall and never over the door;
+  everything else stays on the floor. Each furniture's "use spot" moves with it.
+- Next art steps: more hairstyles and clothes, accessories, facial features, pixel-art UI, walking around furniture (pathfinding).
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -90,7 +95,7 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 - Traits use XP. Level = √(XP ÷ 100): each level costs more than the last.
 
 ## Gathering
-- Click the window to go outside. Not in the phone.
+- Click the door to go outside. Not in the phone. (The window is just for looking outside.)
 - Logging → logs, Mining → ores, Herbalism → herbs, Hunting → meat, Farming → crops.
 - The character leaves the room during the trip.
 - Higher trait level brings more resources (+10% per level).

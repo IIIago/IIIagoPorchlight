@@ -17,14 +17,11 @@
   </header>
 
   <!-- The room. room.js fills it with furniture. -->
-  <div id="room">
-    <div class="wall"></div>
-    <div class="floor"></div>
-  </div>
+  <div id="room"></div>
 
   <p id="info">Click an object to select it.</p>
 
-  <!-- POPUP: the window's "go outside" menu. outside.js fills it. -->
+  <!-- POPUP: the door's "go outside" menu. outside.js fills it. -->
   <div id="popup" hidden>
     <div class="popup-top">
       <b>🌳 Go outside</b>
@@ -35,6 +32,9 @@
 
   <!-- PHONE: the game's main menu. phone.js fills the screen. -->
   <button id="phone-button" title="Open phone">📱</button>
+
+  <!-- EDIT LAYOUT: turns furniture dragging on and off (layout.js) -->
+  <button id="edit-button" title="Edit layout">✏️</button>
   <div id="phone" hidden>
     <div class="phone-top">
       <span id="phone-clock"></span>
@@ -62,8 +62,10 @@
   <script src="interactions.js"></script>
   <script src="health.js"></script>
   <script src="hud.js"></script>
+  <script src="appearance.js"></script>
   <script src="phone.js"></script>
   <script src="outside.js"></script>
+  <script src="layout.js"></script>
   <script src="dev-panel.js"></script>
   <script src="main.js"></script>
 </body>

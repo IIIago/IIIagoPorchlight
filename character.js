@@ -241,6 +241,12 @@ function rest() {
 
 // Picks something random to do next.
 function chooseNextActivity() {
+  // Editing the layout? Just stand still and wait (layout.js)
+  if (editingLayout) {
+    rest();
+    return;
+  }
+
   // Only furniture that has a spot can be used (getSpot: interactions.js)
   let usable = state.room.objects.filter((item) => getSpot(item));
 
