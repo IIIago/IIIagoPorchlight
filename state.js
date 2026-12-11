@@ -51,6 +51,9 @@ function createNewState() {
       },
     },
 
+    // Your job (RULES.professions). Everyone starts as a freelancer.
+    profession: "freelancer",
+
     room: createStartingRoom(),
     yard: createStartingYard(),
   };
@@ -88,7 +91,7 @@ function createStartingRoom() {
         colors: { frame: "#f4f1ea", glass: "#8fd3ff", sun: "#ffd93d", curtain: "#e07a5f" },
       },
       {
-        id: "carpet1", name: "Silly Carpet", type: "carpet", x: 240, y: 224,
+        id: "carpet1", name: "Carpet", type: "carpet", x: 240, y: 224,
         colors: { rug: "#ff7eb6", dots: "#ffe066" },
       },
       {
@@ -114,7 +117,8 @@ function upgradeFromVersion2(saved) {
 
 // Rebuilds the room: starting furniture in its places, plus your crafted furniture.
 function rebuildRoom(saved) {
-  const crafted = saved.room.objects.filter((item) => RULES.crafting.recipes[item.type]);
+  const crafted = saved.room.objects.filter((item) =>
+    Object.hasOwn(RULES.crafting.recipes, item.type) && !STARTING_FURNITURE.includes(item.id));
   saved.room = createStartingRoom();
   for (const old of crafted) {
     const item = createFurnitureItem(old.type);   // crafting.js: default position and colors
@@ -208,6 +212,10 @@ function loadState() {
       // Spots used to be saved in each furniture; now they come from
       // FURNITURE_SPOTS (interactions.js), so throw the old ones away.
       state.room.objects.forEach((item) => delete item.spot);
+      // The carpet lost its silly face: it's just "Carpet" now
+      state.room.objects.forEach((item) => { if (item.name === "Silly Carpet") item.name = "Carpet"; });
+      // Everyone has a profession (new field): start as a freelancer
+      if (!RULES.professions[state.profession]) state.profession = "freelancer";
       return;
     }
   } catch (error) {

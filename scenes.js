@@ -94,7 +94,7 @@ function enterScene(name) {
   rest();                                  // character.js: decide what to do here
   placeCharacter();
 
-  document.getElementById("view-button").textContent = name === "yard" ? "🛏️" : "🏡";
+  document.getElementById("view-button").innerHTML = pixelIcon(name === "yard" ? "bed" : "house");
   document.getElementById("info").textContent = name === "yard" ? "Your yard" : "Your room";
   devLog("Scene: " + name);
 }

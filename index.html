@@ -4,13 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My First Game - My Room</title>
+  <!-- A free pixel font (Pixelify Sans, Open Font License) from Google Fonts.
+       Without internet, the game falls back to a normal font. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <!-- HUD: always visible at the top. hud.js fills in the numbers. -->
   <header id="hud">
     <div class="hud-left">
-      <div class="gold">🪙 <span id="gold">0</span></div>
+      <div class="gold"><img class="px-icon" id="gold-icon" alt="gold"> <span id="gold">0</span></div>
+      <div id="profession" class="hud-chip"></div>
       <div id="health"></div>
     </div>
     <div id="resources"></div>
@@ -24,7 +29,7 @@
   <!-- POPUP: the door's "go outside" menu. outside.js fills it. -->
   <div id="popup" hidden>
     <div class="popup-top">
-      <b>🏙️ Go out into the city</b>
+      <b><span id="popup-icon"></span> Go out into the city</b>
       <button id="popup-close" title="Close">✕</button>
     </div>
     <div id="popup-content"></div>
@@ -56,7 +61,9 @@
   -->
   <script src="game-rules.js"></script>
   <script src="pixel-art.js"></script>
+  <script src="ui-pixel.js"></script>
   <script src="sprites-furniture.js"></script>
+  <script src="sprites-furniture-more.js"></script>
   <script src="sprites-yard.js"></script>
   <script src="sprites-character.js"></script>
   <script src="state.js"></script>
@@ -70,6 +77,7 @@
   <script src="hud.js"></script>
   <script src="appearance.js"></script>
   <script src="yard.js"></script>
+  <script src="market.js"></script>
   <script src="phone.js"></script>
   <script src="outside.js"></script>
   <script src="layout.js"></script>

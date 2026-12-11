@@ -4,39 +4,70 @@
 body {
   margin: 0;
   overflow: hidden;            /* the room fills the screen: no scrollbars */
-  font-family: sans-serif;
+  /* The pixel font, or a normal font if it can't load */
+  font-family: "Pixelify Sans", "Trebuchet MS", sans-serif;
   background: #2b2d42;
   color: white;
   text-align: center;
+}
+button { font-family: inherit; }
+
+/* =========================================================
+   PIXEL-ART UI FRAMES (ui-pixel.js draws them)
+   "border-image" cuts a small picture in 9 pieces: the 4 corners stay
+   sharp, the edges and the middle stretch ("fill" = paint the middle).
+   The border width = the picture's border pixels × the zoom.
+   ========================================================= */
+.px-panel  { border: 15px solid transparent; border-image: var(--px-panel) 5 fill / 15px; }
+.px-icon {
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: middle;
+  image-rendering: pixelated;  /* sharp pixels, no blur */
+}
+.px-icon.big { width: 40px; height: 40px; }
+#hud, #info, #phone, #phone-screen, #popup, .recipe, .trait-row, .shift,
+.craft-button, .resource, .hud-chip, #phone-button, #edit-button, #view-button,
+#edit-colors, .look-style, .thumb, .look-preview {
+  image-rendering: pixelated;  /* the frames' pixels stay sharp too */
 }
 
 /* =========================================================
    HUD (top bar, always visible)
    ========================================================= */
-/* It floats ON TOP of the room ("fixed"), see-through, so the room
-   can use the whole screen. */
+/* It floats ON TOP of the room ("fixed"), so the room can use the whole screen. */
 #hud {
   position: fixed;
-  top: 10px;
+  top: 6px;
   left: 50%;
   transform: translateX(-50%);   /* center it horizontally */
-  width: min(900px, 94vw);
+  width: min(980px, 96vw);
   box-sizing: border-box;
   display: flex;               /* put children side by side */
   justify-content: space-between;
   align-items: center;
-  padding: 8px 16px;
-  background: rgba(27, 28, 46, 0.85);
-  border-radius: 8px;
+  gap: 8px;
+  padding: 0 4px;
+  border: 12px solid transparent;
+  border-image: var(--px-bar) 5 fill / 12px;
+  color: #fff3d6;
+  text-shadow: 1px 1px 0 #3b2412;
   z-index: 40;
 }
-#hud .gold { font-size: 1.4em; font-weight: bold; color: #ffd93d; }
-#resources { display: flex; flex-wrap: wrap; gap: 8px; }
-.resource {
-  padding: 2px 8px;
-  background: #3d405b;
-  border-radius: 4px;
-  text-transform: capitalize;  /* "logs" shows as "Logs" */
+#hud .gold { font-size: 1.4em; font-weight: 600; color: #ffd93d; white-space: nowrap; }
+#resources { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+/* Resource chips and the profession chip: a sunken paper box */
+.resource, .hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 2px;
+  border: 6px solid transparent;
+  border-image: var(--px-slot) 3 fill / 6px;
+  color: #4a2c17;
+  text-shadow: none;
+  font-size: 14px;
+  white-space: nowrap;
 }
 
 /* =========================================================
@@ -61,13 +92,14 @@ body {
 /* The message line floats over the bottom of the room */
 #info {
   position: fixed;
-  bottom: 12px;
+  bottom: 10px;
   left: 50%;
   transform: translateX(-50%);
   margin: 0;
-  padding: 6px 14px;
-  background: rgba(27, 28, 46, 0.85);
-  border-radius: 16px;
+  padding: 0 8px;
+  border: 12px solid transparent;
+  border-image: var(--px-panel) 5 fill / 12px;
+  color: #4a2c17;
   z-index: 40;
 }
 
@@ -208,6 +240,10 @@ body {
 /* Typing at the computer, hammering while crafting: a little bob */
 .character.useComputer .sprite { animation: bob 0.5s steps(2) infinite; }
 .character.crafting .sprite    { animation: bob 0.25s steps(2) infinite; }
+.character.playArcade .sprite,
+.character.playPiano .sprite,
+.character.playGuitar .sprite  { animation: bob 0.4s steps(2) infinite; }
+.character.liftWeights .sprite { animation: bob 0.8s steps(2) infinite; }
 @keyframes bob { 50% { translate: 0 -4%; } }
 
 /* In bed: only the head shows, on the pillow (the blanket covers the rest) */
@@ -217,6 +253,9 @@ body {
 .character.readInBed::after,
 .character.readOnChair::after,
 .character.sitOnSofa::after,
+.character.sitOnBeanbag::after,
+.character.doYoga::after,
+.character.sitOnBench::after,
 .character.away::after { display: none; }
 
 /* Outside: fades out through the door */
@@ -226,35 +265,39 @@ body {
    PHONE (main menu)
    ========================================================= */
 
-/* The round 📱 button, fixed in the bottom-left corner */
-#phone-button {
+/* The square pixel buttons in the bottom-left corner:
+   phone, edit layout, room/yard */
+#phone-button, #edit-button, #view-button {
   position: fixed;
-  left: 16px;
-  bottom: 16px;
+  bottom: 14px;
   width: 64px;
   height: 64px;
-  font-size: 32px;
-  background: #3d405b;
-  border: 3px solid #ffd93d;
-  border-radius: 50%;
+  padding: 0;
+  border: 8px solid transparent;
+  border-image: var(--px-button) 4 fill / 8px;
   cursor: pointer;
   z-index: 50;
 }
-#phone-button:hover { transform: scale(1.1); }
+#phone-button { left: 14px; }
+#edit-button  { left: 86px; width: 56px; height: 56px; }
+#view-button  { left: 150px; width: 56px; height: 56px; }
+#phone-button .px-icon { width: 40px; height: 40px; }
+#edit-button .px-icon, #view-button .px-icon { width: 32px; height: 32px; }
+#phone-button:hover, #edit-button:hover, #view-button:hover { border-image-source: var(--px-buttonHover); }
+#phone-button:active, #edit-button:active, #view-button:active { translate: 0 2px; }
 
-/* The phone itself */
+/* The phone itself: dark plastic body, cream paper screen */
 #phone {
   position: fixed;
-  left: 16px;
-  bottom: 92px;                /* just above the button */
-  width: 240px;
-  height: 440px;
+  left: 14px;
+  bottom: 88px;                /* just above the button */
+  width: 270px;
+  height: min(480px, calc(100vh - 170px));
   display: flex;
   flex-direction: column;      /* top bar, screen, home button stacked */
-  padding: 10px;
-  background: #111;
-  border-radius: 28px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  border: 15px solid transparent;
+  border-image: var(--px-phone) 5 fill / 15px;
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
   z-index: 50;
 }
 /* display:flex above would beat the "hidden" attribute, so we
@@ -264,130 +307,133 @@ body {
 .phone-top {
   display: flex;
   justify-content: space-between;
-  padding: 2px 10px 6px;
-  font-size: 12px;
+  padding: 0 6px 4px;
+  font-size: 13px;
 }
-#phone-close { background: none; border: none; color: white; cursor: pointer; }
+#phone-close, #popup-close {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
 
 #phone-screen {
   flex: 1;                     /* take all the space left */
   overflow-y: auto;
-  padding: 10px;
-  background: linear-gradient(160deg, #457b9d, #1d3557);
-  border-radius: 16px;
+  padding: 2px 4px;
+  border: 6px solid transparent;
+  border-image: var(--px-screen) 3 fill / 6px;
+  color: #4a2c17;
   text-align: left;
+  scrollbar-width: thin;
+  scrollbar-color: #9a6233 transparent;
 }
 
-/* The round home button under the screen */
+/* The home button under the screen: a small square */
 #phone-home {
-  width: 36px;
-  height: 36px;
-  margin: 8px auto 0;
-  background: #222;
-  border: 2px solid #555;
-  border-radius: 50%;
+  width: 30px;
+  height: 18px;
+  margin: 6px auto 0;
+  background: #454e6b;
+  border: 3px solid #1b1c2e;
   cursor: pointer;
 }
+#phone-home:hover { background: #6a7699; }
 
 /* Home screen: 3 app icons per row */
 .app-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 8px 4px;
+  padding-top: 4px;
 }
 .app-icon {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   padding: 0;
   background: none;
   border: none;
-  color: white;
-  font-size: 11px;
+  color: #4a2c17;
+  font-size: 12px;
   cursor: pointer;
 }
 .app-icon .emoji {
-  width: 48px;
-  height: 48px;
-  line-height: 48px;
-  font-size: 26px;
-  text-align: center;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  box-sizing: border-box;
+  border: 6px solid transparent;
+  border-image: var(--px-slot) 3 fill / 6px;
 }
-.app-icon:hover .emoji { background: rgba(255, 255, 255, 0.35); }
+.app-icon:hover .emoji { border-image-source: var(--px-buttonHover); }
 
 /* Inside an app */
-.app-title { margin: 0 0 10px; font-size: 18px; }
-#phone-screen h3 { margin: 12px 0 4px; font-size: 13px; color: #ffd93d; }
+.app-title { margin: 2px 0 8px; font-size: 18px; color: #6b3f1f; }
+#phone-screen h3 { margin: 8px 0 4px; font-size: 14px; color: #9a6233; }
 .coming-soon { margin-top: 40px; text-align: center; opacity: 0.8; }
 .profile-list { margin: 0; padding: 0; list-style: none; }
 .profile-list li {
   display: flex;
   justify-content: space-between;
-  padding: 4px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  align-items: center;
+  padding: 3px 0;
+  border-bottom: 2px dotted #d4b077;
   text-transform: capitalize;
 }
 
-/* Work app */
-.shift {
+/* Rows you can click: shifts, traits, sections, city places */
+.shift, .trait-row {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   width: 100%;
-  margin-bottom: 6px;
-  padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.2);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
+  box-sizing: border-box;      /* count the border INSIDE the 100% width, so it fits */
+  margin-bottom: 4px;
+  padding: 2px 4px;
+  border: 6px solid transparent;
+  border-image: var(--px-slot) 3 fill / 6px;
+  background: none;
+  color: #4a2c17;
+  font-size: 14px;
+  text-align: left;
 }
-.shift:hover { background: rgba(255, 255, 255, 0.35); }
-.progress {                    /* the empty bar */
-  height: 14px;
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 7px;
-  overflow: hidden;
+.trait-row { text-transform: capitalize; }   /* "woodcraft" shows as "Woodcraft" */
+.shift, button.trait-row { cursor: pointer; }
+.shift:hover, button.trait-row:hover { border-image-source: var(--px-buttonHover); }
+.section-row { min-height: 52px; }
+.section-row .thumb { margin-right: 4px; }
+
+/* The progress bar: a sunken box with a gold filling */
+.progress {
+  height: 10px;
+  border: 4px solid transparent;
+  border-image: var(--px-slot) 3 fill / 4px;
 }
 .progress div {                /* the filled part; its width is set in phone.js */
   height: 100%;
-  background: #ffd93d;
+  background: repeating-linear-gradient(90deg, #ffd35a 0 6px, #f0a33a 6px 8px);
 }
 .time-left { font-size: 20px; text-align: center; }
 
-/* Study app and trait lists */
-.trait-row {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  padding: 5px 8px;
-  margin-bottom: 3px;
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 13px;
-  text-align: left;
-  text-transform: capitalize;  /* "woodcraft" shows as "Woodcraft" */
-  box-sizing: border-box;      /* count padding INSIDE the 100% width, so it fits */
-}
-button.trait-row { cursor: pointer; }
-button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
 .back {
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   padding: 0;
   background: none;
   border: none;
-  color: #ffd93d;
+  color: #9a6233;
+  font-size: 14px;
   cursor: pointer;
 }
+.back:hover { color: #e76f51; }
 .cap { text-transform: capitalize; }
-.small { font-size: 12px; opacity: 0.8; }
+.small { font-size: 12px; opacity: 0.85; }
 
 /* =========================================================
-   POPUP (the window's "go outside" menu)
+   POPUP (the bus stop's "go out into the city" menu)
    Centered on the screen with "fixed" + translate(-50%, -50%).
    ========================================================= */
 #popup {
@@ -395,51 +441,88 @@ button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: 300px;
-  padding: 12px 14px;
-  background: linear-gradient(160deg, #52b788, #1b4332);   /* green, like outside */
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  width: 320px;
+  max-height: 80vh;
+  overflow-y: auto;
+  border: 15px solid transparent;
+  border-image: var(--px-panel) 5 fill / 15px;
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
+  color: #4a2c17;
   text-align: left;
   z-index: 60;
 }
-.popup-top { display: flex; justify-content: space-between; margin-bottom: 6px; }
-#popup-close { background: none; border: none; color: white; cursor: pointer; }
-#popup h3 { margin: 8px 0 4px; font-size: 14px; color: #ffd93d; }
+.popup-top { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 17px; color: #6b3f1f; }
+#popup h3 { margin: 8px 0 4px; font-size: 14px; color: #9a6233; }
 #popup .shift span { font-size: 12px; }
+#popup .shift:hover { border-image-source: var(--px-buttonGreen); }
 
-/* Craft app */
+/* Craft, Garden and Market cards */
 .recipe {
-  margin-bottom: 8px;
-  padding: 6px 8px;
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
+  margin-bottom: 6px;
+  padding: 2px 4px;
+  border: 6px solid transparent;
+  border-image: var(--px-slot) 3 fill / 6px;
 }
-.recipe-top { display: flex; justify-content: space-between; align-items: center; }
+.recipe-top { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.recipe-name { flex: 1; display: flex; flex-direction: column; }
 .recipe .small { text-transform: capitalize; }
+.cost { margin-right: 4px; white-space: nowrap; }
+.cost .px-icon { width: 16px; height: 16px; margin-right: 1px; }
+
+/* A furniture picture in a little box (Craft and Garden apps) */
+.thumb {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  vertical-align: middle;
+  background: #fbefd0;
+  border: 2px solid #d4b077;
+}
+.thumb img { max-width: 36px; max-height: 36px; image-rendering: pixelated; }
+
+/* The orange pixel buttons */
 .craft-button {
   width: 100%;
   margin-top: 4px;
-  padding: 5px;
-  background: #ffd93d;
-  color: #1b1c2e;
-  border: none;
-  border-radius: 6px;
-  font-weight: bold;
+  padding: 0 2px;
+  border: 8px solid transparent;
+  border-image: var(--px-button) 4 fill / 8px;
+  background: none;
+  color: #3b2412;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
+.craft-button:hover { border-image-source: var(--px-buttonHover); }
+.craft-button:active { translate: 0 1px; }
 /* A disabled button (can't craft): grey, and shows the reason */
-.craft-button:disabled { background: rgba(0, 0, 0, 0.3); color: #ddd; cursor: default; font-weight: normal; }
+.craft-button:disabled {
+  border-image-source: var(--px-buttonOff);
+  color: #5a4a36;
+  cursor: default;
+  font-weight: normal;
+  translate: none;
+}
+.trade-buttons { display: flex; gap: 4px; }
+.trade-buttons .craft-button { font-size: 12px; }
 
 /* =========================================================
    HEALTH
    ========================================================= */
 
-/* HUD chip: gold and health side by side */
-.hud-left { display: flex; align-items: center; gap: 12px; }
-.health-chip { padding: 2px 10px; border-radius: 12px; font-size: 14px; cursor: help; }
+/* HUD: gold, profession and health side by side */
+.hud-left { display: flex; align-items: center; gap: 8px; }
+.health-chip {
+  padding: 0 4px;
+  border: 3px solid #3b2412;
+  font-size: 14px;
+  cursor: help;
+  white-space: nowrap;
+}
 .health-chip.healthy   { background: #2a9d8f; }
-.health-chip.motivated { background: #e9c46a; color: #1b1c2e; }
+.health-chip.motivated { background: #e9c46a; color: #1b1c2e; text-shadow: none; }
 .health-chip.sick      { background: #6a994e; }
 .health-chip.exhausted { background: #7d6b91; }
 .health-chip.injured   { background: #c1121f; }
@@ -461,21 +544,6 @@ button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
 /* =========================================================
    EDIT LAYOUT (layout.js)
    ========================================================= */
-#edit-button {
-  position: fixed;
-  left: 92px;                  /* right next to the phone button */
-  bottom: 16px;
-  width: 48px;
-  height: 48px;
-  font-size: 22px;
-  background: #3d405b;
-  border: 3px solid #ffd93d;
-  border-radius: 50%;
-  cursor: pointer;
-  z-index: 50;
-}
-#edit-button:hover { transform: scale(1.1); }
-
 /* In edit mode, furniture shows a dashed outline and a "grab" hand */
 #room.editing .object {
   cursor: grab;
@@ -499,60 +567,45 @@ button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
   height: 96px;
   margin: 0 auto;
   image-rendering: pixelated;
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
+  background: #fbefd0;
+  border: 2px solid #d4b077;
   padding: 4px 16px;
 }
 .look-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
 .look-style {
-  padding: 4px 8px;
+  padding: 2px 6px;
   font-size: 12px;
-  color: white;
-  background: rgba(255, 255, 255, 0.18);
-  border: 2px solid transparent;
-  border-radius: 6px;
+  color: #4a2c17;
+  background: #f1d9a4;
+  border: 2px solid #c98b4f;
   cursor: pointer;
 }
-.look-style:hover { background: rgba(255, 255, 255, 0.32); }
+.look-style:hover { background: #ffd35a; }
 .swatch {
   width: 22px;
   height: 22px;
   padding: 0;
-  border: 2px solid rgba(0, 0, 0, 0.4);
-  border-radius: 50%;
+  border: 2px solid #4a2c17;
   cursor: pointer;
 }
 /* The style or color you're wearing now */
 .look-style.chosen,
-.swatch.chosen { border-color: #ffd93d; }
+.swatch.chosen { border-color: #e76f51; outline: 2px solid #ffd93d; }
+.look-style.chosen { background: #ffd35a; }
 
 /* =========================================================
-   VIEW BUTTON and EDIT COLORS (scenes.js, layout.js)
+   EDIT COLORS (layout.js)
    ========================================================= */
-#view-button {
-  position: fixed;
-  left: 150px;                 /* next to the edit button */
-  bottom: 16px;
-  width: 48px;
-  height: 48px;
-  font-size: 22px;
-  background: #3d405b;
-  border: 3px solid #ffd93d;
-  border-radius: 50%;
-  cursor: pointer;
-  z-index: 50;
-}
-#view-button:hover { transform: scale(1.1); }
-
 /* The color bar shown at the top while editing */
 #edit-colors {
   position: fixed;
-  top: 70px;
+  top: 76px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 6px 10px;
-  background: rgba(27, 28, 46, 0.9);
-  border-radius: 8px;
+  padding: 0 4px;
+  border: 12px solid transparent;
+  border-image: var(--px-panel) 5 fill / 12px;
+  color: #4a2c17;
   z-index: 45;
 }
 #edit-colors[hidden] { display: none; }
