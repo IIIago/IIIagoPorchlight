@@ -33,8 +33,9 @@ let selectedBuilding = null;
 let cityEditing = false;
 let devMayor = false;   // dev panel: "Be the mayor" (later: the server knows who the mayor is)
 
+// You're the mayor if you won the election (election.js), or with the dev cheat
 function isMayor() {
-  return devMayor;
+  return state.profession === "mayor" || devMayor;
 }
 
 // Which building stands on a cell (its type), or null
@@ -250,7 +251,7 @@ function drawCityPanel(panel) {
   const total = Object.keys(RULES.cityBuildings).length;
   let html = `
     <b>${pixelIcon("city")} ${CITY.name}</b>
-    <div class="small">Mayor: ${CITY.mayor} · ${cityPopulation()} people</div>
+    <div class="small">Mayor: ${escapeHtml(CITY.mayor)} · ${cityPopulation()} people</div>
     <div class="small">Buildings: ${built} / ${total}</div>`;
   if (cityEditing) {
     html += `<div class="small">${selectedBuilding ? "Now click where it goes." : "Pick a building to move."}</div>`;

@@ -67,7 +67,7 @@ function finishActivity() {
   const activity = state.activity;
 
   if (activity.type === "work") {
-    const gold = applyHealth(getWorkReward(activity.hours), "gold");   // health.js
+    const gold = applyHealth(getWorkReward(activity.hours, state.profession), "gold");   // health.js
     addGold(gold);
     showMessage("💼 Work done! +" + gold + " gold");
     devLog("Work finished: +" + gold + " gold");

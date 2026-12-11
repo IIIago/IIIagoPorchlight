@@ -19,7 +19,7 @@ const PHONE_APPS = [
   { id: "city",     name: "City",     icon: "🏙️", draw: drawCityApp },
   { id: "ranking",  name: "Ranking",  icon: "🏆", draw: drawRankingApp },
   { id: "search",   name: "Search",   icon: "🔍", draw: drawSearchApp },
-  { id: "pharmacy", name: "Pharmacy", icon: "💊", comingInStep: 13 },
+  { id: "elections", name: "Elections", icon: "🗳️", draw: drawElectionsApp },
   { id: "profile",  name: "Profile",  icon: "👤", draw: drawProfileApp },
 ];
 
@@ -65,6 +65,18 @@ function setupPhone() {
     }
 
     if (renameButton) renameFromProfile();
+    if (event.target.closest("[data-save-bio]")) saveBioFromProfile();
+    electionClick(event);                                                   // election.js
+    const medicineButton = event.target.closest("[data-medicine]");
+    if (medicineButton) {
+      buyMedicine(medicineButton.dataset.medicine);                         // market.js
+      refreshPhone();
+    }
+    const profileButton = event.target.closest("[data-profile]");
+    if (profileButton) {
+      appSection = "player:" + profileButton.dataset.profile;               // search.js shows it
+      refreshPhone();
+    }
     if (event.target.closest("[data-search]")) runSearch();                 // search.js
     const visitButton = event.target.closest("[data-visit-nh]");
     if (visitButton) visitFromSearch(visitButton.dataset.visitNh, visitButton.dataset.visitHouse);
@@ -189,8 +201,9 @@ function openApp(appId) {
   // Only replace the screen if something changed. Replacing it destroys
   // the buttons, so a click at that exact moment would get lost.
   const screen = document.getElementById("phone-screen");
-  // Typing in a box (your name)? Don't redraw, or what you typed would vanish
-  if (document.activeElement && screen.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+  // Typing in a box (your name, a message)? Don't redraw, or what you typed would vanish
+  const typing = document.activeElement;
+  if (typing && screen.contains(typing) && (typing.tagName === "INPUT" || typing.tagName === "TEXTAREA")) return;
   if (screen.dataset.lastHtml !== html) {
     screen.innerHTML = html;
     screen.dataset.lastHtml = html;
@@ -321,7 +334,7 @@ function drawWorkApp() {
     return `
       <p>Working a ${state.activity.hours}h shift at the computer...</p>
       ${drawTimer()}
-      <p>You'll earn <b>🪙 ${applyHealth(getWorkReward(state.activity.hours), "gold")}</b></p>`;
+      <p>You'll earn <b>🪙 ${applyHealth(getWorkReward(state.activity.hours, state.profession), "gold")}</b></p>`;
   }
   if (state.activity) return drawBusy();
 
@@ -332,7 +345,7 @@ function drawWorkApp() {
     buttons += `
       <button class="shift" data-shift="${hours}">
         <b>${hours}h shift</b>
-        <span>🪙 +${applyHealth(getWorkReward(hours), "gold")} · ${formatTime(realSeconds)}</span>
+        <span>🪙 +${applyHealth(getWorkReward(hours, state.profession), "gold")} · ${formatTime(realSeconds)}</span>
       </button>`;
   }
   return `<p>You're a ${RULES.professions[state.profession].name.toLowerCase()}. Pick a shift:</p>${buttons}`;
@@ -436,12 +449,9 @@ function drawCraftApp() {
 // PROFILE: everything the game tracks about you.
 // It grows as the game grows (traits, health, house...).
 function drawProfileApp() {
-  let resources = "";
-  for (const name in state.resources) {
-    resources += `<li><span>${pixelIcon(name)} ${name}</span> <b>${state.resources[name]}</b></li>`;
-  }
   const job = RULES.professions[state.profession];
   const best = bestTrait();
+  const house = findHouse("me");
 
   return `
     <div class="name-row">
@@ -450,25 +460,49 @@ function drawProfileApp() {
       <button class="craft-button" data-rename>Save</button>
     </div>
     <p class="small">Your name shows over your house in the neighborhood.</p>
-    <ul class="profile-list">
+    ${profileCard(getCharacterPicture("down", "stand", false), `
       <li><span>${pixelIcon("profession")} Profession</span> <b>${job.name}</b></li>
       <li><span>⭐ Specialty</span> <b>${best ? best.icon + " " + best.name : "None yet"}</b></li>
       <li><span>${getHealth().icon} Health</span> <b>${getHealth().name}</b></li>
       <li><span>${pixelIcon("gold")} Gold</span> <b>${state.gold}</b></li>
       <li><span>${pixelIcon("profile")} Player id</span> <b>#${state.playerId}</b></li>
-      <li><span>${pixelIcon("visits")} House visits</span> <b>${findHouse("me").visits}</b></li>
-      <li><span>${pixelIcon("like")} House likes</span> <b>${findHouse("me").likes}</b></li>
-      <li><span>${pixelIcon("heart")} Hearts</span> <b>${state.friendship} · #${myFriendRank()} Neighborhood Friend</b></li>
-    </ul>
+      <li><span>${pixelIcon("visits")} Visits</span> <b>${house.visits}</b></li>
+      <li><span>${pixelIcon("like")} Likes</span> <b>${house.likes}</b></li>
+      <li><span>${pixelIcon("heart")} Hearts</span> <b>${state.friendship} · #${myFriendRank()}</b></li>`)}
     <p class="small">Effects: ${healthEffectsText(state.health.status)}</p>
-    <h3>Resources</h3>
-    <ul class="profile-list">${resources}</ul>
     <h3>Login history</h3>
     <p class="small">Other players can see your last login.</p>
     <ul class="profile-list login-log">${state.loginLog
       .map((time, i) => `<li><span>${new Date(time).toLocaleString()}</span> <b>${i === 0 ? "now" : timeAgo(time)}</b></li>`)
       .join("")}</ul>
-    ${drawTraitList(false)}`;
+    ${drawTraitList(false)}
+    <h3>About me</h3>
+    <textarea id="bio-input" maxlength="${RULES.bio.maxLength}" rows="4"
+      placeholder="Tell other players about you (up to ${RULES.bio.maxLength} characters)">${escapeHtml(state.bio)}</textarea>
+    <button class="craft-button" data-save-bio>Save</button>
+    <p class="small">Anyone who finds you with the Search app can read this.</p>`;
+}
+
+// A profile's top part: the character on the left, facts on the right.
+// rows = <li> lines. Used by your Profile and by other players' profiles (search.js).
+function profileCard(portrait, rows) {
+  return `
+    <div class="profile-card">
+      <img class="profile-portrait" src="${portrait}" alt="">
+      <ul class="profile-list">${rows}</ul>
+    </div>`;
+}
+
+// Saves the "About me" text (state.js-style check: text only, limited length)
+function saveBioFromProfile() {
+  const box = document.getElementById("bio-input");
+  if (!box) return;
+  // No invisible control characters (new lines are OK), at most 256 characters
+  state.bio = box.value.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, RULES.bio.maxLength);
+  saveState();
+  showMessage("About me saved!");
+  box.blur();                      // stop typing, so the phone can redraw
+  refreshPhone();
 }
 
 // Saves the name typed in the Profile app (state.js checks it).

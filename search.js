@@ -3,7 +3,7 @@
 // Type part of a name ("ana") or an id ("1004" or "#1004").
 // Each result shows the character, where they live and their last login,
 // with a button to go to their neighborhood. There, their house blinks:
-// click it to visit.
+// click it to visit. Click the character to open their profile.
 //
 // Players who moved out (away 30+ days) still show up: their data is kept,
 // but they have no house on the map until they come back.
@@ -58,7 +58,9 @@ function drawSearchResult(player) {
   // escapeHtml: a name is player text, so it must never become HTML (phone.js)
   return `
     <div class="search-result ${movedOut ? "moved-out" : ""}">
-      <img class="search-portrait" src="${portrait}" alt="">
+      <button class="portrait-button" data-profile="${player.id}" title="Open profile">
+        <img class="search-portrait" src="${portrait}" alt="">
+      </button>
       <div class="search-info">
         <b>${escapeHtml(player.name)}${player.mine ? " (you)" : ""}</b> <span class="small">#${player.playerId}</span>
         <div class="small">${pixelIcon("map")} ${neighborhoodName(player.neighborhood)}</div>
@@ -70,6 +72,11 @@ function drawSearchResult(player) {
 
 // The app's screen (phone.js calls this)
 function drawSearchApp() {
+  // A player's profile is open? ("player:n3", set by the click in phone.js)
+  if (appSection && appSection.startsWith("player:")) {
+    const player = everyPlayer().find((p) => p.id === appSection.slice(7));   // find(): only real ids
+    if (player) return drawPlayerProfile(player);
+  }
   const results = searchPlayers(searchQuery);
   let list;
   if (!searchQuery.trim()) list = `<p class="small">Type a name or an id, like "Ana" or "#1003".</p>`;
@@ -91,4 +98,29 @@ function visitFromSearch(neighborhoodId, houseId) {
   togglePhone();
   showNeighborhood(neighborhoodId, houseId);              // neighborhood.js checks the id
   if (houseId !== "me") showMessage("Their house is blinking: click it to visit!");
+}
+
+// Someone's public profile: like your Profile app, but only what others may see
+// (no gold, no health). escapeHtml: names and "About me" are player text.
+function drawPlayerProfile(player) {
+  const house = withHouseInfo(player);                   // visits and likes
+  const trait = RULES.traits.find((t) => t.id === player.specialty);
+  const job = RULES.professions[professionOf(player)];   // election.js
+  const movedOut = !player.mine && isMovedOut(player);
+  const status = player.mine ? "active" : activityStatus(player.lastLogin);
+  return `
+    <h3>${escapeHtml(player.name)}${player.mine ? " (you)" : ""}</h3>
+    ${profileCard(getCharacterPicture("down", "stand", false, player.look, "healthy"), `
+      <li><span>${pixelIcon("profession")} Profession</span> <b>${job.name}</b></li>
+      <li><span>⭐ Specialty</span> <b>${trait ? trait.icon + " " + trait.name : "None yet"}</b></li>
+      <li><span>${pixelIcon("profile")} Player id</span> <b>#${player.playerId}</b></li>
+      <li><span>${pixelIcon("map")} Lives in</span> <b>${movedOut ? "Moved out" : neighborhoodName(player.neighborhood)}</b></li>
+      <li><span><span class="status-dot ${status}"></span> Last login</span> <b>${player.mine ? "online" : timeAgo(player.lastLogin)}</b></li>
+      <li><span>${pixelIcon("visits")} Visits</span> <b>${house.visits}</b></li>
+      <li><span>${pixelIcon("like")} Likes</span> <b>${house.likes}</b></li>
+      <li><span>${pixelIcon("heart")} Hearts</span> <b>${player.hearts}</b></li>`)}
+    ${movedOut ? `<p class="small">Moved out · data stored.</p>`
+      : `<button class="craft-button" data-visit-nh="${player.neighborhood}" data-visit-house="${player.id}">Visit neighborhood</button>`}
+    <h3>About me</h3>
+    <p class="about-me">${player.bio ? escapeHtml(player.bio) : "<i>Nothing here yet.</i>"}</p>`;
 }

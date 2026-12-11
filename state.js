@@ -52,7 +52,21 @@ function createNewState() {
     },
 
     // Your job (RULES.professions). Everyone starts as a freelancer.
+    // Winning an election changes it to "mayor" or "leader" (election.js).
     profession: "freelancer",
+
+    // "About me": a few words at the bottom of your profile (anyone can read it)
+    bio: "",
+
+    // Elections (election.js). Only YOUR part is saved here:
+    //   term       -> the mandate your candidacy and votes are for (null = none)
+    //   applied    -> your candidacy: { role, message, at } (null = not running)
+    //   votes      -> who you voted for: { mayor: candidateId, leader: candidateId }
+    //   resolved   -> the last mandate whose votes were counted
+    //   results    -> who won it: { term, mayor: {...}, leader: {...} }
+    //   devOffset  -> dev panel only: moves the election clock forward (ms)
+    //   devVotes   -> dev panel only: extra votes for you
+    election: { term: null, applied: null, votes: {}, resolved: null, results: null, devOffset: 0, devVotes: 0 },
 
     // Your name, shown over your house in the neighborhood (change it in Profile)
     name: "Player",
@@ -253,7 +267,7 @@ function loadState() {
       // The carpet lost its silly face: it's just "Carpet" now
       state.room.objects.forEach((item) => { if (item.name === "Silly Carpet") item.name = "Carpet"; });
       // Everyone has a profession (new field): start as a freelancer
-      if (!RULES.professions[state.profession]) state.profession = "freelancer";
+      if (!Object.hasOwn(RULES.professions, state.profession)) state.profession = "freelancer";
       // New fields for the neighborhood and the leaves
       if (checkName(state.name) !== "") state.name = fresh.name;
       state.neighborhood = { ...fresh.neighborhood, ...state.neighborhood };
@@ -264,6 +278,11 @@ function loadState() {
       if (typeof state.friendship !== "number") state.friendship = 0;
       if (!Array.isArray(state.loginLog)) state.loginLog = [];
       if (!Number.isInteger(state.playerId)) state.playerId = fresh.playerId;
+      // New fields for elections and the profile
+      if (typeof state.bio !== "string") state.bio = "";
+      state.bio = state.bio.slice(0, RULES.bio.maxLength);
+      state.election = { ...fresh.election, ...state.election };
+      if (!state.election.votes || typeof state.election.votes !== "object") state.election.votes = {};
       return;
     }
   } catch (error) {

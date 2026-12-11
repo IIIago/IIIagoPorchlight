@@ -176,9 +176,44 @@ const RULES = {
   },
 
   // Professions: your job. Everyone starts as a freelancer.
+  // Winning an election makes the role your profession (election.js).
+  //   pay -> work pays this many times more (you still work from home)
   // City buildings will add more jobs later (see IDEAS.md).
   professions: {
-    freelancer: { name: "Freelancer", icon: "💻" },
+    freelancer: { name: "Freelancer",       icon: "💻", pay: 1 },
+    leader:     { name: "Community Leader", icon: "📣", pay: 1.15 },
+    mayor:      { name: "Mayor",            icon: "🏛️", pay: 1.3 },
+  },
+
+  // ELECTIONS (election.js). The same calendar for every player, from the clock.
+  //   mandateDays  -> how long a mandate lasts, in game days
+  //   campaignDays -> candidacy and voting open this many days BEFORE each mandate
+  //   messageMax   -> a candidate's "why vote for me" message, in characters
+  //   heartsPerVoteWeight -> made-up voters like helpful players: every N hearts
+  //                   make a candidate as likely to be picked as one extra candidate
+  // Most votes wins. A tie goes to whoever applied first.
+  elections: {
+    mandateDays: 14,
+    campaignDays: 3,
+    messageMax: 256,
+    heartsPerVoteWeight: 20,
+    roles: {
+      mayor:  { name: "Mayor", where: "city",
+        description: "Runs the city: uses the city storage for buildings, sets taxes and buffs." },
+      leader: { name: "Community Leader", where: "neighborhood",
+        description: "Speaks for the neighborhood: asks the mayor for funds, buffs and help." },
+    },
+  },
+
+  // "About me" text at the bottom of your profile
+  bio: { maxLength: 256 },
+
+  // PHARMACY (a section of the Market). Only if the city has a Pharmacy building.
+  // Each medicine cures one health state at once.
+  pharmacy: {
+    medicine:    { name: "Medicine",     cures: "sick",      price: 40 },
+    energyDrink: { name: "Energy drink", cures: "exhausted", price: 25 },
+    bandage:     { name: "Bandage",      cures: "injured",   price: 30 },
   },
 
   // Your name, shown over your house in the neighborhood.
@@ -340,8 +375,10 @@ const RULES = {
 // How much gold a work shift pays.
 // It's a function, so the formula can get smarter later
 // (bonuses for long shifts, the "Motivated" health state...).
-function getWorkReward(hours) {
-  return hours * RULES.work.goldPerHour;
+// profession: a Mayor or Community Leader earns a bit more per hour.
+function getWorkReward(hours, profession = "freelancer") {
+  const pay = Object.hasOwn(RULES.professions, profession) ? RULES.professions[profession].pay : 1;
+  return Math.round(hours * RULES.work.goldPerHour * pay);
 }
 
 // How much XP a study session gives.
