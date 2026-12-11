@@ -267,7 +267,7 @@ button { font-family: inherit; }
 
 /* The square pixel buttons in the bottom-left corner:
    phone, edit layout, room/yard */
-#phone-button, #edit-button, #view-button {
+#phone-button, #edit-button, #view-button, #map-button {
   position: fixed;
   bottom: 14px;
   width: 64px;
@@ -281,10 +281,11 @@ button { font-family: inherit; }
 #phone-button { left: 14px; }
 #edit-button  { left: 86px; width: 56px; height: 56px; }
 #view-button  { left: 150px; width: 56px; height: 56px; }
+#map-button   { left: 214px; width: 56px; height: 56px; }
 #phone-button .px-icon { width: 40px; height: 40px; }
-#edit-button .px-icon, #view-button .px-icon { width: 32px; height: 32px; }
-#phone-button:hover, #edit-button:hover, #view-button:hover { border-image-source: var(--px-buttonHover); }
-#phone-button:active, #edit-button:active, #view-button:active { translate: 0 2px; }
+#edit-button .px-icon, #view-button .px-icon, #map-button .px-icon { width: 32px; height: 32px; }
+#phone-button:hover, #edit-button:hover, #view-button:hover, #map-button:hover { border-image-source: var(--px-buttonHover); }
+#phone-button:active, #edit-button:active, #view-button:active, #map-button:active { translate: 0 2px; }
 
 /* The phone itself: dark plastic body, cream paper screen */
 #phone {
@@ -644,3 +645,168 @@ button { font-family: inherit; }
 #edit-colors[hidden] { display: none; }
 .color-row { display: flex; align-items: center; gap: 4px; margin: 2px 0; }
 .color-row span { width: 44px; text-align: left; font-size: 12px; text-transform: capitalize; }
+
+/* =========================================================
+   NAME (Profile app)
+   ========================================================= */
+.name-row { display: flex; gap: 4px; align-items: center; }
+.name-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 14px;
+  color: #4a2c17;
+  background: #fbefd0;
+  border: 2px solid #c98b4f;
+}
+.name-row .craft-button { width: auto; margin: 0; }
+
+/* =========================================================
+   NEIGHBORHOOD (neighborhood.js)
+   ========================================================= */
+/* Every extra thing is placed in % of the scene, like the furniture */
+.scene-extra { position: absolute; image-rendering: pixelated; }
+
+/* A mini house: click it to visit. It lifts a little under the mouse. */
+.mini-house {
+  background-size: 100% 100%;
+  cursor: pointer;
+  transition: translate 0.1s;
+}
+.mini-house:hover { translate: 0 -1.5%; filter: brightness(1.08); }
+
+/* The name over each house: a small paper sign */
+.house-label {
+  transform: translate(-50%, -100%);   /* centered over the roof */
+  padding: 0 5px;
+  font-size: clamp(9px, 1.15vw, 15px);
+  white-space: nowrap;
+  color: #4a2c17;
+  background: #f8e7bd;
+  border: 2px solid #6b3f1f;
+  pointer-events: none;                /* clicks go through to the house */
+}
+.house-label.mine { background: #ffd35a; }
+.house-label .px-icon { width: 1.1em; height: 1.1em; margin-right: 2px; }
+
+/* Chimney smoke: a grey square that floats up and fades away */
+.smoke {
+  width: 1%;
+  height: 1.6%;
+  background: rgba(230, 230, 230, 0.8);
+  z-index: 799;
+  pointer-events: none;
+  animation: smoke 3s steps(6) infinite;
+}
+@keyframes smoke {
+  from { translate: 0 0; opacity: 0.9; }
+  to   { translate: 60% -260%; opacity: 0; scale: 2; }
+}
+
+/* Cars drive across the street, again and again ("infinite") */
+.car {
+  width: 4.375%;                       /* 28 world pixels */
+  height: 3.5%;                        /* 14 world pixels */
+  pointer-events: none;
+  animation: drive-right 9s linear infinite;
+}
+.car.left { scale: -1 1; animation-name: drive-left; }   /* mirrored: faces left */
+@keyframes drive-right { from { left: -6%; } to { left: 104%; } }
+@keyframes drive-left  { from { left: 104%; } to { left: -6%; } }
+
+/* Big soft cloud shadows drifting over the map */
+.cloud-shadow {
+  width: 30%;
+  height: 22%;
+  background: rgba(20, 40, 60, 0.1);
+  border-radius: 50%;
+  z-index: 850;
+  pointer-events: none;
+  animation: drift 30s linear infinite;
+}
+@keyframes drift { from { left: -35%; } to { left: 105%; } }
+
+/* =========================================================
+   WEATHER (weather.js)
+   ========================================================= */
+/* The layer over outdoor scenes. pointer-events: none = clicks go through it */
+.weather-layer { inset: 0; z-index: 900; pointer-events: none; overflow: hidden; }
+.weather-layer.cloudy { background: rgba(70, 85, 105, 0.12); }
+.weather-layer.windy  { background: rgba(255, 255, 255, 0.04); }
+.weather-layer.rainy  { background: rgba(40, 55, 80, 0.25); }
+
+/* RAIN: the small rain picture repeated over the scene, sliding down-left.
+   The tile is 32 world pixels: 5% of the width, 8% of the height.
+   The layer is 120% tall, so 8% of the scene = 6.667% of the layer:
+   moving exactly one tile makes the loop seamless. */
+.weather-layer.rainy::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: -10%;
+  top: -20%;
+  height: 120%;
+  background-image: var(--rain);
+  background-size: 4.545% 6.667%;      /* 5% of the scene's width (the layer is 110% wide) */
+  image-rendering: pixelated;
+  animation: rain 0.4s steps(4) infinite;
+}
+@keyframes rain { to { translate: -4.545% 6.667%; } }
+
+/* WIND: leaves blowing across, bobbing up and down */
+.blowing-leaf {
+  position: absolute;
+  width: 1.6%;
+  left: -5%;
+  image-rendering: pixelated;
+  animation: blow 6s linear infinite;
+}
+@keyframes blow {
+  0%   { left: -5%;  translate: 0 0;    rotate: 0deg; }
+  25%  {             translate: 0 -40%; }
+  50%  {             translate: 0 30%;  rotate: 180deg; }
+  75%  {             translate: 0 -20%; }
+  100% { left: 105%; translate: 0 0;    rotate: 360deg; }
+}
+
+/* Windy: plants sway from their bottom */
+#room.windy .object.tree, #room.windy .object.pineTree, #room.windy .object.bush,
+#room.windy .object.flowers, #room.windy .object.roses, #room.windy .object.sunflowers {
+  transform-origin: 50% 100%;
+  animation: sway 1.4s ease-in-out infinite alternate;
+}
+@keyframes sway { from { rotate: -2deg; } to { rotate: 2deg; } }
+
+/* =========================================================
+   FALLEN LEAVES (leaves.js)
+   ========================================================= */
+.leaf {
+  width: 1.5625%;                      /* 10 world pixels */
+  height: 2%;                          /* 8 world pixels */
+  z-index: 3;                          /* on the grass, above flat things */
+  cursor: pointer;
+  transition: translate 0.4s ease-in, opacity 0.4s;
+}
+.leaf:hover { filter: brightness(1.3); scale: 1.3; }
+.leaf.swept { translate: 300% -400%; opacity: 0; rotate: 120deg; pointer-events: none; }
+
+/* =========================================================
+   SCENE PANEL: whose yard, storm repairs (neighborhood.js)
+   ========================================================= */
+#scene-panel {
+  position: fixed;
+  top: 76px;
+  right: max(2vw, 10px);
+  width: 230px;
+  padding: 0 4px;
+  border: 12px solid transparent;
+  border-image: var(--px-panel) 5 fill / 12px;
+  color: #4a2c17;
+  text-align: left;
+  image-rendering: pixelated;
+  z-index: 45;
+}
+#scene-panel[hidden] { display: none; }
+.repair-box { margin-top: 4px; }
+.repair-box .cost .px-icon { width: 16px; height: 16px; }

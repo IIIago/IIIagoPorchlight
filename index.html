@@ -17,6 +17,7 @@
       <div class="gold"><img class="px-icon" id="gold-icon" alt="gold"> <span id="gold">0</span></div>
       <div id="profession" class="hud-chip"></div>
       <div id="health"></div>
+      <div id="weather" class="hud-chip"></div>
     </div>
     <div id="resources"></div>
   </header>
@@ -45,6 +46,11 @@
 
   <!-- VIEW: switches between the room and the yard (scenes.js) -->
   <button id="view-button" title="Room / Yard">🏡</button>
+
+  <!-- NEIGHBORHOOD: your street seen from above (neighborhood.js) -->
+  <button id="map-button" title="Neighborhood"></button>
+  <!-- A sign under the HUD: whose yard this is, storm repairs (neighborhood.js) -->
+  <div id="scene-panel" hidden></div>
   <div id="phone" hidden>
     <div class="phone-top">
       <span id="phone-clock"></span>
@@ -67,6 +73,7 @@
   <script src="sprites-furniture-more.js"></script>
   <script src="sprites-yard.js"></script>
   <script src="sprites-character.js"></script>
+  <script src="sprites-neighborhood.js"></script>
   <script src="state.js"></script>
   <script src="scenes.js"></script>
   <script src="room.js"></script>
@@ -78,6 +85,9 @@
   <script src="hud.js"></script>
   <script src="appearance.js"></script>
   <script src="yard.js"></script>
+  <script src="weather.js"></script>
+  <script src="neighborhood.js"></script>
+  <script src="leaves.js"></script>
   <script src="market.js"></script>
   <script src="phone.js"></script>
   <script src="outside.js"></script>

@@ -54,6 +54,15 @@ function createNewState() {
     // Your job (RULES.professions). Everyone starts as a freelancer.
     profession: "freelancer",
 
+    // Your name, shown over your house in the neighborhood (change it in Profile)
+    name: "Player",
+
+    // The neighborhood (neighborhood.js, leaves.js). For now the neighbors
+    // are made up, so their leaves and storm damage are kept here.
+    //   damage -> { houseId: "flood" | "hurricane" }   ("me" = your house)
+    //   yards  -> { neighborId: { leaves: [...], lastLeaf: time } }
+    neighborhood: { damage: {}, yards: {} },
+
     room: createStartingRoom(),
     yard: createStartingYard(),
   };
@@ -65,6 +74,8 @@ function createNewState() {
 function createStartingYard() {
   return {
     colors: { walls: "#f4e1c1", roof: "#b5523b", door: "#9c3d3d" },
+    leaves: [],              // fallen leaves on the lawn (leaves.js)
+    lastLeaf: Date.now(),    // when the last leaf fell
     objects: [
       { id: "mailbox1", name: "Mailbox", type: "mailbox", x: 356, y: 272, colors: { box: "#3d5a80", flag: "#e63946" } },
     ],
@@ -216,6 +227,11 @@ function loadState() {
       state.room.objects.forEach((item) => { if (item.name === "Silly Carpet") item.name = "Carpet"; });
       // Everyone has a profession (new field): start as a freelancer
       if (!RULES.professions[state.profession]) state.profession = "freelancer";
+      // New fields for the neighborhood and the leaves
+      if (checkName(state.name) !== "") state.name = fresh.name;
+      state.neighborhood = { ...fresh.neighborhood, ...state.neighborhood };
+      if (!Array.isArray(state.yard.leaves)) state.yard.leaves = [];
+      if (!state.yard.lastLeaf) state.yard.lastLeaf = Date.now();
       return;
     }
   } catch (error) {
@@ -244,6 +260,30 @@ function addTraitXp(traitId, amount) {
   state.traits[traitId] = Math.max(0, state.traits[traitId] + amount);
   saveState();
   return getLevel(state.traits[traitId]) - levelBefore;
+}
+
+// Checks a name. Returns "" if it's OK, or what's wrong with it.
+// SECURITY: only letters (any language: \p{L}), numbers (\p{N}), spaces, "_" and "-".
+// So a name can never contain HTML like <script>. We ALSO show names with
+// textContent: two locks are better than one ("defense in depth").
+// The server will check names again later (and filter bad words).
+function checkName(name) {
+  const rules = RULES.playerName;
+  if (typeof name !== "string") return "Not a name";
+  if (name.length < rules.minLength) return "At least " + rules.minLength + " letters";
+  if (name.length > rules.maxLength) return "At most " + rules.maxLength + " letters";
+  if (!/^[\p{L}\p{N} _-]+$/u.test(name)) return "Only letters, numbers, spaces, _ and -";
+  return "";
+}
+
+// Changes your name. Returns "" if it worked, or what's wrong.
+function setPlayerName(text) {
+  const name = String(text).trim().replace(/\s+/g, " ");   // no extra spaces
+  const problem = checkName(name);
+  if (problem) return problem;
+  state.name = name;
+  saveState();
+  return "";
 }
 
 // Throws away the save and starts over (the dev panel uses this).

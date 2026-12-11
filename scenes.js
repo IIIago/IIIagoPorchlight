@@ -1,8 +1,11 @@
 // =========================================================
 // SCENES (the screens you can look at)
-// There are two: "room" (your bedroom) and "yard" (your house
-// seen from the street). Only one is shown at a time, inside
-// the same #room box. The character goes where you look.
+// There are four, and only one is shown at a time, inside the same #room box:
+//   "room"         your bedroom
+//   "yard"         your house seen from the street
+//   "neighborhood" your street seen from above (neighborhood.js)
+//   "visit"        a neighbor's yard
+// The character goes where you look (except the neighborhood map).
 //
 // Each scene says:
 //   picture()   -> its background (wall/floor, or house/street)
@@ -13,6 +16,11 @@
 //   wanderArea  -> where it walks around when bored
 //   entrySpot   -> where it appears when you switch to this scene
 //   exitSpot    -> where it leaves to go out into the city
+//   doorSpot    -> where it goes when it's busy at home
+//   extras(el)  -> (optional) draws more things: mini houses, cars...
+//   outdoor     -> true = the weather shows (rain, wind)
+//   editable    -> true = your own place: Edit layout works here
+//   info()      -> the message at the bottom when you arrive
 // =========================================================
 
 // Clickable parts of the backgrounds (world pixels)
@@ -22,6 +30,8 @@ const BUS_STOP = { x: 572, y: 252, w: 52, h: 100 };
 
 const SCENES = {
   room: {
+    editable: true,
+    info: () => "Your room",
     picture: () => drawRoomPicture(state.room.colors),
     objects: () => state.room.objects,
     colors: () => state.room.colors,
@@ -32,9 +42,13 @@ const SCENES = {
     wanderArea: { x1: 192, x2: 420, y1: 200, y2: 372 },
     entrySpot: { x: 424, y: 148 },   // just inside the door
     exitSpot: { x: 424, y: 140 },    // the doormat
+    doorSpot: { x: 424, y: 140 },
   },
   yard: {
-    picture: () => drawYardPicture(state.yard.colors),
+    editable: true,
+    outdoor: true,
+    info: () => "Your yard",
+    picture: () => drawYardPicture(state.yard.colors, currentWeather(), damageOf("me")),
     objects: () => state.yard.objects,
     colors: () => state.yard.colors,
     hotspots: [
@@ -46,6 +60,35 @@ const SCENES = {
     entrySpot: { x: 320, y: 240 },   // on the front step
     exitSpot: { x: 596, y: 344 },    // the bus stop
     doorSpot: { x: 320, y: 234 },    // going back inside (busy at home)
+  },
+  neighborhood: {
+    outdoor: true,
+    info: () => "Your neighborhood. Click a house to visit!",
+    picture: () => drawNeighborhoodPicture(currentWeather()),
+    objects: () => [],
+    colors: () => ({}),
+    hotspots: [],
+    // (an arrow function: neighborhood.js loads AFTER this file)
+    extras: (roomEl) => drawNeighborhoodExtras(roomEl),   // houses, names, cars
+    // (the character stays home: it isn't drawn on the map)
+    walkArea: { x1: 0, x2: 640, y1: 0, y2: 400 },
+    wanderArea: { x1: 300, x2: 340, y1: 200, y2: 220 },
+    entrySpot: { x: 320, y: 210 },
+    exitSpot: { x: 320, y: 210 },
+    doorSpot: { x: 320, y: 210 },
+  },
+  visit: {
+    outdoor: true,
+    info: () => "Visiting " + visitedHouse().name + "'s house",
+    picture: () => drawYardPicture(visitedHouse().colors, currentWeather(), visitedHouse().damage),
+    objects: () => visitedHouse().decorations,
+    colors: () => visitedHouse().colors,
+    hotspots: [],
+    walkArea: { x1: 12, x2: 628, y1: 236, y2: 348 },
+    wanderArea: { x1: 60, x2: 580, y1: 244, y2: 312 },
+    entrySpot: { x: 20, y: 336 },    // walks in from the sidewalk
+    exitSpot: { x: 630, y: 340 },
+    doorSpot: { x: 630, y: 340 },    // busy at home? It's not here
   },
 };
 
@@ -73,20 +116,23 @@ function sceneObjects() {
 
 // Switches to another scene: redraws it and brings the character along.
 function enterScene(name) {
-  if (!SCENES[name] || name === currentScene) return;
+  if (!Object.hasOwn(SCENES, name) || name === currentScene) return;
+  if (name === "visit" && !visitedHouse()) return;   // visiting nobody
   if (editingLayout) toggleEditLayout();   // finish editing first (layout.js)
+  if (name !== "visit") visitingId = null;
 
   currentScene = name;
   closeOutside();
   drawRoom();                              // room.js: draws the current scene
-  startNeighbors(name === "yard");         // yard.js: people walking by
+  startNeighbors(name === "yard" || name === "visit");   // yard.js: people walking by
+  character.el.hidden = name === "neighborhood";          // the map has no character
 
   // Where the character appears: out in the city, busy inside, or at the door
   const scene = SCENES[name];
   const activity = state.activity;
   let spot = scene.entrySpot;
   if (activity && activity.type === "gather") spot = scene.exitSpot;
-  else if (activity && name === "yard") spot = scene.doorSpot;
+  else if (activity && name !== "room") spot = scene.doorSpot;
 
   character.x = spot.x;
   character.y = spot.y;
@@ -94,13 +140,15 @@ function enterScene(name) {
   rest();                                  // character.js: decide what to do here
   placeCharacter();
 
+  // The view button: from your yard it goes inside, from anywhere else to your yard
   document.getElementById("view-button").innerHTML = pixelIcon(name === "yard" ? "bed" : "house");
-  document.getElementById("info").textContent = name === "yard" ? "Your yard" : "Your room";
+  document.getElementById("info").textContent = scene.info();   // textContent: names stay text
   devLog("Scene: " + name);
 }
 
 // Changes one color of the current scene (if it's allowed) and redraws.
 function setSceneColor(part, color) {
+  if (!SCENES[currentScene].editable) return;   // not someone else's house!
   const choices = SCENE_COLOR_CHOICES[currentScene][part];
   if (!choices || !choices.includes(color)) return;
   SCENES[currentScene].colors()[part] = color;
@@ -111,6 +159,6 @@ function setSceneColor(part, color) {
 // Connects the view button. main.js calls this once.
 function setupScenes() {
   document.getElementById("view-button").addEventListener("click", () => {
-    enterScene(currentScene === "room" ? "yard" : "room");
+    enterScene(currentScene === "yard" ? "room" : "yard");
   });
 }

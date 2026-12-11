@@ -181,6 +181,53 @@ const RULES = {
     freelancer: { name: "Freelancer", icon: "💻" },
   },
 
+  // Your name, shown over your house in the neighborhood.
+  // Only letters, numbers, spaces, "_" and "-" (checked in state.js).
+  playerName: { minLength: 2, maxLength: 16 },
+
+  // Neighborhood: up to 10 houses (yours + 9 neighbors).
+  neighborhood: { houses: 10 },
+
+  // WEATHER: the same for everyone (it comes from the clock, not the save).
+  // It changes every "hours" game hours. "chance" = how often each one comes.
+  weather: {
+    hours: 6,   // 6 game hours = 1 minute while testing
+    types: {
+      sunny:  { name: "Sunny",  chance: 0.40 },
+      cloudy: { name: "Cloudy", chance: 0.25 },
+      rainy:  { name: "Rainy",  chance: 0.20 },
+      windy:  { name: "Windy",  chance: 0.15 },
+    },
+  },
+
+  // NATURAL DISASTERS: when the weather changes, a bad storm can hit ONE
+  // house in the neighborhood (any house, yours too). It stays damaged
+  // until someone repairs it. Later the MAYOR helps with city resources.
+  //   weather -> which weather can cause it
+  //   chance  -> chance per weather change
+  //   repair  -> what fixing it costs (anyone can pay: neighbors help each other)
+  disasters: {
+    flood:     { name: "Flood",     weather: "rainy", chance: 0.15, repair: { wood: 20, cloth: 15, gold: 30 } },
+    hurricane: { name: "Hurricane", weather: "windy", chance: 0.15, repair: { wood: 30, metal: 15, parts: 5, gold: 50 } },
+  },
+  // Repairing a NEIGHBOR's house gives you XP in this trait (helping is rewarded)
+  repairXp: { trait: "carpentry", xp: 60 },
+
+  // FALLEN LEAVES in the yards. Click them to clean up.
+  //   seconds -> a new leaf falls every N real seconds (faster when windy)
+  //   max     -> at most this many leaves in a yard
+  //   reward  -> what cleaning ONE leaf can give: [thing, amount, chance]
+  //              Your own yard gives a little; a neighbor's gives more (helping!)
+  leaves: {
+    seconds: 20,
+    windyFaster: 3,
+    max: 12,
+    reward: {
+      own:      [["herbs", 1, 0.25], ["wood", 1, 0.15]],
+      neighbor: [["gold", 2, 0.5], ["herbs", 1, 0.3], ["wood", 1, 0.3], ["flowers", 1, 0.2], ["cloth", 1, 0.1]],
+    },
+  },
+
   // Health: one state at a time. It lasts some game hours, then you're Healthy again.
   //   effects -> multiplies rewards: 1.2 = +20%, 0.8 = -20%
   //             (gold = work pay, xp = all XP, resources = gathering)

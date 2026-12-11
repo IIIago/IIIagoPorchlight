@@ -54,6 +54,9 @@ function setupPhone() {
     const lookButton = event.target.closest("[data-look]");
     const decorButton = event.target.closest("[data-decor]");
     const sceneButton = event.target.closest("[data-scene]");
+    const renameButton = event.target.closest("[data-rename]");
+
+    if (renameButton) renameFromProfile();
     const sectionButton = event.target.closest("[data-section]");
     const buyButton = event.target.closest("[data-buy]");
     const sellButton = event.target.closest("[data-sell]");
@@ -109,6 +112,11 @@ function setupPhone() {
       refreshPhone();
     }
     if (backButton) goBack();
+  });
+
+  // Enter in the name box = the Save button
+  document.getElementById("phone-screen").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && event.target.id === "name-input") renameFromProfile();
   });
 
   // The Escape key closes the phone too
@@ -169,6 +177,8 @@ function openApp(appId) {
   // Only replace the screen if something changed. Replacing it destroys
   // the buttons, so a click at that exact moment would get lost.
   const screen = document.getElementById("phone-screen");
+  // Typing in a box (your name)? Don't redraw, or what you typed would vanish
+  if (document.activeElement && screen.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
   if (screen.dataset.lastHtml !== html) {
     screen.innerHTML = html;
     screen.dataset.lastHtml = html;
@@ -422,6 +432,12 @@ function drawProfileApp() {
   const best = bestTrait();
 
   return `
+    <div class="name-row">
+      <input id="name-input" maxlength="${RULES.playerName.maxLength}" value="${escapeHtml(state.name)}"
+        aria-label="Your name" autocomplete="off">
+      <button class="craft-button" data-rename>Save</button>
+    </div>
+    <p class="small">Your name shows over your house in the neighborhood.</p>
     <ul class="profile-list">
       <li><span>${pixelIcon("profession")} Profession</span> <b>${job.name}</b></li>
       <li><span>⭐ Specialty</span> <b>${best ? best.icon + " " + best.name : "None yet"}</b></li>
@@ -432,6 +448,23 @@ function drawProfileApp() {
     <h3>Resources</h3>
     <ul class="profile-list">${resources}</ul>
     ${drawTraitList(false)}`;
+}
+
+// Saves the name typed in the Profile app (state.js checks it).
+function renameFromProfile() {
+  const input = document.getElementById("name-input");
+  if (!input) return;
+  const problem = setPlayerName(input.value);
+  showMessage(problem ? "Name not saved: " + problem : "Hi, " + state.name + "!");
+  input.blur();                    // stop typing, so the phone can redraw
+  refreshPhone();
+  refreshNeighborhoodLabels();     // neighborhood.js: the new name over your house
+}
+
+// Makes text safe to put inside HTML: < > & " ' become harmless codes.
+// Use it for ANY text a player typed, even after checking it.
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 }
 
 // Your best trait (the one with the most XP), or null if you have no XP yet.

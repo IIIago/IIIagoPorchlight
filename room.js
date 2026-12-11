@@ -45,7 +45,9 @@ function createFurnitureElement(item) {
   el.id = item.id;
   positionFurniture(el, item);
 
-  el.style.backgroundImage = "url(" + furniturePicture(item, item.on ? "on" : "normal") + ")";
+  // The window shows the weather outside (weather.js)
+  const variant = item.on ? "on" : item.type === "window" ? currentWeather() : "normal";
+  el.style.backgroundImage = "url(" + furniturePicture(item, variant) + ")";
   if (item.on) el.classList.add("on");   // a lamp left on stays on
 
   el.addEventListener("click", () => selectFurniture(item));
@@ -68,7 +70,7 @@ function createHotspot(spot) {
   return el;
 }
 
-// Draws the scene on screen (scenes.js): the room or the yard.
+// Draws the scene on screen (scenes.js): the room, a yard or the neighborhood.
 // (Still called drawRoom, because the #room box shows both.)
 function drawRoom() {
   const roomEl = document.getElementById("room");
@@ -77,10 +79,14 @@ function drawRoom() {
   // The background (wall and floor, or house and street) is one big picture
   roomEl.style.backgroundImage = "url(" + scene.picture() + ")";
 
-  // Remove the old objects and hotspots, then add the scene's again
-  roomEl.querySelectorAll(".object, .hotspot").forEach((el) => el.remove());
+  // Remove the old objects, hotspots and extras, then add the scene's again
+  roomEl.querySelectorAll(".object, .hotspot, .scene-extra").forEach((el) => el.remove());
   scene.objects().forEach((item) => roomEl.appendChild(createFurnitureElement(item)));
   scene.hotspots.forEach((spot) => roomEl.appendChild(createHotspot(spot)));
+  if (scene.extras) scene.extras(roomEl);        // mini houses, cars (neighborhood.js)
+  drawLeaves(roomEl);                            // fallen leaves on a lawn (leaves.js)
+  drawWeatherLayer(roomEl, !!scene.outdoor);     // rain, wind (weather.js)
+  drawScenePanel();                              // whose yard, repairs (neighborhood.js)
 }
 
 // Highlights the clicked item and shows its name.
