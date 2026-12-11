@@ -185,6 +185,15 @@ const RULES = {
   // Only letters, numbers, spaces, "_" and "-" (checked in state.js).
   playerName: { minLength: 2, maxLength: 16 },
 
+  // LAST LOGIN: everyone can see when a player last played.
+  //   awayDays     -> after this many days without playing: "Away" (yellow)
+  //   inactiveDays -> after this many: "Inactive" (grey). Later, their house
+  //                   gets packed into storage and the lot frees up (IDEAS.md)
+  //   freeLotDays  -> after this many, the house leaves the map and the lot
+  //                   shows "Free". Their data is kept for when they return.
+  //   logSize      -> how many of your last logins the Profile shows
+  activity: { awayDays: 3, inactiveDays: 14, freeLotDays: 30, logSize: 10 },
+
   // Neighborhood: up to 10 houses (yours + 9 neighbors).
   neighborhood: { houses: 10 },
 
@@ -229,10 +238,33 @@ const RULES = {
   //   donations -> the amounts you can give at once (gold or any resource)
   //   startingStorage -> what's already in the storage (other citizens gave it)
   city: {
-    tax: { gold: 10, hours: 24 },   // 24 game hours = 4 minutes while testing
+    tax: { gold: 1, hours: 24 },    // 24 game hours = 4 minutes while testing
     maxMissedTaxes: 3,
     donations: [1, 10, 100],
     startingStorage: { gold: 850, wood: 120, metal: 60, parts: 25, cloth: 40, herbs: 30, flowers: 15, fish: 10, crops: 35 },
+  },
+
+  // CITY BUILDINGS (city-map.js). Every city starts with only the City Hall
+  // and 5 neighborhoods. The mayor builds the rest with the CITY STORAGE.
+  // Costs are big on purpose: the whole city has to donate.
+  // (For now buildings only show on the map: building them comes later.)
+  //   days -> how long it takes to build (real days, later)
+  cityBuildings: {
+    cityHall:    { name: "City Hall",       description: "Where the mayor works. Elections, laws and taxes.", cost: {}, days: 0 },
+    police:      { name: "Police Station",  description: "Keeps the city safe. A new job: police officer.", cost: { wood: 400, metal: 500, parts: 200, gold: 3000 }, days: 5 },
+    fire:        { name: "Fire Department", description: "Helps the city after disasters. A new job: firefighter.", cost: { wood: 300, metal: 600, parts: 250, gold: 3000 }, days: 5 },
+    prison:      { name: "Prison",          description: "Where the police take rule breakers. Needs a police station.", cost: { metal: 900, parts: 150, gold: 2500 }, days: 6 },
+    highSchool:  { name: "High School",     description: "Study faster. A new job: teacher.", cost: { wood: 600, cloth: 200, parts: 100, gold: 3500 }, days: 5 },
+    college:     { name: "College",         description: "Study much faster and unlock new traits.", cost: { wood: 900, metal: 300, cloth: 300, parts: 300, gold: 6000 }, days: 7 },
+    research:    { name: "Research Center", description: "Discovers city buffs, like faster crafting.", cost: { metal: 700, parts: 600, gold: 6000 }, days: 7 },
+    hospital:    { name: "Hospital",        description: "Heals sick and injured players faster. A new job: doctor.", cost: { wood: 500, metal: 500, cloth: 300, herbs: 300, gold: 5000 }, days: 6 },
+    pharmacy:    { name: "Pharmacy",        description: "Sells medicine made from herbs.", cost: { wood: 200, herbs: 300, gold: 1500 }, days: 3 },
+    shopping:    { name: "Shopping Mall",   description: "Many shops in one place: clothes, furniture, gifts.", cost: { wood: 800, metal: 600, cloth: 400, gold: 7000 }, days: 7 },
+    grocery:     { name: "Grocery Store",   description: "Fresh fish and crops from city players.", cost: { wood: 250, crops: 200, fish: 100, gold: 1200 }, days: 3 },
+    bank:        { name: "Bank",            description: "Keep your gold safe and earn a little interest.", cost: { metal: 600, parts: 200, gold: 8000 }, days: 6 },
+    hotel:       { name: "Hotel",           description: "Visitors from other cities can stay here.", cost: { wood: 700, cloth: 500, metal: 300, gold: 5000 }, days: 6 },
+    restaurant:  { name: "Restaurant",      description: "Eat for buffs. A new job: cook.", cost: { wood: 300, fish: 200, crops: 200, gold: 2000 }, days: 4 },
+    supermarket: { name: "Supermarket",     description: "Everything you need, at fair prices.", cost: { wood: 500, metal: 400, crops: 300, gold: 4000 }, days: 5 },
   },
 
   // FALLEN LEAVES in the yards. Click them to clean up.

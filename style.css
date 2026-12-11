@@ -267,7 +267,7 @@ button { font-family: inherit; }
 
 /* The square pixel buttons in the bottom-left corner:
    phone, edit layout, room/yard */
-#phone-button, #edit-button, #view-button, #map-button {
+#phone-button, #edit-button, #view-button, #map-button, #city-button {
   position: fixed;
   bottom: 14px;
   width: 64px;
@@ -282,10 +282,11 @@ button { font-family: inherit; }
 #edit-button  { left: 86px; width: 56px; height: 56px; }
 #view-button  { left: 150px; width: 56px; height: 56px; }
 #map-button   { left: 214px; width: 56px; height: 56px; }
+#city-button  { left: 278px; width: 56px; height: 56px; }
 #phone-button .px-icon { width: 40px; height: 40px; }
-#edit-button .px-icon, #view-button .px-icon, #map-button .px-icon { width: 32px; height: 32px; }
-#phone-button:hover, #edit-button:hover, #view-button:hover, #map-button:hover { border-image-source: var(--px-buttonHover); }
-#phone-button:active, #edit-button:active, #view-button:active, #map-button:active { translate: 0 2px; }
+#edit-button .px-icon, #view-button .px-icon, #map-button .px-icon, #city-button .px-icon { width: 32px; height: 32px; }
+#phone-button:hover, #edit-button:hover, #view-button:hover, #map-button:hover, #city-button:hover { border-image-source: var(--px-buttonHover); }
+#phone-button:active, #edit-button:active, #view-button:active, #map-button:active, #city-button:active { translate: 0 2px; }
 
 /* The phone itself: dark plastic body, cream paper screen */
 #phone {
@@ -881,3 +882,88 @@ button { font-family: inherit; }
 .rank-row.gold .rank-place   { color: #c98a1a; }
 .rank-row.silver .rank-place { color: #7d8a99; }
 .rank-row.bronze .rank-place { color: #a0632e; }
+
+/* =========================================================
+   LAST LOGIN: a colored dot (state.js activityStatus)
+   ========================================================= */
+.status-dot {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 3px;
+  vertical-align: middle;
+  border: 1px solid #3b2412;
+}
+.status-dot.active   { background: #52b788; }
+.status-dot.away     { background: #f4c542; }
+.status-dot.inactive { background: #9a9a9a; }
+.house-label.inactive { opacity: 0.7; font-style: italic; }
+.rank-row .seen { display: block; font-size: 10px; }
+.login-log li { text-transform: none; font-size: 12px; }
+
+/* =========================================================
+   FREE LOTS, VISITS AND LIKES (neighborhood.js)
+   ========================================================= */
+.free-lot { background-size: 100% 100%; }
+
+/* A house found with the Search app blinks until you click it */
+.mini-house.highlight { animation: blink 0.8s steps(2) infinite; }
+@keyframes blink { 50% { filter: brightness(1.5) drop-shadow(0 0 4px #ffd35a); } }
+
+.social-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 2px 0; }
+.like-button {
+  font: inherit;
+  font-size: 12px;
+  padding: 1px 6px;
+  background: #f8e7bd;
+  border: 2px solid #6b3f1f;
+  cursor: pointer;
+}
+.like-button.liked { background: #8fd0ff; }
+.like-button .px-icon, .social-row .px-icon { width: 14px; height: 14px; }
+
+/* =========================================================
+   SEARCH APP (search.js)
+   ========================================================= */
+.search-result {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0;
+  padding: 4px;
+  border: 2px solid #c9b48a;
+  background: #fff8e6;
+}
+.search-result.moved-out { opacity: 0.7; }
+.search-portrait { width: 48px; height: 72px; object-fit: contain; image-rendering: pixelated; }
+.search-info { flex: 1; min-width: 0; }
+.search-info .craft-button { margin: 4px 0 0; font-size: 12px; }
+
+/* =========================================================
+   CITY MAP (city-map.js)
+   ========================================================= */
+.city-cell { background-size: 100% 100%; cursor: pointer; transition: translate 0.1s; }
+.city-cell:hover { translate: 0 -1.5%; filter: brightness(1.08); }
+.city-expansion { cursor: default; }
+.city-expansion:hover { translate: none; filter: none; }
+.city-neighborhood.mine { outline: 3px solid #ffd35a; outline-offset: 2px; }
+.city-cell.selected { outline: 3px dashed #ffd35a; outline-offset: 2px; filter: brightness(1.12); }
+.city-label { transform: translate(-50%, 0); font-size: clamp(8px, 1vw, 13px); }
+
+/* The mayor's edit mode: plots glow so you see where buildings can go */
+#room.city-editing .city-plot { filter: drop-shadow(0 0 3px #ffd35a); }
+#room.city-editing .city-building { cursor: grab; }
+
+/* Tiny cars on the city roads */
+.city-car {
+  width: 1.875%;                       /* 12 world pixels */
+  height: 1.5%;                        /* 6 world pixels */
+  pointer-events: none;
+  z-index: 700;
+  animation: drive-right 12s linear infinite;
+}
+.city-car.left { scale: -1 1; animation-name: drive-left; }
+.city-car.vertical { width: 0.9375%; height: 3%; animation-name: drive-down; }
+.city-car.vertical.up { animation-name: drive-up; }
+@keyframes drive-down { from { top: -4%; } to { top: 104%; } }
+@keyframes drive-up   { from { top: 104%; } to { top: -4%; } }

@@ -10,9 +10,6 @@
 // Rankings only mean something once the server counts the points.
 // =========================================================
 
-// The made-up neighbors' hearts (always the same), until they're real players
-const NEIGHBOR_HEARTS = NEIGHBORS.map((n, i) => 4 + Math.floor(hash(i * 5.1 + 2) * 60));
-
 // Gives hearts for helping someone, and shows it.
 function addFriendship(points) {
   state.friendship += points;
@@ -21,8 +18,9 @@ function addFriendship(points) {
 
 // Everyone in the neighborhood, sorted by hearts (most first)
 function friendRanking() {
-  const people = NEIGHBORS.map((n, i) => ({ name: n.name, hearts: NEIGHBOR_HEARTS[i], mine: false }));
-  people.push({ name: state.name, hearts: state.friendship, mine: true });
+  // Your neighborhood (players who moved out aren't in it anymore)
+  const people = myNeighbors().map((n) => ({ name: n.name, hearts: n.hearts, lastLogin: n.lastLogin, mine: false }));
+  people.push({ name: state.name, hearts: state.friendship, lastLogin: Date.now(), mine: true });
   return people.sort((a, b) => b.hearts - a.hearts);
 }
 
@@ -49,7 +47,11 @@ function drawRankingApp() {
     rows += `
       <div class="rank-row ${person.mine ? "mine" : ""} ${medal}">
         <b class="rank-place">${i + 1}</b>
-        <span class="rank-name">${escapeHtml(person.name)}${person.mine ? " (you)" : ""}</span>
+        <span class="rank-name">
+          <span class="status-dot ${activityStatus(person.lastLogin)}"></span>
+          ${escapeHtml(person.name)}${person.mine ? " (you)" : ""}
+          <span class="small seen">${person.mine ? "online" : timeAgo(person.lastLogin)}</span>
+        </span>
         <span>${pixelIcon("heart")} ${person.hearts}</span>
       </div>`;
   });

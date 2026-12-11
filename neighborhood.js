@@ -1,29 +1,65 @@
 // =========================================================
-// NEIGHBORHOOD
-// Your street seen from above: 10 houses (yours + 9 neighbors).
-// Click a house to visit that yard. You can clean a neighbor's
-// leaves (and earn a little), and repair houses hit by storms.
+// NEIGHBORHOODS
+// The city has neighborhoods of 10 lots each (5 for now, see city-map.js).
+// A neighborhood seen from above shows its houses; click one to visit.
+// You can clean a neighbor's leaves, repair storm damage, and "like" houses.
 //
-// For now the neighbors are MADE UP (always the same 9), and their
-// leaves and damage live in YOUR save. Later they'll be real players
-// and the server will keep everyone's houses.
+// For now every other player is MADE UP (always the same ones), and
+// their leaves, damage, visits and likes live in YOUR save. Later
+// they'll be real players and the server will keep everyone's houses.
 //
-// SECURITY NOTE: names are shown with textContent, never as HTML,
-// so a name like "<script>" shows as text and can't run code.
+// PLAYERS WHO STOP PLAYING: after 30 days without logging in, their
+// house leaves the map and the lot shows a "Free" sign. Their data is
+// kept; when they come back they get a lot again (IDEAS.md).
+//
+// SECURITY NOTE: names are shown with textContent or escapeHtml,
+// never as raw HTML, so a name like "<script>" can't run code.
 // =========================================================
 
-// The made-up neighbors, until there are real players
-const NEIGHBOR_NAMES = ["Ana", "Bruno", "Carla", "Diego", "Elena", "Felipe", "Gabi", "Hugo", "Iris"];
+// The neighborhoods of the city. Yours is the first one.
+const NEIGHBORHOODS = [
+  { id: "nh0", name: "Maple Street" },
+  { id: "nh1", name: "Oak Avenue" },
+  { id: "nh2", name: "Pine Road" },
+  { id: "nh3", name: "Cedar Lane" },
+  { id: "nh4", name: "Birch Way" },
+];
+const MY_NEIGHBORHOOD = "nh0";
+const MY_LOT = 2;   // which lot is yours (0-4 = top row, 5-9 = bottom row)
 
-// Which lot is yours (0-4 = top row, 5-9 = bottom row)
-const MY_LOT = 2;
-
-// The house being visited right now (a neighbor's id), or null
+// The neighborhood shown on the map right now, and the house being visited
+let currentNeighborhood = MY_NEIGHBORHOOD;
 let visitingId = null;
 
-// Builds the 9 neighbors once. hash() makes them the same every time:
-// same colors, same decorations, so the street doesn't change on refresh.
-const NEIGHBORS = NEIGHBOR_NAMES.map((name, i) => {
+const PAGE_OPENED = Date.now();
+
+// Names for the made-up players. Your street keeps its 9 neighbors
+// (with the same ids as before, so old saves still match).
+const MY_STREET = [
+  // [name, hours since the last login]: online, active, away, inactive, moved out
+  ["Ana", 0.05], ["Bruno", 5], ["Carla", 30], ["Diego", 1], ["Elena", 90],
+  ["Felipe", 12], ["Gabi", 400], ["Hugo", 800], ["Iris", 2],
+];
+const OTHER_NAMES = ["Lucas", "Sofia", "Mateus", "Julia", "Rafael", "Bia", "Theo", "Laura", "Pedro",
+  "Nina", "Leo", "Clara", "Davi", "Lia", "Enzo", "Maya", "Caio", "Alice", "Noah", "Vitoria", "Omar",
+  "Yuki", "Priya", "Kofi", "Zara", "Mei", "Sam", "Ivy", "Max", "Luna", "Kai", "Tomas", "Ines", "Ravi"];
+
+// A look for a made-up player, the same every time (hash instead of random)
+function lookFromSeed(seed) {
+  const look = {};
+  let k = 0;
+  for (const field in LOOK_OPTIONS) {
+    const options = LOOK_OPTIONS[field];
+    const list = Array.isArray(options) ? options : Object.keys(options);
+    look[field] = list[Math.floor(hash(seed * 3.3 + k++) * list.length)];
+  }
+  if (hash(seed + 0.77) < 0.6) look.beard = "none";
+  return look;
+}
+
+// Makes one made-up player and their house.
+//   i = a number that makes everything about them different (and always the same)
+function makePlayer(i, id, name, neighborhood, lot, hoursAway) {
   const pick = (list, salt) => list[Math.floor(hash(i * 13.7 + salt) * list.length)];
   const choices = SCENE_COLOR_CHOICES.yard;   // the same colors players can pick (scenes.js)
   const types = Object.keys(DECORATION_LOOKS);
@@ -35,7 +71,7 @@ const NEIGHBORS = NEIGHBOR_NAMES.map((name, i) => {
     const colors = { ...looks.colors };
     if (type === "flowers") colors.petals = pick(PETAL_COLORS, d);
     decorations.push({
-      id: "n" + i + "-" + d,                            // unique, like every object
+      id: id + "-" + d,                                 // unique, like every object
       name: RULES.decorations.items[type].name,
       type: type,
       x: Math.max(0, Math.min(WORLD.width - FURNITURE_SPRITES[type].w, looks.x + Math.round((hash(i * 7 + d) - 0.5) * 300))),
@@ -43,46 +79,108 @@ const NEIGHBORS = NEIGHBOR_NAMES.map((name, i) => {
       colors: colors,
     });
   }
-  decorations.push({ id: "n" + i + "-mail", name: "Mailbox", type: "mailbox", x: 356, y: 272,
+  decorations.push({ id: id + "-mail", name: "Mailbox", type: "mailbox", x: 356, y: 272,
     colors: { box: pick(["#3d5a80", "#2b2d42", "#9c3d3d"], 5), flag: "#e63946" } });
 
   return {
-    id: "n" + i,
+    id: id,                                   // used in the save (leaves, damage, visits)
+    playerId: 1000 + i,                       // the number you can search for
     name: name,
-    lot: i < MY_LOT ? i : i + 1,                        // every lot except yours
+    neighborhood: neighborhood,
+    lot: lot,
+    lastLogin: PAGE_OPENED - hoursAway * 3600000,
+    look: lookFromSeed(i),
+    hearts: 4 + Math.floor(hash(i * 5.1 + 2) * 60),
+    baseVisits: 3 + Math.floor(hash(i * 2.2 + 1) * 80),   // visits from other (made-up) players
+    baseLikes: Math.floor(hash(i * 4.4 + 3) * 30),
     colors: { walls: pick(choices.walls, 1), roof: pick(choices.roof, 2), door: pick(choices.door, 3) },
     decorations: decorations,
   };
+}
+
+// Every made-up player in the city
+const PLAYERS = [];
+MY_STREET.forEach(([name, hours], i) => {
+  PLAYERS.push(makePlayer(i, "n" + i, name, MY_NEIGHBORHOOD, i < MY_LOT ? i : i + 1, hours));
+});
+NEIGHBORHOODS.slice(1).forEach((nh, k) => {
+  for (let lot = 0; lot < RULES.neighborhood.houses; lot++) {
+    const i = 20 + k * 10 + lot;
+    if (hash(i + 0.1) < 0.25) continue;                       // an empty lot
+    // Most played recently; some are away, a few left long ago
+    const roll = hash(i * 9.9);
+    const hours = roll < 0.7 ? hash(i) * 40 : roll < 0.85 ? 80 + hash(i) * 200 : roll < 0.93 ? 400 : 900;
+    PLAYERS.push(makePlayer(i, "h" + (k + 1) + "-" + lot, OTHER_NAMES[(k * 10 + lot) % OTHER_NAMES.length], nh.id, lot, hours));
+  }
 });
 
 // ---------------------------------------------------------
-// Houses: yours and the neighbors', in one shape
+// Players and houses
 // ---------------------------------------------------------
 
-// Every house, as { id, name, lot, colors, decorations, leaves, damage, mine }
-function allHouses() {
-  const mine = {
+// Has this player been away so long that their house left the map?
+function isMovedOut(player) {
+  return (Date.now() - player.lastLogin) / 86400000 >= RULES.activity.freeLotDays;
+}
+
+// YOU, in the same shape as the made-up players
+function myPlayer() {
+  return {
     id: "me",
+    playerId: state.playerId,
     name: state.name,
+    neighborhood: MY_NEIGHBORHOOD,
     lot: MY_LOT,
+    lastLogin: state.loginLog[0] || Date.now(),
+    look: state.character.look,
+    hearts: state.friendship,
+    baseVisits: 0,
+    baseLikes: 0,
     colors: state.yard.colors,
     decorations: state.yard.objects,
     mine: true,
   };
-  return [mine, ...NEIGHBORS].map((house) => ({
-    ...house,
-    leaves: leafPlace(house.id).leaves.length,   // leaves.js
-    damage: damageOf(house.id),
-  }));
 }
 
+// Adds what changes over time to a player's house: leaves, damage, visits, likes
+function withHouseInfo(player) {
+  return {
+    ...player,
+    leaves: leafPlace(player.id).leaves.length,   // leaves.js
+    damage: damageOf(player.id),
+    visits: player.baseVisits + (state.neighborhood.visits[player.id] || 0),
+    likes: player.baseLikes + (state.neighborhood.likes[player.id] ? 1 : 0),
+    liked: !!state.neighborhood.likes[player.id],
+  };
+}
+
+// The houses on a neighborhood's map (players who moved out aren't there)
+function housesIn(neighborhoodId) {
+  const people = PLAYERS.filter((p) => p.neighborhood === neighborhoodId && !isMovedOut(p));
+  if (neighborhoodId === MY_NEIGHBORHOOD) people.unshift(myPlayer());
+  return people.map(withHouseInfo);
+}
+
+// Your neighbors (not you), for the ranking and the dev panel
+function myNeighbors() {
+  return housesIn(MY_NEIGHBORHOOD).filter((house) => !house.mine);
+}
+
+// Any house in the city by its id (or undefined)
 function findHouse(id) {
-  return allHouses().find((house) => house.id === id);
+  if (id === "me") return withHouseInfo(myPlayer());
+  const player = PLAYERS.find((p) => p.id === id && !isMovedOut(p));
+  return player ? withHouseInfo(player) : undefined;
 }
 
 // The house being visited (or null)
 function visitedHouse() {
-  return visitingId ? findHouse(visitingId) : null;
+  return visitingId ? findHouse(visitingId) || null : null;
+}
+
+function neighborhoodName(id) {
+  const nh = NEIGHBORHOODS.find((n) => n.id === id);
+  return nh ? nh.name : "?";
 }
 
 // Where a lot's mini house goes on the map (top-left corner, world pixels)
@@ -93,43 +191,25 @@ function lotPosition(lot) {
 // ---------------------------------------------------------
 // The neighborhood scene (scenes.js calls this to draw the extras)
 // ---------------------------------------------------------
+
+// Shows a neighborhood's map. highlightId = a house to make blink (search)
+function showNeighborhood(neighborhoodId, highlightId) {
+  if (!NEIGHBORHOODS.some((n) => n.id === neighborhoodId)) return;
+  currentNeighborhood = neighborhoodId;
+  if (currentScene === "neighborhood") currentScene = null;   // so enterScene redraws
+  enterScene("neighborhood");
+  if (highlightId) {
+    const el = document.querySelector(`[data-house="${CSS.escape(highlightId)}"]`);
+    if (el) el.classList.add("highlight");   // blinks (style.css)
+  }
+}
+
 function drawNeighborhoodExtras(roomEl) {
-  for (const house of allHouses()) {
-    const pos = lotPosition(house.lot);
-
-    // The mini house: click it to visit
-    const el = document.createElement("div");
-    el.className = "scene-extra mini-house" + (house.mine ? " mine" : "");
-    el.dataset.house = house.id;
-    el.style.left = worldX(pos.x);
-    el.style.top = worldY(pos.y);
-    el.style.width = worldX(MINI_HOUSE.w);
-    el.style.height = worldY(MINI_HOUSE.h);
-    el.style.zIndex = pos.y + MINI_HOUSE.h;
-    el.style.backgroundImage = "url(" + miniHousePicture(house) + ")";
-    el.title = house.mine ? "Your house" : "Visit " + house.name;
-    el.addEventListener("click", () => (house.mine ? enterScene("yard") : visitHouse(house.id)));
-    roomEl.appendChild(el);
-
-    // The owner's name over the roof (textContent: never run a name as HTML)
-    const label = document.createElement("div");
-    label.className = "scene-extra house-label" + (house.mine ? " mine" : "");
-    label.dataset.label = house.id;
-    label.style.left = worldX(pos.x + MINI_HOUSE.w / 2);
-    label.style.top = worldY(pos.y - 4);
-    label.style.zIndex = 800;
-    roomEl.appendChild(label);
-    fillHouseLabel(label, house);
-
-    // Smoke from some chimneys (a little animation, style.css)
-    if (house.mine || hash(house.lot + 0.7) > 0.4) {
-      const smoke = document.createElement("div");
-      smoke.className = "scene-extra smoke";
-      smoke.style.left = worldX(pos.x + 63);
-      smoke.style.top = worldY(pos.y - 2);
-      smoke.style.animationDelay = (-hash(house.lot) * 3) + "s";
-      roomEl.appendChild(smoke);
-    }
+  const houses = housesIn(currentNeighborhood);
+  for (let lot = 0; lot < RULES.neighborhood.houses; lot++) {
+    const house = houses.find((h) => h.lot === lot);
+    if (house) drawMiniHouse(roomEl, house);
+    else drawFreeLot(roomEl, lot);
   }
 
   // Cars driving along both streets: 2 per street, one each way
@@ -148,16 +228,70 @@ function drawNeighborhoodExtras(roomEl) {
     }
   });
 
-  // Cloud shadows drifting over the houses (not in the rain: it's all grey then)
-  if (currentWeather() !== "rainy") {
-    for (let i = 0; i < 2; i++) {
-      const cloud = document.createElement("div");
-      cloud.className = "scene-extra cloud-shadow";
-      cloud.style.top = (15 + i * 45) + "%";
-      cloud.style.animationDelay = (-i * 14) + "s";
-      cloud.style.animationDuration = (currentWeather() === "windy" ? 14 : 30) + "s";
-      roomEl.appendChild(cloud);
-    }
+  drawCloudShadows(roomEl);
+}
+
+// One house on the map, with its owner's name and some chimney smoke
+function drawMiniHouse(roomEl, house) {
+  const pos = lotPosition(house.lot);
+  const el = document.createElement("div");
+  el.className = "scene-extra mini-house" + (house.mine ? " mine" : "");
+  el.dataset.house = house.id;
+  el.style.left = worldX(pos.x);
+  el.style.top = worldY(pos.y);
+  el.style.width = worldX(MINI_HOUSE.w);
+  el.style.height = worldY(MINI_HOUSE.h);
+  el.style.zIndex = pos.y + MINI_HOUSE.h;
+  el.style.backgroundImage = "url(" + miniHousePicture(house) + ")";
+  el.title = house.mine ? "Your house" : "Visit " + house.name + " · last login " + timeAgo(house.lastLogin);
+  el.addEventListener("click", () => (house.mine ? enterScene("yard") : visitHouse(house.id)));
+  roomEl.appendChild(el);
+
+  // The owner's name over the roof (textContent: never run a name as HTML)
+  const label = document.createElement("div");
+  label.className = "scene-extra house-label" + (house.mine ? " mine" : "");
+  label.dataset.label = house.id;
+  label.style.left = worldX(pos.x + MINI_HOUSE.w / 2);
+  label.style.top = worldY(pos.y - 4);
+  label.style.zIndex = 800;
+  roomEl.appendChild(label);
+  fillHouseLabel(label, house);
+
+  if (house.mine || hash(house.lot + 0.7) > 0.4) {
+    const smoke = document.createElement("div");
+    smoke.className = "scene-extra smoke";
+    smoke.style.left = worldX(pos.x + 63);
+    smoke.style.top = worldY(pos.y - 2);
+    smoke.style.animationDelay = (-hash(house.lot) * 3) + "s";
+    roomEl.appendChild(smoke);
+  }
+}
+
+// An empty lot with a "FREE" sign: a new player can move in here
+function drawFreeLot(roomEl, lot) {
+  const pos = lotPosition(lot);
+  const el = document.createElement("div");
+  el.className = "scene-extra free-lot";
+  el.style.left = worldX(pos.x);
+  el.style.top = worldY(pos.y);
+  el.style.width = worldX(MINI_HOUSE.w);
+  el.style.height = worldY(MINI_HOUSE.h);
+  el.style.zIndex = pos.y + MINI_HOUSE.h;
+  el.style.backgroundImage = "url(" + freeLotPicture() + ")";
+  el.title = "Free lot: a new neighbor can move in here";
+  roomEl.appendChild(el);
+}
+
+// Big soft cloud shadows drifting by (the city map uses them too)
+function drawCloudShadows(roomEl) {
+  if (currentWeather() === "rainy") return;   // it's all grey in the rain
+  for (let i = 0; i < 2; i++) {
+    const cloud = document.createElement("div");
+    cloud.className = "scene-extra cloud-shadow";
+    cloud.style.top = (15 + i * 45) + "%";
+    cloud.style.animationDelay = (-i * 14) + "s";
+    cloud.style.animationDuration = (currentWeather() === "windy" ? 14 : 30) + "s";
+    roomEl.appendChild(cloud);
   }
 }
 
@@ -165,13 +299,17 @@ function drawNeighborhoodExtras(roomEl) {
 function fillHouseLabel(label, house) {
   label.textContent = house.name + (house.mine ? " (you)" : "");
   if (house.damage) label.insertAdjacentHTML("afterbegin", pixelIcon(house.damage));   // a fixed icon, not player text
+  // A colored dot: green = active, yellow = away, grey = inactive (state.js)
+  const status = activityStatus(house.lastLogin);
+  label.insertAdjacentHTML("afterbegin", `<span class="status-dot ${status}"></span>`);
+  label.classList.toggle("inactive", status === "inactive");
 }
 
 // Updates the mini houses and labels in place (leaves fell, a storm hit...),
 // without restarting the cars' animations. main.js calls it every second.
 function refreshNeighborhood() {
   if (currentScene !== "neighborhood") return;
-  for (const house of allHouses()) {
+  for (const house of housesIn(currentNeighborhood)) {
     const el = document.querySelector(`[data-house="${house.id}"]`);
     const image = "url(" + miniHousePicture(house) + ")";
     if (el && el.style.backgroundImage !== image) {
@@ -188,18 +326,32 @@ function refreshNeighborhoodLabels() {
 }
 
 // ---------------------------------------------------------
-// Visiting a neighbor
+// Visiting, visit counts and likes
 // ---------------------------------------------------------
 function visitHouse(id) {
-  if (!NEIGHBORS.some((n) => n.id === id)) return;   // only real neighbors
+  if (id === "me" || !findHouse(id)) return;          // only real houses, not yours
   visitingId = id;
+  // Count the visit (just tracked for now; later: "most visited house" ranking)
+  const visits = state.neighborhood.visits;
+  visits[id] = (Object.hasOwn(visits, id) ? visits[id] : 0) + 1;
+  saveState();
   growLeaves(id);                                     // leaves fell while you were away (leaves.js)
   if (currentScene === "visit") currentScene = null;  // so enterScene redraws for the new house
   enterScene("visit");
 }
 
+// Like (or un-like) a house. One like per house per player.
+function toggleLike(id) {
+  if (id === "me" || !findHouse(id)) return;          // you can't like your own house
+  const likes = state.neighborhood.likes;
+  if (Object.hasOwn(likes, id)) delete likes[id];
+  else likes[id] = true;
+  saveState();
+  drawScenePanel();
+}
+
 // ---------------------------------------------------------
-// Natural disasters
+// Natural disasters (they hit houses in YOUR neighborhood)
 // ---------------------------------------------------------
 
 // The damage on a house: null, "flood" or "hurricane"
@@ -216,7 +368,7 @@ function rollDisaster(weather) {
   for (const type in RULES.disasters) {
     const disaster = RULES.disasters[type];
     if (disaster.weather !== weather || Math.random() >= disaster.chance) continue;
-    const safe = allHouses().filter((house) => !house.damage);   // not already damaged
+    const safe = housesIn(MY_NEIGHBORHOOD).filter((house) => !house.damage);   // not already damaged
     if (safe.length === 0) return;
     hitHouse(pickRandom(safe).id, type);
     return;   // one disaster at a time
@@ -247,7 +399,7 @@ function whyCantRepair(houseId) {
   return "";
 }
 
-// Pays and repairs. Fixing a NEIGHBOR's house also gives you XP.
+// Pays and repairs. Fixing a NEIGHBOR's house also gives you XP and hearts.
 function repairHouse(houseId) {
   const house = findHouse(houseId);
   if (!house || whyCantRepair(houseId) !== "") return;   // check again: never trust the click
@@ -271,7 +423,7 @@ function repairHouse(houseId) {
   redrawIfShowing(houseId);
 }
 
-// Clears every disaster in the neighborhood (dev panel)
+// Clears every disaster (dev panel)
 function clearDisasters() {
   state.neighborhood.damage = {};
   saveState();
@@ -287,19 +439,24 @@ function redrawIfShowing(houseId) {
 }
 
 // ---------------------------------------------------------
-// The scene panel: a small wooden sign under the HUD that says whose
-// yard this is and shows the repair button when a storm hit it.
+// The scene panel: a small wooden sign under the HUD.
+//   neighborhood map -> its name and free lots
+//   a yard           -> whose it is, last login, visits, likes, repairs
+//   the city map     -> city-map.js draws it
 // ---------------------------------------------------------
 function drawScenePanel() {
   const panel = document.getElementById("scene-panel");
+  if (currentScene === "city") return drawCityPanel(panel);              // city-map.js
+  if (currentScene === "neighborhood") return drawNeighborhoodPanel(panel);
+
   const house = currentScene === "visit" ? visitedHouse()
     : currentScene === "yard" ? findHouse("me") : null;
   panel.hidden = !house || (!house.damage && house.mine);
   if (panel.hidden) return;
 
   // main.js calls this every second: only rebuild when something changed,
-  // so a click on the button never gets lost
-  const signature = [house.id, house.leaves > 0, house.damage, whyCantRepair(house.id)].join("|");
+  // so a click on a button never gets lost
+  const signature = ["yard", house.id, house.leaves > 0, house.damage, whyCantRepair(house.id), house.liked].join("|");
   if (panel.dataset.signature === signature) return;
   panel.dataset.signature = signature;
 
@@ -308,6 +465,19 @@ function drawScenePanel() {
     const title = document.createElement("b");
     title.textContent = house.name + "'s house";   // a player name: textContent only
     panel.appendChild(title);
+    const seen = document.createElement("div");
+    seen.className = "small";
+    seen.innerHTML = `<span class="status-dot ${activityStatus(house.lastLogin)}"></span> `;
+    seen.append("Last login: " + timeAgo(house.lastLogin));
+    panel.appendChild(seen);
+    // Visits and likes, with the like button
+    const social = document.createElement("div");
+    social.className = "social-row";
+    social.innerHTML = `
+      <span class="small">${pixelIcon("visits")} ${house.visits} visits</span>
+      <button class="like-button ${house.liked ? "liked" : ""}" data-like="${house.id}"
+        title="${house.liked ? "Remove your like" : "Like this house"}">${pixelIcon("like")} ${house.likes}</button>`;
+    panel.appendChild(social);
     const hint = document.createElement("div");
     hint.className = "small";
     hint.textContent = house.leaves ? "Click the leaves to help clean up!" : "The yard is clean.";
@@ -325,12 +495,29 @@ function drawScenePanel() {
   }
 }
 
-// Connects the panel's repair button and the map button. main.js calls this once.
+// The neighborhood map's sign: its name and how many lots are free
+function drawNeighborhoodPanel(panel) {
+  const houses = housesIn(currentNeighborhood).length;
+  const free = RULES.neighborhood.houses - houses;
+  const signature = ["nh", currentNeighborhood, houses].join("|");
+  panel.hidden = false;
+  if (panel.dataset.signature === signature) return;
+  panel.dataset.signature = signature;
+  panel.innerHTML = `
+    <b>${pixelIcon("map")} ${neighborhoodName(currentNeighborhood)}</b>
+    <div class="small">${houses} houses · ${free} free lot${free === 1 ? "" : "s"}</div>
+    <div class="small">${currentNeighborhood === MY_NEIGHBORHOOD ? "Your neighborhood" : "Click a house to visit"}</div>`;
+}
+
+// Connects the panel's buttons and the map button. main.js calls this once.
 function setupNeighborhood() {
   document.getElementById("scene-panel").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-repair]");
-    if (button) repairHouse(button.dataset.repair);
+    const repair = event.target.closest("[data-repair]");
+    const like = event.target.closest("[data-like]");
+    if (repair) repairHouse(repair.dataset.repair);
+    if (like) toggleLike(like.dataset.like);
+    cityPanelClick(event);   // city-map.js: its own buttons
   });
-  document.getElementById("map-button").addEventListener("click", () => enterScene("neighborhood"));
+  document.getElementById("map-button").addEventListener("click", () => showNeighborhood(MY_NEIGHBORHOOD));
   document.getElementById("map-button").innerHTML = pixelIcon("map");
 }

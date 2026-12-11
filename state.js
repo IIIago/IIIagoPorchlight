@@ -56,15 +56,24 @@ function createNewState() {
 
     // Your name, shown over your house in the neighborhood (change it in Profile)
     name: "Player",
+    // Your player number, to find you with the Search app. Later the
+    // SERVER gives each player a unique id; for now it's random.
+    playerId: 10000 + Math.floor(Math.random() * 90000),
 
     // The neighborhood (neighborhood.js, leaves.js). For now the neighbors
     // are made up, so their leaves and storm damage are kept here.
     //   damage -> { houseId: "flood" | "hurricane" }   ("me" = your house)
     //   yards  -> { neighborId: { leaves: [...], lastLeaf: time } }
-    neighborhood: { damage: {}, yards: {} },
+    //   visits -> { houseId: how many times YOU visited it }
+    //   likes  -> { houseId: true } the houses you liked
+    neighborhood: { damage: {}, yards: {}, visits: {}, likes: {} },
 
     // Friendship points (hearts), earned by helping others (ranking.js)
     friendship: 0,
+
+    // When you opened the game, newest first (the Profile shows them).
+    // Later the SERVER records logins: a save can be edited.
+    loginLog: [],
 
     // The city (city.js). For now the shared storage is kept here too.
     //   storage -> what's in the city storage   donated -> what YOU gave
@@ -76,6 +85,9 @@ function createNewState() {
       taxPaid: 0,
       taxDebt: 0,
       lastTax: Date.now(),
+      // The buildings on the city map: { type: cell } (city-map.js).
+      // Every city starts with only the City Hall.
+      buildings: { cityHall: "r1c2" },
     },
 
     room: createStartingRoom(),
@@ -250,6 +262,8 @@ function loadState() {
       // New fields for the city and the ranking
       state.city = { ...fresh.city, ...state.city };
       if (typeof state.friendship !== "number") state.friendship = 0;
+      if (!Array.isArray(state.loginLog)) state.loginLog = [];
+      if (!Number.isInteger(state.playerId)) state.playerId = fresh.playerId;
       return;
     }
   } catch (error) {
@@ -278,6 +292,31 @@ function addTraitXp(traitId, amount) {
   state.traits[traitId] = Math.max(0, state.traits[traitId] + amount);
   saveState();
   return getLevel(state.traits[traitId]) - levelBefore;
+}
+
+// Writes down that you opened the game now (main.js calls it once).
+function recordLogin() {
+  state.loginLog.unshift(Date.now());                          // add to the front
+  state.loginLog = state.loginLog.slice(0, RULES.activity.logSize);   // keep the newest
+  saveState();
+}
+
+// How long ago a time was, in words: "just now", "5 min ago", "3 hours ago", "2 days ago"
+function timeAgo(time) {
+  const minutes = Math.floor((Date.now() - time) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return minutes + " min ago";
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return hours + (hours === 1 ? " hour ago" : " hours ago");
+  return Math.floor(hours / 24) + " days ago";
+}
+
+// "active", "away" or "inactive", from when a player last logged in
+function activityStatus(lastLogin) {
+  const days = (Date.now() - lastLogin) / 86400000;   // 86 400 000 ms = 1 day
+  if (days >= RULES.activity.inactiveDays) return "inactive";
+  if (days >= RULES.activity.awayDays) return "away";
+  return "active";
 }
 
 // Checks a name. Returns "" if it's OK, or what's wrong with it.

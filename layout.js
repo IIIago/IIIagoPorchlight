@@ -69,6 +69,8 @@ function drawColorBar() {
 
 // Turns edit mode on or off.
 function toggleEditLayout() {
+  // In the city, the Edit button moves buildings instead (city-map.js)
+  if (currentScene === "city") return toggleCityEdit();
   // Only your own room and yard can be edited (not a neighbor's house!)
   if (!editingLayout && !SCENES[currentScene].editable) {
     showMessage("You can only edit your own house.");

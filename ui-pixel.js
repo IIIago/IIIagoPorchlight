@@ -402,6 +402,25 @@ const PIXEL_ICONS = {
     p.rect(3, 7, 10, 8, "#e8a427");
     p.rect(7, 10, 2, 3, "#6d4320");
   },
+  visits(p) {  // an eye: how many times people looked at a house
+    p.ellipse(8, 8, 7, 4, "#f4f1ea");
+    p.ellipse(8, 8, 3, 3, "#3d7dd1");
+    p.ellipse(8, 8, 1, 1, "#1d1d2b");
+    p.px(7, 6, "#ffffff");
+  },
+  like(p) {    // a thumbs-up
+    p.rect(2, 7, 3, 7, "#3d7dd1");               // the sleeve
+    p.rect(5, 7, 8, 7, "#f2c39b");               // the fist
+    p.rect(7, 2, 3, 6, "#f2c39b");               // the thumb
+    p.rect(12, 8, 2, 5, "#f2c39b");
+    for (let y = 9; y < 14; y += 2) p.rect(9, y, 4, 1, "#d9a07a");   // fingers
+  },
+  search(p) {  // a magnifying glass
+    p.ellipse(7, 7, 5, 5, "#8d99ae");
+    p.ellipse(7, 7, 3, 3, "#bfe6f7");
+    p.px(6, 5, "#ffffff");
+    for (let i = 0; i < 4; i++) p.rect(10 + i, 10 + i, 3, 3, "#6d4c33");
+  },
   check(p) {   // "done"
     for (let i = 0; i < 4; i++) p.rect(2 + i, 7 + i, 3, 3, "#6cbf4f");
     for (let i = 0; i < 7; i++) p.rect(5 + i, 10 - i, 3, 3, "#6cbf4f");

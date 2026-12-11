@@ -58,6 +58,19 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Player name in the HUD. City app: city storage (donate gold or resources) and taxes (gold, paid automatically).
   Friendship points (hearts) for helping neighbors, Ranking app with "Neighborhood Friend".
   Floating "+2 [icon]" rewards when cleaning leaves. Dev: clear all disasters, charge tax now.
+- Last login: everyone's last login is visible (dot on the map label: green active, yellow away 3+ days,
+  grey inactive 14+ days; "Last login" in the visit sign; "seen ... ago" in the ranking).
+  Your login history (last 10) is in Profile.
+- City view (city button): the whole city from above on a 6 × 4 grid: City Hall in the middle, 5 neighborhoods
+  (click one to see it), 3 "soon" fields for growth, 15 plots for 14 building types drawn in pixel art, cars,
+  cloud shadows. Click a building to see its cost. The mayor can move buildings between plots (or swap them),
+  never on top of each other. Buildings are visual only for now.
+- 5 neighborhoods full of made-up players. After 30 days away a house leaves the map: its lot shows a
+  "FREE" sign (on the neighborhood map and the city map) and the player's data is stored.
+- Search app: find any player by name or #id, see their character, neighborhood and last login, and jump
+  to their neighborhood, where their house blinks. Visit counts and likes (one per house) on every house.
+  Profile shows your #id, house visits and likes. Taxes lowered to 1 gold a day.
+  Dev: build one or all buildings, remove all buildings, "Be the mayor" toggle.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -104,12 +117,30 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 
 ## World structure
 - **House** inside a **Neighborhood** (up to 10 houses) inside a **City**.
-- **A city = 10 neighborhoods × 10 players = 100 players** (idea, 2026-12-11).
-  New players fill the newest city; when it reaches 100, the next new player **creates a new city**.
-  So cities stay small enough that everyone can know the mayor and their neighbors.
-- Open questions: what happens to houses of players who stop playing (empty lots after N weeks of inactivity,
-  so new players can join)? Do new players get a random neighborhood or fill one neighborhood at a time
-  (filling one at a time makes neighborhoods lively faster)? Can a big famous city grow past 100?
+- **Cities start with 5 neighborhoods (50 players) and GROW** (decided 2026-12-11).
+  The mayor invests city storage resources in an "expansion" project to open a new neighborhood
+  (6, 7... up to 10 = 100 players, maybe more later). A well-run city grows; a neglected one doesn't.
+- New players join the newest city that has a free lot. When every city is full, the next new player
+  **creates a new city**. So cities stay small enough that everyone knows the mayor and their neighbors.
+- **City availability board** (later): a list of every city with its free lots, mayor, buildings, buffs and
+  population, so players browse and move to better cities. Growing your city attracts new players.
+- Open question: random neighborhood or fill one at a time? (Filling one at a time makes neighborhoods lively faster.)
+
+## Players who stop playing (decided 2026-12-11: never delete progress)
+Everyone can see each player's **last login** (built). Then, step by step:
+1. **Active** (played in the last 3 days): normal.
+2. **Away** (3-14 days, yellow dot): the house stays, but looks away: curtains closed, mail piling up,
+   leaves and weeds growing. Neighbors can clean their yard and earn hearts, so even away players help the
+   social loop. **Taxes pause** (no debt spiral for someone on a break).
+3. **Inactive** (14+ days, grey dot): the house is still there.
+4. **Moved out** (30+ days, built): the house leaves the map and the lot shows a **"FREE" sign** (on the
+   neighborhood map and the city map). The player's data is **stored** (house, furniture, gold, resources,
+   traits, hearts, everything). They can still be found with the Search app. Simple: no moving truck.
+5. **Coming back** (later, on the server): the game tries the **same neighborhood**; if it's full, the **same
+   city**; if the city is full, the **most recent city** with room. The house comes back exactly as it was.
+- No vacation mode (decided 2026-12-11).
+- **Inactive mayor:** already planned (after 3 days the runner-up takes over).
+- **Security:** the server must count the days (a player could fake their last login in the browser).
 - Players earn money to move out if they desire.
 
 ## Your house
@@ -317,7 +348,8 @@ they hate feeling pushed to pay to finish a set.
 - **Hearts (friendship points)** are earned ONLY by helping others: cleaning a neighbor's leaves (+1),
   repairing a neighbor's house after a disaster (+20). Later: crafting for a friend, gifts, help with timers.
 - **Ranking app:** "Neighborhood Friend" sorts the neighborhood by hearts. Later the weekly #1 gets the title.
-- More rankings later: city donors, best crafters, richest, most visited house...
+- More rankings later: city donors, best crafters, richest, most visited / most liked house
+  (visits and likes are already counted).
 
 ## Neighborhood (social)
 - Visit friends, clean their yard, give gifts.
@@ -330,6 +362,13 @@ they hate feeling pushed to pay to finish a set.
 - Mayor is a player elected by majority vote. Term around 2 weeks.
 - If the mayor doesn't log in for 3 days, the second most voted player takes over.
 - Mayor receives a small contribution from each neighborhood to construct buildings.
+- **City view (built, visual only):** a screen like the neighborhood map, showing the whole city on a 6 × 4 grid
+  with roads. City Hall in the middle (it never moves), the 5 neighborhoods on the sides, 3 "soon" fields
+  where new neighborhoods open when the city grows, and 15 plots. 14 building types (+ City Hall), each with
+  a name, description, cost (paid from the city storage) and build time in `RULES.cityBuildings`.
+  **The mayor personalizes the city a little:** pick a building, then a plot, to move it (or swap with
+  another building). One building per plot, so nothing can overlap. Later: building really costs storage
+  resources and takes days, the server checks who is mayor, and each building unlocks jobs or buffs.
 - Every city has a City Hall. Possible buildings: police station, fire department, prison, schools (high school, college), research center, hospital, pharmacy, shopping, grocery, bank, hotel, restaurant, supermarket, and more.
 - Buildings cost a lot and take about 5 days. They create jobs for the population.
 - Mayor can buff something for 24h. Example: research 20% faster and 20% more XP (or money, to decide).
@@ -338,7 +377,7 @@ they hate feeling pushed to pay to finish a set.
   things that help everyone** (buildings, disaster repairs, events). Nobody can take from it for themselves,
   not even the mayor; the City app tells players this. Later: the mayor's spending is public, so everyone can check.
 - **Taxes (built):** the cost of living, only in gold, paid automatically every game day into the storage.
-  The mayor chooses the amount (fixed at 10 gold for now). Not enough gold = a debt, paid first next time.
+  The mayor chooses the amount (fixed at 1 gold a day for now). Not enough gold = a debt, paid first next time.
   Later: what debts cause, tax limits so a mayor can't ruin players, tax breaks after disasters.
 - Players can donate to the city. Donations will get their own ranking.
 - For now the city (Maple Bay), its mayor (Rosa) and the storage are made up and live in your save.
@@ -346,7 +385,7 @@ they hate feeling pushed to pay to finish a set.
 
 ## Moving and joining cities
 - Move to another city, for example to live near a friend or a famous player.
-- Search players, find their city, apply to join.
+- Search players (built: Search app, by name or #id), find their city, apply to join.
 - If there's room, join instantly. If full, an application message goes to the mayor, who must make room.
 
 ## Developer tools (very important)
@@ -380,6 +419,8 @@ they hate feeling pushed to pay to finish a set.
    Then: pixel-art UI, 30 furniture + 15 garden items in sections, Market app, professions, 100-furniture room (done).
    Then: phone navigation: round home button, back button at the top of every app (done).
    Then: neighborhood screen, visiting, player name, weather, natural disasters and repairs, fallen leaves (done).
+   Then: city storage, taxes, hearts, ranking, last login (done).
+   Then: city view with buildings (visual), 5 neighborhoods, free lots, Search app, visits and likes (done).
    **Next:** pet adoption center + rare finds on city trips (see "Luck and collecting"). Browser prototype first,
    rolls move to the server in step 9.
 9. Google sign-in, server, database, API. Move rules to the server.
