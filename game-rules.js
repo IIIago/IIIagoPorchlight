@@ -745,6 +745,27 @@ const RULES = {
   // XP needed for level 1 (see getLevel below)
   xpPerLevel: 100,
 
+  // TRIP MINI-GAME (minigame.js, fun pass F3): while you're out, help once per trip.
+  // A marker swings along a bar; click when it's over the gold zone.
+  //   rounds      -> how many tries
+  //   perfectZone, goodZone -> the zones' widths (part of the bar: 0.08 = 8%)
+  //   speed       -> how many bar-widths the marker moves per second in round 1
+  //   speedUp     -> each round is this much faster (1.15 = +15%)
+  //   points      -> per try
+  //   bonusPerPoint -> extra materials per point: 10 points (all perfect) = +50%
+  //   perfectRunSpecial -> ALL perfect: this many extra special materials of the place
+  // Playing is optional: skipping it never makes a trip worse than before.
+  minigame: {
+    rounds: 5,
+    perfectZone: 0.08,
+    goodZone: 0.24,
+    speed: 0.6,
+    speedUp: 1.15,
+    points: { perfect: 2, good: 1, miss: 0 },
+    bonusPerPoint: 0.05,
+    perfectRunSpecial: 1,
+  },
+
   // THE TUTORIAL (tutorial.js, fun pass F2): a neighbor shows you around.
   //   maxSeconds -> the first trip and the first craft take at most this many REAL seconds
   //                 (even when an hour is a real hour), so you see results right away
@@ -1121,4 +1142,24 @@ function isSoldInShop(kind, id) {
   if (kind === "room") return Object.hasOwn(RULES.crafting.recipes, id) && !blueprintPlace(id);
   if (kind === "yard") return Object.hasOwn(RULES.decorations.items, id);
   return false;
+}
+
+// TRIP MINI-GAME: the most points you can get (5 rounds × 2 = 10)
+function getMinigameMaxPoints() {
+  return RULES.minigame.rounds * RULES.minigame.points.perfect;
+}
+
+// The extra materials for some points: 0.05 per point (10 points = +50%).
+// SECURITY: points come from the browser, so they're checked: a whole number, 0 to the max.
+function getMinigameBonus(points) {
+  const safe = Number.isInteger(points) ? Math.min(Math.max(points, 0), getMinigameMaxPoints()) : 0;
+  return safe * RULES.minigame.bonusPerPoint;
+}
+
+// A trip's materials with the mini-game bonus: { wood: 10 } + 30% -> { wood: 13 }
+function applyMinigameBonus(haul, points) {
+  const bonus = getMinigameBonus(points);
+  const result = {};
+  for (const thing in haul) result[thing] = Math.round(haul[thing] * (1 + bonus));
+  return result;
 }

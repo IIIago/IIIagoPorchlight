@@ -161,6 +161,7 @@ function setupDevPanel() {
       <h3>Trips</h3>
       <div class="dev-row">
         <button data-action="trip-event">Trip story now</button>
+        <button data-action="minigame-again" title="Play the mini-game again on this trip">Mini-game again</button>
         <button data-action="pet-walks">+5 walks (all pets)</button>
       </div>
 
@@ -233,6 +234,11 @@ function setupDevPanel() {
       const amount = data.action === "xp" ? 100 : getXpForLevel(getLevel(xp) + 1) - xp;
       addTraitXp(traitId, amount);
       devLog(traitId + " +" + amount + " XP -> level " + getLevel(state.traits[traitId]));
+    }
+    else if (data.action === "minigame-again") {
+      if (state.activity) delete state.activity.minigame;
+      saveState();
+      devLog(state.activity && state.activity.type === "gather" ? "Mini-game: you can play again" : "Mini-game: start a trip first");
     }
     else if (data.action === "tutorial-restart") {
       state.tutorial.step = "hello";

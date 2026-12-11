@@ -31,6 +31,7 @@ setupQuests();    // quests.js:    today's quest board
 setupNotifications(); // notifications.js: the saved list, the report popup
 setupTripEvents(); // trip-events.js: a story waiting for your choice?
 setupTripScenes(); // trip-scenes.js: the trip animation and the activity card
+setupMinigame();  // minigame.js:  the "Help out!" game during trips
 setupHome();      // home.js:      the storage crate (catch up on time away), comfort chip
 setupCharacter(); // character.js: create the character and start it
 updateHealthLook(); // health.js:  show the health state on the character
@@ -46,6 +47,7 @@ function gameTick() {
   refreshOutside(); // outside.js:    same for the window menu
   refreshComputer(); // computer.js:  same for the computer (the timers)
   updateActivityCard(); // trip-scenes.js: what you're doing + time left
+  updateMinigameButton(); // minigame.js: "Help out!" while you're on a trip
   checkHealth();    // health.js:     has the health state run out?
   updateHealthChip(); // hud.js:      count down the time left
   checkWeather();   // weather.js:    new weather? (maybe a storm)

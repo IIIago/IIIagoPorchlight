@@ -41,6 +41,16 @@
 
   <!-- What you're doing right now + the time left (trip-scenes.js) -->
   <button id="activity-card" hidden></button>
+  <!-- On a trip: "Help out!" starts the mini-game (minigame.js) -->
+  <button id="minigame-button" hidden></button>
+  <!-- THE TRIP MINI-GAME: a timing game (minigame.js fills it) -->
+  <div id="minigame-popup" hidden>
+    <div class="popup-top">
+      <b class="popup-title" id="minigame-title"></b>
+      <button id="minigame-close" title="Stop (your points so far count)">✕</button>
+    </div>
+    <div id="minigame-content"></div>
+  </div>
 
   <!-- POPUP: the door's "go outside" menu. outside.js fills it. -->
   <div id="popup" hidden>
@@ -159,6 +169,7 @@
   <script src="sound.js"></script>
   <script src="tutorial.js"></script>
   <script src="trip-scenes.js"></script>
+  <script src="minigame.js"></script>
   <script src="home.js"></script>
   <script src="market.js"></script>
   <script src="phone.js"></script>
