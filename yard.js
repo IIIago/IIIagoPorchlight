@@ -153,6 +153,7 @@ function randomLook() {
     look[field] = pickRandom(Array.isArray(options) ? options : Object.keys(options));
   }
   if (Math.random() < 0.6) look.beard = "none";   // beards are less common
+  if (Math.random() < 0.5) look.accessory = "none";   // decorations too
   return look;
 }
 

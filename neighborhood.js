@@ -54,6 +54,7 @@ function lookFromSeed(seed) {
     look[field] = list[Math.floor(hash(seed * 3.3 + k++) * list.length)];
   }
   if (hash(seed + 0.77) < 0.6) look.beard = "none";
+  if (hash(seed + 0.41) < 0.5) look.accessory = "none";   // decorations are less common
   return look;
 }
 

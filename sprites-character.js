@@ -2,48 +2,25 @@
 // CHARACTER SPRITES (pixel art, 32 × 48 pixels)
 // Drawn with simple shapes (rectangles), layer by layer:
 //   1. legs + shoes   2. bottom (pants, shorts, skirt)
-//   3. torso + top    4. arms    5. head + face
-//   6. beard          7. hair    8. extras (bandage, blush)
+//   3. torso + top    4. arms    5. head: face shape, eyes, nose, mouth
+//   6. facial hair    7. hair    8. decoration (piercings, glasses...)
+//   9. extras for health (bandage, blush)
 // Then a soft outline goes around everything (pixel-art.js).
 //
-// Layers are what make customization easy: a new hairstyle is
-// one new function in HAIR_DRAW, new clothes are a new entry in
-// TOPS or BOTTOMS.
+// Layers are what make customization easy: every style below is a small
+// entry in a list. To add a new eye style, add one entry to EYES.
+// The Appearance app (appearance.js) shows these lists with arrows.
 //
 // Three directions: "down" (facing us), "up" (back), "side"
 // (facing right; facing left is the same picture, flipped).
 // Light comes from the top-left: left edges lighter, right darker.
 // =========================================================
 
-// The names shown in the Appearance app (appearance.js)
-const HAIR_NAMES = { short: "Short", long: "Long", bald: "Bald" };
-const HAIR_STYLES = HAIR_NAMES;   // the list of styles (same keys)
-
-const BEARDS = {
-  none: { name: "None" },
-  stubble: { name: "Stubble" },
-  mustache: { name: "Mustache" },
-  full: { name: "Full beard" },
-};
-
-//   sleeves: short sleeves in the top's color (else bare arms)
-//   skirt:   a skirt in the TOP's color (a dress)
-const TOPS = {
-  tshirt: { name: "T-shirt", sleeves: true },
-  tank:   { name: "Tank top" },
-  dress:  { name: "Dress", sleeves: true, skirt: true },
-};
-
-//   bareFrom: legs show skin from this row down (shorts)
-//   skirt:    a skirt in the BOTTOM's color
-const BOTTOMS = {
-  pants:  { name: "Pants" },
-  shorts: { name: "Shorts", bareFrom: 38 },
-  skirt:  { name: "Skirt", skirt: true },
-};
-
 const EYE_COLOR = "#2d2238";
 const MOUTH_COLOR = "#b5534a";
+const LIPSTICK_COLOR = "#d1243d";
+const METAL = "#d9dde3";        // piercings
+const GOLD = "#ffd35a";         // earrings, buttons
 
 // A rectangle with its corners cut off: looks round in pixel art
 function roundRect(p, x, y, w, h, color) {
@@ -51,216 +28,293 @@ function roundRect(p, x, y, w, h, color) {
   p.rect(x, y + 1, w, h - 2, color);
 }
 
+// =========================================================
+// THE STYLE LISTS
+// Every list is { id: { name, ...settings, draw? } }. The ids are saved,
+// so never rename one (old saves would fall back to the default).
+// =========================================================
+
 // ---------------------------------------------------------
-// 1-2. LEGS, SHOES and the BOTTOM
+// FACE SHAPES: they change the lower half of the head (the hair covers the top)
+//   jaw    -> how many pixels each row is cut on each side, from the chin UP
+//   cheeks -> [from row, to row]: the face is 1 pixel wider there
+//   narrow -> the whole face is thinner by this much on each side
+//   extra  -> rows added to the chin (a longer face)
 // ---------------------------------------------------------
+const FACES = {
+  round:   { name: "Round",   jaw: [2, 1] },
+  oval:    { name: "Oval",    jaw: [3, 2, 1, 1] },
+  square:  { name: "Square",  jaw: [1] },
+  heart:   { name: "Heart",   jaw: [5, 4, 3, 2, 1, 1] },
+  long:    { name: "Long",    jaw: [3, 2, 1], extra: 1 },
+  chubby:  { name: "Chubby",  jaw: [3, 1], cheeks: [13, 18] },
+  diamond: { name: "Diamond", jaw: [4, 3, 2, 1], cheeks: [10, 13] },
+  pear:    { name: "Pear",    jaw: [1], cheeks: [15, 19] },
+  narrow:  { name: "Narrow",  jaw: [2, 1], narrow: 1 },
+  wide:    { name: "Wide",    jaw: [2, 1], cheeks: [8, 18] },
+};
 
-// Where each leg is for a direction and pose: [x, top, width, footLift, which]
-// (footLift = how many pixels the foot is raised, for walking)
-function legPositions(dir, pose) {
-  if (dir === "side") {
-    if (pose === "walkA") return [[10, 33, 5, 1, "back"], [17, 33, 5, 0, "front"]];
-    return [[13, 33, 6, 0, "front"]];
-  }
-  if (pose === "walkA") return [[10, 33, 5, 2], [17, 33, 5, 0]];
-  if (pose === "walkB") return [[10, 33, 5, 0], [17, 33, 5, 2]];
-  return [[10, 33, 5, 0], [17, 33, 5, 0]];
-}
+// ---------------------------------------------------------
+// EYES: each draw() paints ONE eye. ex = its left column (11 or 19).
+// out = the side away from the nose (-1 for the left eye, +1 for the right),
+// for things like eyelashes and eyebrows that point outward.
+// Closed eyes (blinking) are always a simple line.
+// ---------------------------------------------------------
+const EYES = {
+  normal: { name: "Normal", draw(p, ex) {
+    p.rect(ex, 11, 2, 3, EYE_COLOR);
+    p.px(ex, 11, "#ffffff");                       // the shine that makes eyes look alive
+  } },
+  big: { name: "Big", draw(p, ex, out) {
+    const x = out < 0 ? ex - 1 : ex;
+    p.rect(x, 10, 3, 4, EYE_COLOR);
+    p.px(x, 10, "#ffffff");
+    p.px(x + 1, 11, "#ffffff");
+  } },
+  small: { name: "Small", draw(p, ex) {
+    p.rect(ex, 12, 2, 2, EYE_COLOR);
+  } },
+  sleepy: { name: "Sleepy", draw(p, ex, out, c) {
+    p.rect(ex, 12, 2, 2, EYE_COLOR);
+    p.rect(ex, 11, 2, 1, c.skinDark);              // heavy eyelid
+    p.px(ex, 12, "#ffffff");
+  } },
+  happy: { name: "Happy", draw(p, ex) {           // little arches: ^ ^
+    p.px(ex - 1, 13, EYE_COLOR);
+    p.rect(ex, 12, 2, 1, EYE_COLOR);
+    p.px(ex + 2, 13, EYE_COLOR);
+  } },
+  lashes: { name: "Lashes", draw(p, ex, out) {
+    EYES.normal.draw(p, ex);
+    const lx = out < 0 ? ex - 1 : ex + 2;          // lashes on the outer corner
+    p.px(lx, 11, EYE_COLOR);
+    p.px(lx + out, 10, EYE_COLOR);
+  } },
+  angry: { name: "Angry", draw(p, ex, out, c) {
+    EYES.normal.draw(p, ex);
+    p.px(out < 0 ? ex : ex + 1, 9, c.hairDark);    // eyebrows pointing down to the nose
+    p.px(out < 0 ? ex + 1 : ex, 10, c.hairDark);
+  } },
+  sad: { name: "Sad", draw(p, ex, out, c) {
+    EYES.normal.draw(p, ex);
+    p.px(out < 0 ? ex : ex + 1, 10, c.hairDark);   // eyebrows rising to the nose
+    p.px(out < 0 ? ex + 1 : ex, 9, c.hairDark);
+  } },
+  sparkly: { name: "Sparkly", draw(p, ex) {
+    p.rect(ex, 11, 2, 3, "#3d7dd1");               // a blue iris
+    p.px(ex + 1, 13, EYE_COLOR);
+    p.px(ex, 11, "#ffffff");
+    p.px(ex + 1, 12, "#ffffff");
+  } },
+  cat: { name: "Cat", draw(p, ex, out) {          // thin and tilted up outward
+    p.rect(ex, 12, 2, 2, EYE_COLOR);
+    p.px(out < 0 ? ex - 1 : ex + 2, 11, EYE_COLOR);
+    p.px(out < 0 ? ex + 1 : ex, 12, "#ffffff");
+  } },
+};
 
-function drawLegs(p, b) {
-  const c = b.c;
-  const legColor = (y) => {
-    if (b.skirt) return c.skin;                                     // skirt or dress: bare legs
-    if (b.bottom.bareFrom && y >= b.bottom.bareFrom) return c.skin; // shorts
-    return c.pants;
-  };
+// ---------------------------------------------------------
+// NOSES: down = facing us (the middle of the face is columns 15-16),
+// side = the bump that sticks out of the face in profile (column 24)
+// ---------------------------------------------------------
+const NOSES = {
+  dot: { name: "Dot",
+    down(p, c) { p.px(16, 15, c.skinDark); },
+    side(p, c) { p.rect(24, 13, 1, 2, c.skin); } },
+  button: { name: "Button",
+    down(p, c) { p.rect(15, 15, 2, 1, c.skinDark); p.px(15, 14, c.skinLight); },
+    side(p, c) { p.rect(24, 13, 1, 3, c.skin); p.px(25, 14, c.skin); } },
+  long: { name: "Long",
+    down(p, c) { p.rect(16, 12, 1, 3, c.skinDark); p.px(15, 15, c.skinDark); },
+    side(p, c) { p.rect(24, 11, 1, 4, c.skin); p.px(25, 14, c.skin); } },
+  wide: { name: "Wide",
+    down(p, c) { p.px(14, 15, c.skinDark); p.px(17, 15, c.skinDark); p.rect(15, 14, 2, 1, c.skinLight); },
+    side(p, c) { p.rect(24, 13, 2, 2, c.skin); } },
+  pointy: { name: "Pointy",
+    down(p, c) { p.rect(16, 13, 1, 2, c.skinDark); p.rect(15, 15, 2, 1, c.skinDark); },
+    side(p, c) { p.rect(24, 12, 1, 3, c.skin); p.px(25, 13, c.skin); p.px(26, 13, c.skin); } },
+};
 
-  if (b.pose === "sit") {
-    // Sitting, seen from the front: thighs come toward us, then shins
-    for (let y = 33; y < 38; y++) p.rect(9, y, 14, 1, y === 33 ? shade(legColor(36), 0.15) : legColor(36));
-    for (const x of [10, 17]) {
-      for (let y = 38; y < 43; y++) p.rect(x, y, 5, 1, legColor(40));
-      p.rect(x + 4, 38, 1, 5, shade(legColor(40), -0.2));
-      roundRect(p, x - (x === 10 ? 1 : 0), 43, 6, 4, c.shoes);
+// ---------------------------------------------------------
+// MOUTHS (lips = the mouth color: red with lipstick)
+// ---------------------------------------------------------
+const MOUTHS = {
+  smile: { name: "Smile",
+    down(p, c, lips) { p.rect(15, 17, 2, 1, lips); p.px(14, 16, c.skinDark); p.px(17, 16, c.skinDark); },
+    side(p, c, lips) { p.rect(21, 17, 2, 1, lips); p.px(23, 16, c.skinDark); } },
+  grin: { name: "Big grin",
+    down(p, c, lips) { p.rect(14, 16, 4, 2, lips); p.rect(15, 16, 2, 1, "#ffffff"); p.px(13, 16, c.skinDark); p.px(18, 16, c.skinDark); },
+    side(p, c, lips) { p.rect(21, 16, 2, 2, lips); p.px(22, 16, "#ffffff"); } },
+  open: { name: "Surprised",
+    down(p, c, lips) { p.rect(15, 16, 2, 2, lips); p.px(16, 17, shade(lips, -0.4)); },
+    side(p, c, lips) { p.rect(22, 16, 1, 2, lips); } },
+  flat: { name: "Serious",
+    down(p, c, lips) { p.rect(14, 17, 4, 1, shade(lips, -0.15)); },
+    side(p, c, lips) { p.rect(21, 17, 3, 1, shade(lips, -0.15)); } },
+  smirk: { name: "Smirk",
+    down(p, c, lips) { p.rect(15, 17, 2, 1, lips); p.px(17, 16, lips); p.px(18, 16, c.skinDark); },
+    side(p, c, lips) { p.rect(21, 17, 2, 1, lips); p.px(23, 16, lips); } },
+};
+
+// ---------------------------------------------------------
+// FACIAL HAIR (in the hair color). They follow the face shape:
+// b.face(y) gives the face's [left, right) columns on row y,
+// and b.chin is the last row of the face.
+// ---------------------------------------------------------
+const BEARDS = {
+  none: { name: "None" },
+  stubble: { name: "Stubble", draw(p, b) {
+    // Tiny dots on the jaw, every other pixel, not on the mouth
+    for (let y = 15; y <= b.chin; y++) {
+      const [x1, x2] = b.face(y);
+      for (let x = Math.max(x1, b.side ? 16 : x1); x < x2; x++) {
+        const onMouth = y >= 16 && y <= 17 && (b.side ? x >= 20 : x >= 13 && x <= 18);
+        if ((x + y) % 2 === 0 && !onMouth && (y > 17 || x < x1 + 2 || x > x2 - 3)) p.px(x, y, b.c.hairDark);
+      }
     }
-    return;
-  }
-
-  for (const [x, top, w, lift, which] of legPositions(b.dir, b.pose)) {
-    const bottom = 43 - lift;
-    const dim = which === "back" ? -0.2 : 0;                       // the far leg is darker
-    for (let y = top; y < bottom; y++) {
-      const color = shade(legColor(y), dim);
-      p.rect(x, y, w, 1, color);
-      p.px(x + w - 1, y, shade(color, -0.2));                        // shadow side
+  } },
+  mustache: { name: "Mustache", draw(p, b) {
+    const c = b.c;
+    if (b.side) { p.rect(20, 15, 4, 2, c.hair); p.rect(20, 16, 4, 1, c.hairDark); p.px(20, 17, c.hairDark); return; }
+    p.rect(12, 15, 8, 2, c.hair);                  // two pixels thick...
+    p.rect(12, 16, 8, 1, c.hairDark);
+    p.rect(12, 17, 1, 2, c.hairDark);              // ...with the ends drooping down
+    p.rect(19, 17, 1, 2, c.hairDark);
+  } },
+  goatee: { name: "Goatee", draw(p, b) {
+    const c = b.c;
+    if (b.side) { p.rect(20, 15, 3, 1, c.hair); p.rect(20, 18, 3, b.chin - 16, c.hair); return; }
+    p.rect(13, 15, 6, 1, c.hair);                  // a thin mustache
+    p.rect(14, 18, 4, b.chin - 16, c.hair);        // and a little beard on the chin
+    p.rect(14, b.chin + 1, 4, 1, c.hairDark);
+  } },
+  chinstrap: { name: "Chinstrap", draw(p, b) {
+    const c = b.c;
+    for (let y = 12; y <= b.chin; y++) {           // a thin line along the jaw
+      const [x1, x2] = b.face(y);
+      if (!b.side) p.px(x1, y, c.hair);
+      p.px(x2 - 1, y, c.hairDark);
     }
-    // Shoe: pointing forward (right) in side view
-    const shoeX = b.dir === "side" ? x : x - (x < 16 ? 1 : 0);
-    const shoeW = b.dir === "side" ? w + 2 : w + 1;
-    roundRect(p, shoeX, bottom, shoeW, 4, shade(c.shoes, dim));
-    p.rect(shoeX + 1, bottom, shoeW - 2, 1, shade(c.shoesLight, dim));
-  }
-
-  // Hips: the top of the pants (or skin under a skirt)
-  const hipX = b.dir === "side" ? 11 : 9, hipW = b.dir === "side" ? 10 : 14;
-  p.rect(hipX, 32, hipW, 2, b.skirt ? c.skin : legColor(33));
-}
-
-// A skirt (or the bottom of a dress): wider at the bottom, with pleats
-function drawSkirt(p, b, color, length) {
-  const [startX, startW] = b.dir === "side" ? [11, 10] : [9, 14];
-  for (let i = 0; i < length; i++) {
-    const grow = Math.floor(i / 3);                     // 1 pixel wider every 3 rows
-    const x = startX - grow, w = startW + grow * 2;
-    const row = i === length - 1 ? shade(color, -0.25) : color;   // the hem
-    p.rect(x, 32 + i, w, 1, row);
-    p.px(x, 32 + i, shade(color, 0.15));                           // light side
-    p.px(x + w - 1, 32 + i, shade(color, -0.2));                   // dark side
-    if (i > 1 && i < length - 1) {                                 // pleats
-      for (let px = x + 3; px < x + w - 2; px += 4) p.px(px, 32 + i, shade(color, -0.12));
-    }
-  }
-}
-
-// ---------------------------------------------------------
-// 3-4. TORSO and ARMS
-// ---------------------------------------------------------
-function drawTorso(p, b) {
-  const c = b.c;
-  const side = b.dir === "side";
-  const x = side ? 11 : 9, w = side ? 10 : 14;
-
-  for (let y = 21; y < 33; y++) {
-    p.rect(x, y, w, 1, c.shirt);
-    p.px(x, y, c.shirtLight);                     // light edge
-    p.px(x + w - 1, y, c.shirtDark);              // dark edge
-  }
-  p.rect(x, 31, w, 2, c.shirtDark);               // shirt hem
-  p.rect(x + 1, 22, w - 3, 1, c.shirtLight);      // light on the shoulders
-
-  if (b.top === TOPS.tank) {
-    // Tank top: the shoulders show skin, only the straps cover them
-    p.rect(x, 21, 2, 2, c.skin);
-    p.rect(x + w - 2, 21, 2, 2, c.skinDark);
-  }
-  if (b.dir === "down") {
-    // Collar: the neck shows in a little V
-    p.rect(14, 21, 4, 1, c.skin);
-    p.rect(15, 22, 2, 1, c.skin);
-  }
-}
-
-// One arm: shoulder at (x, top), with a sleeve or bare
-function drawArm(p, b, x, top, w, dim) {
-  const c = b.c;
-  const sleeveEnd = b.top.sleeves ? top + 5 : top;
-  for (let y = top; y < top + 11; y++) {
-    const color = shade(y < sleeveEnd ? c.shirt : c.skin, dim);
-    p.rect(x, y, w, 1, color);
-    p.px(x + w - 1, y, shade(color, -0.18));
-  }
-  if (b.top.sleeves) p.rect(x, sleeveEnd - 1, w, 1, shade(c.shirtDark, dim));   // sleeve edge
-  roundRect(p, x, top + 10, w, 3, shade(c.skin, dim));                           // hand
-}
-
-function drawArms(p, b) {
-  // Walking makes the arms swing: one goes up a little, the other down
-  const swing = b.pose === "walkA" ? 1 : b.pose === "walkB" ? -1 : 0;
-
-  if (b.dir === "side") {
-    // We only see the near arm, in front of the body
-    const forward = b.pose === "walkA" ? 2 : 0;
-    drawArm(p, b, 14 + forward, 22, 4, 0);
-    p.rect(14 + forward, 22, 1, 10, shade(b.top.sleeves ? b.c.shirt : b.c.skin, -0.3));   // line between arm and body
-    return;
-  }
-  drawArm(p, b, 6, 22 - swing, 3, 0);
-  drawArm(p, b, 23, 22 + swing, 3, -0.08);
-}
-
-// ---------------------------------------------------------
-// 5. HEAD and FACE
-// ---------------------------------------------------------
-function drawHead(p, b, eyesClosed) {
-  const c = b.c;
-  const side = b.dir === "side";
-  const x = side ? 8 : 7, w = side ? 16 : 18;
-
-  p.rect(14, 20, 4, 2, c.skinDark);              // neck
-  roundRect(p, x, 3, w, 18, c.skin);
-  p.rect(x + 1, 4, 4, 2, c.skinLight);           // light on the forehead
-  p.rect(x + w - 2, 6, 1, 13, c.skinDark);       // shadow side
-  p.rect(x + 2, 19, w - 4, 1, c.skinDark);       // under the chin
-
-  if (b.dir === "down") {
-    p.rect(6, 11, 1, 4, c.skin);                 // ears
-    p.rect(25, 11, 1, 4, c.skinDark);
-    for (const ex of [11, 19]) {                 // eyes
-      if (eyesClosed) {
-        p.rect(ex, 13, 2, 1, EYE_COLOR);
+    const [x1, x2] = b.face(b.chin);
+    const left = b.side ? 16 : x1;
+    p.rect(left, b.chin, x2 - left, 1, c.hair);
+    p.rect(left + 1, b.chin + 1, x2 - left - 2, 1, c.hairDark);
+  } },
+  full: { name: "Full beard", draw(p, b) {
+    const c = b.c;
+    for (let y = 13; y <= b.chin + 2; y++) {
+      // Below the chin the beard keeps going, 2 pixels narrower each row
+      const [fx1, fx2] = b.face(y);
+      const shrink = Math.max(0, y - b.chin) * 2;
+      const x1 = (b.side ? 14 : fx1) + shrink, x2 = fx2 - shrink;
+      if (y < 16) {                                // sideburns
+        p.rect(x1, y, 2, 1, c.hair);
+        if (!b.side) p.rect(x2 - 2, y, 2, 1, c.hairDark);
       } else {
-        p.rect(ex, 11, 2, 3, EYE_COLOR);
-        p.px(ex, 11, "#ffffff");                 // the shine that makes eyes look alive
+        p.rect(x1, y, x2 - x1, 1, y > b.chin ? c.hairDark : c.hair);
       }
     }
-    p.rect(15, 17, 2, 1, MOUTH_COLOR);           // mouth
-    p.px(14, 16, c.skinDark);                    // a tiny smile
-    p.px(17, 16, c.skinDark);
-  } else if (side) {
-    p.rect(24, 12, 1, 3, c.skin);                // nose
-    p.rect(12, 11, 2, 4, c.skinDark);            // ear
-    if (eyesClosed) p.rect(19, 13, 2, 1, EYE_COLOR);
-    else { p.rect(19, 11, 2, 3, EYE_COLOR); p.px(20, 11, "#ffffff"); }
-    p.rect(21, 17, 2, 1, MOUTH_COLOR);
-  } else {
-    p.rect(6, 11, 1, 4, c.skin);                 // ears, from behind
-    p.rect(25, 11, 1, 4, c.skinDark);
-  }
-}
+    if (b.side) p.rect(21, 17, 2, 1, b.lips);
+    else p.rect(14, 17, 4, 1, b.lips);             // the mouth shows through
+    p.rect(b.side ? 16 : 10, 16, 3, 1, c.hairLight);
+  } },
+};
 
 // ---------------------------------------------------------
-// 6. BEARDS (in the hair color)
+// DECORATIONS: piercings, makeup, glasses...
+// (lipstick only changes the mouth color, see "lips")
 // ---------------------------------------------------------
-function drawBeard(p, dir, beard, c) {
-  if (beard === "none" || dir === "up") return;   // can't see a beard from behind
-  const side = dir === "side";
-
-  if (beard === "stubble") {
-    // Tiny dots on the jaw, every other pixel
-    const [x1, x2] = side ? [16, 23] : [9, 23];
-    for (let y = 15; y < 20; y++) {
-      for (let x = x1; x < x2; x++) {
-        const onMouth = y === 17 && (side ? x >= 21 : x >= 14 && x <= 17);
-        if ((x + y) % 2 === 0 && !onMouth && (y > 16 || x < x1 + 2 || x > x2 - 3)) p.px(x, y, c.hairDark);
-      }
-    }
-  }
-  if (beard === "mustache") {
-    // Two pixels thick, with the ends drooping down past the mouth
-    if (side) { p.rect(20, 15, 4, 2, c.hair); p.rect(20, 16, 4, 1, c.hairDark); p.px(20, 17, c.hairDark); }
-    else {
-      p.rect(12, 15, 8, 2, c.hair);
-      p.rect(12, 16, 8, 1, c.hairDark);
-      p.rect(12, 17, 1, 2, c.hairDark);
-      p.rect(19, 17, 1, 2, c.hairDark);
-    }
-  }
-  if (beard === "full") {
-    const x = side ? 14 : 8, w = side ? 10 : 16;
-    p.rect(x, 13, 2, 4, c.hair);                              // sideburns
-    if (!side) p.rect(x + w - 2, 13, 2, 4, c.hairDark);
-    for (let y = 16; y < 23; y++) {
-      const cut = Math.max(0, y - 19) * 2;                    // rounder at the bottom
-      p.rect(x + cut, y, w - cut * 2, 1, y > 20 ? c.hairDark : c.hair);
-    }
-    if (side) p.rect(21, 17, 2, 1, MOUTH_COLOR);
-    else p.rect(14, 17, 4, 1, MOUTH_COLOR);                   // the mouth shows through
-    p.rect(x + 2, 16, 3, 1, c.hairLight);
-  }
-}
+const ACCESSORIES = {
+  none: { name: "None" },
+  earrings: { name: "Earrings", draw(p, dir) {
+    if (dir === "side") p.px(12, 15, GOLD);
+    else { p.px(6, 15, GOLD); p.px(25, 15, GOLD); }
+  } },
+  hoops: { name: "Hoops", draw(p, dir) {
+    const ring = (x) => { p.px(x, 15, GOLD); p.px(x - 1, 16, GOLD); p.px(x + 1, 16, GOLD); p.px(x, 17, GOLD); };
+    if (dir === "side") ring(12);
+    else { ring(6); ring(25); }
+  } },
+  nosePiercing: { name: "Nose piercing", draw(p, dir) {
+    if (dir === "down") p.px(17, 15, METAL);
+    else if (dir === "side") p.px(24, 15, METAL);
+  } },
+  eyebrowPiercing: { name: "Eyebrow piercing", draw(p, dir) {
+    if (dir !== "up") { p.px(21, 9, METAL); p.px(21, 10, METAL); }
+  } },
+  eyeshadow: { name: "Eyeshadow", draw(p, dir) {
+    if (dir === "down") { p.rect(10, 10, 4, 1, "#9b5de5"); p.rect(18, 10, 4, 1, "#9b5de5"); }
+    else if (dir === "side") p.rect(18, 10, 4, 1, "#9b5de5");
+  } },
+  lipstick: { name: "Lipstick" },
+  freckles: { name: "Freckles", draw(p, dir, c) {
+    const dot = shade(c.skin, -0.3);
+    if (dir === "down") for (const [x, y] of [[9, 14], [11, 15], [10, 16], [21, 14], [23, 15], [22, 16]]) p.px(x, y, dot);
+    else if (dir === "side") for (const [x, y] of [[17, 14], [19, 15], [18, 16]]) p.px(x, y, dot);
+  } },
+  beautyMark: { name: "Beauty mark", draw(p, dir) {
+    if (dir === "down") p.px(19, 16, "#4a2c1a");
+    else if (dir === "side") p.px(22, 15, "#4a2c1a");
+  } },
+  glasses: { name: "Glasses", draw(p, dir) {
+    const frame = "#2b2b2b";
+    const lens = (x) => {                          // a hollow square: the eye shows inside
+      p.rect(x, 10, 4, 1, frame); p.rect(x, 14, 4, 1, frame);
+      p.rect(x, 10, 1, 5, frame); p.rect(x + 3, 10, 1, 5, frame);
+    };
+    if (dir === "down") { lens(10); lens(18); p.rect(14, 11, 4, 1, frame); p.rect(7, 11, 3, 1, frame); p.rect(22, 11, 3, 1, frame); }
+    else if (dir === "side") { lens(18); p.rect(13, 11, 5, 1, frame); }
+    else { p.px(6, 11, frame); p.px(25, 11, frame); }   // the arms, from behind
+  } },
+  sunglasses: { name: "Sunglasses", draw(p, dir) {
+    const dark = "#1d1d2b";
+    const lens = (x) => { p.rect(x, 11, 4, 3, dark); p.px(x + 1, 11, "#6d7a99"); };
+    if (dir === "down") { lens(10); lens(18); p.rect(14, 11, 4, 1, dark); p.rect(7, 11, 3, 1, dark); p.rect(22, 11, 3, 1, dark); }
+    else if (dir === "side") { lens(18); p.rect(13, 11, 5, 1, dark); }
+  } },
+};
 
 // ---------------------------------------------------------
-// 7. HAIR: one function per style. Each draws all 3 directions.
+// TOPS
+//   sleeves: "short", "long" or none (bare arms)
+//   skirt:   a dress: a skirt in the TOP's color, this many rows long
+//   straps:  bare shoulders     collar, buttons, stripes, hood, pocket
+//   open:    an open jacket      crop: the belly shows
+// ---------------------------------------------------------
+const TOPS = {
+  tshirt:   { name: "T-shirt",      sleeves: "short" },
+  tank:     { name: "Tank top",     straps: true },
+  dress:    { name: "Dress",        sleeves: "short", skirt: 9 },
+  hoodie:   { name: "Hoodie",       sleeves: "long", hood: true, pocket: true },
+  shirt:    { name: "Button shirt", sleeves: "long", collar: true, buttons: true },
+  sweater:  { name: "Striped sweater", sleeves: "long", stripes: true },
+  jacket:   { name: "Jacket",       sleeves: "long", open: true, collar: true },
+  crop:     { name: "Crop top",     sleeves: "short", crop: true },
+  polo:     { name: "Polo",         sleeves: "short", collar: true, buttons: true },
+  sundress: { name: "Sundress",     straps: true, skirt: 8 },
+};
+
+// ---------------------------------------------------------
+// BOTTOMS
+//   bareFrom: legs show skin from this row down (shorts)
+//   skirt:    a skirt in the BOTTOM's color, this many rows long
+//   seams, pockets, cuffs: details on the legs     bib: overalls
+// ---------------------------------------------------------
+const BOTTOMS = {
+  pants:     { name: "Pants" },
+  jeans:     { name: "Jeans", seams: true },
+  cargo:     { name: "Cargo pants", pockets: true },
+  joggers:   { name: "Joggers", cuffs: true },
+  shorts:    { name: "Shorts", bareFrom: 38 },
+  capri:     { name: "Capri pants", bareFrom: 40 },
+  overalls:  { name: "Overalls", bib: true },
+  skirt:     { name: "Skirt", skirt: 7 },
+  miniSkirt: { name: "Mini skirt", skirt: 4 },
+  longSkirt: { name: "Long skirt", skirt: 11 },
+};
+
+// ---------------------------------------------------------
+// HAIR: one function per style. Each draws all 3 directions.
 // ---------------------------------------------------------
 const HAIR_DRAW = {
   short(p, dir, c) {
@@ -322,10 +376,366 @@ const HAIR_DRAW = {
     p.rect(x, 5, 3, 1, c.skinLight);
     p.rect(x - 1, 6, 2, 1, c.skinLight);
   },
+
+  buzz(p, dir, c) {
+    // Very short: a thin cap with dotted texture
+    const dots = (x1, y1, x2, y2) => {
+      for (let y = y1; y < y2; y++) for (let x = x1; x < x2; x++) if ((x + y) % 3 === 0) p.px(x, y, c.hairDark);
+    };
+    if (dir === "up") { roundRect(p, 6, 2, 20, 15, c.hair); dots(7, 3, 25, 16); return; }
+    if (dir === "side") {
+      roundRect(p, 8, 2, 15, 5, c.hair);                      // the cap on top
+      p.rect(8, 6, 5, 9, c.hair);                             // the back of the head
+      dots(9, 3, 22, 6);                                      // texture only on the hair
+      dots(8, 6, 13, 15);
+      return;
+    }
+    roundRect(p, 7, 2, 18, 5, c.hair);
+    p.rect(7, 6, 1, 5, c.hair);
+    p.rect(24, 6, 1, 5, c.hairDark);
+    dots(8, 3, 24, 6);
+  },
+
+  ponytail(p, dir, c) {
+    if (dir === "up") {
+      HAIR_DRAW.short(p, dir, c);
+      p.rect(14, 8, 4, 2, "#e63946");                         // the hair tie
+      p.rect(13, 10, 6, 14, c.hair);                          // the tail
+      p.rect(14, 24, 4, 3, c.hairDark);
+      p.rect(15, 11, 1, 12, c.hairLight);
+      return;
+    }
+    if (dir === "side") {
+      p.rect(2, 7, 5, 14, c.hair);                            // the tail behind the head
+      p.rect(3, 21, 3, 3, c.hairDark);
+      HAIR_DRAW.short(p, dir, c);
+      p.rect(6, 6, 2, 3, "#e63946");
+      return;
+    }
+    p.rect(26, 6, 3, 14, c.hairDark);                         // the tail, peeking out on the side
+    p.rect(26, 5, 2, 2, "#e63946");
+    HAIR_DRAW.short(p, dir, c);
+  },
+
+  bun(p, dir, c) {
+    HAIR_DRAW.short(p, dir, c);
+    if (dir === "side") { roundRect(p, 4, 0, 8, 7, c.hair); p.rect(6, 1, 3, 1, c.hairLight); return; }
+    roundRect(p, 11, 0, 10, 5, c.hair);                       // the bun on top
+    p.rect(13, 0, 4, 1, c.hairLight);
+    p.rect(12, 4, 8, 1, c.hairDark);
+  },
+
+  afro(p, dir, c) {
+    const texture = (x1, y1, x2, y2) => {
+      for (let y = y1; y < y2; y++) for (let x = x1; x < x2; x++) {
+        if ((x * 3 + y * 5) % 7 === 0) p.px(x, y, c.hairLight);
+        else if ((x * 5 + y * 3) % 9 === 0) p.px(x, y, c.hairDark);
+      }
+    };
+    if (dir === "up") { roundRect(p, 2, 0, 28, 22, c.hair); texture(3, 1, 29, 21); return; }
+    if (dir === "side") {
+      roundRect(p, 3, 0, 23, 10, c.hair);
+      roundRect(p, 2, 5, 12, 15, c.hair);
+      texture(3, 1, 25, 18);
+      return;
+    }
+    roundRect(p, 2, 0, 28, 10, c.hair);                       // a big round cloud of hair
+    roundRect(p, 2, 6, 6, 13, c.hair);
+    roundRect(p, 24, 6, 6, 13, c.hairDark);
+    texture(3, 1, 29, 9);
+  },
+
+  mohawk(p, dir, c) {
+    HAIR_DRAW.bald(p, dir, c);
+    if (dir === "up") { p.rect(14, 0, 4, 18, c.hair); p.rect(15, 0, 1, 18, c.hairLight); return; }
+    if (dir === "side") {
+      for (let x = 9; x < 22; x += 3) { p.rect(x, 1, 3, 3, c.hair); p.px(x + 1, 0, c.hair); }   // spikes along the top
+      p.rect(9, 3, 13, 1, c.hairDark);
+      return;
+    }
+    p.rect(14, 0, 4, 6, c.hair);                              // a tall strip in the middle
+    p.px(15, 0, c.hairLight);
+    p.rect(17, 1, 1, 5, c.hairDark);
+  },
+
+  bob(p, dir, c) {
+    if (dir === "up") { roundRect(p, 5, 1, 22, 19, c.hair); p.rect(5, 19, 22, 1, c.hairDark); p.rect(9, 3, 8, 1, c.hairLight); return; }
+    if (dir === "side") {
+      roundRect(p, 6, 1, 18, 9, c.hair);
+      p.rect(6, 8, 9, 12, c.hair);                            // down to the chin
+      p.rect(6, 19, 9, 1, c.hairDark);
+      p.rect(19, 9, 5, 1, c.hair);                            // straight fringe
+      p.rect(9, 2, 7, 1, c.hairLight);
+      return;
+    }
+    roundRect(p, 5, 1, 22, 9, c.hair);
+    p.rect(5, 8, 4, 12, c.hair);                              // straight sides to the chin
+    p.rect(23, 8, 4, 12, c.hairDark);
+    p.rect(5, 19, 4, 1, shade(c.hair, -0.15));
+    p.rect(8, 9, 16, 1, c.hair);                              // a straight fringe
+    p.rect(10, 2, 8, 1, c.hairLight);
+  },
+
+  spiky(p, dir, c) {
+    HAIR_DRAW.short(p, dir, c);
+    const spikes = dir === "side" ? [9, 13, 17, 21] : [7, 11, 15, 19, 23];
+    for (const x of spikes) {                                 // little triangles on top
+      p.rect(x, 0, 2, 2, c.hair);
+      p.px(x, 0, c.hairLight);
+    }
+  },
 };
 
+// The hair names for the Appearance app (same ids as HAIR_DRAW)
+const HAIRS = {
+  short: { name: "Short" }, long: { name: "Long" }, bald: { name: "Bald" }, buzz: { name: "Buzz cut" },
+  ponytail: { name: "Ponytail" }, bun: { name: "Bun" }, afro: { name: "Afro" }, mohawk: { name: "Mohawk" },
+  bob: { name: "Bob" }, spiky: { name: "Spiky" },
+};
+
+// =========================================================
+// DRAWING THE BODY
+// =========================================================
+
 // ---------------------------------------------------------
-// 8. EXTRAS for health states
+// 1-2. LEGS, SHOES and the BOTTOM
+// ---------------------------------------------------------
+
+// Where each leg is for a direction and pose: [x, top, width, footLift, which]
+// (footLift = how many pixels the foot is raised, for walking)
+function legPositions(dir, pose) {
+  if (dir === "side") {
+    if (pose === "walkA") return [[10, 33, 5, 1, "back"], [17, 33, 5, 0, "front"]];
+    return [[13, 33, 6, 0, "front"]];
+  }
+  if (pose === "walkA") return [[10, 33, 5, 2], [17, 33, 5, 0]];
+  if (pose === "walkB") return [[10, 33, 5, 0], [17, 33, 5, 2]];
+  return [[10, 33, 5, 0], [17, 33, 5, 0]];
+}
+
+function drawLegs(p, b) {
+  const c = b.c;
+  const bottom = b.bottom;
+  const legColor = (y) => {
+    if (b.skirt) return c.skin;                                 // skirt or dress: bare legs
+    if (bottom.bareFrom && y >= bottom.bareFrom) return c.skin; // shorts
+    return c.pants;
+  };
+
+  if (b.pose === "sit") {
+    // Sitting, seen from the front: thighs come toward us, then shins
+    for (let y = 33; y < 38; y++) p.rect(9, y, 14, 1, y === 33 ? shade(legColor(36), 0.15) : legColor(36));
+    for (const x of [10, 17]) {
+      for (let y = 38; y < 43; y++) p.rect(x, y, 5, 1, legColor(40));
+      p.rect(x + 4, 38, 1, 5, shade(legColor(40), -0.2));
+      roundRect(p, x - (x === 10 ? 1 : 0), 43, 6, 4, c.shoes);
+    }
+    return;
+  }
+
+  for (const [x, top, w, lift, which] of legPositions(b.dir, b.pose)) {
+    const end = 43 - lift;
+    const dim = which === "back" ? -0.2 : 0;                   // the far leg is darker
+    for (let y = top; y < end; y++) {
+      const color = shade(legColor(y), dim);
+      p.rect(x, y, w, 1, color);
+      p.px(x + w - 1, y, shade(color, -0.2));                    // shadow side
+    }
+    // Details on the trousers
+    if (!b.skirt) {
+      const pants = shade(c.pants, dim);
+      if (bottom.seams) { p.rect(x + 1, top + 1, 1, end - top - 2, shade(pants, 0.25)); p.rect(x, end - 1, w, 1, shade(pants, 0.2)); }
+      if (bottom.pockets) p.rect(x + (x < 16 ? 0 : w - 2), 36, 2, 3, shade(pants, -0.25));
+      if (bottom.cuffs) p.rect(x, end - 2, w, 2, shade(pants, -0.25));
+    }
+    // Shoe: pointing forward (right) in side view
+    const shoeX = b.dir === "side" ? x : x - (x < 16 ? 1 : 0);
+    const shoeW = b.dir === "side" ? w + 2 : w + 1;
+    roundRect(p, shoeX, end, shoeW, 4, shade(c.shoes, dim));
+    p.rect(shoeX + 1, end, shoeW - 2, 1, shade(c.shoesLight, dim));
+  }
+
+  // Hips: the top of the pants (or skin under a skirt)
+  const hipX = b.dir === "side" ? 11 : 9, hipW = b.dir === "side" ? 10 : 14;
+  p.rect(hipX, 32, hipW, 2, b.skirt ? c.skin : legColor(33));
+}
+
+// A skirt (or the bottom of a dress): wider at the bottom, with pleats
+function drawSkirt(p, b, color, length) {
+  const [startX, startW] = b.dir === "side" ? [11, 10] : [9, 14];
+  for (let i = 0; i < length; i++) {
+    const grow = Math.floor(i / 3);                     // 1 pixel wider every 3 rows
+    const x = startX - grow, w = startW + grow * 2;
+    const row = i === length - 1 ? shade(color, -0.25) : color;   // the hem
+    p.rect(x, 32 + i, w, 1, row);
+    p.px(x, 32 + i, shade(color, 0.15));                           // light side
+    p.px(x + w - 1, 32 + i, shade(color, -0.2));                   // dark side
+    if (i > 1 && i < length - 1) {                                 // pleats
+      for (let px = x + 3; px < x + w - 2; px += 4) p.px(px, 32 + i, shade(color, -0.12));
+    }
+  }
+}
+
+// Overalls: the bib and straps go over the top
+function drawBib(p, b) {
+  const c = b.c;
+  if (b.dir === "up") { p.rect(11, 21, 2, 11, c.pants); p.rect(19, 21, 2, 11, c.pants); return; }   // straps on the back
+  if (b.dir === "side") { p.rect(13, 25, 7, 7, c.pants); p.rect(15, 21, 2, 4, c.pants); return; }
+  p.rect(11, 25, 10, 7, c.pants);
+  p.rect(14, 27, 4, 2, shade(c.pants, -0.2));          // the front pocket
+  p.rect(11, 21, 2, 4, c.pants);                        // straps
+  p.rect(19, 21, 2, 4, c.pants);
+  p.px(12, 25, GOLD);                                   // buttons
+  p.px(19, 25, GOLD);
+}
+
+// ---------------------------------------------------------
+// 3-4. TORSO and ARMS
+// ---------------------------------------------------------
+function drawTorso(p, b) {
+  const c = b.c;
+  const top = b.top;
+  const side = b.dir === "side";
+  const front = b.dir === "down";
+  const x = side ? 11 : 9, w = side ? 10 : 14;
+
+  for (let y = 21; y < 33; y++) {
+    const stripe = top.stripes && y % 3 === 0;
+    p.rect(x, y, w, 1, stripe ? shade(c.shirt, 0.45) : c.shirt);
+    p.px(x, y, c.shirtLight);                     // light edge
+    p.px(x + w - 1, y, c.shirtDark);              // dark edge
+  }
+  p.rect(x, 31, w, 2, c.shirtDark);               // shirt hem
+  p.rect(x + 1, 22, w - 3, 1, c.shirtLight);      // light on the shoulders
+
+  if (top.straps) {
+    // Bare shoulders: only the straps cover them
+    p.rect(x, 21, 2, 2, c.skin);
+    p.rect(x + w - 2, 21, 2, 2, c.skinDark);
+  }
+  if (top.crop) {                                 // the belly shows
+    p.rect(x, 28, w, 4, c.skin);
+    p.rect(x, 27, w, 1, c.shirtDark);
+    if (front) p.px(16, 30, c.skinDark);          // belly button
+  }
+  if (top.open && front) {                        // an open jacket: a white shirt inside
+    p.rect(13, 21, 6, 10, "#f4f1ea");
+    p.rect(13, 21, 1, 10, c.shirtDark);
+    p.rect(18, 21, 1, 10, c.shirtDark);
+  }
+  if (front && top.buttons) {
+    p.rect(16, 22, 1, 9, c.shirtDark);            // the button line
+    for (let y = 24; y < 31; y += 3) p.px(16, y, shade(c.shirt, 0.5));
+  }
+  if (front && top.pocket) p.rect(12, 27, 8, 3, c.shirtDark);   // hoodie pocket
+  if (top.hood) {
+    if (front) {
+      p.rect(10, 20, 12, 2, c.shirtDark);         // the hood around the neck
+      p.rect(14, 22, 1, 3, "#f4f1ea");            // drawstrings
+      p.rect(17, 22, 1, 3, "#f4f1ea");
+    } else if (side) {
+      p.rect(11, 20, 4, 5, c.shirtDark);
+    } else {
+      p.rect(10, 21, 12, 5, c.shirtDark);         // the hood on the back
+      p.rect(11, 25, 10, 1, shade(c.shirtDark, -0.2));
+    }
+  }
+  if (front && !top.hood && !top.open) {
+    // Collar: the neck shows in a little V
+    p.rect(14, 21, 4, 1, c.skin);
+    p.rect(15, 22, 2, 1, c.skin);
+  }
+  if (front && top.collar) {                      // collar flaps
+    p.rect(12, 21, 2, 2, c.shirtLight);
+    p.rect(18, 21, 2, 2, c.shirtLight);
+  }
+}
+
+// One arm: shoulder at (x, top), with a sleeve or bare
+function drawArm(p, b, x, top, w, dim) {
+  const c = b.c;
+  const sleeves = b.top.sleeves;
+  const sleeveEnd = sleeves === "long" ? top + 10 : sleeves === "short" ? top + 5 : top;
+  for (let y = top; y < top + 11; y++) {
+    const color = shade(y < sleeveEnd ? c.shirt : c.skin, dim);
+    p.rect(x, y, w, 1, color);
+    p.px(x + w - 1, y, shade(color, -0.18));
+  }
+  if (sleeves) p.rect(x, sleeveEnd - 1, w, 1, shade(c.shirtDark, dim));   // sleeve edge (or cuff)
+  roundRect(p, x, top + 10, w, 3, shade(c.skin, dim));                     // hand
+}
+
+function drawArms(p, b) {
+  // Walking makes the arms swing: one goes up a little, the other down
+  const swing = b.pose === "walkA" ? 1 : b.pose === "walkB" ? -1 : 0;
+
+  if (b.dir === "side") {
+    // We only see the near arm, in front of the body
+    const forward = b.pose === "walkA" ? 2 : 0;
+    drawArm(p, b, 14 + forward, 22, 4, 0);
+    p.rect(14 + forward, 22, 1, 10, shade(b.top.sleeves ? b.c.shirt : b.c.skin, -0.3));   // line between arm and body
+    return;
+  }
+  drawArm(p, b, 6, 22 - swing, 3, 0);
+  drawArm(p, b, 23, 22 + swing, 3, -0.08);
+}
+
+// ---------------------------------------------------------
+// 5. HEAD and FACE
+// ---------------------------------------------------------
+
+// The face's [left, right) columns on row y, for a face shape.
+// The beards use it too, so they follow the jaw.
+function faceSpan(shape, dir, y) {
+  const side = dir === "side";
+  const x = side ? 8 : 7, w = side ? 16 : 18;
+  const chin = 20 + (shape.extra || 0);
+  const fromChin = chin - y;
+  const jaw = fromChin < shape.jaw.length ? shape.jaw[fromChin] : 0;
+  const cheek = shape.cheeks && y >= shape.cheeks[0] && y <= shape.cheeks[1] ? 1 : 0;
+  const cut = jaw + (shape.narrow || 0) - cheek;
+  let left = y === 3 ? 1 : 0, right = y === 3 ? 1 : 0;   // round top corners
+  if (side) { left += fromChin === 0 ? 1 : 0; right += cut; }   // in profile the chin is on the right
+  else { left += cut; right += cut; }
+  return [x + left, x + w - right];
+}
+
+function drawHead(p, b, eyesClosed) {
+  const c = b.c;
+  const look = b.look;
+
+  p.rect(14, 20, 4, 2 + (b.shape.extra || 0), c.skinDark);   // neck
+  for (let y = 3; y <= b.chin; y++) {                        // the face, row by row
+    const [x1, x2] = b.face(y);
+    p.rect(x1, y, x2 - x1, 1, y === b.chin ? c.skinDark : c.skin);   // the chin row is in shadow
+    if (y >= 6 && y < b.chin) p.px(x2 - 1, y, c.skinDark);           // shadow side
+  }
+  p.rect(b.face(4)[0] + 1, 4, 4, 2, c.skinLight);            // light on the forehead
+
+  if (b.dir === "down") {
+    const [ex1, ex2] = b.face(12);                           // ears, at the face's edges
+    p.rect(ex1 - 1, 11, 1, 4, c.skin);
+    p.rect(ex2, 11, 1, 4, c.skinDark);
+    for (const [ex, out] of [[11, -1], [19, 1]]) {
+      if (eyesClosed) p.rect(ex, 13, 2, 1, EYE_COLOR);
+      else look.eyes.draw(p, ex, out, c);
+    }
+    look.nose.down(p, c);
+    look.mouth.down(p, c, b.lips);
+  } else if (b.dir === "side") {
+    p.rect(12, 11, 2, 4, c.skinDark);                        // ear
+    if (eyesClosed) p.rect(19, 13, 2, 1, EYE_COLOR);
+    else look.eyes.draw(p, 19, 1, c);
+    look.nose.side(p, c);
+    look.mouth.side(p, c, b.lips);
+  } else {
+    p.rect(6, 11, 1, 4, c.skin);                             // ears, from behind
+    p.rect(25, 11, 1, 4, c.skinDark);
+  }
+}
+
+// ---------------------------------------------------------
+// EXTRAS for health states
 // ---------------------------------------------------------
 function drawBandage(p, dir) {
   const [x, w] = dir === "side" ? [8, 16] : [6, 20];
@@ -346,23 +756,38 @@ function drawBlush(p, dir) {
   }
 }
 
+// A style id from a list, or the default for an unknown one
+// (an old save, or one edited by hand). Object.hasOwn: not "__proto__"!
+function styleOf(list, id, fallback) {
+  return Object.hasOwn(list, id) ? id : fallback;
+}
+
 // ---------------------------------------------------------
 // Builds one frame of a character.
 //   dir: "down" | "up" | "side"    pose: "stand" | "walkA" | "walkB" | "sit"
 //   eyesClosed: true for blinking (or when exhausted)
-//   look, health: YOUR character's by default. Neighbors walking by
-//   in the yard (yard.js) pass their own look, with health "healthy".
+//   look, health: YOUR character's by default. Other players pass their
+//   own look, with health "healthy".
 // ---------------------------------------------------------
 function getCharacterPicture(dir, pose, eyesClosed, look = state.character.look, health = state.health.status) {
-  // Unknown style names (an old or edited save) fall back to the default
-  const hairStyle = HAIR_DRAW[look.hairStyle] ? look.hairStyle : "short";
-  const beard = BEARDS[look.beard] ? look.beard : "none";
-  const top = TOPS[look.top] || TOPS.tshirt;
-  const bottom = top.skirt ? {} : (BOTTOMS[look.bottom] || BOTTOMS.pants);   // a dress covers it
+  // Unknown style names fall back to the default
+  const ids = {
+    hair: styleOf(HAIR_DRAW, look.hairStyle, "short"),
+    face: styleOf(FACES, look.face, "round"),
+    eyes: styleOf(EYES, look.eyes, "normal"),
+    nose: styleOf(NOSES, look.nose, "dot"),
+    mouth: styleOf(MOUTHS, look.mouth, "smile"),
+    beard: styleOf(BEARDS, look.beard, "none"),
+    accessory: styleOf(ACCESSORIES, look.accessory, "none"),
+    top: styleOf(TOPS, look.top, "tshirt"),
+    bottom: styleOf(BOTTOMS, look.bottom, "pants"),
+  };
+  const top = TOPS[ids.top];
+  const bottom = top.skirt ? {} : BOTTOMS[ids.bottom];          // a dress covers it
   const closed = eyesClosed || health === "exhausted";
-  const skin = health === "sick" ? "#b5d99c" : look.skin;                    // sick = green face
+  const skin = health === "sick" ? "#b5d99c" : look.skin;        // sick = green face
 
-  const key = ["char", dir, pose, closed, health, hairStyle, beard, look.top, look.bottom,
+  const key = ["char", dir, pose, closed, health, ...Object.values(ids),
     skin, look.hair, look.shirt, look.pants].join("|");
 
   return cachedPicture(key, 32, 48, (p) => {
@@ -374,16 +799,29 @@ function getCharacterPicture(dir, pose, eyesClosed, look = state.character.look,
       pants: look.pants,
       shoes: "#4a3428", shoesLight: "#6d4c3a",
     };
-    const b = { dir, pose, c, top, bottom, skirt: top.skirt || bottom.skirt };
+    const shape = FACES[ids.face];
+    const chin = 20 + (shape.extra || 0);
+    const b = {
+      dir, pose, c, top, bottom,
+      skirt: top.skirt || bottom.skirt,
+      side: dir === "side",
+      shape: shape,
+      chin: chin,
+      face: (y) => faceSpan(shape, dir, Math.max(3, Math.min(y, chin))),   // the face's columns on a row
+      lips: ids.accessory === "lipstick" ? LIPSTICK_COLOR : MOUTH_COLOR,
+      look: { eyes: EYES[ids.eyes], nose: NOSES[ids.nose], mouth: MOUTHS[ids.mouth] },
+    };
 
     drawLegs(p, b);
-    if (bottom.skirt) drawSkirt(p, b, c.pants, 7);
+    if (bottom.skirt) drawSkirt(p, b, c.pants, bottom.skirt);
     drawTorso(p, b);
-    if (top.skirt) drawSkirt(p, b, c.shirt, 9);
+    if (bottom.bib) drawBib(p, b);
+    if (top.skirt) drawSkirt(p, b, c.shirt, top.skirt);
     drawArms(p, b);
     drawHead(p, b, closed);
-    drawBeard(p, dir, beard, c);
-    HAIR_DRAW[hairStyle](p, dir, c);
+    if (dir !== "up" && BEARDS[ids.beard].draw) BEARDS[ids.beard].draw(p, b);
+    HAIR_DRAW[ids.hair](p, dir, c);
+    if (ACCESSORIES[ids.accessory].draw) ACCESSORIES[ids.accessory].draw(p, dir, c);
     if (health === "injured") drawBandage(p, dir);
     if (health === "motivated") drawBlush(p, dir);
 

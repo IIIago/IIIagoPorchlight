@@ -596,16 +596,28 @@ button { font-family: inherit; }
 /* =========================================================
    APPEARANCE APP (appearance.js)
    ========================================================= */
-.look-preview {
-  display: block;
-  width: 64px;                 /* the 32 × 48 picture, 2 times bigger */
-  height: 96px;
-  margin: 0 auto;
-  image-rendering: pixelated;
+/* The Appearance preview: a box with the character inside.
+   "face" zooms in on the head, "body" shows everything. */
+.look-preview-box {
+  position: relative;
+  height: 130px;
+  overflow: hidden;            /* the zoomed picture is cut at the box edges */
   background: #fbefd0;
   border: 2px solid #d4b077;
-  padding: 4px 16px;
 }
+.look-preview {
+  display: block;
+  width: 80px;                 /* the 32 × 48 picture, 2.5 times bigger */
+  height: 120px;
+  margin: 5px auto 0;
+  image-rendering: pixelated;
+  transform-origin: 50% 23%;   /* the middle of the head */
+}
+.look-preview.face { transform: translateY(33px) scale(2.2); }
+.look-preview.face.animate { animation: zoom-in 0.35s ease-out; }
+.look-preview.body.animate { animation: zoom-out 0.35s ease-out; }
+@keyframes zoom-in  { from { transform: none; } }
+@keyframes zoom-out { from { transform: translateY(33px) scale(2.2); } }
 .look-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
 .look-style {
   padding: 2px 6px;
@@ -1021,3 +1033,46 @@ button { font-family: inherit; }
 .campaign-message { margin: 2px 0; font-size: 12px; font-style: italic; overflow-wrap: anywhere; }
 .candidate .craft-button { margin: 2px 0 0; font-size: 12px; }
 .profile-card .profile-list li > span { white-space: nowrap; }
+
+/* =========================================================
+   APPEARANCE ARROWS AND TABS (appearance.js)
+   ========================================================= */
+.look-tabs { display: flex; gap: 4px; margin: 6px 0; }
+.look-tab {
+  flex: 1;
+  padding: 4px;
+  font: inherit;
+  font-size: 13px;
+  color: #4a2c17;
+  background: #f1d9a4;
+  border: 2px solid #c98b4f;
+  cursor: pointer;
+}
+.look-tab.chosen { background: #ffd35a; }
+.look-step { display: flex; align-items: center; gap: 4px; margin: 4px 0; }
+.step-arrow {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  padding: 0;
+  background: #f1d9a4;
+  border: 2px solid #c98b4f;
+  border-radius: 50%;          /* round, like the back button */
+  cursor: pointer;
+}
+.step-arrow:hover { background: #ffd35a; }
+.step-arrow:active { translate: 0 1px; }
+.px-icon.flip { scale: -1 1; }  /* the same arrow, pointing right */
+.step-label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px;
+  background: #fbefd0;
+  border: 2px dotted #d4b077;
+  line-height: 1.2;
+}
+.look-colors { margin: 4px 0; }
+.look-colors .look-row { margin: 2px 0 0; }
+.look-note { text-align: center; margin: 6px 0; }

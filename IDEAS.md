@@ -79,6 +79,10 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   Every made-up player has their own "About me" and specialty, like their unique house and yard.
 - Pharmacy moved from a phone app to a Market section: medicine, energy drink and bandage cure a health state
   at once, only if the city has built a Pharmacy. Dev: open election, end election (count votes), +10 votes.
+- Appearance makeover: 10 hairs, 10 face shapes, 10 eyes, 5 noses, 5 mouths, 5 facial hair, 10 decorations
+  (piercings, makeup, glasses...), 10 tops, 10 bottoms, plus the colors. Arrows (◀ ▶) instead of a button per
+  style; a Face tab that zooms the preview in on the face and a Clothes tab that shows the whole body.
+  Made-up players get random faces and decorations too.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -200,6 +204,13 @@ Everyone can see each player's **last login** (built). Then, step by step:
 - **Idle animations:** walks around the room, looks out the window, sits at the computer, lies on the bed and reads.
 - **Action animations:** when studying, sits at the computer for the whole timer (typing, reading, taking notes).
 - Customization is a strong attraction and a fair way to monetize.
+- **Appearance (built 2026-12-11):** skin (6 colors), 10 face shapes, 10 eyes, 5 noses, 5 mouths, 10 hairs
+  (6 colors), 5 facial hair, 10 decorations (earrings, hoops, nose and eyebrow piercing, eyeshadow, lipstick,
+  freckles, beauty mark, glasses, sunglasses), 10 tops, 10 bottoms (8 clothes colors). One decoration at a time.
+- **Arrows, not lists:** each part shows ◀ name (3 / 10) ▶, so dozens of options still fit on the phone.
+  The Face tab zooms the preview in on the face; the Clothes tab zooms out to the full body.
+- Later: eye colors, several decorations at once, shoes and hats, clothes you buy or craft (the server checks
+  you own them), more styles of everything.
 
 ## Health states
 - Default state: **Healthy**.
@@ -446,6 +457,7 @@ they hate feeling pushed to pay to finish a set.
    Then: city view with buildings (visual), 5 neighborhoods, free lots, Search app, visits and likes (done).
    Then: elections (Mayor, Community Leader), profile redesign with "About me", player profiles from Search,
    Pharmacy as a Market section (done).
+   Then: appearance makeover: many more face, hair and clothes styles, arrows, face zoom (done).
    **Next:** pet adoption center + rare finds on city trips (see "Luck and collecting"). Browser prototype first,
    rolls move to the server in step 9.
 9. Google sign-in, server, database, API. Move rules to the server.
