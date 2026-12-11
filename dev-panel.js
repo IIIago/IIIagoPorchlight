@@ -35,8 +35,9 @@ function setupDevPanel() {
   const makeOptions = (pairs) => pairs.map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
 
   const resourceOptions = makeOptions(Object.keys(state.resources).map((name) => [name, name]));
-  const traitOptions = makeOptions(RULES.traits.map((t) => [t.id, t.icon + " " + t.id]));
+  const traitOptions = makeOptions(RULES.traits.map((t) => [t.id, t.icon + " " + t.name]));
   const furnitureOptions = makeOptions(Object.entries(RULES.crafting.recipes).map(([id, r]) => [id, r.icon + " " + r.name]));
+  const decorOptions = makeOptions(Object.entries(RULES.decorations.items).map(([id, d]) => [id, d.icon + " " + d.name]));
   const healthOptions = makeOptions(Object.entries(RULES.health.states).map(([id, h]) => [id, h.icon + " " + h.name]));
   // Every furniture action (interactions.js), plus just walking around
   const actions = Object.values(FURNITURE_SPOTS).map((spot) => spot.action);
@@ -75,6 +76,13 @@ function setupDevPanel() {
         <select id="dev-furniture">${furnitureOptions}</select>
         <button data-action="place">Place</button>
         <button data-action="unfurnish" title="Remove all crafted furniture">Remove all</button>
+      </div>
+
+      <h3>Yard</h3>
+      <div class="dev-row">
+        <select id="dev-decor">${decorOptions}</select>
+        <button data-action="decor">Place</button>
+        <button data-action="undecorate" title="Remove all decorations">Remove all</button>
       </div>
 
       <h3>Health</h3>
@@ -143,6 +151,15 @@ function setupDevPanel() {
       const id = document.getElementById("dev-furniture").value;
       placeFurniture(id);
       devLog("Placed " + id);
+    }
+    else if (data.action === "decor") {
+      const id = document.getElementById("dev-decor").value;
+      placeDecoration(id);
+      devLog("Placed " + id + " in the yard");
+    }
+    else if (data.action === "undecorate") {
+      removeDecorations();
+      devLog("Removed all decorations");
     }
     else if (data.action === "unfurnish") {
       removeCraftedFurniture();

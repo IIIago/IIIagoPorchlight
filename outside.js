@@ -1,7 +1,9 @@
 // =========================================================
-// OUTSIDE (the door menu)
-// Clicking the door opens a popup to go outside and gather.
-// Gathering traits (logging, mining...) are trained only here.
+// OUTSIDE (the bus stop menu)
+// Clicking the bus stop (in the yard) opens a popup to go out into the city and gather.
+// Each gathering trait is a PLACE in the city (game-rules.js):
+// the lumber yard, the scrapyard, the park, the pier...
+// Gathering traits are trained only here.
 //
 // It reuses pieces from phone.js: drawTimer(), drawBusy()
 // and the same "only redraw when something changed" trick.
@@ -34,7 +36,7 @@ function setupOutside() {
 
 function openOutside() {
   document.getElementById("popup").hidden = false;
-  devLog("Door: opened the outside menu");
+  devLog("Bus stop: opened the city menu");
   refreshOutside();
 }
 
@@ -58,36 +60,38 @@ function refreshOutside() {
 function drawOutsideMenu() {
   const activity = state.activity;
 
-  // 1. Outside right now: show the trip's progress
+  // 1. Out right now: show the trip's progress
   if (activity && activity.type === "gather") {
     const trait = getTrait(activity.trait);
-    const resource = RULES.gathering.resources[trait.id];
-    const amount = applyHealth(getGatherAmount(getLevel(state.traits[trait.id]), activity.hours), "resources");
+    const place = RULES.gathering.places[trait.id];
     return `
-      <p>${trait.icon} Out <span class="cap">${trait.id}</span> for ${activity.hours}h...</p>
+      <p>${place.icon} At the ${place.place.toLowerCase()} (${trait.name}) for ${activity.hours}h...</p>
       ${drawTimer()}
-      <p>Bringing back <b>${amount} ${resource}</b> and <b>${applyHealth(getGatherXp(activity.hours), "xp")} XP</b></p>`;
+      <p>Bringing back <b>${haulText(getHealthyHaul(trait.id, activity.hours))}</b>
+        and <b>${applyHealth(getGatherXp(activity.hours), "xp")} XP</b></p>`;
   }
   if (activity) return drawBusy();   // working or studying: can't go out
 
-  // 2. Nothing picked: one button per gathering trait
+  // 2. Nothing picked: one button per place in the city
   if (!gatherTraitId) {
     let buttons = "";
-    for (const traitId in RULES.gathering.resources) {
+    for (const traitId in RULES.gathering.places) {
       const trait = getTrait(traitId);
+      const place = RULES.gathering.places[traitId];
+      const gives = Object.keys(place.gives).join(", ");   // e.g. "metal, parts"
       buttons += `
         <button class="trait-row" data-gather="${traitId}">
-          <span>${trait.icon} ${traitId} → ${RULES.gathering.resources[traitId]}</span>
+          <span>${place.icon} ${place.place} <small>· ${trait.icon} ${trait.name} → ${gives}</small></span>
           <b>Lv ${getLevel(state.traits[traitId])}</b>
         </button>`;
     }
-    return `<p>What do you want to do outside?</p>${buttons}`;
+    return `<p>Where do you want to go?</p>${buttons}`;
   }
 
-  // 3. A trait is picked: one button per trip length
+  // 3. A place is picked: one button per trip length
   const trait = getTrait(gatherTraitId);
+  const place = RULES.gathering.places[trait.id];
   const level = getLevel(state.traits[trait.id]);
-  const resource = RULES.gathering.resources[trait.id];
 
   let trips = "";
   for (const trip of RULES.gathering.trips) {
@@ -95,14 +99,14 @@ function drawOutsideMenu() {
     trips += `
       <button class="shift" data-trip="${trip.hours}">
         <b>${trip.hours}h</b>
-        <span>+${applyHealth(getGatherAmount(level, trip.hours), "resources")} ${resource} · +${applyHealth(getGatherXp(trip.hours), "xp")} XP · ${formatTime(realSeconds)}</span>
+        <span>+${haulText(getHealthyHaul(trait.id, trip.hours))} · +${applyHealth(getGatherXp(trip.hours), "xp")} XP · ${formatTime(realSeconds)}</span>
       </button>`;
   }
 
   return `
-    <button class="back" data-back>← All activities</button>
-    <h3>${trait.icon} <span class="cap">${trait.id}</span> · Level ${level}</h3>
-    <p class="small">Each level brings +${RULES.gathering.bonusPerLevel * 100}% ${resource}.
+    <button class="back" data-back>← All places</button>
+    <h3>${place.icon} ${place.place} · ${trait.icon} ${trait.name} Lv ${level}</h3>
+    <p class="small">Each level brings +${RULES.gathering.bonusPerLevel * 100}% materials.
       Short trips give more per hour!</p>
     ${trips}`;
 }

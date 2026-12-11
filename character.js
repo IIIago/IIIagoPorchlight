@@ -30,6 +30,9 @@ const ACTIVITY_BUBBLES = {
   watchTV: "📺",
   useLamp: "💡",
   kickBall: "⚽",
+  checkMail: "📬",
+  waterPlants: "💧",
+  sitUnderTree: "🍃",
 };
 
 // Bubbles at the computer during a timed activity (activities.js)
@@ -38,14 +41,10 @@ const BUSY_BUBBLES = {
   study: "📚",
 };
 
-// Where the character goes to "leave" the room: the door's doormat.
-const OUTSIDE_SPOT = { x: 212, y: 70 };
-
-// Where the character builds furniture: on the carpet.
+// Where the character builds furniture: on the carpet (in the room).
+// Where it leaves for the city, and where it wanders, depend on the
+// scene (room or yard): see SCENES in scenes.js.
 const CRAFT_SPOT = { x: 160, y: 134 };
-
-// The free floor area where it wanders around
-const WANDER_AREA = { x1: 96, x2: 210, y1: 100, y2: 186 };
 
 // How the character looks in each state: [direction, pose, facing]
 // (facing: 1 = right, -1 = left; only matters for "side")
@@ -60,6 +59,9 @@ const STATE_LOOKS = {
   sitOnSofa:   ["down", "sit"],
   useLamp:     ["side", "stand", -1],
   kickBall:    ["side", "walkA", 1],
+  checkMail:   ["up", "stand"],
+  waterPlants: ["side", "stand", 1],
+  sitUnderTree: ["down", "sit"],
   away:        ["up", "stand"],
 };
 
@@ -220,9 +222,17 @@ function setCharacterState(stateName) {
 
 // State "idle": stand still for a moment, then choose what to do.
 function rest() {
-  // Gathering? Go outside (or stay there) until the timer ends.
+  const scene = SCENES[currentScene];   // scenes.js
+
+  // Gathering? Go out into the city (or stay there) until the timer ends.
   if (state.activity && state.activity.type === "gather") {
-    goAndStay(OUTSIDE_SPOT, "away");
+    goAndStay(scene.exitSpot, "away");
+    return;
+  }
+  // Busy at home (work, study, craft) but you're looking at the yard?
+  // Go inside the house: it's busy in there.
+  if (state.activity && currentScene === "yard") {
+    goAndStay(scene.doorSpot, "away");
     return;
   }
   // Crafting? Build it in the middle of the room.
@@ -248,7 +258,7 @@ function chooseNextActivity() {
   }
 
   // Only furniture that has a spot can be used (getSpot: interactions.js)
-  let usable = state.room.objects.filter((item) => getSpot(item));
+  let usable = sceneObjects().filter((item) => getSpot(item));   // scenes.js
 
   // For variety: leave out what we just did (if there's anything else)
   const different = usable.filter((item) => getSpot(item).action !== character.lastAction);
@@ -312,7 +322,7 @@ function goUse(item) {
 
 // Walks to a random free place on the floor, then rests.
 function wander() {
-  const a = WANDER_AREA;
+  const a = SCENES[currentScene].wanderArea;
   walkTo(Math.round(randomBetween(a.x1, a.x2)), Math.round(randomBetween(a.y1, a.y2)), rest);
 }
 
@@ -359,6 +369,6 @@ function waitThen(seconds, next) {
 
 // Makes the character do a specific activity right now (dev panel uses this).
 function forceActivity(activity) {
-  const item = state.room.objects.find((obj) => getSpot(obj) && getSpot(obj).action === activity);
+  const item = sceneObjects().find((obj) => getSpot(obj) && getSpot(obj).action === activity);
   if (item) goUse(item);
 }

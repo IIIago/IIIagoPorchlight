@@ -1,7 +1,7 @@
 // =========================================================
 // ROOM
-// Draws the room and its furniture from state.room (as pixel art),
-// and lets you click an item to select it.
+// Draws the scene on screen (the room or the yard, see scenes.js)
+// with its furniture, and lets you click an item to select it.
 // =========================================================
 
 // The picture of one furniture, drawn with its own colors (sprites-furniture.js).
@@ -48,36 +48,35 @@ function createFurnitureElement(item) {
   return el;
 }
 
-// The door is part of the room's picture (sprites-furniture.js), so we put
-// an invisible clickable box over it (world pixels, door + doormat).
-const DOOR = { x: 198, y: 18, w: 28, h: 52 };
-
-function createDoor() {
-  const door = document.createElement("div");
-  door.id = "door";
-  door.title = "Go outside";
-  door.style.left = worldX(DOOR.x);
-  door.style.top = worldY(DOOR.y);
-  door.style.width = worldX(DOOR.w);
-  door.style.height = worldY(DOOR.h);
-  door.addEventListener("click", () => {
-    if (editingLayout) return;   // the door can't be used while editing (layout.js)
-    openOutside();               // the gathering menu (outside.js)
+// A HOTSPOT: an invisible clickable box over part of the background
+// picture, like a door or the bus stop (the list is in scenes.js).
+function createHotspot(spot) {
+  const el = document.createElement("div");
+  el.className = "hotspot";
+  el.title = spot.title;
+  el.style.left = worldX(spot.x);
+  el.style.top = worldY(spot.y);
+  el.style.width = worldX(spot.w);
+  el.style.height = worldY(spot.h);
+  el.addEventListener("click", () => {
+    if (!editingLayout) spot.click();   // can't use doors while editing (layout.js)
   });
-  return door;
+  return el;
 }
 
-// Draws the whole room from state.room.
+// Draws the scene on screen (scenes.js): the room or the yard.
+// (Still called drawRoom, because the #room box shows both.)
 function drawRoom() {
   const roomEl = document.getElementById("room");
+  const scene = SCENES[currentScene];
 
-  // The room itself (wall, floor, door) is one big picture
-  roomEl.style.backgroundImage = "url(" + drawRoomPicture(state.room.colors) + ")";
-  if (!document.getElementById("door")) roomEl.appendChild(createDoor());
+  // The background (wall and floor, or house and street) is one big picture
+  roomEl.style.backgroundImage = "url(" + scene.picture() + ")";
 
-  // Remove old furniture, then add every item again
-  roomEl.querySelectorAll(".object").forEach((el) => el.remove());
-  state.room.objects.forEach((item) => roomEl.appendChild(createFurnitureElement(item)));
+  // Remove the old objects and hotspots, then add the scene's again
+  roomEl.querySelectorAll(".object, .hotspot").forEach((el) => el.remove());
+  scene.objects().forEach((item) => roomEl.appendChild(createFurnitureElement(item)));
+  scene.hotspots.forEach((spot) => roomEl.appendChild(createHotspot(spot)));
 }
 
 // Highlights the clicked item and shows its name.

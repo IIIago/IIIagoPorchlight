@@ -9,7 +9,7 @@ function updateHud() {
   document.getElementById("gold").textContent = state.gold;
   updateHealthChip();
 
-  // Build one small label per resource, e.g. "logs: 0"
+  // Build one small label per resource, e.g. "wood: 0"
   const list = document.getElementById("resources");
   list.innerHTML = "";
   for (const name in state.resources) {

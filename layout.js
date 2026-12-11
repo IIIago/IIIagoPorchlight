@@ -1,9 +1,11 @@
 // =========================================================
 // EDIT LAYOUT
-// The ✏️ button switches "edit mode" on and off.
-// In edit mode you DRAG furniture to where you want it:
-//   - wall things (window, TV) only move on the wall
-//   - everything else only moves on the floor
+// The ✏️ button switches "edit mode" on and off, in the room AND
+// in the yard. In edit mode you DRAG things to where you want them:
+//   - room: wall things (window, TV) only move on the wall,
+//           everything else only on the floor
+//   - yard: decorations only go on the grass
+// A color bar also appears, to repaint the room or the house.
 //
 // Dragging uses "pointer events": they work for the mouse AND
 // for fingers on a touch screen.
@@ -25,6 +27,8 @@ const WALL_TOP = 4;      // wall things: below the ceiling trim...
 const WALL_BOTTOM = 60;  // ...and above the baseboard
 const FLOOR_TOP = 66;    // the floor starts here
 const SNAP = 2;          // positions jump 2 pixels at a time: neater, pixel-sharp
+const GRASS_TOP = 118;   // yard: below the house...
+const GRASS_BOTTOM = 162; // ...and above the sidewalk (feet of the decoration)
 
 // Connects the button and the dragging. main.js calls this once.
 function setupLayout() {
@@ -35,6 +39,31 @@ function setupLayout() {
   room.addEventListener("pointermove", moveDrag);
   room.addEventListener("pointerup", endDrag);
   room.addEventListener("pointercancel", endDrag);   // e.g. the browser took over the touch
+
+  // The color bar: one listener for all its swatches
+  document.getElementById("edit-colors").addEventListener("click", (event) => {
+    const swatch = event.target.closest("[data-part]");
+    if (!swatch) return;
+    setSceneColor(swatch.dataset.part, swatch.dataset.color);   // scenes.js
+    drawColorBar();                                            // show the new choice
+  });
+}
+
+// The color bar: one row per part (wall, floor / walls, roof, door).
+function drawColorBar() {
+  const choices = SCENE_COLOR_CHOICES[currentScene];
+  const colors = SCENES[currentScene].colors();
+  let html = "";
+  for (const part in choices) {
+    let swatches = "";
+    for (const color of choices[part]) {
+      const chosen = colors[part] === color ? "chosen" : "";
+      swatches += `<button class="swatch ${chosen}" style="background: ${color}"
+        data-part="${part}" data-color="${color}"></button>`;
+    }
+    html += `<div class="color-row"><span>${part}</span>${swatches}</div>`;
+  }
+  document.getElementById("edit-colors").innerHTML = html;
 }
 
 // Turns edit mode on or off.
@@ -42,9 +71,11 @@ function toggleEditLayout() {
   editingLayout = !editingLayout;
 
   document.getElementById("room").classList.toggle("editing", editingLayout);
+  document.getElementById("edit-colors").hidden = !editingLayout;
+  if (editingLayout) drawColorBar();
   document.getElementById("edit-button").textContent = editingLayout ? "✅" : "✏️";
   document.getElementById("info").textContent = editingLayout
-    ? "Drag furniture to move it. Click ✅ when you're done."
+    ? "Drag things to move them. Pick colors at the top. Click ✅ when you're done."
     : "Layout saved!";
 
   if (editingLayout) {
@@ -70,7 +101,7 @@ function startDrag(event) {
   const el = event.target.closest(".object");
   if (!el) return;
 
-  const item = state.room.objects.find((obj) => obj.id === el.id);
+  const item = sceneObjects().find((obj) => obj.id === el.id);   // scenes.js
   const point = toWorld(event);
   drag = { item, el, grabX: point.x - item.x, grabY: point.y - item.y };
 
@@ -102,7 +133,7 @@ function endDrag() {
 }
 
 // Takes where you WANT the furniture and returns where it's ALLOWED:
-// inside the room, on the wall or on the floor, snapped to SNAP pixels.
+// inside the scene, on the wall, the floor or the grass, snapped to SNAP pixels.
 function keepInPlace(item, x, y) {
   const sprite = FURNITURE_SPRITES[item.type];
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -110,14 +141,17 @@ function keepInPlace(item, x, y) {
 
   x = snap(clamp(x, 2, WORLD.width - 2 - sprite.w));
 
-  if (sprite.wall) {
+  if (currentScene === "yard") {
+    // Yard: the decoration's FEET (bottom edge) must be on the grass
+    y = snap(clamp(y, GRASS_TOP - sprite.h, GRASS_BOTTOM - sprite.h));
+  } else if (sprite.wall) {
     // Wall things: fully on the wall...
     y = snap(clamp(y, WALL_TOP, WALL_BOTTOM - sprite.h));
     // ...and not over the door: push it to the closest side
-    const doorEnd = DOOR.x + DOOR.w;
-    if (x < doorEnd && x + sprite.w > DOOR.x) {
+    const doorEnd = ROOM_DOOR.x + ROOM_DOOR.w;
+    if (x < doorEnd && x + sprite.w > ROOM_DOOR.x) {
       const middle = x + sprite.w / 2;
-      x = middle < DOOR.x + DOOR.w / 2 ? DOOR.x - sprite.w : doorEnd;
+      x = middle < ROOM_DOOR.x + ROOM_DOOR.w / 2 ? ROOM_DOOR.x - sprite.w : doorEnd;
     }
   } else if (sprite.flat) {
     // Rugs: fully on the floor
