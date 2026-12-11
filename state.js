@@ -47,6 +47,7 @@ function createNewState() {
     character: {
       look: {
         hairStyle: "short", beard: "none", top: "tshirt", bottom: "pants",
+        face: "round", eyes: "normal", nose: "dot", mouth: "smile", accessory: "none",
         skin: "#f1c27d", hair: "#4a2c1a", shirt: "#e9c46a", pants: "#3d5a80",
       },
     },

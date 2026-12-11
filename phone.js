@@ -67,6 +67,7 @@ function setupPhone() {
     if (renameButton) renameFromProfile();
     if (event.target.closest("[data-save-bio]")) saveBioFromProfile();
     electionClick(event);                                                   // election.js
+    appearanceClick(event);                                                 // appearance.js: arrows and tabs
     const medicineButton = event.target.closest("[data-medicine]");
     if (medicineButton) {
       buyMedicine(medicineButton.dataset.medicine);                         // market.js
