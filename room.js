@@ -46,7 +46,7 @@ function createFurnitureElement(item) {
   positionFurniture(el, item);
 
   // The window shows the weather outside (weather.js)
-  const variant = item.on ? "on" : item.type === "window" ? currentWeather() : "normal";
+  const variant = item.on ? "on" : item.type === "window" ? weatherLook() : "normal";   // seasons.js: snow in winter
   el.style.backgroundImage = "url(" + furniturePicture(item, variant) + ")";
   if (item.on) el.classList.add("on");   // a lamp left on stays on
 
@@ -86,6 +86,7 @@ function drawRoom() {
   if (scene.extras) scene.extras(roomEl);        // mini houses, cars (neighborhood.js)
   drawLeaves(roomEl);                            // fallen leaves on a lawn (leaves.js)
   drawWeatherLayer(roomEl, !!scene.outdoor);     // rain, wind (weather.js)
+  drawSeasonLayer(roomEl, !!scene.outdoor);      // snow, fireworks (seasons.js)
   drawScenePanel();                              // whose yard, repairs (neighborhood.js)
 }
 

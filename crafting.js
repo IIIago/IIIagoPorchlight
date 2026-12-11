@@ -44,6 +44,18 @@ const FURNITURE_LOOKS = {
   fishbowl:     { x: 360, y: 200, colors: { water: "#7fd3f0", fish: "#ff9f1c" } },
   carpet:       { x: 240, y: 224, colors: { rug: "#ff7eb6", dots: "#ffe066" } },
   rug:          { x: 400, y: 300, colors: { color1: "#2a9d8f", color2: "#f4f1ea" } },
+  // Event items (seasons.js, sprites-events.js): from Quests › Events during holidays
+  jackOLantern: { x: 250, y: 330, colors: { pumpkin: "#f77f00" } },
+  ghostPlush:   { x: 220, y: 320, colors: { sheet: "#f4f1ea", cheeks: "#ffb3c6" } },
+  spookyCandles: { x: 330, y: 196, colors: { wax: "#e9e3d5" } },
+  goldenPumpkin: { x: 350, y: 198, colors: { gold: "#e8b923" } },
+  xmasTree:     { x: 20,  y: 140, colors: { leaves: "#2d6a4f" } },
+  giftPile:     { x: 70,  y: 214, colors: { paper1: "#e63946", paper2: "#2a9d8f" } },
+  stocking:     { x: 200, y: 60,  colors: { sock: "#d62828" } },
+  snowGlobe:    { x: 340, y: 198, colors: { base: "#8d5a35" } },
+  discoBall:    { x: 300, y: 10,  colors: { mirror: "#c0c8d0" } },
+  balloons:     { x: 560, y: 220, colors: { color1: "#e63946", color2: "#4ea8de" } },
+  midnightClock: { x: 340, y: 40, colors: { gold: "#d4a017" } },
 };
 
 // The furniture you start with. They're never removed by the dev panel's "Remove all".
@@ -69,6 +81,7 @@ function amountOwned(thing) {
 function whyCantCraft(recipeId) {
   const recipe = RULES.crafting.recipes[recipeId];
 
+  if (recipe.event) return "Only from Quests › Events";   // seasons.js: event items aren't crafted
   if (roomIsFull()) return "Room is full";
   if (state.activity) return "Busy";
 

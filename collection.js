@@ -30,11 +30,12 @@ function catalog() {
   const placeName = (traitId) => thePlace(traitId);   // blueprints.js: "the pier"
   const furniture = Object.entries(recipes).map(([id, r]) => ({
     id, name: r.name, section: r.section, picture: () => furnitureThumb(id),
-    hint: blueprintPlace(id) ? "Blueprint from " + placeName(blueprintPlace(id)) + ", then craft it"   // blueprints.js
+    hint: r.event ? eventItemHint(id, r.event)   // seasons.js: "🎃 Halloween (Oct 17 – Nov 2): Quests › Events"
+      : blueprintPlace(id) ? "Blueprint from " + placeName(blueprintPlace(id)) + ", then craft it"   // blueprints.js
       : r.trait ? "Craft it: " + getTrait(r.trait).name + " Lv " + r.level : "Craft it (no level needed)",
   }));
   const decor = Object.entries(RULES.decorations.items).map(([id, d]) => ({
-    id, name: d.name, section: d.section, picture: () => furnitureThumb(id), hint: "Craft › Yard",
+    id, name: d.name, section: d.section, picture: () => furnitureThumb(id), hint: d.event ? eventItemHint(id, d.event) : "Craft › Yard",
   }));
   const pets = Object.keys(RULES.pets.species).flatMap((species) => getPetCoats(species).map((coat) => ({
     id: species + ":" + coat.id, name: coat.name, section: RULES.pets.species[species].pen, rarity: coat.rarity,

@@ -86,15 +86,30 @@ const YARD_SKIES = {
             clouds: [[60, 30, 1.3], [200, 50, 1.1], [330, 24, 1.4], [470, 46, 1.2], [610, 28, 1.3]] },
   rainy:  { bands: ["#5f6e7d", "#6d7c8a", "#7f8c98"], cloud: "#4f5a66",
             clouds: [[40, 24, 1.5], [180, 40, 1.4], [320, 20, 1.6], [460, 36, 1.4], [600, 22, 1.5]] },
+  snowy:  { bands: ["#a9b6c2", "#bcc7d1", "#d2dae1"], cloud: "#e8edf1",   // winter rain = snow (seasons.js)
+            clouds: [[60, 30, 1.3], [220, 44, 1.2], [380, 24, 1.4], [540, 40, 1.3]] },
+};
+
+// How the yard looks in each SEASON (seasons.js): the far trees and the lawn
+//   trees -> the two greens of the far trees     lawn / stripe / tufts -> the grass
+//   dots  -> little colored dots on the trees (blossoms, fall leaves), snow -> snow on everything
+const SEASON_YARDS = {
+  spring: { trees: ["#5c9a46", "#6aa84f"], lawn: "#7cb35b", stripe: "#84bc62", tufts: ["#5e9444", "#9ccf72"], dots: "#ffb3c6" },
+  summer: { trees: ["#4f8a3c", "#5c9a46"], lawn: "#7cb35b", stripe: "#84bc62", tufts: ["#5e9444", "#9ccf72"] },
+  fall:   { trees: ["#c8642c", "#d9a033"], lawn: "#9aae55", stripe: "#a3b65e", tufts: ["#7d8f3e", "#c9a54a"], dots: "#a63d2a" },
+  winter: { trees: ["#3f6b4a", "#4b7a55"], lawn: "#e9eff4", stripe: "#f2f6f9", tufts: ["#cfd9e2", "#ffffff"], snow: true },
 };
 
 // The whole yard background, in the house's colors: { walls, roof, door }.
 //   weather -> the sky (weather.js)
 //   damage  -> null, "flood" or "hurricane" (a storm hit this house, neighborhood.js)
+//   season  -> "spring", "summer", "fall" or "winter": trees, grass, snow (seasons.js)
+//   holiday -> null, "halloween", "christmas" or "newyear": decorations on the house
 // Your yard AND your neighbors' yards use this, with different colors.
-function drawYardPicture(colors, weather = "sunny", damage = null) {
-  const key = ["yard", colors.walls, colors.roof, colors.door, weather, damage].join("|");
+function drawYardPicture(colors, weather = "sunny", damage = null, season = "summer", holiday = null) {
+  const key = ["yard", colors.walls, colors.roof, colors.door, weather, damage, season, holiday].join("|");
   const sky = YARD_SKIES[weather] || YARD_SKIES.sunny;
+  const look = SEASON_YARDS[season] || SEASON_YARDS.summer;
 
   return cachedPicture(key, WORLD.width, WORLD.height, (p) => {
     // ---------- SKY: lighter near the horizon, clouds, maybe the sun ----------
@@ -121,17 +136,19 @@ function drawYardPicture(colors, weather = "sunny", damage = null) {
     // ---------- FAR TREES behind the houses ----------
     for (let x = -10; x < 660; x += 28) {
       const y = 166 - Math.floor(hash(x) * 10);
-      const green = (x / 28) % 2 ? "#4f8a3c" : "#5c9a46";
+      const green = (x / 28) % 2 ? look.trees[0] : look.trees[1];
       p.ellipse(x, y, 20, 18, green);
       p.ellipse(x - 5, y - 6, 9, 7, shade(green, 0.15));
+      if (look.snow) p.ellipse(x - 2, y - 12, 13, 5, "#f4f8fb");   // snow on top
+      if (look.dots) for (let i = 0; i < 5; i++) p.px(x - 12 + Math.floor(hash(x + i) * 24), y - 10 + Math.floor(hash(x * 2 + i) * 18), look.dots);
     }
 
     // ---------- LAWN, with mowed stripes and grass tufts ----------
-    p.rect(0, 180, 640, 140, "#7cb35b");
-    for (let y = 188; y < 320; y += 16) p.rect(0, y, 640, 8, "#84bc62");
+    p.rect(0, 180, 640, 140, look.lawn);
+    for (let y = 188; y < 320; y += 16) p.rect(0, y, 640, 8, look.stripe);
     for (let i = 0; i < 260; i++) {
       const x = Math.floor(hash(i * 3.1) * 636), y = 184 + Math.floor(hash(i * 7.7) * 134);
-      grassTuft(p, x, y, hash(i) > 0.5 ? "#5e9444" : "#9ccf72");
+      grassTuft(p, x, y, hash(i) > 0.5 ? look.tufts[0] : look.tufts[1]);
     }
 
     // Neighbors on both sides
@@ -158,6 +175,7 @@ function drawYardPicture(colors, weather = "sunny", damage = null) {
     p.rect(388, 36, 28, 5, "#6d3d28");
     drawRoof(p, 320, 32, 106, 44, 156, colors.roof);
     p.rect(184, 113, 272, 3, "rgba(0,0,0,0.15)");               // shadow under the roof
+    if (look.snow) drawRoofSnow(p);                             // winter: snow on the roof
 
     drawHouseWindow(p, 210, 132, 60, 48, colors.door);
     drawHouseWindow(p, 370, 132, 60, 48, colors.door);
@@ -222,10 +240,65 @@ function drawYardPicture(colors, weather = "sunny", damage = null) {
     p.rect(603, 272, 4, 4, OUTLINE);
     p.rect(588, 344, 18, 4, "rgba(0,0,0,0.15)");
 
+    // ---------- HOLIDAY DECORATIONS (seasons.js) ----------
+    if (holiday) drawHolidayHouse(p, holiday, colors);
+
     // ---------- STORM DAMAGE (until someone repairs it) ----------
     if (damage === "hurricane") drawHurricaneDamage(p, colors);
     if (damage === "flood") drawFloodDamage(p);
   });
+}
+
+// Winter: a white cap of snow on the roof and the chimney
+// (the roof is a trapezoid from y 32 (x 276-364) down to y 106 (x 164-476): drawRoof)
+function drawRoofSnow(p) {
+  for (let y = 32; y < 52; y++) {
+    const half = Math.round(44 + ((156 - 44) * (y - 32)) / 74);
+    const wobble = y > 46 ? Math.round(hash(y) * 8) : 0;   // a soft, uneven edge
+    p.rect(320 - half + wobble, y, (half - wobble) * 2, 1, y < 34 ? "#ffffff" : "#eef3f7");
+    p.rect(320 - half + wobble, y, 2, 1, "#b9c8d6");         // a blue-grey edge, so it shows on a light sky
+    p.rect(320 + half - wobble - 2, y, 2, 1, "#b9c8d6");
+  }
+  p.rect(276, 30, 88, 2, "#b9c8d6");                       // the top edge
+  p.rect(388, 32, 28, 5, "#ffffff");                       // the chimney's top
+  for (let x = 166; x < 476; x += 12) p.rect(x, 106, 6, 2, "#ffffff");   // snow along the gutter
+}
+
+// Holiday decorations on a house (every yard on the street gets them)
+function drawHolidayHouse(p, holiday, colors) {
+  if (holiday === "halloween") {
+    // Pumpkins on the steps, and an orange glow at the door
+    for (const [x, y, s] of [[280, 226, 7], [358, 226, 6], [348, 236, 5]]) {
+      p.ellipse(x, y, s + 2, s, "#f77f00");
+      p.ellipse(x - 2, y, 2, s - 1, "#ff9f1c");
+      p.rect(x - 1, y - s - 2, 2, 3, "#5a7d2c");
+      p.rect(x - 3, y - 1, 2, 2, "#ffd93d"); p.rect(x + 1, y - 1, 2, 2, "#ffd93d");   // a face
+    }
+    for (let x = 190; x < 450; x += 26) {                  // a little bat garland under the roof
+      p.rect(x, 118, 6, 2, "#2d2238"); p.px(x - 1, 117, "#2d2238"); p.px(x + 6, 117, "#2d2238");
+    }
+  }
+  if (holiday === "christmas") {
+    // String lights along the roof's edge, and a wreath on the door
+    const colors = ["#e63946", "#ffd93d", "#2a9d8f", "#4ea8de"];
+    for (let x = 168; x < 474; x += 10) {
+      p.px(x, 107, "#2d2238");
+      p.rect(x, 108, 2, 3, colors[((x - 168) / 10) % 4]);
+    }
+    p.ellipse(320, 200, 10, 10, "#2d6a4f");                // the wreath: a green ring...
+    p.ellipse(320, 200, 5, 5, colors.door);                // ...with the door showing in the middle
+    p.rect(316, 208, 8, 3, "#e63946");                     // a red bow
+    for (const [x, y] of [[312, 195], [327, 196], [318, 191], [325, 205], [313, 204]]) p.px(x, y, "#e63946");   // berries
+  }
+  if (holiday === "newyear") {
+    // A party garland with little flags under the roof
+    const colors = ["#ffd93d", "#9b5de5", "#4ea8de", "#ff5d8f"];
+    for (let x = 190; x < 450; x++) p.px(x, 116 + Math.round(Math.sin((x - 190) / 20) * 2), "#4a4a4a");
+    for (let x = 194; x < 446; x += 12) {
+      const y = 117 + Math.round(Math.sin((x - 190) / 20) * 2);
+      for (let row = 0; row < 5; row++) p.rect(x + Math.floor(row / 2), y + row, 6 - row, 1, colors[((x - 194) / 12) % 4]);   // a little triangle
+    }
+  }
 }
 
 // A hurricane tore off shingles, broke a window and threw branches on the lawn

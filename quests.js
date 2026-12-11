@@ -197,11 +197,12 @@ function openQuestBoard() {
   openApp("quests");
 }
 
-// The app icon's badge: requests you can deliver right now
+// The app icon's badge: requests you can deliver right now,
+// + a daily gift or event goals waiting in the Events tab (seasons.js)
 function updateQuestBadge() {
   const icon = document.querySelector('.app-icon[data-app="quests"] .badge');
   if (!icon) return;
-  const n = deliverableQuests();
+  const n = deliverableQuests() + eventsWaiting();
   icon.textContent = n;
   icon.hidden = n === 0;
 }

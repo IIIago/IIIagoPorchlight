@@ -51,6 +51,7 @@ const WINDOW_WEATHER = {
   windy:  { sun: true,  cloud: "#ffffff", clouds: [[28, 20], [60, 44]] },
   cloudy: { sun: false, cloud: "#eef2f5", clouds: [[28, 20], [52, 18], [40, 34], [66, 40], [24, 46]], sky: "#a9b8c6" },
   rainy:  { sun: false, cloud: "#8592a0", clouds: [[28, 18], [52, 16], [70, 24], [40, 26]], sky: "#71808f", dark: true },
+  snowy:  { sun: false, cloud: "#dfe6ec", clouds: [[28, 18], [52, 16], [70, 24]], sky: "#b8c6d3", snow: true },   // winter rain (seasons.js)
 };
 
 const FURNITURE_SPRITES = {
@@ -79,9 +80,9 @@ const FURNITURE_SPRITES = {
         p.rect(cx - 6, cy + 2, 14, 1, shade(look.cloud, -0.2));
       }
       // ...hills with tiny trees (bent by the wind when it's windy)
-      p.ellipse(34, 62, 16, 6, look.dark ? "#6f9a68" : "#8cc084");
-      p.ellipse(62, 63, 16, 7, look.dark ? "#527a3c" : "#6a994e");
-      p.rect(18, 60, 60, 4, look.dark ? "#648f58" : "#7fb069");
+      p.ellipse(34, 62, 16, 6, look.snow ? "#f4f8fb" : look.dark ? "#6f9a68" : "#8cc084");   // white hills in the snow
+      p.ellipse(62, 63, 16, 7, look.snow ? "#e3eaf0" : look.dark ? "#527a3c" : "#6a994e");
+      p.rect(18, 60, 60, 4, look.snow ? "#eef3f7" : look.dark ? "#648f58" : "#7fb069");
       const bend = weather === "windy" ? 2 : 0;
       for (const x of [26, 31, 58, 66]) { p.rect(x + bend, 54, 3, 3, "#3f7d32"); p.px(x + 1, 57, "#5c4033"); }
       // Rain: slanted drops. Wind: white streaks and a flying leaf.
@@ -91,6 +92,9 @@ const FURNITURE_SPRITES = {
           p.px(x, y, "#c9dcef");
           p.px(x - 1, y + 1, "#c9dcef");
         }
+      }
+      if (weather === "snowy") {   // snowflakes
+        for (let i = 0; i < 20; i++) p.rect(19 + Math.floor(hash(i * 3.7) * 56), 13 + Math.floor(hash(i * 5.3) * 44), 1 + (i % 2), 1 + (i % 2), "#ffffff");
       }
       if (weather === "windy") {
         for (const [x, y, w] of [[22, 30, 14], [44, 46, 18], [56, 16, 12]]) p.rect(x, y, w, 1, "rgba(255,255,255,0.8)");

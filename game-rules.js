@@ -265,6 +265,20 @@ const RULES = {
       plant:        { section: "Plants & pets", name: "Big plant", icon: "🪴", cost: { herbs: 15, wood: 5, seeds: 2, gold: 15 }, trait: null, level: 0, hours: 1, xp: 0 },
       cactus:       { section: "Plants & pets", name: "Cactus",    icon: "🌵", cost: { herbs: 5, gold: 5 },            trait: null, level: 0, hours: 0.5, xp: 0 },
       fishbowl:     { section: "Plants & pets", name: "Fishbowl",  icon: "🐟", cost: { fish: 2, metal: 5, pearl: 1, gold: 15 },  trait: null, level: 0, hours: 1, xp: 0 },
+      // EVENT furniture (seasons.js, fun pass F6): NOT crafted. You get it ONLY during its
+      // holiday, in Quests › Events, for event tokens (prices in RULES.events). "event" = which holiday.
+      // Their section isn't in the sections list above, so the Craft app doesn't show them.
+      jackOLantern: { section: "Halloween", event: "halloween", name: "Jack-o'-lantern", icon: "🎃", cost: {}, trait: null, level: 0, hours: 0, xp: 0 },
+      ghostPlush:   { section: "Halloween", event: "halloween", name: "Ghost plush",     icon: "👻", cost: {}, trait: null, level: 0, hours: 0, xp: 0 },
+      spookyCandles: { section: "Halloween", event: "halloween", name: "Spooky candles", icon: "🕯️", cost: {}, trait: null, level: 0, hours: 0, xp: 0 },
+      goldenPumpkin: { section: "Halloween", event: "halloween", name: "Golden pumpkin", icon: "🌟", cost: {}, trait: null, level: 0, hours: 0, xp: 0 },
+      xmasTree:     { section: "Christmas", event: "christmas", name: "Christmas tree",  icon: "🎄", cost: {}, trait: null, level: 0, hours: 0, xp: 0 },
+      giftPile:     { section: "Christmas", event: "christmas", name: "Pile of presents", icon: "🎁", cost: {}, trait: null, level: 0, hours: 0, xp: 0 },
+      stocking:     { section: "Christmas", event: "christmas", name: "Stocking",        icon: "🧦", cost: {}, trait: null, level: 0, hours: 0, xp: 0 },
+      snowGlobe:    { section: "Christmas", event: "christmas", name: "Snow globe",      icon: "🔮", cost: {}, trait: null, level: 0, hours: 0, xp: 0 },
+      discoBall:    { section: "New Year", event: "newyear", name: "Disco ball",         icon: "🪩", cost: {}, trait: null, level: 0, hours: 0, xp: 0 },
+      balloons:     { section: "New Year", event: "newyear", name: "Party balloons",     icon: "🎈", cost: {}, trait: null, level: 0, hours: 0, xp: 0 },
+      midnightClock: { section: "New Year", event: "newyear", name: "Midnight clock",    icon: "🕛", cost: {}, trait: null, level: 0, hours: 0, xp: 0 },
     },
   },
 
@@ -293,6 +307,12 @@ const RULES = {
       flamingo:   { section: "Yard decor", name: "Flamingo",    icon: "🦩", cost: { metal: 5, gold: 25 } },
       fence:      { section: "Yard decor", name: "Fence",       icon: "🚧", cost: { wood: 15, gold: 5 } },
       lampPost:   { section: "Yard decor", name: "Garden lamp", icon: "🏮", cost: { metal: 15, parts: 5, gold: 30 } },
+      // EVENT decorations (seasons.js): only during their holiday, in Quests › Events
+      scarecrow:  { section: "Halloween", event: "halloween", name: "Scarecrow",       icon: "🌾", cost: {} },
+      snowman:    { section: "Christmas", event: "christmas", name: "Snowman",         icon: "⛄", cost: {} },
+      reindeer:   { section: "Christmas", event: "christmas", name: "Light-up reindeer", icon: "🦌", cost: {} },
+      fireworks:  { section: "New Year",  event: "newyear",   name: "Fireworks box",   icon: "🎆", cost: {} },
+      partyLights: { section: "New Year", event: "newyear",   name: "Party lanterns",  icon: "🎐", cost: {} },
     },
   },
 
@@ -545,6 +565,10 @@ const RULES = {
       // yard decorations
       flowers: 2, roses: 3, sunflowers: 2, bush: 1, tree: 4, pineTree: 4, bench: 3, grill: 3,
       pond: 5, birdbath: 3, doghouse: 3, gnome: 2, flamingo: 2, fence: 1, lampPost: 3,
+      // event items (seasons.js): a little more than normal things, they're rare
+      jackOLantern: 4, ghostPlush: 3, spookyCandles: 3, goldenPumpkin: 6, xmasTree: 8, giftPile: 4, stocking: 3,
+      snowGlobe: 6, discoBall: 5, balloons: 3, midnightClock: 6, scarecrow: 4, snowman: 4, reindeer: 4,
+      fireworks: 4, partyLights: 3,
     },
     // What makes what, per game hour: { resource: amount }
     production: {
@@ -800,6 +824,65 @@ const RULES = {
     },
   },
 
+  // SEASONS (seasons.js, fun pass F6): they follow the REAL calendar (like the real world),
+  // 3 months each. They change how outside looks (snow, orange trees, blossoms)
+  // and one kind of trip brings more materials ("the season's bonus").
+  //   southern -> true = southern hemisphere: the seasons are flipped (December is summer)
+  //   bonus    -> +25% materials on trips to the season's place
+  seasons: {
+    southern: false,
+    bonus: 0.25,
+    list: {
+      spring: { name: "Spring", icon: "🌸", months: [3, 4, 5],   bonus: "gardening",   why: "Everything is blooming at the park" },
+      summer: { name: "Summer", icon: "☀️", months: [6, 7, 8],   bonus: "fishing",     why: "The fish are biting at the pier" },
+      fall:   { name: "Fall",   icon: "🍂", months: [9, 10, 11], bonus: "farming",     why: "It's harvest time at the farm" },
+      winter: { name: "Winter", icon: "❄️", months: [12, 1, 2],  bonus: "woodworking", why: "Everyone needs firewood" },
+    },
+  },
+
+  // HOLIDAY EVENTS (seasons.js, fun pass F6): a few days each year, from the REAL calendar.
+  // During an event you collect its TOKENS and spend them on LIMITED items in Quests › Events.
+  // A missed item comes back next year (cozy, never "gone forever").
+  //   start / end      -> [month, day], both days included (an event can cross New Year)
+  //   token            -> the event's money: { id, name } (icon: pixel icon "token_" + id)
+  //   shop             -> item id (furniture or decoration above) -> price in tokens
+  //   goals            -> tokens EARNED during the event (spending doesn't lower it) -> a reward:
+  //                       gold, special materials, or the event's trophy item (only from goals)
+  //   greet            -> what neighbors sometimes say instead of hello ({you} = your name)
+  //   tokensPerTripHour -> every trip during an event brings tokens (2h = 4, 12h = 24)
+  //   dailyGift        -> claim once a day in Quests › Events
+  //   visitTokens      -> a neighbor visiting your yard brings this many too
+  //   leftoverGold     -> after the event, tokens you didn't spend become gold (each one = this much)
+  events: {
+    tokensPerTripHour: 2,
+    dailyGift: 15,
+    visitTokens: 5,
+    leftoverGold: 3,
+    list: {
+      halloween: {
+        name: "Halloween", icon: "🎃", start: [10, 17], end: [11, 2],
+        token: { id: "candy", name: "Candy" },
+        shop: { jackOLantern: 40, spookyCandles: 50, ghostPlush: 70, scarecrow: 100 },
+        goals: [{ tokens: 60, gold: 200 }, { tokens: 180, specials: 4 }, { tokens: 360, item: "goldenPumpkin" }],
+        greet: ["Happy Halloween, {you}! Trick or treat!", "Boo! Did I scare you?", "I carved SIX pumpkins this year!"],
+      },
+      christmas: {
+        name: "Christmas", icon: "🎄", start: [12, 1], end: [12, 26],
+        token: { id: "snowflake", name: "Snowflakes" },
+        shop: { stocking: 40, giftPile: 60, snowman: 80, reindeer: 90, xmasTree: 120 },
+        goals: [{ tokens: 60, gold: 200 }, { tokens: 200, specials: 4 }, { tokens: 400, item: "snowGlobe" }],
+        greet: ["Merry Christmas, {you}!", "Have you seen the lights on our street?", "I wrapped all my gifts. Twice."],
+      },
+      newyear: {
+        name: "New Year", icon: "🎆", start: [12, 27], end: [1, 7],
+        token: { id: "confetti", name: "Confetti" },
+        shop: { balloons: 40, partyLights: 50, discoBall: 80, fireworks: 100 },
+        goals: [{ tokens: 50, gold: 200 }, { tokens: 150, specials: 4 }, { tokens: 300, item: "midnightClock" }],
+        greet: ["Happy New Year, {you}!", "My resolution: more naps.", "Did you see the fireworks last night?"],
+      },
+    },
+  },
+
   // NEIGHBORS WITH PERSONALITY (neighbors.js, fun pass F4)
   // Each neighbor has a FRIENDSHIP with you (points -> a level from 0 to 5).
   //   levels        -> points needed for level 0, 1, 2, 3, 4, 5
@@ -868,6 +951,7 @@ const RULES = {
     { id: "quests",    level: 2, icon: "quests",  name: "Quests",          text: "Neighbors post 3 requests every day. Deliver them for gold and hearts." },
     { id: "study",     level: 2, icon: "study",   name: "Study",           text: "Study on your computer to level up a trait without going out." },
     { id: "collection", level: 2, icon: "collection", name: "Collection",  text: "Everything you can collect: furniture, yard things, pets and rare finds. Fill it for rewards!" },
+    { id: "events",    level: 2, icon: "events",  name: "Events",          text: "Quests › Events: seasons and holidays! During Halloween, Christmas and New Year, collect tokens for limited items." },
     { id: "market",    level: 3, icon: "market",  name: "Market",          text: "Buy and sell materials. Rich? Buy ready-made furniture." },
     { id: "yard",      level: 3, icon: "craft",   name: "Yard decorations", text: "Craft › Yard: decorate the front of your house." },
     { id: "pets",      level: 4, icon: "pets",    name: "Pets",            text: "Adopt a pet. Pets help at home and on trips." },
@@ -1219,10 +1303,10 @@ function getShopPrice(cost) {
   return Math.ceil((worth * shop.priceMultiplier) / shop.roundTo) * shop.roundTo;
 }
 
-// Can the Market sell this? Only real furniture / decorations, never blueprint ones.
+// Can the Market sell this? Only real furniture / decorations, never blueprint or event ones.
 function isSoldInShop(kind, id) {
-  if (kind === "room") return Object.hasOwn(RULES.crafting.recipes, id) && !blueprintPlace(id);
-  if (kind === "yard") return Object.hasOwn(RULES.decorations.items, id);
+  if (kind === "room") return Object.hasOwn(RULES.crafting.recipes, id) && !blueprintPlace(id) && !RULES.crafting.recipes[id].event;
+  if (kind === "yard") return Object.hasOwn(RULES.decorations.items, id) && !RULES.decorations.items[id].event;
   return false;
 }
 
@@ -1280,4 +1364,52 @@ function pickFindRarity(roll) {
 // A room's build cost check: what's missing, or "" (house.js shows it)
 function getRoomCost(roomId) {
   return Object.hasOwn(RULES.house.rooms, roomId) ? RULES.house.rooms[roomId].cost : null;
+}
+
+// SEASONS (seasons.js): which season a month is in (1 = January ... 12 = December).
+// southern = true flips it (in the southern hemisphere, December is summer).
+//   getSeason(12, false) -> "winter"    getSeason(12, true) -> "summer"
+function getSeason(month, southern = RULES.seasons.southern) {
+  const m = southern ? ((month + 5) % 12) + 1 : month;   // 6 months later
+  for (const [id, season] of Object.entries(RULES.seasons.list)) {
+    if (season.months.includes(m)) return id;
+  }
+  return "spring";
+}
+
+// HOLIDAY EVENTS: is an event on, on this date? (month 1-12, day 1-31, year)
+// Returns { id, key } or null. key = the event + the year it STARTED,
+// e.g. New Year from Dec 27, 2026 to Jan 7, 2027 is "newyear-2026" the whole time.
+function getActiveEvent(year, month, day) {
+  const today = month * 100 + day;   // Dec 27 -> 1227: easy to compare
+  for (const [id, event] of Object.entries(RULES.events.list)) {
+    const start = event.start[0] * 100 + event.start[1];
+    const end = event.end[0] * 100 + event.end[1];
+    const crossesNewYear = end < start;
+    const on = crossesNewYear ? today >= start || today <= end : today >= start && today <= end;
+    if (on) return { id, key: id + "-" + (crossesNewYear && today <= end ? year - 1 : year) };
+  }
+  return null;
+}
+
+// The next event that starts after this date: { id, days } (days until it starts)
+function getNextEvent(date) {
+  let best = null;
+  for (const [id, event] of Object.entries(RULES.events.list)) {
+    for (const year of [date.getFullYear(), date.getFullYear() + 1]) {
+      const start = new Date(year, event.start[0] - 1, event.start[1]);
+      const days = Math.ceil((start - date) / 86400000);
+      if (days > 0 && (!best || days < best.days)) best = { id, days };
+    }
+  }
+  return best;
+}
+
+// How many days an event has left, counting today (date = today)
+function getEventDaysLeft(id, date) {
+  const event = RULES.events.list[id];
+  let year = date.getFullYear();
+  if (event.end[0] < event.start[0] && date.getMonth() + 1 >= event.start[0]) year++;   // ends next year
+  const end = new Date(year, event.end[0] - 1, event.end[1]);
+  return Math.max(1, Math.floor((end - new Date(date.getFullYear(), date.getMonth(), date.getDate())) / 86400000) + 1);
 }

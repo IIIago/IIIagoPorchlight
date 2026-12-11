@@ -97,6 +97,9 @@ function createNewState() {
     //   claimed -> milestone percents and finished categories    findLuck -> trips without a find (pity)
     collection: null,
 
+    // Holiday events (seasons.js): { key: "christmas-2026", tokens, earned, claimed: [0, 1], giftDay }
+    events: null,
+
     // Neighbors (neighbors.js): your friendship with each one, and who's visiting
     //   neighbors -> { n3: { points, talked: day, gifted: day, known: ["wood"] } }
     //   visitor   -> { id, until, gave } or null    birthdaysSeen -> the day we said "birthday today"

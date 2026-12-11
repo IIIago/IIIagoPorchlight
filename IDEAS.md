@@ -176,6 +176,9 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Fun pass F5, long-term goals: a Collection app (129 things: furniture, decorations, pet coats, rare finds,
   trip stories) with silhouettes, hints and rewards; 18 rare finds from trips; a bigger house with 3 new rooms
   to save up for (living room, kitchen, studio) and a room bar to move between them.
+- Fun pass F6, seasons and events: 4 seasons from the real calendar (snow, fall colors, blossoms; winter rain
+  is snow; +25% at one place per season) and 3 holidays (Halloween, Christmas, New Year) with tokens, a daily
+  gift, goals, 16 limited items (Quests › Events tab), decorated yards and fireworks.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -201,7 +204,7 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - **Sunny, cloudy, rainy, windy.** Shown in the HUD, the room's window, the yard's sky, and over the map
   (rain falling, a grey sky, leaves blowing, plants swaying).
 - The weather comes from the **clock** (the same for every player at the same time), changing every 6 game hours.
-  Refreshing can't change it. Later the server decides the weather per city (and seasons).
+  Refreshing can't change it. Later the server decides the weather per city. In winter, rain falls as snow (F6).
 - Windy weather makes leaves fall 3 × faster. Bad weather can bring disasters.
 
 ## Natural disasters (decided 2026-12-11)
@@ -740,8 +743,8 @@ they hate feeling pushed to pay to finish a set.
 - Dev panel: a rare find now, collect everything, reset the collection.
 - Security: the collection lives in the browser (the save is checked on load: only real ids, once each).
   Rewards are checked again before paying, and only once. Later the server keeps it (before trading finds).
-- Later: placing finds as decorations, showing your collection to visitors, seasonal collectibles (F6),
-  a "collection score" in the ranking.
+- Later: placing finds as decorations, showing your collection to visitors, a "collection score" in the ranking.
+  (Seasonal collectibles: done in F6, the 16 event items are in the Room and Yard tabs.)
 
 ## Bigger house (built 2026-12-11, fun pass F5)
 - **The big thing to save up for.** You start with the bedroom. From the My Home app, **House** tab, you build:
@@ -756,6 +759,39 @@ they hate feeling pushed to pay to finish a set.
 - Security: costs and levels are checked again when building; saved rooms are checked on load (only known rooms,
   known colors, real furniture, at most 100 each).
 - Later: a second floor with stairs, a bathroom, rooms you can name, walking through doors between rooms.
+
+## Seasons and holiday events (built 2026-12-11, fun pass F6)
+- **The real calendar** decides the season and the holiday, the same for every player (like the weather).
+  Seasons are 3 months each (northern hemisphere; RULES.seasons.southern = true flips them).
+- **Seasons change the look outside:** spring = blossoms on the trees, summer = green, fall = orange trees and
+  yellow grass, winter = snow on the lawn, the trees and the roof. In winter, **rain falls as snow** (in the
+  window, the yard and the HUD chip, and it's quiet: no rain sound).
+- **Season bonus:** +25% materials at one place: spring = park (gardening), summer = pier (fishing),
+  fall = farm (farming), winter = lumber yard ("everyone needs firewood"). The trip menu shows it.
+- **Holidays:** 🎃 Halloween (Oct 17 – Nov 2), 🎄 Christmas (Dec 1 – 26), 🎆 New Year (Dec 27 – Jan 7).
+  - Each has its own **token** (🍬 candy, ❄️ snowflakes, 🎊 confetti). You get them from every trip (2 per hour),
+    a **daily gift** (15, claim it once a day) and neighbors who visit (5).
+  - Spend them on **limited items** (furniture and yard decorations, placed right away).
+  - **Goals** for the tokens you earned (spending doesn't lower it): gold, special materials, and a **trophy**
+    you can only get there (Golden pumpkin, Snow globe, Midnight clock).
+  - Neighbors sometimes say holiday lines; every yard on the street gets decorated (pumpkins and bats,
+    Christmas lights and a wreath, a party garland); fireworks fly over the outdoors at New Year.
+  - When the event ends, leftover tokens become gold (3 each). **Missed items come back next year** (cozy:
+    no "gone forever" pressure).
+- **16 event items:** Jack-o'-lantern, Spooky candles, Ghost plush, Scarecrow, Golden pumpkin 🏆 / Stocking,
+  Pile of presents, Snowman, Light-up reindeer, Christmas tree, Snow globe 🏆 / Party balloons, Party lanterns,
+  Disco ball, Fireworks box (fireworks in your yard all year!), Midnight clock 🏆. They count in the Collection
+  (now 145 things) and give comfort. They are never crafted or sold in the Market.
+- **Where:** a third tab in the Quests app, **Quests › Events** (decided 2026-12-11: the phone stays on one page;
+  "things to do today" belong together). The Quests badge counts the daily gift and goals. Opens at level 2.
+- Rules: RULES.seasons, RULES.events (dates, tokens, prices, goals, greetings) in game-rules.js.
+- Dev panel: force a season and an event, +100 tokens, daily gift again, reset the event.
+- Security: the date comes from the player's computer clock, so a player can change it to get event items
+  any time ("time travel"). Fine for single-player; the server will say what day it is and keep the tokens.
+  The save is checked on load (sane numbers, capped), and every gift, goal and purchase is checked again.
+- Later: more holidays (Valentine's day, Easter egg hunt, a summer festival, Lunar New Year), seasonal pets and
+  finds, seasons on the neighborhood and city maps, event sets (like the home sets), seasonal music,
+  a "time travel" check on the server.
 
 ## Roadmap (suggested order)
 1. Starter room (done).
@@ -808,7 +844,8 @@ they hate feeling pushed to pay to finish a set.
    F5. Long-term goals: a collection catalog (furniture, finds, pets: "47/60") and a bigger house
        (new rooms, a second floor) as the big thing to save up for (done: Collection app with 129 things,
        rewards and 18 rare finds; 3 new rooms to build; the second floor comes later).
-   F6. Seasons and events: spring / summer / fall / winter looks, holidays with limited items.
+   F6. Seasons and events: spring / summer / fall / winter looks, holidays with limited items (done:
+       real-calendar seasons with a trip bonus, Halloween / Christmas / New Year with tokens, goals, 16 items).
    F7. Balance the numbers by playing, then playtest with 3-5 friends on GitHub Pages and watch where they
        get bored or lost. Fix that before anything else.
    F8. The simplest real multiplayer (step 9): sign in, visit real friends' rooms, likes, gifts, and

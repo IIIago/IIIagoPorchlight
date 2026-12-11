@@ -201,7 +201,7 @@ function scheduleMusic() {
 // ---------------------------------------------------------
 function soundTick() {
   if (!audio) return;
-  const weather = currentWeather();                       // weather.js
+  const weather = weatherLook();                          // seasons.js: snow is quiet
   const outside = !!SCENES[currentScene].outdoor;         // scenes.js: inside, it's quieter
   const level = soundSettings.sounds ? (outside ? 1 : 0.4) : 0;
   const now = audio.ctx.currentTime;

@@ -39,6 +39,8 @@ function setupDevPanel() {
   const furnitureOptions = makeOptions(Object.entries(RULES.crafting.recipes).map(([id, r]) => [id, r.icon + " " + r.name]));
   const decorOptions = makeOptions(Object.entries(RULES.decorations.items).map(([id, d]) => [id, d.icon + " " + d.name]));
   const weatherOptions = makeOptions([["auto", "Auto (real)"]].concat(Object.entries(RULES.weather.types).map(([id, w]) => [id, w.name])));
+  const seasonOptions = makeOptions([["auto", "Auto (real date)"]].concat(Object.entries(RULES.seasons.list).map(([id, s]) => [id, s.icon + " " + s.name])));
+  const eventOptions = makeOptions([["auto", "Auto (real date)"], ["none", "No event"]].concat(Object.entries(RULES.events.list).map(([id, e]) => [id, e.icon + " " + e.name])));
   const disasterOptions = makeOptions(Object.entries(RULES.disasters).map(([id, d]) => [id, d.name]));
   const buildingOptions = makeOptions(Object.entries(RULES.cityBuildings)
     .filter(([id, b]) => id !== "cityHall" && !b.starter).map(([id, b]) => [id, b.name]));
@@ -93,6 +95,18 @@ function setupDevPanel() {
         <button data-action="find-now">A rare find now</button>
         <button data-action="collect-all">Collect everything</button>
         <button data-action="collect-reset">Reset collection</button>
+      </div>
+
+      <h3>Seasons &amp; events</h3>
+      <div class="dev-row">
+        <select id="dev-season">${seasonOptions}</select>
+        <select id="dev-event">${eventOptions}</select>
+        <button data-action="season-set">Set</button>
+      </div>
+      <div class="dev-row">
+        <button data-action="event-tokens">+100 tokens</button>
+        <button data-action="event-gift" title="The daily gift can be claimed again">Gift again</button>
+        <button data-action="event-reset" title="Tokens, goals and gift back to zero">Reset event</button>
       </div>
 
       <h3>Tutorial</h3>
@@ -290,6 +304,34 @@ function setupDevPanel() {
       saveState();
       updateCollectionBadge();
       devLog("Collection: everything collected (rewards ready to claim)");
+    }
+    else if (data.action === "season-set") {
+      const season = document.getElementById("dev-season").value;
+      const eventId = document.getElementById("dev-event").value;
+      devSeason = Object.hasOwn(RULES.seasons.list, season) ? season : null;                         // seasons.js
+      devEvent = eventId === "none" || Object.hasOwn(RULES.events.list, eventId) ? eventId : null;
+      seasonsTick();
+      updateWeatherChip();
+      drawRoom();
+      refreshPhone();
+      devLog("Season -> " + currentSeason() + ", event -> " + (currentEventId() || "none"));
+    }
+    else if (data.action === "event-tokens") {
+      const got = addEventTokens(100);
+      refreshPhone();
+      devLog(got ? "Event: +100 tokens" : "Event: no event right now");
+    }
+    else if (data.action === "event-gift") {
+      state.events.giftDay = null;
+      saveState();
+      refreshPhone();
+      devLog("Event: daily gift ready again");
+    }
+    else if (data.action === "event-reset") {
+      state.events = { key: state.events.key, tokens: 0, earned: 0, claimed: [], giftDay: null };
+      saveState();
+      refreshPhone();
+      devLog("Event: reset");
     }
     else if (data.action === "collect-reset") {
       state.collection = null;
