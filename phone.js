@@ -9,6 +9,7 @@
 // =========================================================
 
 const PHONE_APPS = [
+  { id: "myhome",   name: "My Home",  icon: "🏠", draw: drawHomeApp },   // first: the heart of the game
   { id: "work",     name: "Work",     icon: "💼", draw: drawWorkApp },
   { id: "study",    name: "Study",    icon: "📚", draw: drawStudyApp },
   { id: "craft",    name: "Craft",    icon: "🔨", draw: drawCraftApp },
@@ -75,6 +76,7 @@ function setupPhone() {
     messagesClick(event);                                                   // messages.js
     friendsClick(event);                                                    // friends.js
     petsClick(event);                                                       // pets.js
+    homeClick(event);                                                       // home.js
     const medicineButton = event.target.closest("[data-medicine]");
     if (medicineButton) {
       buyMedicine(medicineButton.dataset.medicine);                         // market.js
@@ -446,9 +448,10 @@ function drawCraftApp() {
           ${furnitureThumb(id)}
           <div class="recipe-name">
             <b>${recipe.name}</b>
-            <span class="small">⏱ ${formatTime(recipe.hours * RULES.secondsPerGameHour)}${level}${owned ? " · Owned " + owned : ""}</span>
+            <span class="small">⏱ ${formatTime(Math.round(craftHours(id) * RULES.secondsPerGameHour))}${level}${owned ? " · Owned " + owned : ""}</span>
           </div>
         </div>
+        ${homeInfoLine(id)}
         <div class="small">${costHtml(recipe.cost)}</div>
         <button class="craft-button" data-craft="${id}" ${reason ? "disabled" : ""}>
           ${reason || "Craft"}

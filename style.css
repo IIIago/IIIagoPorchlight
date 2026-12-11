@@ -1347,3 +1347,46 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .pet-portrait { width: 56px; image-rendering: pixelated; }
 .pet-portrait.bird, .pet-portrait.fish { width: 36px; }
 .pet-info { flex: 1; min-width: 0; }
+
+/* =========================================================
+   MY HOME (home.js): comfort, the storage crate, sets
+   ========================================================= */
+#comfort { font-family: inherit; font-size: 14px; font-weight: 600; color: #4a2c17; background: none; cursor: pointer; }
+#comfort:hover { filter: brightness(1.1); }
+
+/* The crate in the yard. A bubble pops up when it's half full or more. */
+.home-crate { position: absolute; background-size: 100% 100%; image-rendering: pixelated; cursor: pointer; }
+.home-crate:hover { filter: brightness(1.12); }
+.crate-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  translate: -50% 0;
+  padding: 0 5px;
+  background: #fff6dd;
+  border: 2px solid #6b3f1f;
+  color: #b0412e;
+  font-weight: 600;
+  font-size: clamp(9px, 1vw, 13px);
+  white-space: nowrap;
+  animation: crate-bob 0.8s ease-in-out infinite alternate;
+}
+.home-crate.full .crate-bubble { background: #ffd35a; }
+@keyframes crate-bob { to { translate: -50% -4px; } }
+
+/* The app */
+.comfort-hero { display: flex; gap: 8px; align-items: center; padding: 6px; background: #fff1c4; border: 2px solid #e6b450; }
+.comfort-hero b { font-size: 16px; }
+.progress.full div { background: #e76f51; }
+.crate-stuff { margin: 4px 0; }
+.home-line { color: #6b5a2f; margin: 2px 0; }
+.home-line .px-icon { width: 12px; height: 12px; }
+.set-card { padding: 5px 6px; margin-bottom: 5px; background: #fbefd0; border: 2px solid #d4b077; }
+.set-card.complete { background: #e6f6d8; border-color: #6fae4a; }
+.set-pieces { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0; }
+.set-piece { position: relative; opacity: 0.35; filter: grayscale(1); }
+.set-piece.owned { opacity: 1; filter: none; }
+.set-piece small { position: absolute; right: -2px; bottom: -2px; font-size: 10px; font-weight: 600; }
+.comfort-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 6px 0; font-size: 13px; }
+.idea-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.idea-row span { flex: 1; }

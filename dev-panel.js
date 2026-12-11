@@ -138,6 +138,12 @@ function setupDevPanel() {
         <button data-action="pet-clear">Remove all pets</button>
       </div>
 
+      <h3>Home</h3>
+      <div class="dev-row">
+        <button data-action="crate-fill">Fill the crate</button>
+        <button data-action="crate-level">Crate level +1</button>
+      </div>
+
       <h3>Health</h3>
       <div class="dev-row">
         <select id="dev-health">${healthOptions}</select>
@@ -227,6 +233,8 @@ function setupDevPanel() {
     else if (data.action === "pet-free") devAdoptFree(document.getElementById("dev-pet").value);   // pets.js
     else if (data.action === "pet-rare") devNextIsRare();
     else if (data.action === "pet-clear") devRemovePets();
+    else if (data.action === "crate-fill") devFillCrate();   // home.js
+    else if (data.action === "crate-level") devCrateLevel();
     else if (data.action === "unbuild") devRemoveBuildings();
     else if (data.action === "mayor") devToggleMayor();
     else if (data.action === "election-open") devOpenCampaign();   // election.js

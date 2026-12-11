@@ -95,7 +95,13 @@ function startCraft(recipeId) {
   }
   updateHud();
 
-  startActivity({ type: "craft", recipe: recipeId, hours: recipe.hours });
+  startActivity({ type: "craft", recipe: recipeId, hours: craftHours(recipeId) });
+}
+
+// How long a craft takes: faster with the Music room set (home.js)
+// e.g. 4 hours / 1.1 = 3.64 hours
+function craftHours(recipeId) {
+  return Math.round((RULES.crafting.recipes[recipeId].hours / homeEffect("craft")) * 100) / 100;
 }
 
 // Puts a new furniture in the room (when crafting ends, or from the dev panel).
