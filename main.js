@@ -27,6 +27,7 @@ function gameTick() {
   updateHealthChip(); // hud.js:      count down the time left
   checkWeather();   // weather.js:    new weather? (maybe a storm)
   tickLeaves();     // leaves.js:     leaves fall in the yards
+  checkTaxes();     // city.js:       time to pay city taxes?
   drawScenePanel(); // neighborhood.js: keep the repair button up to date
 }
 gameTick();                     // once right now

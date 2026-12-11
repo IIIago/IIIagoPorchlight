@@ -9,6 +9,12 @@ function updateHud() {
   document.getElementById("gold").textContent = state.gold;
   updateHealthChip();
 
+  // Your name (textContent: a name is player text, never HTML)
+  const nameChip = document.getElementById("player-name");
+  nameChip.innerHTML = pixelIcon("profile") + " ";
+  nameChip.append(state.name);   // append(text) adds it as plain text
+  nameChip.title = state.friendship + " hearts · #" + myFriendRank() + " Neighborhood Friend";
+
   // Your job, e.g. [laptop] Freelancer
   const job = RULES.professions[state.profession];
   document.getElementById("profession").innerHTML = pixelIcon("profession") + " " + job.name;

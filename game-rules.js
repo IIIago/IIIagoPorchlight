@@ -213,6 +213,28 @@ const RULES = {
   // Repairing a NEIGHBOR's house gives you XP in this trait (helping is rewarded)
   repairXp: { trait: "carpentry", xp: 60 },
 
+  // FRIENDSHIP POINTS (hearts): earned ONLY by helping other players.
+  // The "Neighborhood Friend" ranking (phone) sorts players by them.
+  // Later: crafting for a friend, gifts, visits...
+  friendship: {
+    leaf: 1,       // cleaning one leaf in a neighbor's yard
+    repair: 20,    // repairing a neighbor's house after a disaster
+  },
+
+  // THE CITY (city.js)
+  //   tax      -> the cost of living: gold paid every "hours" game hours.
+  //               The MAYOR chooses it (fixed here until elections exist).
+  //               Taxes go to the city storage. Only gold.
+  //   maxMissedTaxes -> after a long time away, you pay at most this many at once
+  //   donations -> the amounts you can give at once (gold or any resource)
+  //   startingStorage -> what's already in the storage (other citizens gave it)
+  city: {
+    tax: { gold: 10, hours: 24 },   // 24 game hours = 4 minutes while testing
+    maxMissedTaxes: 3,
+    donations: [1, 10, 100],
+    startingStorage: { gold: 850, wood: 120, metal: 60, parts: 25, cloth: 40, herbs: 30, flowers: 15, fish: 10, crops: 35 },
+  },
+
   // FALLEN LEAVES in the yards. Click them to clean up.
   //   seconds -> a new leaf falls every N real seconds (faster when windy)
   //   max     -> at most this many leaves in a yard
