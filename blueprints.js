@@ -41,6 +41,12 @@ function placeName(placeId) {
   return RULES.gathering.places[placeId].place;
 }
 
+// For sentences: "the lumber yard", "the pier" (never "the the pier")
+function thePlace(placeId) {
+  const name = placeName(placeId).toLowerCase();
+  return name.startsWith("the ") ? name : "the " + name;
+}
+
 // Trips to this place without a blueprint (for the pity rule)
 function tripsWithout(placeId) {
   return state.blueprintLuck[placeId] || 0;

@@ -82,9 +82,9 @@ function toggleEditLayout() {
   document.getElementById("edit-colors").hidden = !editingLayout;
   if (editingLayout) drawColorBar();
   document.getElementById("edit-button").innerHTML = pixelIcon(editingLayout ? "check" : "pencil");
-  document.getElementById("info").textContent = editingLayout
+  showMessage(editingLayout
     ? "Drag things to move them. Pick colors at the top. Click the check button when you're done."
-    : "Layout saved!";
+    : "Layout saved!");
 
   if (editingLayout) {
     closeOutside();                                   // outside.js

@@ -118,7 +118,7 @@ function receiveMessage(id, text) {
 // Messages in the Requests folder never make a red number.
 function updateMessageBadges() {
   const counts = { messages: unreadIn("Inbox"), friends: pendingRequests() };   // friends.js
-  const total = counts.messages + counts.friends;
+  const total = counts.messages + counts.friends + unseenNotifications();   // notifications.js
   const button = document.getElementById("phone-button");
   let badge = button.querySelector(".badge");
   if (!badge) {

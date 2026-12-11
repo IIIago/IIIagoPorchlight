@@ -150,8 +150,10 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   daily bonus, 1 swap a day, opens from the City Hall or the Quests app (badge = requests you can deliver).
 - Trip events: 16 little stories with 2 choices after some trips. Pet walks: bring a pet on a trip for a
   bonus, walks build bond levels that boost the pet's home job (shown in the Pets app).
-- Notifications app (last 50, badge for new ones, click the line under the room) and a report popup with
+- Notifications app (last 50, badge for new ones) and a report popup with
   everything you got after trips, work, study, crafting and collecting the crate.
+- UX polish: hints as a short toast (no bottom message line), trip animations for all 6 places with your
+  pet, the activity card, phone apps in pages (no scrolling) that you can drag to arrange.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -357,19 +359,33 @@ they hate feeling pushed to pay to finish a set.
 - Eating gives buffs. Details later.
 
 ## Notifications and reports (built 2026-12-11)
-- **Notifications app** (phone, 3rd app, bell icon): keeps the last 50 things that happened (trips, work,
+- **Notifications app** (phone, bell icon): keeps the last 50 things that happened (trips, work,
   friends, elections, disasters, quests, adoptions, trip stories...), newest first, with "5 min ago".
-  A red badge counts the ones you haven't seen. Click the line under the room to open it. "Clear all".
-  Small hints ("Busy! Wait for the timer.") still show under the room but aren't kept.
+  A red badge on the app AND on the phone button counts the ones you haven't seen. "Clear all".
+  No more message line at the bottom (decided 2026-12-11): events go only to the app. Small hints
+  ("Busy! Wait for the timer.") pop up under the HUD for a few seconds and fade; they aren't kept.
 - **Report popup** after things that take time (trips, work, study, crafting, collecting the crate):
   big tiles for every gain (+12 herbs, +4 rare seeds, +180 XP...) and notes for the special moments
   (level up, your pet's help, a new blueprint with its picture, a health change). If a trip story
   happened, the button says "See what happened" and the story comes right after.
 - Later: group notifications by kind (tabs), a sound, push notifications when the game is closed (server).
 
+## Trip scenes and the activity card (built 2026-12-11)
+- While you're out, a little pixel animation shows what you're doing, with YOUR character and your pet:
+  chopping a log at the lumber yard (planks pile up), picking up cans at the scrapyard (into the bin),
+  fishing on the pier (the bobber dips, a fish flies into the bucket), watering flowers in the park,
+  pulling carrots at the farm, picking cloth at the thrift market. Dogs trot and sniff, cats pounce,
+  birds fly around. The piles grow with the timer.
+- **Activity card** at the bottom of the screen: what you're doing + the time left (with the animation on
+  trips). Click it: trips open the trip view (big animation), work / study / craft open their app.
+- Later: animations for work, study and crafting; more moments (a rare fish, a squirrel...).
+
 ## Phone (main menu)
 - The character's phone is the in-game hub.
-- Apps now: My Home (first: the heart of the game), Quests (the daily board), Work, Study, Craft, Appearance, Garden, Market (with a Pharmacy section), City, Ranking, Chat,
+- **Home screen (decided 2026-12-11):** no scrolling. The apps come in pages (as many rows as fit), with
+  arrows and dots to change page. Drag an app onto another to swap places, or onto an arrow (wait a moment)
+  to move it to another page: it's YOUR phone. The order is saved; new apps appear at the end.
+- Apps now (default order): My Home (first: the heart of the game), Quests (the daily board), Notifications, Work, Study, Craft, Appearance, Garden, Market (with a Pharmacy section), City, Ranking, Chat,
   Pets, Direct Messages, Friends, Search, Elections, Profile. (Pharmacy is a Market section, not its own app: decided 2026-12-11.)
 - **Navigation:** every app page has a round back button at the top (an arrow + the icon of where it goes:
   the menu, or the app's first page). The top bar stays visible while scrolling.
@@ -570,6 +586,7 @@ they hate feeling pushed to pay to finish a set.
    Then: special materials + blueprints from trips (done). Then: the quest board (done).
    Then: trip events with choices + pet walks with bond levels (done).
    Then: Notifications app + "what you got" report popup (done).
+   Then: UX polish: trip animations, activity card, toasts, phone pages + arrange apps (done).
    **Next:** play and balance the numbers, then new places unlocked by level, or start multiplayer (step 9).
    **Then (before multiplayer):** balance the numbers by playing, playtest with a friend (GitHub Pages).
    **Next:** rare finds on city trips (see "Luck and collecting"). Browser prototype first,

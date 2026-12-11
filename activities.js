@@ -105,7 +105,7 @@ function finishActivity() {
     const haul = getHealthyHaul(activity.trait, activity.hours);
     const xp = applyHealth(getGatherXp(activity.hours), "xp");
     for (const resource in haul) addResource(resource, haul[resource]);
-    report.title = trait.icon + " Back from the " + placeName(activity.trait);   // blueprints.js
+    report.title = trait.icon + " Back from " + thePlace(activity.trait);   // blueprints.js
     report.xp = { amount: xp, trait: trait.name };
     message = trait.icon + " Back home with " + haulText(haul) + "! +" + xp + " " + trait.name + " XP.";
     levelUp(activity.trait, addTraitXp(activity.trait, xp));
@@ -174,9 +174,15 @@ function formatTime(totalSeconds) {
   return h > 0 ? h + ":" + two(m) + ":" + two(s) : m + ":" + two(s);
 }
 
-// Shows a short message under the room.
+// Shows a short hint at the top for a few seconds ("Busy! Wait for the timer.").
+// Things worth keeping use notify() instead (notifications.js).
+let messageTimer = null;
 function showMessage(text) {
-  document.getElementById("info").textContent = text;
+  const toast = document.getElementById("info");
+  toast.textContent = text;   // textContent: names stay text
+  toast.classList.add("show");
+  clearTimeout(messageTimer);
+  messageTimer = setTimeout(() => toast.classList.remove("show"), 2500 + String(text).length * 40);   // longer text = more time
 }
 
 // What a trip brings back for YOU: your trait level, and your

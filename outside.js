@@ -65,7 +65,10 @@ function refreshOutside() {
   if (content.dataset.lastHtml !== html) {   // only redraw if something changed
     content.innerHTML = html;
     content.dataset.lastHtml = html;
+    drawAllTripScenes();                     // trip-scenes.js: draw the new canvas right away (no flicker)
   }
+  // On a trip, the popup is wider to show the animation
+  document.getElementById("popup").classList.toggle("wide", !!state.activity && state.activity.type === "gather");
 }
 
 // What the popup shows, depending on the situation.
@@ -77,7 +80,8 @@ function drawOutsideMenu() {
     const trait = getTrait(activity.trait);
     const place = RULES.gathering.places[trait.id];
     return `
-      <p>${place.icon} At the ${place.place.toLowerCase()} (${trait.name}) for ${activity.hours}h...</p>
+      <p>${place.icon} At ${thePlace(trait.id)} (${trait.name}) for ${activity.hours}h...</p>
+      ${tripSceneHtml()}
       ${drawTimer()}
       <p>Bringing back <b>${haulText(getHealthyHaul(trait.id, activity.hours))}</b>,
         <b>${specialOnTrip(trait.id, activity.hours)}</b> ${thingName(RULES.special.materials[trait.id].id)}

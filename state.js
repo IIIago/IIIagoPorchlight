@@ -87,6 +87,9 @@ function createNewState() {
     notifications: [],       // notifications.js: the last 50 { text, time }
     notificationsSeen: 0,    // time of the newest one you saw
 
+    // Your phone's apps in YOUR order (phone-home.js fills it in)
+    phoneApps: [],
+
     // Blueprints you found on trips (blueprints.js), e.g. ["piano", "tv"]
     //   blueprintLuck -> trips to each place without finding one (pity): { woodworking: 2 }
     blueprints: [],
