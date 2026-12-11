@@ -87,6 +87,16 @@ function createNewState() {
     notifications: [],       // notifications.js: the last 50 { text, time }
     notificationsSeen: 0,    // time of the newest one you saw
 
+    // Gradual unlocks (unlocks.js). Your player LEVEL comes from your trait XP.
+    //   unlocked   -> parts of the game already opened, e.g. ["quests", "study"]
+    //   newUnlocks -> opened but not tried yet (they get a "NEW" tag)
+    //   levelSeen  -> the highest level we celebrated (null = set it on load)
+    //   devUnlockAll -> dev panel only: open everything
+    unlocked: [],
+    newUnlocks: [],
+    levelSeen: null,
+    devUnlockAll: false,
+
     // Your phone's apps in YOUR order (phone-home.js fills it in)
     phoneApps: [],
     phoneAppsVersion: 0,     // which default order it started from (phone-home.js)

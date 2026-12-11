@@ -60,6 +60,9 @@ function taxPeriodMs() {
 // paid first next time. (What happens with debts is up to the mayor later.)
 function checkTaxes() {
   const city = state.city;
+  // No taxes before the city opens (unlocks.js). The clock keeps moving,
+  // so you don't owe old taxes on the day it opens.
+  if (!isUnlocked("city")) { city.lastTax = Date.now(); return; }
   const missed = Math.floor((Date.now() - city.lastTax) / taxPeriodMs());
   if (missed <= 0) return;
   city.lastTax += missed * taxPeriodMs();

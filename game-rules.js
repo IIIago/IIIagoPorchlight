@@ -745,6 +745,28 @@ const RULES = {
   // XP needed for level 1 (see getLevel below)
   xpPerLevel: 100,
 
+  // YOUR PLAYER LEVEL (decided 2026-12-11, the "fun pass"): ALL your trait XP added up.
+  // Level L needs xpStep × L × (L - 1) XP in total:
+  //   level 2 = 100 XP (about one 2h trip), 3 = 300, 4 = 600, 5 = 1000, 6 = 1500, 8 = 2800
+  playerLevel: { xpStep: 50, max: 99 },
+
+  // GRADUAL UNLOCKS: a new player only sees the basics (room, trips, crafting,
+  // work, My Home). Each level opens something new, so the first minutes are
+  // simple and every level brings a surprise. Once open, a thing stays open.
+  //   id    -> what code checks with isUnlocked(id) (unlocks.js)
+  //   level -> the player level that opens it
+  //   icon  -> a pixel icon (ui-pixel.js), name + text -> the "New!" popup
+  unlocks: [
+    { id: "quests",    level: 2, icon: "quests",  name: "Quests",          text: "Neighbors post 3 requests every day. Deliver them for gold and hearts." },
+    { id: "study",     level: 2, icon: "study",   name: "Study",           text: "Study on your computer to level up a trait without going out." },
+    { id: "market",    level: 3, icon: "market",  name: "Market",          text: "Buy and sell materials. Rich? Buy ready-made furniture." },
+    { id: "yard",      level: 3, icon: "craft",   name: "Yard decorations", text: "Craft › Yard: decorate the front of your house." },
+    { id: "pets",      level: 4, icon: "pets",    name: "Pets",            text: "Adopt a pet. Pets help at home and on trips." },
+    { id: "social",    level: 5, icon: "friends", name: "Neighbors",       text: "The neighborhood map, friends, messages and the chat." },
+    { id: "city",      level: 6, icon: "city",    name: "City",            text: "The city map, city storage, taxes and the ranking." },
+    { id: "elections", level: 8, icon: "city",    name: "Elections",       text: "Run for Mayor or Community Leader, and vote." },
+  ],
+
   // All the traits (skills). id = the name used in the save, name = what players see.
   traits: [
     { id: "carpentry",   name: "Carpentry",     icon: "🪚", group: "Crafting & Production" },
@@ -788,6 +810,28 @@ function getLevel(xp) {
 // The total XP needed to reach a level (the opposite of getLevel).
 function getXpForLevel(level) {
   return RULES.xpPerLevel * level * level;
+}
+
+// Your player XP: the XP of every trait added up, e.g. { carpentry: 120, fishing: 80 } -> 200
+function getPlayerXp(traits) {
+  return Object.values(traits).reduce((sum, xp) => sum + (Number(xp) > 0 ? Number(xp) : 0), 0);
+}
+
+// The total XP needed for a player level: 1 -> 0, 2 -> 100, 3 -> 300, 4 -> 600 ...
+function getPlayerLevelXp(level) {
+  return RULES.playerLevel.xpStep * level * (level - 1);
+}
+
+// Turns player XP into a player level (everyone starts at level 1)
+function getPlayerLevel(xp) {
+  let level = 1;
+  while (level < RULES.playerLevel.max && xp >= getPlayerLevelXp(level + 1)) level++;
+  return level;
+}
+
+// One unlock from RULES.unlocks, or undefined
+function getUnlock(id) {
+  return RULES.unlocks.find((unlock) => unlock.id === id);
 }
 
 // Is this a gathering trait? (true for woodworking, recycling...)

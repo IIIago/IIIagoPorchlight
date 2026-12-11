@@ -69,6 +69,12 @@ function setupDevPanel() {
         <button data-action="resource" data-amount="100">+100</button>
       </div>
 
+      <h3>Player level (unlocks)</h3>
+      <div class="dev-row">
+        <button data-action="player-level" title="Adds the missing XP to the trait chosen below">+1 player level</button>
+        <button data-action="unlock-all">Unlock everything (on/off)</button>
+      </div>
+
       <h3>Traits</h3>
       <div class="dev-row">
         <select id="dev-trait">${traitOptions}</select>
@@ -220,6 +226,20 @@ function setupDevPanel() {
       const amount = data.action === "xp" ? 100 : getXpForLevel(getLevel(xp) + 1) - xp;
       addTraitXp(traitId, amount);
       devLog(traitId + " +" + amount + " XP -> level " + getLevel(state.traits[traitId]));
+    }
+    else if (data.action === "player-level") {
+      // The XP missing to the next player level goes to the trait picked under "Traits"
+      const traitId = document.getElementById("dev-trait").value;
+      addTraitXp(traitId, getPlayerLevelXp(playerLevel() + 1) - getPlayerXp(state.traits));
+      updateHud();
+      devLog("Player level -> " + playerLevel() + " (XP to " + traitId + ")");
+    }
+    else if (data.action === "unlock-all") {
+      state.devUnlockAll = !state.devUnlockAll;
+      saveState();
+      applyUnlocks();
+      refreshPhone();
+      devLog("Unlock everything: " + (state.devUnlockAll ? "on" : "off"));
     }
     else if (data.action === "weather") {
       setDevWeather(document.getElementById("dev-weather").value);

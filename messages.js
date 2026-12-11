@@ -243,16 +243,21 @@ function setupMessages() {
       .map((m) => ({ from: m.from, text: m.text.slice(0, RULES.messages.maxLength), at: Number(m.at) || 0 }));
   }
 
-  // A neighbor welcomes new players: a message and a friend request
-  if (!state.welcomed) {
-    state.welcomed = true;
-    const neighbor = myNeighbors().find((n) => activityStatus(n.lastLogin) === "active");
-    if (neighbor) setTimeout(() => {
-      receiveMessage(neighbor.id, "Hi " + state.name + "! Welcome to " + neighborhoodName(MY_NEIGHBORHOOD)
-        + ". I sent you a friend request :)");
-      receiveFriendRequest(neighbor.id);                    // friends.js
-    }, 4000);
-  }
+  sendWelcome();
   saveState();
   updateMessageBadges();
+}
+
+// A neighbor welcomes you: a message and a friend request. Only once,
+// when the neighbors open (level 5, unlocks.js calls this too).
+function sendWelcome() {
+  if (state.welcomed || !isUnlocked("social")) return;
+  state.welcomed = true;
+  saveState();
+  const neighbor = myNeighbors().find((n) => activityStatus(n.lastLogin) === "active");
+  if (neighbor) setTimeout(() => {
+    receiveMessage(neighbor.id, "Hi " + state.name + "! Welcome to " + neighborhoodName(MY_NEIGHBORHOOD)
+      + ". I sent you a friend request :)");
+    receiveFriendRequest(neighbor.id);                    // friends.js
+  }, 4000);
 }

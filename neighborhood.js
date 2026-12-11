@@ -392,7 +392,9 @@ function rollDisaster(weather) {
   for (const type in RULES.disasters) {
     const disaster = RULES.disasters[type];
     if (disaster.weather !== weather || Math.random() >= disaster.chance) continue;
-    const safe = housesIn(MY_NEIGHBORHOOD).filter((house) => !house.damage);   // not already damaged
+    // Not already damaged. Your house is safe until you meet the neighbors (level 5,
+    // unlocks.js): a new player shouldn't need repairs before they know how.
+    const safe = housesIn(MY_NEIGHBORHOOD).filter((house) => !house.damage && (!house.mine || isUnlocked("social")));
     if (safe.length === 0) return;
     hitHouse(pickRandom(safe).id, type);
     return;   // one disaster at a time

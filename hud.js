@@ -15,7 +15,7 @@ let hudShown = null;
 function updateHud() {
   document.getElementById("gold").textContent = state.gold;
   updateHealthChip();
-  updateFaceButton();
+  updateFaceButton();   // (also shows your level: XP comes with gold and materials)
 
   // Hearts: your friendship points (ranking.js), and your place in the ranking
   const hearts = document.getElementById("hearts");
@@ -28,14 +28,17 @@ function updateHud() {
   floatChanges();
 }
 
-// Your face: the top of your character, with today's look and health.
-// The tooltip says your name and job. textContent-safe: the name is in a title.
+// Your face: the top of your character, with today's look and health,
+// and a small star with your player level (unlocks.js).
+// The tooltip says your name, job and level. textContent-safe: the name is in a title.
 function updateFaceButton() {
   const img = document.getElementById("face-img");
   const picture = getCharacterPicture("down", "stand", false);   // sprites-character.js (cached)
   if (img.src !== picture) img.src = picture;
-  document.getElementById("face-button").title =
-    state.name + " · " + RULES.professions[state.profession].name + " (click for your profile)";
+  const level = playerLevel();
+  document.getElementById("face-level").textContent = level;
+  document.getElementById("face-button").title = state.name + " · " + RULES.professions[state.profession].name
+    + " · Level " + level + " (click for your profile)";
 }
 
 // ---------------------------------------------------------

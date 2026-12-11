@@ -163,6 +163,9 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Market shop: tabs Goods (materials), Room, Yard (ready-made furniture, same sections as Craft) and Meds
   (pharmacy). Shop items cost gold only, about 3x what crafting costs. Blueprint furniture is never sold.
   Material cards say where you can gather them ("Gathered at the forest").
+- Fun pass F1, gradual unlocks: a player level from all your XP; new players see only the basics, and each
+  level opens more (Quests, Study, Market, Yard, Pets, Neighbors, City, Elections) with a "Level up!" popup,
+  NEW tags, a level bar on the phone and the Profile, and the level on your face in the top bar.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -408,6 +411,7 @@ they hate feeling pushed to pay to finish a set.
 - Apps now (11): My Home, Quests, Notifications, Craft (Room + Yard), Market (Goods, Room, Yard, Meds),
   Pets, Friends (+ Find people), Messages (+ Chat), City (+ Elections, Ranking), Appearance, Profile.
   Work and Study: on the computer in your room.
+  A new player sees only 5 of them; the others open with the player level (see "Player level and unlocks").
   (Pharmacy is a Market section, not its own app: decided 2026-12-11.)
 - **Navigation:** every app page has a round back button at the top (an arrow + the icon of where it goes:
   the menu, or the app's first page). The top bar stays visible while scrolling.
@@ -607,6 +611,25 @@ they hate feeling pushed to pay to finish a set.
   Lesson learned: check ids with `Object.hasOwn(list, id)`, not `list[id]`, because every object has hidden
   names like `__proto__` that a cheater could send (a test caught this in the Market).
 
+## Player level and unlocks (built 2026-12-11, fun pass F1)
+- **Player level** = ALL your trait XP added up (calculated, never saved, so it can't disagree with the traits).
+  Level L needs 50 × L × (L - 1) XP: level 2 = 100 (about one 2h trip), 3 = 300, 4 = 600, 5 = 1000, 6 = 1500, 8 = 2800.
+- **A new player sees only the basics:** the room, trips, crafting (Room tab), work on the computer, My Home,
+  Notifications, Appearance and Profile. Fewer buttons = easy to learn; every level is a small surprise.
+- **What opens when:** 2 = Quests + Study · 3 = Market + Craft's Yard tab · 4 = Pets · 5 = Neighbors (map,
+  Friends, Messages, chat, the welcome message, friend requests, storms can hit your house) · 6 = City (city map,
+  City app, ranking, taxes) · 8 = Elections. Rules in game-rules.js: RULES.playerLevel and RULES.unlocks.
+- Locked apps are hidden; locked tabs show a 🔒 (clicking says the level). Opening a locked thing from elsewhere
+  (e.g. the hearts button) shows "🔒 City opens at level 6".
+- **Level up:** one popup with everything new and the next unlock (it waits for the trip report), a notification,
+  and a "NEW" tag on each new app or tab until you open it.
+- Your level shows on your face in the top bar, in the Profile (with an XP bar) and on the phone's home screen
+  while there's a free row ("Next: Market at level 3").
+- Once open, a thing stays open (even if XP goes down). A pet from a trip story opens Pets early.
+- No taxes and no storms on your house before you can deal with them.
+- Dev panel: "+1 player level" and "Unlock everything (on/off)".
+- Security: unlocks only HIDE things, so an edited save can't break anything. Later the server decides.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -642,10 +665,28 @@ they hate feeling pushed to pay to finish a set.
    Then: Work and Study moved to the computer in your room; the phone fits on one page (done).
    Then: Garden became the Craft app's Yard tab; craft sections reorganized (done).
    Then: Market shop: ready-made furniture for gold only (3x), no blueprint items; Goods / Room / Yard / Meds tabs (done).
-   **Next:** play and balance the numbers, then new places unlocked by level, or start multiplayer (step 9).
-   **Then (before multiplayer):** balance the numbers by playing, playtest with a friend (GitHub Pages).
-   **Next:** rare finds on city trips (see "Luck and collecting"). Browser prototype first,
-   rolls move to the server in step 9.
+
+   **THE FUN PASS (decided 2026-12-11).** A review compared the game with successful cozy and social games
+   (Stardew Valley, Animal Crossing, Hay Day, The Sims, Neopets). Verdict: the core loop is good, but there are
+   too many systems and not enough depth or "feel". So: no new big systems for now. Make the game fun with
+   ONE player (and then 2 friends) before multiplayer. In this order:
+   F1. Gradual unlocks: a player level from all your XP; each level opens new apps and buttons,
+       with a "Level up!" popup (see "Player level and unlocks") (done).
+   F2. First 10 minutes: a short tutorial (a neighbor guides you: first trip, first craft, first quest)
+       + sound: soft music, click / craft / coin / level-up sounds, rain and wind (mute button).
+   F3. One trip mini-game (e.g. fishing at the pier): 30 seconds of play for a bonus, or skip and just wait.
+       The active play should feel good, not only a timer.
+   F4. Neighbors with personality: each made-up neighbor gets a character (cheerful, grumpy, shy...),
+       lines they say, likes and dislikes, birthdays, gifts. Quests come from people you know.
+   F5. Long-term goals: a collection catalog (furniture, finds, pets: "47/60") and a bigger house
+       (new rooms, a second floor) as the big thing to save up for.
+   F6. Seasons and events: spring / summer / fall / winter looks, holidays with limited items.
+   F7. Balance the numbers by playing, then playtest with 3-5 friends on GitHub Pages and watch where they
+       get bored or lost. Fix that before anything else.
+   F8. The simplest real multiplayer (step 9): sign in, visit real friends' rooms, likes, gifts, and
+       fill each other's quest requests. Live chat, elections and taxes need many players: they come later.
+   Then ask again: "is this a game people would want to play?"
+   Later (after the fun pass): rare finds on city trips (see "Luck and collecting"), new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.
 11. Friends, visits, gifts, craft help, Market (trading between players), trading pets and rare finds.

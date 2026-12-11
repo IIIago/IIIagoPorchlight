@@ -14,37 +14,38 @@
 // 11 apps = one page. (Work and Study are on the computer in your room: computer.js.
 // Yard decorations are the Craft app's Yard tab.)
 // If you change this order, raise PHONE_LAYOUT_VERSION in phone-home.js.
+// unlock: the app (or tab) only shows from that player level on (RULES.unlocks, unlocks.js).
 const PHONE_APPS = [
   { id: "myhome",   name: "My Home",  icon: "🏠", draw: drawHomeApp },   // the heart of the game
-  { id: "quests",   name: "Quests",   icon: "📋", draw: drawQuestsApp },   // the daily board
+  { id: "quests",   name: "Quests",   icon: "📋", draw: drawQuestsApp, unlock: "quests" },   // the daily board
   { id: "notifications", name: "Notifications", icon: "🔔", draw: drawNotificationsApp },   // last 50 events
   { id: "craft",    name: "Craft",    icon: "🔨", tabs: [                     // everything for your home
     { id: "room", name: "🏠 Room", draw: drawCraftApp },                        // furniture, built with a timer
-    { id: "yard", name: "🌳 Yard", draw: drawCraftYard },                       // yard.js: decorations, placed right away
+    { id: "yard", name: "🌳 Yard", draw: drawCraftYard, unlock: "yard" },                     // yard.js: decorations, placed right away
   ] },
-  { id: "market",   name: "Market",   icon: "🛒", tabs: [                     // market.js
+  { id: "market",   name: "Market",   icon: "🛒", unlock: "market", tabs: [                     // market.js
     { id: "materials", name: "Goods",     draw: drawMarketApp },
     { id: "room",      name: "Room",      draw: drawShopRoom },                     // ready-made furniture
     { id: "yard",      name: "Yard",      draw: drawShopYard },                     // ready-made decorations
     { id: "pharmacy",  name: "Meds",      draw: drawPharmacy },
   ] },
-  { id: "pets",     name: "Pets",     icon: "🐾", draw: drawPetsApp },
+  { id: "pets",     name: "Pets",     icon: "🐾", draw: drawPetsApp, unlock: "pets" },
   // Apps with TABS: several small apps in one (decided 2026-12-11, fewer icons)
-  { id: "friends",  name: "Friends",  icon: "👥", tabs: [
+  { id: "friends",  name: "Friends",  icon: "👥", unlock: "social", tabs: [
     { id: "list",     name: "Friends",     draw: drawFriendList },                     // friends.js
     { id: "requests", name: "Requests",    draw: drawFriendRequests, badge: () => redBadge(pendingRequests()) },
     { id: "search",   name: "Find people", draw: drawSearchApp },                      // search.js
   ] },
-  { id: "messages", name: "Messages", icon: "✉️", tabs: [
+  { id: "messages", name: "Messages", icon: "✉️", unlock: "social", tabs: [
     { id: "Inbox",    name: "Inbox",    draw: () => drawMessagesApp("Inbox"),          // messages.js
       badge: () => redBadge(unreadIn("Inbox")) },
     { id: "Requests", name: "Requests", draw: () => drawMessagesApp("Requests"),
       badge: () => quietCount(unreadIn("Requests")) },                                // grey: never pushy
     { id: "chat",     name: "Chat",     draw: drawChatApp },                           // chat.js
   ] },
-  { id: "city",     name: "City",     icon: "🏙️", tabs: [
+  { id: "city",     name: "City",     icon: "🏙️", unlock: "city", tabs: [
     { id: "city",      name: "City",      draw: drawCityApp },                         // city.js
-    { id: "elections", name: "Elections", draw: drawElectionsApp },                    // election.js
+    { id: "elections", name: "Elections", draw: drawElectionsApp, unlock: "elections" },                  // election.js
     { id: "ranking",   name: "Ranking",   draw: drawRankingApp },                      // ranking.js
   ] },
   { id: "looks",    name: "Appearance", icon: "👕", draw: drawAppearanceApp },
@@ -56,24 +57,33 @@ const PHONE_APPS = [
 const appTabs = {};
 
 // The open tab of an app (the first one if none yet)
+// (a locked tab can't be open: then the first open one)
 function currentTab(app) {
-  const tab = app.tabs.find((t) => t.id === appTabs[app.id]) || app.tabs[0];
+  const open = app.tabs.filter((t) => isUnlocked(t.unlock));      // unlocks.js
+  const tab = open.find((t) => t.id === appTabs[app.id]) || open[0];
   appTabs[app.id] = tab.id;
   return tab;
 }
 
 // The row of tab buttons under the app's top bar
 function drawAppTabs(app, open) {
-  const buttons = app.tabs.map((tab) => `
+  // A locked tab shows a lock (clicking it says the level). A new one says NEW.
+  const buttons = app.tabs.map((tab) => isUnlocked(tab.unlock) ? `
     <button class="look-tab ${tab === open ? "chosen" : ""}" data-app-tab="${tab.id}">
-      ${tab.name}${tab.badge ? tab.badge() : ""}
-    </button>`).join("");
+      ${tab.name}${tab.badge ? tab.badge() : ""}${tab.unlock && isNewUnlock(tab.unlock) ? ` <span class="new-tag">NEW</span>` : ""}
+    </button>` : `
+    <button class="look-tab locked" data-locked="${tab.unlock}" title="${lockedText(tab.unlock)}">🔒 ${tab.name}</button>`).join("");
   return `<div class="look-tabs app-tabs">${buttons}</div>`;
 }
 
 // Opens an app on one of its tabs, e.g. openAppTab("friends", "search").
 // section: a page inside it (like "player:n3"), or null for the tab's first page.
 function openAppTab(appId, tabId, section = null) {
+  const app = PHONE_APPS.find((a) => a.id === appId);
+  const tab = app && app.tabs && app.tabs.find((t) => t.id === tabId);
+  if (!isUnlocked(app.unlock) || (tab && !isUnlocked(tab.unlock))) {   // unlocks.js: not open yet
+    return showMessage(lockedText(isUnlocked(app.unlock) ? tab.unlock : app.unlock));
+  }
   if (document.getElementById("phone").hidden) togglePhone();
   appTabs[appId] = tabId;
   appSection = section;
@@ -140,6 +150,8 @@ function setupPhone() {
     }
     const profileButton = event.target.closest("[data-profile]");
     if (profileButton) openPlayerProfile(profileButton.dataset.profile);    // chat.js: Friends > Find people shows it
+    const lockedButton = event.target.closest("[data-locked]");
+    if (lockedButton) showMessage(lockedText(lockedButton.dataset.locked));   // unlocks.js
     const tabButton = event.target.closest("[data-app-tab]");
     if (tabButton && openAppId) {
       appTabs[openAppId] = tabButton.dataset.appTab;   // currentTab() checks it's a real tab
@@ -228,6 +240,7 @@ function showHomeScreen() {
 // Shows one app's screen.
 function openApp(appId) {
   const app = PHONE_APPS.find((a) => a.id === appId);
+  if (!app || !isUnlocked(app.unlock)) return showHomeScreen();   // unlocks.js: not open yet
   openAppId = appId;
   stopArrangingApps();   // phone-home.js: the edit buttons only show on the home screen
   updatePhoneClock();
@@ -235,6 +248,8 @@ function openApp(appId) {
   // An app with tabs: the tabs (not on an inner page, which has its back button) + the open tab.
   // Otherwise the app's draw function, or "coming soon".
   const tab = app.tabs ? currentTab(app) : null;
+  markUnlockSeen(app.unlock);              // unlocks.js: you tried it, no more "NEW"
+  if (tab) markUnlockSeen(tab.unlock);
   const content = tab ? (onInnerPage() ? "" : drawAppTabs(app, tab)) + tab.draw() : app.draw ? app.draw() : `
     <p class="coming-soon">
       Coming soon!<br>
@@ -444,6 +459,7 @@ function drawProfileApp() {
       <button class="craft-button" data-rename>Save</button>
     </div>
     <p class="small">Your name shows over your house in the neighborhood.</p>
+    ${drawLevelBar()}
     ${profileCard(getCharacterPicture("down", "stand", false), `
       <li><span>${pixelIcon("profession")} Profession</span> <b>${job.name}</b></li>
       <li><span>⭐ Specialty</span> <b>${best ? best.icon + " " + best.name : "None yet"}</b></li>
