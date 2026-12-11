@@ -156,7 +156,7 @@ function createNewState() {
 
 // The yard, seen from the street (scenes.js, sprites-yard.js).
 // It starts with only the house (its colors) and a mailbox.
-// Decorations bought in the Garden app join "objects".
+// Decorations bought in the Craft app (Yard tab) join "objects".
 function createStartingYard() {
   return {
     colors: { walls: "#f4e1c1", roof: "#b5523b", door: "#9c3d3d" },

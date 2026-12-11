@@ -207,7 +207,7 @@ function setEffectsText(set) {
 // "1.5" for per-hour amounts, without long decimals
 const shortNumber = (n) => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
 
-// What one furniture / decoration gives your home (shown in Craft and Garden):
+// What one furniture / decoration gives your home (shown in the Craft app's tabs):
 // "+8 comfort · makes 1 gold/h · Sets: Home office"
 function homeInfoLine(type) {
   const parts = [];
@@ -313,7 +313,7 @@ function drawComfortTab(report) {
     .sort((a, b) => b[1] - a[1]).slice(0, 5)
     .map(([type, points]) => {
       const info = RULES.crafting.recipes[type] || RULES.decorations.items[type];
-      const where = RULES.crafting.recipes[type] ? "Craft" : "Garden";
+      const where = RULES.crafting.recipes[type] ? "Craft › Room" : "Craft › Yard";
       return `<div class="idea-row">${furnitureThumb(type)} <span>${info.name} <span class="small">(${where})</span></span> <b>+${points}</b></div>`;
     }).join("");
   return `

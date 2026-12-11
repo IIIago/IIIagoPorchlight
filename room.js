@@ -98,6 +98,14 @@ function selectFurniture(item) {
 
   document.getElementById(item.id).classList.add("selected");
 
+  // The computer: work and study happen there (computer.js).
+  // While you work or study, it opens on that tab, with the timer.
+  if (item.type === "desk") {
+    const doing = state.activity && state.activity.type;
+    openComputer(doing === "work" || doing === "study" ? doing : undefined);
+    return;
+  }
+
   // If the furniture can be used, send the character to use it (character.js)
   // (not while it's busy with a timed activity, like work or study)
   if (getSpot(item) && state.activity) {

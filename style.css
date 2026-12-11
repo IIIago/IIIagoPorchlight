@@ -482,7 +482,7 @@ button { font-family: inherit; }
    POPUP (the bus stop's "go out into the city" menu)
    Centered on the screen with "fixed" + translate(-50%, -50%).
    ========================================================= */
-#popup, #shelter-popup, #event-popup, #report-popup {
+#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -1616,3 +1616,21 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
   75%  { opacity: 1; }
   100% { opacity: 0; translate: 0 22px; }
 }
+
+/* =========================================================
+   THE COMPUTER (computer.js): a dark monitor around a light screen
+   ========================================================= */
+#computer-popup { width: 340px; border-image-source: var(--px-phone); color: #f8e7bd; }
+#computer-popup[hidden] { display: none; }
+#computer-popup .popup-top { color: #f8e7bd; }
+#computer-close { background: none; border: none; color: inherit; font-size: 16px; cursor: pointer; }
+#computer-content {
+  padding: 4px 6px;
+  border: 6px solid transparent;
+  border-image: var(--px-screen) 3 fill / 6px;
+  color: #4a2c17;
+}
+
+/* An app's tabs (phone.js): never break a word in two. With 4 tabs, smaller letters. */
+.app-tabs .look-tab { min-width: 0; padding: 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-tabs:has(.look-tab:nth-child(4)) .look-tab { font-size: 11px; }

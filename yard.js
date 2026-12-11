@@ -1,7 +1,7 @@
 // =========================================================
 // YARD
 // Your house seen from the street (scenes.js shows it).
-//   - the Garden app (phone): buy decorations for the yard
+//   - the Craft app's Yard tab (phone): buy decorations for the yard
 //   - neighbors walking by on the sidewalk
 //
 // SECURITY NOTE: like crafting, the browser checks the price and
@@ -99,9 +99,9 @@ function removeDecorations() {
   if (currentScene === "yard") drawRoom();
 }
 
-// GARDEN (phone app): first the sections (Plants, Fun, Decor),
+// CRAFT app, Yard tab: first the sections (Flowers & trees, Outdoor fun, Yard decor),
 // then the decorations of the section you picked (appSection: phone.js).
-function drawGardenApp() {
+function drawCraftYard() {
   const items = RULES.decorations.items;
   const sections = RULES.decorations.sections;
   const inSection = (section) => Object.keys(items).filter((id) => items[id].section === section);

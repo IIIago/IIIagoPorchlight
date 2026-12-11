@@ -62,7 +62,7 @@ function drawAppPages() {
 
   document.getElementById("phone-screen").innerHTML = `
     <div class="app-grid ${arrangingApps ? "arranging" : ""}">${icons}</div>
-    <div class="app-pages">
+    <div class="app-pages" ${pages === 1 ? 'style="visibility: hidden"' : ""}>
       ${arrow(-1, "", phonePage === 0)}
       <span class="page-dots">${dots}</span>
       ${arrow(1, "flip", phonePage === pages - 1)}
