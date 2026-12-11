@@ -14,6 +14,23 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 - "Going outside" means going out into the city: the door leads to city places (lumber yard, scrapyard, park,
   pier, community farm, thrift market). Later these become real places on the city map.
 
+## Core loop: your home works for you (decided 2026-12-11)
+Inspired by what makes idle games (like AFK Arena) fun, but cozy and social:
+- **Your home makes things while you're away** and puts them in a **storage crate** in your yard.
+  The crate holds 12 hours (upgradable to 16, 20, 24). When it's full, production stops:
+  that's the gentle reason to log in. Morning + evening players never lose anything.
+- **Comfort** (furniture + yard decorations + pets + sets) makes production faster: 1 comfort = +1%.
+  Only the 1st copy (100%) and 2nd copy (50%) of each thing count: variety beats spam.
+- **Snowball:** production -> materials -> craft furniture -> more comfort -> faster production.
+  Decorating IS getting stronger, and it's also what you show off when friends visit.
+- **Sets** (the "team composition" puzzle): all the pieces of a set in your room or yard give a bonus,
+  e.g. Home office (desk + chair + clock) = +10% work pay. One piece can count for several sets.
+- **Pets have jobs by species** (dog digs up scrap, cat brings yarn, parrot finds gold, bird drops seeds,
+  fish calm the house). Rarity is only looks: a Legendary cat works like any cat.
+- No energy bars, no punishment for being away, no paying to speed up.
+- Next ideas: helping friends gives THEM a production boost (needs the server), pets get better with care,
+  weekly neighborhood projects (like a cozy guild boss), short daily goals.
+
 ## Art direction (most important for the look)
 - **16-bit Pixel art everywhere:** room, furniture, character, and UI.
   The UI is drawn by code too: wooden HUD bar, phone with a cream paper screen, orange pixel buttons,
@@ -93,6 +110,9 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   no pop-up). The red number now only shows when something is really unread.
 - Adoption Center in the city (5 pens: dog, cat, fish, parrot, bird), random coats (10 per species) and eyes,
   wish (+25%), pity, pets walking in your room (click to pet), Pets app (put up for adoption = gone for good).
+- Core loop: home production into a storage crate in the yard (12h, upgradable), comfort score (HUD chip),
+  15 sets (10 room, 5 yard) with bonuses, pets' jobs, My Home app (Home / Sets / Comfort tabs),
+  comfort and set info on Craft and Garden cards, "welcome back" message after time away.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -299,7 +319,7 @@ they hate feeling pushed to pay to finish a set.
 
 ## Phone (main menu)
 - The character's phone is the in-game hub.
-- Apps now: Work, Study, Craft, Appearance, Garden, Market (with a Pharmacy section), City, Ranking, Chat,
+- Apps now: My Home (first: the heart of the game), Work, Study, Craft, Appearance, Garden, Market (with a Pharmacy section), City, Ranking, Chat,
   Pets, Direct Messages, Friends, Search, Elections, Profile. (Pharmacy is a Market section, not its own app: decided 2026-12-11.)
 - **Navigation:** every app page has a round back button at the top (an arrow + the icon of where it goes:
   the menu, or the app's first page). The top bar stays visible while scrolling.
@@ -496,6 +516,8 @@ they hate feeling pushed to pay to finish a set.
    Then: appearance one part at a time, chat (4 channels), Messages app and friends (done).
    Then: friend requests + Friends app, Direct Messages Inbox/Requests folders, real unread red dot (done).
    Then: pet adoption center (5 species, random coats and eyes, wish, pity, Pets app) (done).
+   Then: the core loop: home production + storage crate, comfort, sets, pets' jobs (done).
+   **Then (before multiplayer):** balance the numbers by playing, playtest with a friend (GitHub Pages).
    **Next:** rare finds on city trips (see "Luck and collecting"). Browser prototype first,
    rolls move to the server in step 9.
 9. Google sign-in, server, database, API. Move rules to the server.

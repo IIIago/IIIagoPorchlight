@@ -1,0 +1,402 @@
+// =========================================================
+// YOUR HOME WORKS FOR YOU (the heart of the game)
+//
+//   furniture + decorations + pets  ->  COMFORT  ->  faster PRODUCTION
+//                                              \->  SETS give bonuses
+//   PRODUCTION fills the STORAGE CRATE in your yard while you're away.
+//   When the crate is full, production stops: come back and collect!
+//
+// The numbers are rules (game-rules.js: RULES.home, getHomeReport).
+// This file keeps the crate up to date, and draws the My Home app.
+//
+// The crate fills by TIME: it holds "hours" of production. We save how
+// many hours are in it (filledHours) and when we last updated it, so it
+// keeps filling while the page is closed (like the activity timers).
+//
+// SECURITY NOTE: like everything for now, the browser does the math and a
+// player could edit the save. Later the SERVER will keep the crate and the clock.
+// =========================================================
+
+// The tabs of the My Home app
+const HOME_SECTIONS = ["Home", "Sets", "Comfort"];
+
+// Milliseconds in one game hour
+const gameHourMs = () => RULES.secondsPerGameHour * 1000;
+
+// What's in your home right now, as lists of types
+function homeReport() {
+  return getHomeReport(
+    state.room.objects.map((item) => item.type),
+    state.yard.objects.map((item) => item.type),
+    state.pets.map((pet) => pet.species),
+  );
+}
+
+// A set bonus as a multiplier: homeEffect("gold") -> 1.1 with the Home office.
+// health.js (applyHealth) and crafting.js use it.
+function homeEffect(kind) {
+  if (!state) return 1;
+  return 1 + (homeReport().effects[kind] || 0);
+}
+
+function storageHours() {
+  return getStorageHours(state.home.storageLevel);
+}
+
+function crateIsFull() {
+  return state.home.filledHours >= storageHours() - 1e-9;
+}
+
+// ---------------------------------------------------------
+// Filling the crate
+// ---------------------------------------------------------
+
+// Adds the production since the last update (also time spent away).
+function updateHomeStorage() {
+  const home = state.home;
+  const now = Date.now();
+  const hours = (now - home.lastUpdate) / gameHourMs();
+  home.lastUpdate = now;
+  if (hours <= 0) return;   // (the computer clock went back: just start again from now)
+
+  const room = storageHours() - home.filledHours;   // hours that still fit
+  const fill = Math.min(hours, room);
+  if (fill <= 0) return;                            // full: production is stopped
+  home.filledHours += fill;
+  for (const [res, perHour] of Object.entries(homeReport().perHour)) {
+    home.stored[res] = (home.stored[res] || 0) + perHour * fill;
+  }
+}
+
+// Whole units ready to collect: { gold: 12, herbs: 3 }
+function readyToCollect() {
+  const ready = {};
+  for (const [res, amount] of Object.entries(state.home.stored)) {
+    if (Math.floor(amount) > 0) ready[res] = Math.floor(amount);
+  }
+  return ready;
+}
+
+// Empties the crate into your gold and resources.
+// Leftover fractions (0.4 of a herb) stay for next time.
+function collectHome() {
+  updateHomeStorage();
+  const ready = readyToCollect();
+  if (!Object.keys(ready).length) return showMessage("The crate is still empty. Come back a bit later!");
+  for (const [res, amount] of Object.entries(ready)) {
+    if (res === "gold") addGold(amount);
+    else addResource(res, amount);
+    state.home.stored[res] -= amount;
+  }
+  state.home.filledHours = 0;
+  saveState();
+  updateHud();
+  showMessage("📦 Collected " + haulText(ready) + " from your home!");
+  devLog("Home collect: " + JSON.stringify(ready));
+  refreshHomeViews();
+}
+
+// Upgrades the crate to the next level (holds more hours)
+function whyCantUpgradeStorage() {
+  const next = RULES.home.storage[state.home.storageLevel + 1];
+  if (!next) return "Max level";
+  for (const [thing, cost] of Object.entries(next.cost)) {
+    const missing = cost - amountOwned(thing);   // crafting.js
+    if (missing > 0) return "Needs " + missing + " more " + thing;
+  }
+  return "";
+}
+
+function upgradeStorage() {
+  if (whyCantUpgradeStorage()) return;   // SECURITY: check again, never trust the button
+  updateHomeStorage();                   // count what was made at the old size first
+  const next = RULES.home.storage[state.home.storageLevel + 1];
+  for (const [thing, cost] of Object.entries(next.cost)) {
+    if (thing === "gold") addGold(-cost);
+    else addResource(thing, -cost);
+  }
+  state.home.storageLevel++;
+  saveState();
+  updateHud();
+  showMessage("📦 Your crate now holds " + next.hours + " hours of production!");
+}
+
+// ---------------------------------------------------------
+// The crate in your yard (the yard scene's extras)
+// ---------------------------------------------------------
+const CRATE_SPOT = { x: 226, y: 196 };   // world pixels: on the lawn, left of the door
+
+// How full, as a word: the picture and the bubble change with it
+function crateLevel() {
+  const share = state.home.filledHours / storageHours();
+  return share >= 1 ? "full" : share >= 0.5 ? "half" : share > 0.05 ? "some" : "empty";
+}
+
+function drawHomeCrate(roomEl) {
+  const level = crateLevel();
+  const el = document.createElement("div");
+  el.className = "scene-extra home-crate " + level;
+  el.dataset.crate = level;
+  el.style.left = worldX(CRATE_SPOT.x);
+  el.style.top = worldY(CRATE_SPOT.y);
+  el.style.width = worldX(CRATE_SIZE.w);
+  el.style.height = worldY(CRATE_SIZE.h);
+  el.style.zIndex = CRATE_SPOT.y + CRATE_SIZE.h;
+  el.style.backgroundImage = "url(" + cratePicture(level) + ")";
+  el.title = "Storage crate: click to collect";
+  if (level === "full" || level === "half") el.innerHTML = `<span class="crate-bubble">${level === "full" ? "FULL!" : "!"}</span>`;
+  el.addEventListener("click", () => {
+    if (!editingLayout) collectHome();
+  });
+  roomEl.appendChild(el);
+}
+
+// Redraws what shows the crate: the yard (if the picture changed) and the phone
+function refreshHomeViews() {
+  if (currentScene === "yard") {
+    const el = document.querySelector("#room .home-crate");
+    if (!el || el.dataset.crate !== crateLevel()) {
+      if (el) el.remove();
+      drawHomeCrate(document.getElementById("room"));
+    }
+  }
+  if (openAppId === "myhome") refreshPhone();
+}
+
+// Every second (main.js)
+let lastComfort = null;
+function homeTick() {
+  updateHomeStorage();
+  refreshHomeViews();
+  const comfort = homeReport().comfort;   // furniture, decorations or pets changed?
+  if (comfort !== lastComfort) {
+    lastComfort = comfort;
+    updateComfortChip();
+  }
+}
+
+// The comfort chip in the HUD. Click it to open the My Home app.
+function updateComfortChip() {
+  const chip = document.getElementById("comfort");
+  if (!chip) return;
+  const comfort = homeReport().comfort;
+  chip.innerHTML = pixelIcon("myhome") + " " + comfort;
+  chip.title = "Comfort " + comfort + ": your home makes +" + comfort + "%. Click for My Home.";
+}
+
+// ---------------------------------------------------------
+// Little helpers for texts
+// ---------------------------------------------------------
+
+// "+10% work pay, +30% flowers made"
+function setEffectsText(set) {
+  const names = { gold: "work pay", xp: "XP", resources: "gathering", craft: "crafting speed" };
+  const parts = [];
+  for (const [kind, value] of Object.entries(set.effects)) {
+    if (kind === "production") {
+      for (const [res, extra] of Object.entries(value)) parts.push("+" + Math.round(extra * 100) + "% " + res + " made");
+    } else {
+      parts.push("+" + Math.round(value * 100) + "% " + names[kind]);
+    }
+  }
+  return parts.join(", ");
+}
+
+// "1.5" for per-hour amounts, without long decimals
+const shortNumber = (n) => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
+
+// What one furniture / decoration gives your home (shown in Craft and Garden):
+// "+8 comfort · makes 1 gold/h · Sets: Home office"
+function homeInfoLine(type) {
+  const parts = [];
+  const comfort = RULES.home.comfort[type];
+  if (comfort) parts.push(`+${comfort} comfort`);
+  const makes = RULES.home.production[type];
+  if (makes) parts.push("makes " + Object.entries(makes).map(([res, n]) => `${pixelIcon(res)}${n}/h`).join(" "));
+  const sets = Object.values(RULES.home.sets).filter((s) => Object.hasOwn(s.needs, type)).map((s) => s.name);
+  if (sets.length) parts.push("Sets: " + sets.join(", "));
+  return parts.length ? `<div class="small home-line">${parts.join(" · ")}</div>` : "";
+}
+
+// ---------------------------------------------------------
+// The My Home app
+// ---------------------------------------------------------
+function drawHomeApp() {
+  const section = HOME_SECTIONS.includes(appSection) ? appSection : "Home";
+  const tabs = HOME_SECTIONS.map((name) => `
+    <button class="look-tab ${name === section ? "chosen" : ""}" data-home-tab="${name}">${name}</button>`).join("");
+  const report = homeReport();
+  const body = section === "Sets" ? drawSetsTab(report) : section === "Comfort" ? drawComfortTab(report) : drawHomeTab(report);
+  return `<div class="look-tabs">${tabs}</div>${body}`;
+}
+
+function drawHomeTab(report) {
+  const home = state.home;
+  const cap = storageHours();
+  const share = Math.min(100, (home.filledHours / cap) * 100);
+  const secondsToFull = Math.ceil((cap - home.filledHours) * RULES.secondsPerGameHour);
+  const ready = readyToCollect();
+
+  const stored = Object.keys(ready).length ? haulHtml(ready) : `<span class="small">Nothing yet</span>`;
+  const makes = Object.entries(report.perHour)
+    .map(([res, n]) => `<span class="cost">${pixelIcon(res)}${shortNumber(n)}</span>`).join(" ");
+
+  const next = RULES.home.storage[home.storageLevel + 1];
+  const reason = whyCantUpgradeStorage();
+  const upgrade = next ? `
+    <div class="recipe">
+      <b>Bigger crate: holds ${next.hours}h</b> <span class="small">(now ${cap}h)</span>
+      <div class="small">${costHtml(next.cost)}</div>
+      <button class="craft-button" data-home-upgrade ${reason ? "disabled" : ""}>${reason || "Upgrade"}</button>
+    </div>` : `<p class="small">Your crate is the biggest it can be (${cap}h).</p>`;
+
+  return `
+    <div class="comfort-hero">
+      ${pixelIcon("myhome", "big")}
+      <div><b>Comfort ${report.comfort}</b>
+        <div class="small">Your home makes <b>+${report.comfort}%</b> more. Add furniture, plants, pets and sets!</div></div>
+    </div>
+    <h3>${pixelIcon("storage")} Storage crate</h3>
+    <div class="progress ${share >= 100 ? "full" : ""}"><div style="width: ${share}%"></div></div>
+    <p class="small">${share >= 100
+      ? "<b class='warn'>Full! Your home stopped making things.</b> Collect to start again."
+      : "Full in " + formatTime(secondsToFull) + " · holds " + cap + " game hours"}</p>
+    <div class="crate-stuff">${stored}</div>
+    <button class="craft-button" data-home-collect ${Object.keys(ready).length ? "" : "disabled"}>Collect</button>
+    <h3>Makes per game hour</h3>
+    <div>${makes}</div>
+    <p class="small">(The house itself, furniture that works, garden plants and pets' jobs, × comfort.)</p>
+    ${upgrade}`;
+}
+
+// One line per set: its pieces (ticked if you have them), its bonus
+function drawSetsTab(report) {
+  const room = countTypes(state.room.objects.map((item) => item.type));
+  const yard = countTypes(state.yard.objects.map((item) => item.type));
+  const list = Object.entries(RULES.home.sets).map(([id, set]) => {
+    const have = set.where === "yard" ? yard : room;
+    const pieces = Object.entries(set.needs);
+    const done = pieces.filter(([type, n]) => (have[type] || 0) >= n).length;
+    return { id, set, have, pieces, done, complete: report.sets.includes(id) };
+  });
+  // Complete sets first, then the closest ones
+  list.sort((a, b) => (b.complete - a.complete) || (b.done / b.pieces.length - a.done / a.pieces.length));
+
+  const cards = list.map(({ set, have, pieces, done, complete }) => {
+    const thumbs = pieces.map(([type, n]) => {
+      const owned = (have[type] || 0) >= n;
+      const name = (RULES.crafting.recipes[type] || RULES.decorations.items[type]).name;
+      return `<span class="set-piece ${owned ? "owned" : ""}" title="${name}${n > 1 ? " × " + n : ""}">
+        ${furnitureThumb(type)}${n > 1 ? `<small>×${n}</small>` : ""}</span>`;
+    }).join("");
+    const bonus = ["+" + set.comfort + " comfort", setEffectsText(set)].filter(Boolean).join(", ");
+    return `
+      <div class="set-card ${complete ? "complete" : ""}">
+        <div><b>${complete ? "✅ " : ""}${set.name}</b>
+          <span class="small">· ${set.where === "yard" ? "yard" : "room"} · ${done}/${pieces.length}</span></div>
+        <div class="set-pieces">${thumbs}</div>
+        <div class="small">${bonus}</div>
+      </div>`;
+  }).join("");
+  return `<p class="small">Put all the pieces of a set in your room (or yard) for a bonus.
+    One piece can count for several sets. Complete: <b>${report.sets.length} / ${list.length}</b></p>${cards}`;
+}
+
+function drawComfortTab(report) {
+  const p = report.parts;
+  // Ideas: the things with the most comfort that you don't have yet
+  const have = new Set([...state.room.objects, ...state.yard.objects].map((item) => item.type));
+  const ideas = Object.entries(RULES.home.comfort)
+    .filter(([type]) => !have.has(type))
+    .sort((a, b) => b[1] - a[1]).slice(0, 5)
+    .map(([type, points]) => {
+      const info = RULES.crafting.recipes[type] || RULES.decorations.items[type];
+      const where = RULES.crafting.recipes[type] ? "Craft" : "Garden";
+      return `<div class="idea-row">${furnitureThumb(type)} <span>${info.name} <span class="small">(${where})</span></span> <b>+${points}</b></div>`;
+    }).join("");
+  return `
+    <div class="comfort-hero">${pixelIcon("myhome", "big")}<div><b>Comfort ${report.comfort}</b>
+      <div class="small">Each point = +1% home production.</div></div></div>
+    <div class="comfort-parts">
+      <span>🛋️ Room <b>${Math.round(p.room)}</b></span>
+      <span>🌷 Yard <b>${Math.round(p.yard)}</b></span>
+      <span>🐾 Pets <b>${p.pets}</b></span>
+      <span>✅ Sets <b>${p.sets}</b></span>
+    </div>
+    <p class="small">Variety wins: the 1st copy of each thing counts 100%, the 2nd 50%, more copies nothing.
+      Each pet adds ${RULES.home.petComfort}.</p>
+    <h3>Best new things for comfort</h3>
+    ${ideas || "<p class='small'>You have one of everything. Wow!</p>"}`;
+}
+
+// The amounts, with icons: [gold]12 [herbs]3
+function haulHtml(amounts) {
+  return Object.entries(amounts).map(([res, n]) => `<span class="cost">${pixelIcon(res)}${n}</span>`).join(" ");
+}
+
+function homeClick(event) {
+  const tab = event.target.closest("[data-home-tab]");
+  if (tab && HOME_SECTIONS.includes(tab.dataset.homeTab)) {
+    appSection = tab.dataset.homeTab;
+    refreshPhone();
+  }
+  if (event.target.closest("[data-home-collect]")) collectHome();
+  if (event.target.closest("[data-home-upgrade]")) {
+    upgradeStorage();
+    refreshPhone();
+  }
+}
+
+// ---------------------------------------------------------
+// Setup (main.js calls this once)
+// ---------------------------------------------------------
+function setupHome() {
+  // SECURITY: the save can be edited. Keep the crate's numbers sane.
+  const home = state.home;
+  const maxLevel = RULES.home.storage.length - 1;
+  if (!Number.isInteger(home.storageLevel) || home.storageLevel < 0) home.storageLevel = 0;
+  home.storageLevel = Math.min(home.storageLevel, maxLevel);
+  if (!Number.isFinite(home.filledHours) || home.filledHours < 0) home.filledHours = 0;
+  home.filledHours = Math.min(home.filledHours, storageHours());
+  if (!Number.isFinite(home.lastUpdate) || home.lastUpdate > Date.now()) home.lastUpdate = Date.now();
+  if (!home.stored || typeof home.stored !== "object" || Array.isArray(home.stored)) home.stored = {};
+  for (const [res, amount] of Object.entries(home.stored)) {
+    const real = res === "gold" || Object.hasOwn(RULES.startingResources, res);
+    if (!real || !Number.isFinite(amount) || amount < 0) delete home.stored[res];
+  }
+  // (a fuller check comes with the server: the crate can't hold more than "hours × production")
+
+  // Catch up on the time you were away, and tell the player
+  const before = home.filledHours;
+  updateHomeStorage();
+  saveState();
+  if (home.filledHours - before >= 1) {
+    const full = crateIsFull() ? " Your crate is FULL: collect it to keep your home working!" : "";
+    setTimeout(() => showMessage("🏠 Welcome back! Your home made things while you were away." + full), 1500);
+  }
+
+  const chip = document.getElementById("comfort");
+  chip.addEventListener("click", () => {
+    if (document.getElementById("phone").hidden) togglePhone();
+    appSection = null;
+    openApp("myhome");
+  });
+  updateComfortChip();
+}
+
+// Dev panel cheats
+function devFillCrate() {
+  state.home.filledHours = storageHours();
+  state.home.lastUpdate = Date.now();
+  for (const [res, perHour] of Object.entries(homeReport().perHour)) state.home.stored[res] = perHour * storageHours();
+  saveState();
+  refreshHomeViews();
+  showMessage("Dev: the crate is full.");
+}
+function devCrateLevel() {
+  state.home.storageLevel = (state.home.storageLevel + 1) % RULES.home.storage.length;
+  state.home.filledHours = Math.min(state.home.filledHours, storageHours());
+  saveState();
+  showMessage("Dev: crate level " + (state.home.storageLevel + 1) + " (" + storageHours() + "h).");
+  refreshHomeViews();
+}

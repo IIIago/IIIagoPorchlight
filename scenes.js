@@ -63,6 +63,7 @@ const SCENES = {
     entrySpot: { x: 320, y: 240 },   // on the front step
     exitSpot: { x: 596, y: 344 },    // the bus stop
     doorSpot: { x: 320, y: 234 },    // going back inside (busy at home)
+    extras: (roomEl) => drawHomeCrate(roomEl),   // the storage crate (home.js)
   },
   neighborhood: {
     outdoor: true,

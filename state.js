@@ -76,6 +76,13 @@ function createNewState() {
     pets: [],
     petLuck: { adoptions: 0, sinceRare: 0 },
 
+    // Your home's production (home.js): the storage crate in your yard
+    //   stored       -> what's in it, with fractions: { gold: 12.4, herbs: 3.1 }
+    //   filledHours  -> how many game hours of production are in it (full = its size)
+    //   lastUpdate   -> when we last filled it (it keeps filling while you're away)
+    //   storageLevel -> 0 = the first crate; upgrades hold more hours
+    home: { stored: {}, filledHours: 0, lastUpdate: Date.now(), storageLevel: 0 },
+
     // Elections (election.js). Only YOUR part is saved here:
     //   term       -> the mandate your candidacy and votes are for (null = none)
     //   applied    -> your candidacy: { role, message, at } (null = not running)
@@ -311,6 +318,7 @@ function loadState() {
       // Pets (pets.js checks every pet again)
       if (!Array.isArray(state.pets)) state.pets = [];
       state.petLuck = { ...fresh.petLuck, ...state.petLuck };
+      state.home = { ...fresh.home, ...state.home };   // (home.js checks the numbers)
       state.bio = state.bio.slice(0, RULES.bio.maxLength);
       state.election = { ...fresh.election, ...state.election };
       if (!state.election.votes || typeof state.election.votes !== "object") state.election.votes = {};

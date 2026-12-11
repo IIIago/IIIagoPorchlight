@@ -54,6 +54,15 @@ function eyesText(pet) {
   return style + " " + color + " eyes";
 }
 
+// A species' job at home (RULES.home.petProduction), e.g. "Job: [metal]0.4/h [parts]0.2/h"
+const PET_JOBS = { dog: "digs up scrap", cat: "brings home yarn", fish: "calms the house (comfort)",
+  parrot: "finds shiny gold", bird: "drops seeds" };
+function petJobHtml(species) {
+  const makes = Object.entries(RULES.home.petProduction[species] || {})
+    .map(([res, n]) => `${pixelIcon(res)}${n}/h`).join(" ");
+  return `Job: ${PET_JOBS[species]} ${makes} · +${RULES.home.petComfort} comfort`;
+}
+
 // Is the NEXT adoption guaranteed Rare or better? (the pity rule)
 function pityActive() {
   return state.petLuck.sinceRare >= RULES.pets.pityAfter - 1;
@@ -168,6 +177,7 @@ function drawShelterPopup() {
         <h3>Meet ${pet.name}!</h3>
         <div>${coat.name} · ${info.name} ${rarityChip(coat.rarity)}</div>
         <div class="small">${eyesText(pet)}</div>
+        <div class="small home-line">${petJobHtml(pet.species)}</div>
         <p class="small">${pet.name} is waiting for you at home.</p>
       </div>
       <div class="friend-buttons">
@@ -201,6 +211,7 @@ function drawShelterPopup() {
   content.innerHTML = `
     <p class="small">The shelter picks the pet for you: its colors and eyes are a surprise!
       Tap a coat to <b>wish</b> for it: its chance goes up by ${Math.round((RULES.pets.wishBonus - 1) * 100)}%. A wish never guarantees it.</p>
+    <p class="small home-line">${petJobHtml(species)}. Every ${info.name.toLowerCase()} does this job, whatever its coat.</p>
     <div class="coat-grid">${cards}</div>
     <p class="small">${wish ? "🌠 Wishing for: <b>" + getPetCoats(species).find((c) => c.id === wish).name + "</b>" : "No wish yet."}</p>
     <p class="small">${pity ? "✨ This adoption is guaranteed <b>Rare or better</b>!" : "Rare or better guaranteed within <b>" + left + "</b> adoptions."}</p>
@@ -438,6 +449,7 @@ function drawPetsApp() {
           <b>${escapeHtml(pet.name)}</b>
           <div class="small">${coat.name} · ${species} ${rarityChip(coat.rarity)}</div>
           <div class="small">${eyesText(pet)} · adopted ${new Date(pet.adoptedAt).toLocaleDateString()}</div>
+          <div class="small home-line">${petJobHtml(pet.species)}</div>
           <button class="craft-button small-button" data-pet-release="${pet.id}">Put up for adoption</button>
         </div>
       </div>`;

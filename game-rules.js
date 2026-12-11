@@ -342,8 +342,93 @@ const RULES = {
     shelter:     { name: "Adoption Center", description: "Adopt a dog, cat, fish, parrot or bird.", cost: {}, days: 0, starter: true },
   },
 
+  // YOUR HOME WORKS FOR YOU (home.js) - the heart of the game:
+  // your house makes things while you're away, and the better you build it,
+  // the faster it makes them.
+  //
+  // COMFORT: every furniture, yard decoration and pet adds comfort points.
+  //   Each comfort point = +1% home production (comfort 40 -> ×1.4).
+  //   Only the first copies of each kind count: 100%, then 50%, then nothing
+  //   (so 50 cacti don't help: variety does).
+  // PRODUCTION: what your home makes per GAME hour, before comfort.
+  //   The house itself makes a little gold. Some furniture, garden plants
+  //   and pets make more. Up to "maxCopies" of each kind produce.
+  // STORAGE: production goes into a crate in your yard. When it holds
+  //   "hours" of production it's FULL and production stops until you collect.
+  //   Upgrade the crate to hold more (so you can stay away longer).
+  // SETS: put all the pieces of a set in your room (or yard) for a bonus.
+  //   One piece can count for several sets.
+  //   effects: gold = work pay, xp = all XP, resources = gathering trips,
+  //            craft = crafting speed, production = { resource: extra }
+  home: {
+    comfortCopies: [1, 0.5],   // the 1st copy counts 100%, the 2nd 50%, the rest 0
+    maxCopies: 5,              // up to 5 of each kind produce
+    petComfort: 5,
+    storage: [
+      { hours: 12 },
+      { hours: 16, cost: { wood: 40, metal: 20, gold: 100 } },
+      { hours: 20, cost: { wood: 80, metal: 40, parts: 20, gold: 250 } },
+      { hours: 24, cost: { wood: 150, metal: 80, parts: 50, gold: 500 } },
+    ],
+    comfort: {
+      // room furniture
+      bed: 8, chair: 2, sofa: 8, beanbag: 4, desk: 6, nightstand: 2, coffeeTable: 3, bookshelf: 5,
+      wardrobe: 5, fridge: 4, mug: 1, lamp: 3, window: 4, poster: 2, clock: 2, painting: 4, tv: 6,
+      arcade: 7, recordPlayer: 4, guitar: 4, piano: 10, easel: 3, weights: 2, yogaMat: 2, ball: 1,
+      plant: 3, cactus: 1, fishbowl: 3, carpet: 4, rug: 3,
+      // yard decorations
+      flowers: 2, roses: 3, sunflowers: 2, bush: 1, tree: 4, pineTree: 4, bench: 3, grill: 3,
+      pond: 5, birdbath: 3, doghouse: 3, gnome: 2, flamingo: 2, fence: 1, lampPost: 3,
+    },
+    // What makes what, per game hour: { resource: amount }
+    production: {
+      house:      { gold: 2 },                 // every home, from the start
+      desk:       { gold: 1 },                 // small online jobs
+      arcade:     { gold: 0.5 },               // friends drop coins in it
+      easel:      { gold: 0.5 },               // you sell a painting now and then
+      wardrobe:   { cloth: 0.3 },              // old clothes to reuse
+      plant:      { herbs: 0.3 },
+      cactus:     { herbs: 0.1 },
+      flowers:    { flowers: 0.5 },
+      roses:      { flowers: 0.8 },
+      sunflowers: { flowers: 0.4, crops: 0.3 },
+      bush:       { herbs: 0.5 },
+      tree:       { wood: 0.6 },
+      pineTree:   { wood: 0.8 },
+      pond:       { fish: 0.6 },
+    },
+    // Pets have JOBS by species (rarity is only looks: it never gives more)
+    petProduction: {
+      dog:    { metal: 0.4, parts: 0.2 },      // digs up scrap
+      cat:    { cloth: 0.5 },                  // brings home yarn
+      fish:   {},                              // no job: calms the house (comfort)
+      parrot: { gold: 1 },                     // shiny things!
+      bird:   { flowers: 0.5 },                // drops seeds
+    },
+    sets: {
+      // in your room
+      bedroom:  { name: "Cozy bedroom",  where: "room", needs: { bed: 1, nightstand: 1, lamp: 1 },          comfort: 10, effects: {} },
+      office:   { name: "Home office",   where: "room", needs: { desk: 1, chair: 1, clock: 1 },             comfort: 6,  effects: { gold: 0.1 } },
+      library:  { name: "Study corner",  where: "room", needs: { bookshelf: 1, lamp: 1, beanbag: 1 },       comfort: 6,  effects: { xp: 0.1 } },
+      living:   { name: "Living room",   where: "room", needs: { sofa: 1, coffeeTable: 1, tv: 1, rug: 1 },  comfort: 15, effects: {} },
+      music:    { name: "Music room",    where: "room", needs: { guitar: 1, piano: 1, recordPlayer: 1 },    comfort: 15, effects: { craft: 0.1 } },
+      gamer:    { name: "Game room",     where: "room", needs: { tv: 1, arcade: 1, beanbag: 1 },            comfort: 10, effects: { production: { gold: 0.2 } } },
+      gym:      { name: "Home gym",      where: "room", needs: { weights: 1, yogaMat: 1, ball: 1 },         comfort: 6,  effects: { resources: 0.1 } },
+      studio:   { name: "Art studio",    where: "room", needs: { easel: 1, painting: 1, lamp: 1 },          comfort: 8,  effects: { production: { gold: 0.2 } } },
+      jungle:   { name: "Indoor jungle", where: "room", needs: { plant: 2, cactus: 1, fishbowl: 1 },       comfort: 8,  effects: { production: { herbs: 0.3 } } },
+      kitchen:  { name: "Kitchenette",   where: "room", needs: { fridge: 1, mug: 1, coffeeTable: 1 },       comfort: 6,  effects: { gold: 0.05, xp: 0.05 } },
+      // in your yard
+      garden:   { name: "Flower garden", where: "yard", needs: { flowers: 1, roses: 1, sunflowers: 1 },     comfort: 8,  effects: { production: { flowers: 0.3 } } },
+      woods:    { name: "Little woods",  where: "yard", needs: { tree: 1, pineTree: 1, bush: 2 },           comfort: 8,  effects: { production: { wood: 0.3, herbs: 0.2 } } },
+      bbq:      { name: "BBQ party",     where: "yard", needs: { grill: 1, bench: 1, lampPost: 1 },         comfort: 10, effects: {} },
+      pondSet:  { name: "Fishing spot",  where: "yard", needs: { pond: 1, bench: 1, birdbath: 1 },          comfort: 8,  effects: { production: { fish: 0.3 } } },
+      kitsch:   { name: "Lawn friends",  where: "yard", needs: { gnome: 1, flamingo: 1, birdbath: 1 },      comfort: 10, effects: {} },
+    },
+  },
+
   // PETS (the Adoption Center, pets.js). Pets are for COLLECTING and showing off:
-  // they never make you stronger (see "Luck and collecting" in IDEAS.md).
+  // RARITY never makes you stronger (see "Luck and collecting" in IDEAS.md).
+  // Each SPECIES has a job at home instead (RULES.home.petProduction).
   //   cost        -> gold for one adoption
   //   max         -> pets you can have at home at once
   //   wishBonus   -> wishing for a coat multiplies its chance: 1.25 = +25% of its chance
@@ -616,4 +701,87 @@ function pickPetCoat(odds, roll) {
     if (left < 0) return coat;
   }
   return odds[odds.length - 1].coat;   // (only if roll was exactly 1)
+}
+
+// ---------------------------------------------------------
+// HOME: comfort, sets and production (home.js uses these; later the SERVER)
+// ---------------------------------------------------------
+
+// Counts a list of types: ["bed", "lamp", "lamp"] -> { bed: 1, lamp: 2 }
+function countTypes(types) {
+  const counts = {};
+  for (const type of types) counts[type] = (counts[type] || 0) + 1;
+  return counts;
+}
+
+// Everything about a home, from what's in it:
+//   roomTypes / yardTypes -> the furniture and decoration types, e.g. ["bed", "desk"]
+//   petSpecies            -> e.g. ["dog", "fish"]
+// Returns:
+//   comfort    -> the total comfort score
+//   parts      -> where it comes from: { room, yard, pets, sets }
+//   sets       -> the ids of the COMPLETE sets
+//   effects    -> { gold, xp, resources, craft } extra from sets (0.1 = +10%)
+//   perHour    -> what the home makes per game hour, AFTER comfort and set bonuses
+function getHomeReport(roomTypes, yardTypes, petSpecies) {
+  const h = RULES.home;
+  const room = countTypes(roomTypes);
+  const yard = countTypes(yardTypes);
+
+  // 1. Comfort from things: the 1st copy 100%, the 2nd 50%, the rest nothing
+  const comfortOf = (counts) => {
+    let total = 0;
+    for (const [type, count] of Object.entries(counts)) {
+      const points = h.comfort[type] || 0;
+      for (let i = 0; i < count && i < h.comfortCopies.length; i++) total += points * h.comfortCopies[i];
+    }
+    return total;
+  };
+  const parts = { room: comfortOf(room), yard: comfortOf(yard), pets: petSpecies.length * h.petComfort, sets: 0 };
+
+  // 2. Complete sets: every piece is there (in the right place)
+  const sets = [];
+  const effects = { gold: 0, xp: 0, resources: 0, craft: 0 };
+  const productionBonus = {};
+  for (const [id, set] of Object.entries(h.sets)) {
+    const counts = set.where === "yard" ? yard : room;
+    const complete = Object.entries(set.needs).every(([type, n]) => (counts[type] || 0) >= n);
+    if (!complete) continue;
+    sets.push(id);
+    parts.sets += set.comfort;
+    for (const [kind, value] of Object.entries(set.effects)) {
+      if (kind === "production") {
+        for (const [res, extra] of Object.entries(value)) productionBonus[res] = (productionBonus[res] || 0) + extra;
+      } else {
+        effects[kind] += value;
+      }
+    }
+  }
+  const comfort = Math.round(parts.room + parts.yard + parts.pets + parts.sets);
+
+  // 3. Production: the house + up to maxCopies of each producer + pets' jobs
+  const base = {};
+  const add = (makes, times) => {
+    for (const [res, amount] of Object.entries(makes)) base[res] = (base[res] || 0) + amount * times;
+  };
+  add(h.production.house, 1);
+  for (const counts of [room, yard]) {
+    for (const [type, count] of Object.entries(counts)) {
+      if (Object.hasOwn(h.production, type) && type !== "house") add(h.production[type], Math.min(count, h.maxCopies));
+    }
+  }
+  for (const species of petSpecies) add(h.petProduction[species] || {}, 1);
+
+  // × comfort (1 point = +1%) × the sets' bonus for that resource
+  const perHour = {};
+  for (const [res, amount] of Object.entries(base)) {
+    perHour[res] = amount * (1 + comfort / 100) * (1 + (productionBonus[res] || 0));
+  }
+  return { comfort, parts, sets, effects, perHour };
+}
+
+// How many game hours the storage crate holds at this level
+function getStorageHours(level) {
+  const levels = RULES.home.storage;
+  return levels[Math.min(Math.max(level, 0), levels.length - 1)].hours;
 }

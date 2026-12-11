@@ -415,6 +415,15 @@ const PIXEL_ICONS = {
     p.rect(1, 12, 14, 1, "#d4b077");
     // (no red stamp: red in a corner looks like an "unread" dot)
   },
+  myhome(p) {      // My Home / comfort: a house with a heart
+    p.rect(3, 7, 10, 8, "#f4e1c1");
+    for (let i = 0; i < 7; i++) p.rect(1 + i, 7 - i, 14 - i * 2, 1, "#c0604a");
+    p.rect(6, 9, 2, 2, "#e63946");                         // the heart
+    p.rect(9, 9, 2, 2, "#e63946");
+    p.rect(6, 11, 5, 1, "#e63946");
+    p.rect(7, 12, 3, 1, "#e63946");
+    p.px(8, 13, "#e63946");
+  },
   pets(p) {        // a paw print
     p.ellipse(8, 11, 4, 3, "#c0604a");
     for (const [x, y] of [[2, 6], [5, 3], [9, 3], [12, 6]]) p.rect(x, y, 2, 3, "#c0604a");

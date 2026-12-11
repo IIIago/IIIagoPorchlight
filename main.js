@@ -21,6 +21,7 @@ setupChat();      // chat.js:      the chat box on the right
 setupFriends();   // friends.js:   check saved friends and requests
 setupMessages();  // messages.js:  check saved messages, a welcome from a neighbor
 setupPets();      // pets.js:      check saved pets, clicks on pets and the shelter
+setupHome();      // home.js:      the storage crate (catch up on time away), comfort chip
 setupCharacter(); // character.js: create the character and start it
 updateHealthLook(); // health.js:  show the health state on the character
 
@@ -39,6 +40,7 @@ function gameTick() {
   chatTick();       // chat.js:       made-up players talk
   friendsTick();    // friends.js:    now and then someone sends you a friend request
   petsTick();       // pets.js:       your pets walk around the room
+  homeTick();       // home.js:       your home fills the storage crate
   drawScenePanel(); // neighborhood.js: keep the repair button up to date
 }
 gameTick();                     // once right now

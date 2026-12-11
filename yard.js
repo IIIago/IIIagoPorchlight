@@ -129,6 +129,7 @@ function drawGardenApp() {
           ${furnitureThumb(id)}
           <div class="recipe-name"><b>${decor.name}</b></div>
         </div>
+        ${homeInfoLine(id)}
         <div class="small">${costHtml(decor.cost)}</div>
         <button class="craft-button" data-decor="${id}" ${reason ? "disabled" : ""}>${reason || "Buy"}</button>
       </div>`;

@@ -595,3 +595,45 @@ Object.assign(FURNITURE_SPRITES, {
     },
   },
 });
+
+// ---------------------------------------------------------
+// The storage crate (home.js): your home's production goes in here.
+// It looks fuller as it fills: "empty", "some", "half", "full".
+// ---------------------------------------------------------
+const CRATE_SIZE = { w: 36, h: 30 };
+
+function cratePicture(level) {
+  return cachedPicture("crate|" + level, CRATE_SIZE.w, CRATE_SIZE.h, (p) => {
+    const wood = "#b07a45", dark = "#8a5a2f", light = "#cf9a5f";
+    // What's inside, peeking over the top (drawn first: the crate's front covers it)
+    const piles = { empty: 0, some: 1, half: 2, full: 3 }[level];
+    if (piles >= 1) {
+      p.ellipse(12, 12, 6, 3, "#f2c94c");                 // gold coins
+      p.px(10, 10, "#fff2b0");
+    }
+    if (piles >= 2) {
+      p.rect(18, 7, 12, 4, "#9c6b3f");                    // a log
+      p.ellipse(30, 9, 2, 2, "#d9b07a");
+      p.ellipse(24, 11, 4, 2, "#5fa84a");                 // herbs
+    }
+    if (piles >= 3) {
+      p.ellipse(8, 7, 3, 3, "#e05a7a");                   // flowers and more gold
+      p.px(8, 7, "#ffd35a");
+      p.ellipse(16, 5, 4, 3, "#f2c94c");
+      p.px(15, 4, "#fff2b0");
+      p.rect(26, 3, 3, 6, "#8d99ae");                     // a metal bar
+    }
+    // The crate: planks, a darker band, corner posts
+    p.rect(2, 12, 32, 16, wood);
+    for (let y = 12; y < 28; y += 5) p.rect(2, y, 32, 1, dark);
+    p.rect(2, 12, 32, 1, light);
+    p.rect(2, 12, 3, 16, dark);
+    p.rect(31, 12, 3, 16, dark);
+    p.rect(14, 18, 8, 5, "#6b6b6b");                      // a metal plate
+    p.rect(15, 19, 6, 3, "#9a9a9a");
+    // The lid: closed when empty, leaning open when there's something inside
+    if (piles === 0) p.rect(1, 9, 34, 4, light);
+    else p.rect(30, 0, 4, 13, light);
+    p.outline();
+  });
+}

@@ -20,9 +20,10 @@ function getHealth() {
 
 // Changes a reward by the current state's effect.
 //   applyHealth(100, "xp") while Sick (xp 0.8) -> 80
+// It also adds your home's SET bonuses (home.js), e.g. the Home office: +10% work pay.
 function applyHealth(amount, kind) {
-  const effect = getHealth().effects[kind];
-  return effect ? Math.round(amount * effect) : amount;
+  const effect = (getHealth().effects[kind] || 1) * homeEffect(kind);
+  return effect !== 1 ? Math.round(amount * effect) : amount;
 }
 
 // Describes a state's effects as text, e.g. "-10% gold, -20% XP"
