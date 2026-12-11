@@ -173,6 +173,9 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   (Reel!, Chop!...), up to +50% materials and +1 special material for a perfect run.
 - Fun pass F4, neighbors with personality: 6 personalities with their own lines and voices, loves / dislikes
   to discover, birthdays, friendship levels with gifts and letters, neighbors visiting your yard, a Neighbors tab.
+- Fun pass F5, long-term goals: a Collection app (129 things: furniture, decorations, pet coats, rare finds,
+  trip stories) with silhouettes, hints and rewards; 18 rare finds from trips; a bigger house with 3 new rooms
+  to save up for (living room, kitchen, studio) and a room bar to move between them.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -247,7 +250,8 @@ Everyone can see each player's **last login** (built). Then, step by step:
 
 ## Your house
 - A 2D space, not blank: starts with walls, a bed and a computer desk in the bedroom.
-- 3 rooms: bedroom, kitchen, living room. **Focus on the bedroom first.**
+- 4 rooms: you start with the bedroom; the living room, kitchen and art studio are built later (see
+  "Bigger house"). Each room has its own colors and up to 100 furniture.
 - Craft furniture and place it freely. Rotate items. Unlock new colors for each furniture. Everything fully customizable by the player.
 - **The house is a reflection of the player:** furniture covers many styles and hobbies (gamer, musician,
   artist, gym lover, bookworm, plant lover, cozy homebody...), each with its own interaction.
@@ -367,7 +371,8 @@ they hate feeling pushed to pay to finish a set.
   a vintage record (thrift market), a message in a bottle (pier), a golden gnome (park),
   an old radio (scrapyard), a giant pumpkin (community farm), a carved wooden duck (lumber yard).
 - Higher trait level = slightly better odds, so specialists are rewarded. No buying, luck is part of play.
-- Rare finds are decorations you can place, and they fill a **collection book** in the phone.
+- Rare finds fill the **Collection app** (built in F5: 3 per place, common / rare / legendary).
+  Later they could also be decorations you can place.
 
 ### Later: mystery furniture crates
 - Rare colors and patterns of normal furniture (golden piano, starry carpet) and themed sets
@@ -713,6 +718,45 @@ they hate feeling pushed to pay to finish a set.
 - Later: neighbors walking around the street, asking for crafted furniture, remembering what you gave them,
   their own little stories (moving in, a new pet), real players' personalities from their profile.
 
+## Collection (built 2026-12-11, fun pass F5)
+- **Why:** many players play for the collection ("unlock everything"). It gives every system a long-term goal:
+  craft every furniture, adopt every coat, visit every place, live every story.
+- **The Collection app** (unlocks at level 2) has 4 tabs: 🛋️ Room (30 furniture), 🌳 Yard (15 decorations),
+  🐾 Pets (50 coats, 10 per species), ✨ Finds (18 rare finds + 16 trip stories). **129 things** in all.
+- It fills itself: anything you own (in any room, the yard, your pets) or any trip story you live is collected.
+  Once collected, it stays forever (even if you sell the furniture).
+- **Things you don't have** show as a dark silhouette, "???" and a hint ("Blueprint from the pier, then craft it",
+  "Adopt a cat (Legendary)", "A rare find on trips to the scrapyard"). Rarer pets and finds get colored borders.
+- **Rewards** you claim yourself (a glowing "Claim!" and a red number on the app): 10% (+100 gold), 25% (+300,
+  3 specials), 50% (+1000, 6), 75% (+2500, 10), 100% (+10000, 20 and the **"Master collector"** title on your
+  profile), and +300 gold, 3 specials for finishing each category. The profile shows "Collection 47 / 129".
+- **Rare finds:** each gathering trip has a small chance (3% per hour, more with a higher trait level, max 50%)
+  of a find: 70% common, 25% rare, 5% legendary. Pity: after 12 trips without one, the next trip has one for sure.
+  A find you already have is sold for gold (15 / 40 / 120). 3 per place, each with its own pixel icon:
+  Lumber yard: giant pinecone, carved wooden duck, golden acorn. Scrapyard: shiny gear, old radio, tin robot.
+  Park: blue feather, garden gnome, four-leaf clover. Pier: spiral shell, message in a bottle, golden starfish.
+  Farm: speckled egg, giant pumpkin, lucky horseshoe. Thrift market: old button, vintage record, antique camera.
+- Rules: RULES.collection (milestones, category reward, title) and RULES.finds (chances, pity, items).
+- Dev panel: a rare find now, collect everything, reset the collection.
+- Security: the collection lives in the browser (the save is checked on load: only real ids, once each).
+  Rewards are checked again before paying, and only once. Later the server keeps it (before trading finds).
+- Later: placing finds as decorations, showing your collection to visitors, seasonal collectibles (F6),
+  a "collection score" in the ranking.
+
+## Bigger house (built 2026-12-11, fun pass F5)
+- **The big thing to save up for.** You start with the bedroom. From the My Home app, **House** tab, you build:
+  🛋️ Living room (level 4: 1500 gold, 120 wood, 60 cloth, 4 oak planks), 🍳 Kitchen (level 7: 4000 gold,
+  150 metal, 80 parts, 8 copper wire), 🎨 Studio (level 10: 8000 gold, 250 wood, 200 cloth, 10 silk, 6 pearls).
+- Building takes 12 game hours (one room at a time). A new room comes with a window and its own wall and floor
+  colors, has space for 100 more furniture and adds **+10 comfort**.
+- A **room bar** (small buttons above the phone button) moves you between rooms and shows the building countdown.
+  Furniture you craft or buy goes to the room you're in. Sets and comfort count every room.
+- Rules: RULES.house (rooms, costs, levels, build time, comfort per room).
+- Dev panel: build the next room (free, 5 seconds), finish building now, remove extra rooms.
+- Security: costs and levels are checked again when building; saved rooms are checked on load (only known rooms,
+  known colors, real furniture, at most 100 each).
+- Later: a second floor with stairs, a bathroom, rooms you can name, walking through doors between rooms.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -762,14 +806,15 @@ they hate feeling pushed to pay to finish a set.
    F4. Neighbors with personality: each made-up neighbor gets a character (cheerful, grumpy, shy...),
        lines they say, likes and dislikes, birthdays, gifts. Quests come from people you know (done).
    F5. Long-term goals: a collection catalog (furniture, finds, pets: "47/60") and a bigger house
-       (new rooms, a second floor) as the big thing to save up for.
+       (new rooms, a second floor) as the big thing to save up for (done: Collection app with 129 things,
+       rewards and 18 rare finds; 3 new rooms to build; the second floor comes later).
    F6. Seasons and events: spring / summer / fall / winter looks, holidays with limited items.
    F7. Balance the numbers by playing, then playtest with 3-5 friends on GitHub Pages and watch where they
        get bored or lost. Fix that before anything else.
    F8. The simplest real multiplayer (step 9): sign in, visit real friends' rooms, likes, gifts, and
        fill each other's quest requests. Live chat, elections and taxes need many players: they come later.
    Then ask again: "is this a game people would want to play?"
-   Later (after the fun pass): rare finds on city trips (see "Luck and collecting"), new places unlocked by level.
+   Later (after the fun pass): new places unlocked by level, a second floor.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.
 11. Friends, visits, gifts, craft help, Market (trading between players), trading pets and rare finds.

@@ -18,7 +18,7 @@
 // =========================================================
 
 // The tabs of the My Home app
-const HOME_SECTIONS = ["Home", "Sets", "Comfort"];
+const HOME_SECTIONS = ["Home", "House", "Sets", "Comfort"];   // House: house.js
 
 // Milliseconds in one game hour
 const gameHourMs = () => RULES.secondsPerGameHour * 1000;
@@ -26,9 +26,10 @@ const gameHourMs = () => RULES.secondsPerGameHour * 1000;
 // What's in your home right now, as lists of types
 function homeReport() {
   return getHomeReport(
-    state.room.objects.map((item) => item.type),
+    allRoomObjects().map((item) => item.type),   // house.js: the furniture of ALL your rooms
     state.yard.objects.map((item) => item.type),
     state.pets.map((pet) => ({ species: pet.species, bond: getPetBond(pet.walks || 0) })),   // walks make jobs better
+    builtRooms().length - 1,                     // the rooms you built (each adds comfort)
   );
 }
 
@@ -228,8 +229,9 @@ function drawHomeApp() {
   const tabs = HOME_SECTIONS.map((name) => `
     <button class="look-tab ${name === section ? "chosen" : ""}" data-home-tab="${name}">${name}</button>`).join("");
   const report = homeReport();
-  const body = section === "Sets" ? drawSetsTab(report) : section === "Comfort" ? drawComfortTab(report) : drawHomeTab(report);
-  return `<div class="look-tabs">${tabs}</div>${body}`;
+  const body = section === "Sets" ? drawSetsTab(report) : section === "Comfort" ? drawComfortTab(report)
+    : section === "House" ? drawHouseTab() : drawHomeTab(report);
+  return `<div class="look-tabs app-tabs">${tabs}</div>${body}`;
 }
 
 function drawHomeTab(report) {
@@ -273,7 +275,7 @@ function drawHomeTab(report) {
 
 // One line per set: its pieces (ticked if you have them), its bonus
 function drawSetsTab(report) {
-  const room = countTypes(state.room.objects.map((item) => item.type));
+  const room = countTypes(allRoomObjects().map((item) => item.type));   // house.js: every room
   const yard = countTypes(state.yard.objects.map((item) => item.type));
   const list = Object.entries(RULES.home.sets).map(([id, set]) => {
     const have = set.where === "yard" ? yard : room;
@@ -307,7 +309,7 @@ function drawSetsTab(report) {
 function drawComfortTab(report) {
   const p = report.parts;
   // Ideas: the things with the most comfort that you don't have yet
-  const have = new Set([...state.room.objects, ...state.yard.objects].map((item) => item.type));
+  const have = new Set([...allRoomObjects(), ...state.yard.objects].map((item) => item.type));
   const ideas = Object.entries(RULES.home.comfort)
     .filter(([type]) => !have.has(type))
     .sort((a, b) => b[1] - a[1]).slice(0, 5)

@@ -117,6 +117,7 @@ function finishActivity() {
     const help = finishMinigame(activity);      // minigame.js: did you play? (a perfect run = a gift)
     if (help) { report.notes.push({ text: help.text }); message += " " + help.text; }
     message += rollTripFinds(activity.trait, activity.hours, walkBonus(activity, "blueprintChance"));   // blueprints.js
+    message += rollRareFind(activity, report);   // collection.js: maybe a rare find for your collection
     const pet = petById(activity.pet);
     const petText = finishPetWalk(activity);    // trip-events.js: the pet's help and +1 walk
     if (pet) report.notes.push({ picture: `<img class="report-pet" src="${petImage(pet)}" alt="">`, text: petText.trim() });

@@ -1853,3 +1853,47 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
   font-size: 24px; animation: bubble-bob 1.2s ease-in-out infinite;
 }
 @keyframes bubble-bob { 50% { translate: -50% -4px; } }
+
+/* =========================================================
+   BIGGER HOUSE + COLLECTION (fun pass F5)
+   ========================================================= */
+
+/* The room bar: one button per built room, above the bottom buttons (house.js) */
+#room-bar {
+  position: fixed; left: 14px; bottom: 84px; z-index: 50;
+  display: flex; gap: 4px; align-items: center;
+}
+.room-tab {
+  min-width: 40px; height: 40px; padding: 0 6px; font-size: 20px; cursor: pointer;
+  border: 6px solid transparent; border-image: var(--px-button) 4 fill / 6px;
+}
+.room-tab:hover { border-image-source: var(--px-buttonHover); }
+.room-tab.chosen { outline: 3px solid #ffd35a; }
+.room-tab.building { display: inline-flex; align-items: center; font-size: 13px; cursor: default; }
+.room-card.built { background: #eaf6e4; }
+
+/* The Collection app (collection.js) */
+.collection-total { margin-bottom: 8px; }
+.collection-total .progress { margin: 4px 0; }
+.collection-claim {
+  display: flex; gap: 6px; align-items: center; justify-content: space-between;
+  margin: 4px 0; padding: 4px 6px; font-size: 13px;
+  background: #fff1c4; border: 2px solid #e6b450;
+  animation: claim-glow 1.4s ease-in-out infinite;
+}
+.collection-claim span { flex: 1; min-width: 0; }
+.collection-claim button { flex-shrink: 0; }
+@keyframes claim-glow { 50% { background: #ffe38a; } }
+.collection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; margin-bottom: 8px; }
+.collection-cell {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 4px 2px; text-align: center; font-size: 11px; line-height: 1.15;
+  background: #fffaf0; border: 2px solid #e2cfa4;
+}
+.collection-cell.have { border-color: #d4b077; }
+.collection-cell.missing .thumb img { filter: brightness(0) opacity(0.3); }   /* a silhouette */
+.collection-cell.missing { color: #8a7a60; }
+.collection-hint { font-size: 9px; color: #9a8a70; }
+.collection-cell.have.rarity-rare { border-color: #3d7dd1; }
+.collection-cell.have.rarity-legendary { border-color: #d4a017; background: #fff6d0; }
+.collection-cell.have.rarity-uncommon { border-color: #2a9d8f; }

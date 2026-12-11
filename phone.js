@@ -51,6 +51,11 @@ const PHONE_APPS = [
     { id: "elections", name: "Elections", draw: drawElectionsApp, unlock: "elections" },                  // election.js
     { id: "ranking",   name: "Ranking",   draw: drawRankingApp },                      // ranking.js
   ] },
+  { id: "collection", name: "Collection", icon: "📖", unlock: "collection", tabs: [    // collection.js: everything you collected
+    { id: "room",  name: "🛋️ Room",  draw: drawCollectionRoom },
+    { id: "yard",  name: "🌳 Yard",  draw: drawCollectionYard },
+    { id: "pets",  name: "🐾 Pets",  draw: drawCollectionPets },
+    { id: "finds", name: "✨ Finds", draw: drawCollectionFinds } ] },
   { id: "looks",    name: "Appearance", icon: "👕", draw: drawAppearanceApp },
   { id: "profile",  name: "Profile",  icon: "👤", draw: drawProfileApp },
 ];
@@ -143,6 +148,8 @@ function setupPhone() {
     friendsClick(event);                                                    // friends.js
     petsClick(event);                                                       // pets.js
     homeClick(event);                                                       // home.js
+    houseClick(event);                                                      // house.js: build rooms
+    collectionClick(event);                                                 // collection.js: claim rewards
     questsClick(event);                                                     // quests.js
     notificationsClick(event);                                              // notifications.js
     marketClick(event);                                                     // market.js: the shop
@@ -409,7 +416,7 @@ function drawCraftApp() {
   const recipes = RULES.crafting.recipes;
   const inSection = (section) => Object.keys(recipes).filter((id) => recipes[id].section === section);
   const blueprints = blueprintCount();   // blueprints.js
-  const roomCount = `<p class="small">Furniture in your room: ${state.room.objects.length} / ${RULES.room.maxFurniture}
+  const roomCount = `<p class="small">Furniture in this room (${RULES.house.rooms[currentRoomId].name}): ${homeRoom().objects.length} / ${RULES.room.maxFurniture}
     · ${pixelIcon("blueprint")} Blueprints: ${blueprints.found} / ${blueprints.total}</p>`;
 
   // 1. No section picked: the list of sections
@@ -469,6 +476,7 @@ function drawProfileApp() {
       <li><span>⭐ Specialty</span> <b>${best ? best.icon + " " + best.name : "None yet"}</b></li>
       <li><span>${getHealth().icon} Health</span> <b>${getHealth().name}</b></li>
       <li><span>${pixelIcon("gold")} Gold</span> <b>${state.gold}</b></li>
+      <li><span>${pixelIcon("collection")} Collection</span> <b>${collectionProgress().found} / ${collectionProgress().total}${state.collection.claimed.includes("100") ? " · 🏆 " + RULES.collection.title : ""}</b></li>
       <li><span>${pixelIcon("profile")} Player id</span> <b>#${state.playerId}</b></li>
       <li><span>${pixelIcon("visits")} Visits</span> <b>${house.visits}</b></li>
       <li><span>${pixelIcon("like")} Likes</span> <b>${house.likes}</b></li>

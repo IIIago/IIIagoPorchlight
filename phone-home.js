@@ -26,7 +26,7 @@ let pickedApp = null;        // edit mode: the app clicked first (click another 
 let appDrag = null;          // the app being dragged: { id, x, y, moving, ghost, arrow, arrowSince }
 
 // Apps with a red number on their icon
-const APPS_WITH_BADGE = ["messages", "friends", "quests", "notifications"];
+const APPS_WITH_BADGE = ["messages", "friends", "quests", "notifications", "collection"];
 
 // How many apps fit on one page (3 per row, as many rows as fit)
 function appsPerPage() {
@@ -92,6 +92,7 @@ function drawAppPages() {
   updateMessageBadges();      // messages.js: the unread numbers
   updateQuestBadge();         // quests.js: requests you can deliver now
   updateNotificationBadge();  // notifications.js: ones you haven't seen
+  updateCollectionBadge();    // collection.js: rewards waiting to be claimed
 }
 
 // The level bar (unlocks.js) takes one row: only on a single page with a free row,

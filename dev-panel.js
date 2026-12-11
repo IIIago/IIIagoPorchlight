@@ -83,6 +83,18 @@ function setupDevPanel() {
         <button data-action="nb-reset">Forget all friendships</button>
       </div>
 
+      <h3>House &amp; collection</h3>
+      <div class="dev-row">
+        <button data-action="house-next" title="Builds the next room for free, ready in 5 seconds">Build next room</button>
+        <button data-action="house-finish">Finish building now</button>
+        <button data-action="house-reset" title="Back to just the bedroom">Remove extra rooms</button>
+      </div>
+      <div class="dev-row">
+        <button data-action="find-now">A rare find now</button>
+        <button data-action="collect-all">Collect everything</button>
+        <button data-action="collect-reset">Reset collection</button>
+      </div>
+
       <h3>Tutorial</h3>
       <div class="dev-row">
         <button data-action="tutorial-restart">Restart tutorial</button>
@@ -247,6 +259,43 @@ function setupDevPanel() {
       if (state.activity) delete state.activity.minigame;
       saveState();
       devLog(state.activity && state.activity.type === "gather" ? "Mini-game: you can play again" : "Mini-game: start a trip first");
+    }
+    else if (data.action === "house-next") {
+      // house.js: the first room you don't have yet (free, ready in 5 seconds)
+      const next = Object.keys(RULES.house.rooms).find((id) => !roomData(id));
+      if (next && !state.house.building) state.house.building = { room: next, endsAt: Date.now() + 5000 };
+      saveState();
+      devLog("House: building " + next);
+    }
+    else if (data.action === "house-finish") {
+      if (state.house.building) state.house.building.endsAt = Date.now();
+      houseTick();
+    }
+    else if (data.action === "house-reset") {
+      state.extraRooms = {};
+      state.house.building = null;
+      goToRoom("bedroom");
+      saveState();
+      devLog("House: back to just the bedroom");
+    }
+    else if (data.action === "find-now") {
+      // collection.js: a trip to a random place with the pity counter full = a sure find
+      state.collection.findLuck = RULES.finds.pityTrips;
+      const report = { title: "✨ Dev find", gains: [], notes: [] };
+      rollRareFind({ trait: pickRandom(Object.keys(RULES.finds.items)), hours: 1 }, report);
+      showReport(report);
+    }
+    else if (data.action === "collect-all") {
+      for (const [id, category] of Object.entries(catalog())) state.collection[id] = category.entries.map((e) => e.id);
+      saveState();
+      updateCollectionBadge();
+      devLog("Collection: everything collected (rewards ready to claim)");
+    }
+    else if (data.action === "collect-reset") {
+      state.collection = null;
+      setupCollection();   // starts again from what you own right now
+      updateCollectionBadge();
+      devLog("Collection: reset");
     }
     else if (data.action === "nb-visit") {
       if (state.visitor) endVisit();

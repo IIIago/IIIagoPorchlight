@@ -569,6 +569,134 @@ const PIXEL_ICONS = {
     p.rect(1, 10, 14, 3, "#8d99ae");
     p.rect(1, 12, 14, 1, "#5c6678");
   },
+  collection(p) {  // an open album with a gold star (collection.js)
+    p.rect(1, 3, 7, 11, "#f4ecd8");
+    p.rect(8, 3, 7, 11, "#fff8e8");
+    p.rect(7, 3, 2, 11, "#a0522d");
+    p.rect(2, 5, 4, 3, "#7ec8e3");
+    p.rect(2, 9, 4, 3, "#8fd18a");
+    p.rect(11, 5, 1, 5, "#ffd35a");
+    p.rect(9, 7, 5, 1, "#ffd35a");
+    p.rect(10, 6, 3, 3, "#ffd35a");
+    p.rect(10, 11, 4, 1, "#c9b99a");
+  },
+
+  // ---- Rare finds (fun pass F5): 3 per place, common / rare / legendary ----
+  find_pinecone(p) {
+    p.ellipse(8, 9, 4, 6, "#8b5a2b");
+    for (const y of [5, 8, 11]) p.rect(5, y, 6, 1, "#5e3a1a");
+    p.rect(7, 1, 2, 3, "#5ea04a");
+  },
+  find_duck(p) {
+    p.ellipse(9, 11, 6, 3, "#c98a4b");
+    p.ellipse(5, 6, 3, 3, "#c98a4b");
+    p.rect(1, 6, 2, 2, "#e8a427");
+    p.px(5, 5, "#1d1d2b");
+    p.rect(9, 10, 4, 1, "#8b5a2b");
+  },
+  find_acorn(p) {
+    p.ellipse(8, 10, 5, 5, "#ffd35a");
+    p.ellipse(8, 10, 3, 3, "#ffe680");
+    p.rect(3, 4, 10, 3, "#c98a1a");
+    p.rect(7, 1, 2, 3, "#8b5a2b");
+    p.px(6, 9, "#fff6c8");
+  },
+  find_gear(p) {
+    p.ellipse(8, 8, 6, 6, "#b8c2cc");
+    for (const [x, y] of [[7, 0], [7, 14], [0, 7], [14, 7]]) p.rect(x, y, 2, 2, "#b8c2cc");
+    p.ellipse(8, 8, 2, 2, "#4a5260");
+    p.px(5, 5, "#eef3f7");
+  },
+  find_oldradio(p) {
+    p.rect(1, 5, 14, 9, "#a0522d");
+    p.ellipse(5, 9, 3, 3, "#f4ecd8");
+    p.rect(10, 7, 4, 2, "#ffd35a");
+    p.rect(10, 11, 2, 2, "#3d3d3d");
+    p.rect(12, 1, 1, 4, "#5c6678");
+  },
+  find_robot(p) {
+    p.rect(4, 2, 8, 6, "#b8c2cc");
+    p.rect(5, 4, 2, 2, "#e63946");
+    p.rect(9, 4, 2, 2, "#e63946");
+    p.rect(3, 9, 10, 5, "#8d99ae");
+    p.rect(7, 10, 2, 2, "#ffd35a");
+    p.rect(7, 0, 2, 2, "#ffd35a");
+  },
+  find_feather(p) {
+    p.ellipse(9, 7, 3, 6, "#3d7dd1");
+    p.ellipse(9, 7, 1, 5, "#7ec8e3");
+    p.rect(5, 12, 2, 3, "#f4ecd8");
+    p.px(7, 11, "#f4ecd8");
+  },
+  find_gnome(p) {
+    p.rect(6, 1, 4, 2, "#e63946");
+    p.rect(5, 3, 6, 3, "#e63946");
+    p.rect(5, 6, 6, 3, "#f1c27d");
+    p.rect(5, 8, 6, 2, "#f4ecd8");
+    p.rect(4, 10, 8, 5, "#3d7dd1");
+    p.px(6, 7, "#1d1d2b");
+    p.px(9, 7, "#1d1d2b");
+  },
+  find_clover(p) {
+    for (const [x, y] of [[5, 5], [11, 5], [5, 10], [11, 10]]) p.ellipse(x, y, 3, 3, "#3fa34d");
+    p.ellipse(8, 8, 2, 2, "#7ed957");
+    p.rect(8, 11, 1, 5, "#2d6a2d");
+    p.px(4, 4, "#ffd35a");
+  },
+  find_shell(p) {
+    p.ellipse(8, 9, 6, 5, "#f4a6a6");
+    for (const x of [4, 7, 10]) p.rect(x, 5, 1, 8, "#e07a7a");
+    p.rect(6, 13, 4, 2, "#f4a6a6");
+  },
+  find_bottle(p) {
+    p.rect(3, 6, 11, 6, "#8fd18a");
+    p.rect(1, 8, 2, 2, "#a0522d");
+    p.rect(6, 7, 5, 4, "#f4ecd8");
+    p.rect(7, 8, 3, 1, "#c9b99a");
+  },
+  find_starfish(p) {
+    p.rect(7, 1, 2, 14, "#ff9f43");
+    p.rect(1, 6, 14, 2, "#ff9f43");
+    p.rect(3, 11, 3, 3, "#ff9f43");
+    p.rect(10, 11, 3, 3, "#ff9f43");
+    p.rect(6, 5, 4, 4, "#ffd35a");
+  },
+  find_egg(p) {
+    p.ellipse(8, 9, 5, 6, "#fff8e8");
+    p.ellipse(6, 7, 1, 2, "#ffffff");
+    p.px(10, 11, "#e8dcc0");
+  },
+  find_pumpkin(p) {
+    p.ellipse(8, 10, 7, 5, "#ff8c1a");
+    p.rect(5, 6, 1, 8, "#d96f00");
+    p.rect(10, 6, 1, 8, "#d96f00");
+    p.rect(7, 2, 2, 4, "#5ea04a");
+  },
+  find_horseshoe(p) {
+    p.rect(2, 3, 3, 11, "#ffd35a");
+    p.rect(11, 3, 3, 11, "#ffd35a");
+    p.rect(2, 12, 12, 3, "#ffd35a");
+    for (const y of [5, 9]) { p.px(3, y, "#8a6a10"); p.px(12, y, "#8a6a10"); }
+    p.px(3, 3, "#fff6c8");
+  },
+  find_button(p) {
+    p.ellipse(8, 8, 6, 6, "#e63946");
+    p.ellipse(8, 8, 4, 4, "#ff6b75");
+    for (const [x, y] of [[6, 6], [9, 6], [6, 9], [9, 9]]) p.rect(x, y, 2, 2, "#7a1d24");
+  },
+  find_record(p) {
+    p.ellipse(8, 8, 7, 7, "#1d1d2b");
+    p.ellipse(8, 8, 5, 5, "#3d3d4d");
+    p.ellipse(8, 8, 2, 2, "#ffd35a");
+    p.px(4, 5, "#8d99ae");
+  },
+  find_camera(p) {
+    p.rect(1, 5, 14, 9, "#3d3d3d");
+    p.rect(3, 3, 4, 2, "#3d3d3d");
+    p.ellipse(9, 9, 3, 3, "#7ec8e3");
+    p.ellipse(9, 9, 1, 1, "#1d1d2b");
+    p.rect(2, 6, 2, 1, "#ffd35a");
+  },
 };
 
 // The icon as a picture (data URL), drawn once and remembered.
