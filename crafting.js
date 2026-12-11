@@ -38,7 +38,7 @@ function whyCantCraft(recipeId) {
   if (state.activity) return "Busy";
 
   if (recipe.trait && getLevel(state.traits[recipe.trait]) < recipe.level) {
-    return "Needs " + recipe.trait + " Lv " + recipe.level;
+    return "Needs " + getTrait(recipe.trait).name + " Lv " + recipe.level;
   }
 
   for (const thing in recipe.cost) {

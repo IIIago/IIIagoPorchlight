@@ -4,7 +4,7 @@
 // Only ONE activity runs at a time. It's saved in state.activity:
 //   { type: "work", hours: 2, startedAt: <time>, endsAt: <time> }
 //   { type: "study", trait: "cooking", hours: 1, startedAt: ..., endsAt: ... }
-//   { type: "gather", trait: "logging", hours: 2, startedAt: ..., endsAt: ... }
+//   { type: "gather", trait: "recycling", hours: 2, startedAt: ..., endsAt: ... }
 //   { type: "craft", recipe: "chair", hours: 1, startedAt: ..., endsAt: ... }
 // or null when the character is free.
 //
@@ -34,7 +34,7 @@ function startStudy(traitId, hours) {
   startActivity({ type: "study", trait: traitId, hours: hours });
 }
 
-// Goes outside to gather with a gathering trait, e.g. startGather("logging", 2).
+// Goes out into the city to gather with a gathering trait, e.g. startGather("recycling", 2).
 function startGather(traitId, hours) {
   if (!isGatheringTrait(traitId)) return;   // only gathering traits
   if (!getTrip(hours)) return;              // only allowed trip lengths
@@ -78,20 +78,20 @@ function finishActivity() {
     const levelsGained = addTraitXp(activity.trait, xp);
     const level = getLevel(state.traits[activity.trait]);
 
-    let message = "📚 " + activity.trait + " +" + xp + " XP";
+    let message = "📚 " + getTrait(activity.trait).name + " +" + xp + " XP";
     if (levelsGained > 0) message += ". 🎉 Level up! Now level " + level;
     showMessage(message);
     devLog("Study finished: " + message);
   }
 
   if (activity.type === "gather") {
-    const resource = RULES.gathering.resources[activity.trait];
-    const amount = applyHealth(getGatherAmount(getLevel(state.traits[activity.trait]), activity.hours), "resources");
+    const trait = getTrait(activity.trait);
+    const haul = getHealthyHaul(activity.trait, activity.hours);
     const xp = applyHealth(getGatherXp(activity.hours), "xp");
-    addResource(resource, amount);
+    for (const resource in haul) addResource(resource, haul[resource]);
     const levelsGained = addTraitXp(activity.trait, xp);
 
-    let message = getTrait(activity.trait).icon + " Back home with " + amount + " " + resource + "! +" + xp + " " + activity.trait + " XP";
+    let message = trait.icon + " Back home with " + haulText(haul) + "! +" + xp + " " + trait.name + " XP";
     if (levelsGained > 0) message += ". 🎉 Level up! Now level " + getLevel(state.traits[activity.trait]);
     showMessage(message);
     devLog("Gather finished: " + message);
@@ -104,7 +104,7 @@ function finishActivity() {
     if (recipe.trait && recipe.xp > 0) {
       const xp = applyHealth(recipe.xp, "xp");
       const levelsGained = addTraitXp(recipe.trait, xp);
-      message += " +" + xp + " " + recipe.trait + " XP";
+      message += " +" + xp + " " + getTrait(recipe.trait).name + " XP";
       if (levelsGained > 0) message += ". 🎉 Level up!";
     }
     showMessage(message);
@@ -151,4 +151,18 @@ function addToMessage(text) {
 // Shows a short message under the room.
 function showMessage(text) {
   document.getElementById("info").textContent = text;
+}
+
+// What a trip brings back for YOU: your trait level, and your
+// health state's effect on resources (health.js).
+//   getHealthyHaul("recycling", 2) -> { metal: 6, parts: 4 }
+function getHealthyHaul(traitId, hours) {
+  const haul = getGatherHaul(traitId, getLevel(state.traits[traitId]), hours);   // game-rules.js
+  for (const resource in haul) haul[resource] = applyHealth(haul[resource], "resources");
+  return haul;
+}
+
+// A haul as text: { metal: 6, parts: 4 } -> "6 metal + 4 parts"
+function haulText(haul) {
+  return Object.entries(haul).map(([resource, amount]) => amount + " " + resource).join(" + ");
 }

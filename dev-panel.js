@@ -35,7 +35,7 @@ function setupDevPanel() {
   const makeOptions = (pairs) => pairs.map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
 
   const resourceOptions = makeOptions(Object.keys(state.resources).map((name) => [name, name]));
-  const traitOptions = makeOptions(RULES.traits.map((t) => [t.id, t.icon + " " + t.id]));
+  const traitOptions = makeOptions(RULES.traits.map((t) => [t.id, t.icon + " " + t.name]));
   const furnitureOptions = makeOptions(Object.entries(RULES.crafting.recipes).map(([id, r]) => [id, r.icon + " " + r.name]));
   const healthOptions = makeOptions(Object.entries(RULES.health.states).map(([id, h]) => [id, h.icon + " " + h.name]));
   // Every furniture action (interactions.js), plus just walking around

@@ -168,7 +168,7 @@ function drawTimer() {
 const BUSY_TEXT = {
   work: "working",
   study: "studying",
-  gather: "outside gathering",
+  gather: "out in the city",
   craft: "crafting",
 };
 
@@ -202,7 +202,7 @@ function drawTraitList(clickable, skipGathering) {
     const data = clickable ? `data-trait="${trait.id}"` : "";
     html += `
       <${tag} class="trait-row" ${data}>
-        <span>${trait.icon} ${trait.id}</span> <b>Lv ${level}</b>
+        <span>${trait.icon} ${trait.name}</span> <b>Lv ${level}</b>
       </${tag}>`;
   }
   return html;
@@ -240,7 +240,7 @@ function drawStudyApp() {
   if (activity && activity.type === "study") {
     const trait = getTrait(activity.trait);
     return `
-      <p>Studying ${trait.icon} <span class="cap">${trait.id}</span> for ${activity.hours}h...</p>
+      <p>Studying ${trait.icon} ${trait.name} for ${activity.hours}h...</p>
       ${drawTimer()}
       <p>You'll gain <b>${applyHealth(getStudyXp(activity.hours), "xp")} XP</b></p>`;
   }
@@ -274,7 +274,7 @@ function drawStudyApp() {
 
   return `
     <button class="back" data-back>← All traits</button>
-    <h3>${trait.icon} <span class="cap">${trait.id}</span> · Level ${level}</h3>
+    <h3>${trait.icon} ${trait.name} · Level ${level}</h3>
     <div class="progress"><div style="width: ${percent}%"></div></div>
     <p class="small">${xp} / ${levelEnd} XP to level ${level + 1}</p>
     ${buttons}`;
@@ -292,7 +292,7 @@ function drawCraftApp() {
   for (const id in RULES.crafting.recipes) {
     const recipe = RULES.crafting.recipes[id];
 
-    // The cost as text, e.g. "30 logs · 🪙 10"
+    // The cost as text, e.g. "30 wood · 🪙 10"
     const costs = [];
     for (const thing in recipe.cost) {
       costs.push(thing === "gold" ? "🪙 " + recipe.cost.gold : recipe.cost[thing] + " " + thing);

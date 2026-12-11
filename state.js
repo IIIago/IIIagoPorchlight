@@ -17,7 +17,7 @@ const SAVE_KEY = "iiiago-first-game-save";
 // Change this number when the shape of the state changes.
 // Old saves with a different version get replaced by a fresh game,
 // so they can't break the new code.
-const SAVE_VERSION = 3;   // 2: added the character. 3: pixel-art room, in pixels
+const SAVE_VERSION = 4;   // 2: added the character. 3: pixel-art room, in pixels. 4: present day
 
 // The game's current state. Every other file reads and changes this.
 let state;
@@ -35,7 +35,7 @@ function createNewState() {
     // The timed activity running right now (see activities.js), or null.
     activity: null,
 
-    // XP for each trait, e.g. { woodcraft: 0, mining: 0, ... }.
+    // XP for each trait, e.g. { carpentry: 0, recycling: 0, ... }.
     // We only save XP: the level is calculated from it (getLevel),
     // so the two can never disagree.
     traits: createStartingTraits(),
@@ -105,6 +105,36 @@ function upgradeFromVersion2(saved) {
   saved.version = 3;
 }
 
+// Version 4 is the PRESENT-DAY concept: old medieval names get new ones.
+// Your amounts and XP move to the new names, so nothing is lost.
+const RENAMED_IN_VERSION_4 = {
+  resources: { logs: "wood", ores: "metal", meat: "fish" },
+  traits: { woodcraft: "carpentry", logging: "woodworking", mining: "recycling", herbalism: "gardening", hunting: "fishing" },
+};
+
+function upgradeFromVersion3(saved) {
+  renameKeys(saved.resources, RENAMED_IN_VERSION_4.resources);
+  renameKeys(saved.traits, RENAMED_IN_VERSION_4.traits);
+
+  // A trip or study session that was running keeps going, under its new name
+  const activity = saved.activity;
+  if (activity && RENAMED_IN_VERSION_4.traits[activity.trait]) {
+    activity.trait = RENAMED_IN_VERSION_4.traits[activity.trait];
+  }
+  saved.version = 4;
+}
+
+// Moves values to new names: renameKeys({ logs: 5 }, { logs: "wood" }) -> { wood: 5 }
+function renameKeys(object, newNames) {
+  for (const oldName in newNames) {
+    if (oldName in object) {
+      const newName = newNames[oldName];
+      object[newName] = (object[newName] || 0) + object[oldName];
+      delete object[oldName];
+    }
+  }
+}
+
 // Everyone starts with 0 XP in every trait from the rules.
 function createStartingTraits() {
   const traits = {};
@@ -124,8 +154,9 @@ function saveState() {
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-    // Old version 2 save? Upgrade it instead of erasing it.
+    // Old saves get upgraded step by step instead of erased: 2 -> 3 -> 4
     if (saved && saved.version === 2) upgradeFromVersion2(saved);
+    if (saved && saved.version === 3) upgradeFromVersion3(saved);
 
     if (saved && saved.version === SAVE_VERSION) {
       // Fill in fields that were added AFTER this save was made.
@@ -156,7 +187,7 @@ function addGold(amount) {
   saveState();
 }
 
-// Same idea for resources, e.g. addResource("logs", 10).
+// Same idea for resources, e.g. addResource("wood", 10).
 function addResource(name, amount) {
   state.resources[name] = Math.max(0, state.resources[name] + amount);
   saveState();

@@ -11,11 +11,14 @@
 const RULES = {
   // What a brand new player starts with
   startingGold: 50,
+  // (present day: materials come from places in the city, see gathering)
   startingResources: {
-    logs: 0,
-    ores: 0,
+    wood: 0,
+    metal: 0,
+    parts: 0,     // electronic parts
     herbs: 0,
-    meat: 0,
+    flowers: 0,
+    fish: 0,
     crops: 0,
     cloth: 0,
   },
@@ -37,21 +40,24 @@ const RULES = {
     xpPerHour: 50,
   },
 
-  // Gathering: go outside (through the window menu) and bring back resources.
+  // Gathering: go out into the city (through the door) and bring back materials.
   // Gathering traits get XP ONLY by gathering, never by studying.
   gathering: {
-    // Which trait gathers which resource
-    resources: {
-      logging: "logs",
-      mining: "ores",
-      herbalism: "herbs",
-      hunting: "meat",
-      farming: "crops",
+    // Each gathering trait is a PLACE in the city.
+    //   gives -> what you bring back, as a share of the trip's total:
+    //            { metal: 0.6, parts: 0.4 } = 60% metal, 40% parts
+    places: {
+      woodworking: { place: "Lumber yard",    icon: "🏗️", gives: { wood: 1 } },
+      recycling:   { place: "Scrapyard",      icon: "🚛", gives: { metal: 0.6, parts: 0.4 } },
+      gardening:   { place: "Park",           icon: "🌳", gives: { herbs: 0.6, flowers: 0.4 } },
+      fishing:     { place: "The pier",       icon: "⚓", gives: { fish: 1 } },
+      farming:     { place: "Community farm", icon: "🚜", gives: { crops: 1 } },
+      thrifting:   { place: "Thrift market",  icon: "🏪", gives: { cloth: 1 } },
     },
 
     // Trip lengths and their "efficiency". Shorter trips pay more PER HOUR,
     // to reward active players. Long trips still exist for AFK players.
-    // Example (level 0): 4 trips of 2h = 40 logs, one 8h trip = 30 logs.
+    // Example (level 0): 4 trips of 2h = 40 wood, one 8h trip = 30 wood.
     trips: [
       { hours: 2,  efficiency: 1.0 },
       { hours: 4,  efficiency: 0.9 },
@@ -70,12 +76,14 @@ const RULES = {
   //   hours  -> how long it takes, in game hours
   //   xp     -> XP for that trait when it's done
   crafting: {
+    // Good recipes MIX materials from different gathering traits,
+    // so specialists need each other (see IDEAS.md).
     recipes: {
-      ball:  { name: "Ball",  icon: "⚽", cost: { crops: 10, gold: 5 },             trait: null,          level: 0, hours: 1, xp: 0 },
-      chair: { name: "Chair", icon: "🪑", cost: { logs: 30, gold: 10 },             trait: "woodcraft",   level: 1, hours: 1, xp: 50 },
-      lamp:  { name: "Lamp",  icon: "💡", cost: { ores: 10, logs: 10, gold: 20 },   trait: "engineering", level: 1, hours: 2, xp: 100 },
-      sofa:  { name: "Sofa",  icon: "🛋️", cost: { logs: 40, crops: 20, gold: 30 },  trait: "woodcraft",   level: 2, hours: 4, xp: 200 },
-      tv:    { name: "TV",    icon: "📺", cost: { ores: 25, gold: 50 },             trait: "engineering", level: 2, hours: 4, xp: 200 },
+      ball:  { name: "Ball",  icon: "⚽", cost: { cloth: 10, gold: 5 },               trait: null,          level: 0, hours: 1, xp: 0 },
+      chair: { name: "Chair", icon: "🪑", cost: { wood: 30, gold: 10 },               trait: "carpentry",   level: 1, hours: 1, xp: 50 },
+      lamp:  { name: "Lamp",  icon: "💡", cost: { metal: 10, parts: 5, gold: 20 },    trait: "engineering", level: 1, hours: 2, xp: 100 },
+      sofa:  { name: "Sofa",  icon: "🛋️", cost: { wood: 40, cloth: 20, gold: 30 },    trait: "carpentry",   level: 2, hours: 4, xp: 200 },
+      tv:    { name: "TV",    icon: "📺", cost: { metal: 20, parts: 15, gold: 50 },   trait: "engineering", level: 2, hours: 4, xp: 200 },
     },
   },
 
@@ -98,11 +106,12 @@ const RULES = {
       study: [["sick", 0.03]],
       craft: [["sick", 0.03]],
       gather: {
-        logging:   [["exhausted", 0.25]],
-        mining:    [["exhausted", 0.25]],
-        hunting:   [["injured", 0.20]],
-        herbalism: [["sick", 0.08]],
-        farming:   [["sick", 0.08]],
+        woodworking: [["exhausted", 0.25]],   // heavy lifting
+        recycling:   [["injured", 0.20]],     // cuts from scrap metal
+        gardening:   [["sick", 0.08]],
+        fishing:     [["sick", 0.08]],        // cold and wet at the pier
+        farming:     [["sick", 0.08]],
+        thrifting:   [["sick", 0.03]],        // mostly indoors
       },
     },
 
@@ -115,19 +124,21 @@ const RULES = {
   // XP needed for level 1 (see getLevel below)
   xpPerLevel: 100,
 
-  // All the traits (skills). id = the name used in the save.
+  // All the traits (skills). id = the name used in the save, name = what players see.
   traits: [
-    { id: "woodcraft",   icon: "🪚", group: "Crafting & Production" },
-    { id: "cooking",     icon: "🍳", group: "Crafting & Production" },
-    { id: "engineering", icon: "⚙️", group: "Crafting & Production" },
-    { id: "mining",      icon: "⛏️", group: "Gathering & Resources" },
-    { id: "logging",     icon: "🪓", group: "Gathering & Resources" },
-    { id: "herbalism",   icon: "🌿", group: "Gathering & Resources" },
-    { id: "hunting",     icon: "🏹", group: "Gathering & Resources" },
-    { id: "farming",     icon: "🌾", group: "Gathering & Resources" },
-    { id: "trading",     icon: "💰", group: "Knowledge & Utility" },
-    { id: "negotiation", icon: "🤝", group: "Knowledge & Utility" },
-    { id: "leadership",  icon: "👑", group: "Knowledge & Utility" },
+    { id: "carpentry",   name: "Carpentry",     icon: "🪚", group: "Crafting & Production" },
+    { id: "engineering", name: "Engineering",   icon: "⚙️", group: "Crafting & Production" },
+    { id: "tailoring",   name: "Tailoring",     icon: "🧵", group: "Crafting & Production" },
+    { id: "cooking",     name: "Cooking",       icon: "🍳", group: "Crafting & Production" },
+    { id: "woodworking", name: "Woodworking",   icon: "🪵", group: "Gathering & Resources" },
+    { id: "recycling",   name: "Recycling",     icon: "♻️", group: "Gathering & Resources" },
+    { id: "gardening",   name: "Gardening",     icon: "🌿", group: "Gathering & Resources" },
+    { id: "fishing",     name: "Fishing",       icon: "🎣", group: "Gathering & Resources" },
+    { id: "farming",     name: "Urban farming", icon: "🌾", group: "Gathering & Resources" },
+    { id: "thrifting",   name: "Thrifting",     icon: "🛍️", group: "Gathering & Resources" },
+    { id: "trading",     name: "Trading",       icon: "💰", group: "Knowledge & Utility" },
+    { id: "negotiation", name: "Negotiation",   icon: "🤝", group: "Knowledge & Utility" },
+    { id: "leadership",  name: "Leadership",    icon: "👑", group: "Knowledge & Utility" },
   ],
 };
 
@@ -156,9 +167,9 @@ function getXpForLevel(level) {
   return RULES.xpPerLevel * level * level;
 }
 
-// Is this a gathering trait? (true for logging, mining...)
+// Is this a gathering trait? (true for woodworking, recycling...)
 function isGatheringTrait(traitId) {
-  return traitId in RULES.gathering.resources;
+  return traitId in RULES.gathering.places;
 }
 
 // Finds a trip's info by its length, e.g. getTrip(8).efficiency -> 0.75
@@ -166,12 +177,22 @@ function getTrip(hours) {
   return RULES.gathering.trips.find((trip) => trip.hours === hours);
 }
 
-// How many resources a trip brings back, for a trait level.
+// How many resources IN TOTAL a trip brings back, for a trait level.
 //   hours × per hour × trip efficiency × level bonus, rounded
 function getGatherAmount(level, hours) {
   const g = RULES.gathering;
   const levelBonus = 1 + level * g.bonusPerLevel;   // level 3 -> 1.3 (= +30%)
   return Math.round(hours * g.resourcesPerHour * getTrip(hours).efficiency * levelBonus);
+}
+
+// What a trip brings back, split between the place's materials.
+//   getGatherHaul("recycling", 0, 2) -> { metal: 6, parts: 4 }
+function getGatherHaul(traitId, level, hours) {
+  const total = getGatherAmount(level, hours);
+  const gives = RULES.gathering.places[traitId].gives;
+  const haul = {};
+  for (const resource in gives) haul[resource] = Math.round(total * gives[resource]);
+  return haul;
 }
 
 // How much XP a trip gives. Same efficiency idea: short trips win.
@@ -180,7 +201,7 @@ function getGatherXp(hours) {
 }
 
 // The real chance of a health roll, after the trait level discount.
-// Example: exhausted 25%, logging level 3 -> 25% × (1 - 0.3) = 17.5%
+// Example: exhausted 25%, woodworking level 3 -> 25% × (1 - 0.3) = 17.5%
 // Good states (motivated) don't get smaller with level.
 function getRiskChance(healthState, baseChance, traitLevel) {
   if (healthState === "motivated") return baseChance;
@@ -189,7 +210,7 @@ function getRiskChance(healthState, baseChance, traitLevel) {
   return baseChance * factor;
 }
 
-// Finds a trait's info by its id, e.g. getTrait("mining").icon -> "⛏️"
+// Finds a trait's info by its id, e.g. getTrait("recycling").icon -> "♻️"
 function getTrait(id) {
   return RULES.traits.find((trait) => trait.id === id);
 }

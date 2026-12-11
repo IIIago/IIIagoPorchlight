@@ -2,6 +2,18 @@
 
 _Started 2026-12-10. Everything here is an idea, open to polish._
 
+## Core concept (decided 2026-12-10)
+- **Present day.** A modern city life sim: your room, your phone, jobs, neighbors, a mayor, police, a pharmacy.
+  No medieval or fantasy setting. Every name, item and place should feel like today.
+- **Resources still matter, not only money.** Furniture, clothes and food need materials, and materials come
+  from places in the city. Money alone can't buy everything quickly.
+- **Specialists need each other.** Nobody can master every trait, and good recipes mix materials from different
+  traits. So players specialize ("the best recycler in the neighborhood") and trade, help and work in groups.
+- **Built for millions of players who interact.** The social loop (trade, help, neighborhoods, city) is the heart
+  of the game; solo play is the way in.
+- "Going outside" means going out into the city: the door leads to city places (lumber yard, scrapyard, park,
+  pier, community farm, thrift market). Later these become real places on the city map.
+
 ## Art direction (most important for the look)
 - **Pixel art everywhere:** room, furniture, character, and later the UI.
 - **3/4 top-down view:** back wall at the top, floor seen from above, furniture shows its top and front.
@@ -56,17 +68,18 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 - Default state: **Healthy**.
 - **Motivated:** can happen after work. More XP and more money.
 - **Sick:** -20% XP and -10% money. Low chance at home, but possible.
-- **Exhausted:** from logging or mining. -25% resources. Needs time to recover.
-- **Injured:** from hunting.
+- **Exhausted:** from heavy work like woodworking. -25% resources. Needs time to recover.
+- **Injured:** from recycling (cuts from scrap metal).
 - Activities outside home carry higher risk.
-- Higher trait level lowers the risk. Example: good hunters get hurt less.
+- Higher trait level lowers the risk. Example: good recyclers get hurt less.
 - Recover with medicine, bought at a pharmacy (if the city has one).
 - Detailed buffs and states to be designed later.
 - **Prototype rules (step 8):**
   - One state at a time. Each lasts some game hours, then back to Healthy (medicine later).
   - Rolls happen when an activity ends, and only affect the NEXT activities.
   - Work: 30% Motivated (only if Healthy), 3% Sick. Study and craft: 3% Sick.
-  - Logging/mining: 25% Exhausted. Hunting: 20% Injured. Herbalism/farming: 8% Sick.
+  - Woodworking: 25% Exhausted. Recycling: 20% Injured. Fishing, gardening, urban farming: 8% Sick.
+    Thrifting: 3% Sick (mostly indoors).
   - Each trait level lowers bad risks by 10%, down to 20% of the normal risk.
   - Injured: -25% resources and -25% XP (my guess, to be tuned).
   - When feeling bad, the character rests in bed much more often.
@@ -84,11 +97,11 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 
 ## Screen layout (HUD)
 - Gold tracker always visible at the top.
-- Resources tab: logs, ores, cloth, and more.
+- Resources tab: wood, metal, parts, cloth, and more.
 
 ## Traits (skills)
-- **Crafting & Production:** Woodcraft, Cooking, Engineering.
-- **Gathering & Resources:** Mining, Logging, Herbalism, Hunting, Farming.
+- **Crafting & Production:** Carpentry (wood furniture), Engineering (electronics), Tailoring (clothes), Cooking (food).
+- **Gathering & Resources:** Woodworking, Recycling, Gardening, Fishing, Urban farming, Thrifting.
 - **Knowledge & Utility:** Trading, Negotiation, Leadership.
 - Raise Crafting and Knowledge traits by studying at home on the computer: 1h, 2h, 4h, 8h.
 - Gathering traits can't be studied: they only gain XP by gathering.
@@ -96,7 +109,16 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 
 ## Gathering
 - Click the door to go outside. Not in the phone. (The window is just for looking outside.)
-- Logging → logs, Mining → ores, Herbalism → herbs, Hunting → meat, Farming → crops.
+- Each gathering trait is a place in the city:
+
+  | Trait | Place | Gives | Used for |
+  |---|---|---|---|
+  | Woodworking (salvaging pallets, offcuts) | Lumber yard | wood | chairs, beds, desks |
+  | Recycling | Scrapyard | metal, parts (electronic parts) | TV, lamp, computer |
+  | Gardening | Park / greenhouse | herbs, flowers | pharmacy medicine, decor |
+  | Fishing | The pier | fish | food |
+  | Urban farming | Community farm | crops | food |
+  | Thrifting | Thrift market | cloth | sofa, curtains, clothes |
 - The character leaves the room during the trip.
 - Higher trait level brings more resources (+10% per level).
 - Trips of 2h, 4h, 8h, 12h. **Short trips give more per hour** (rewards active players),
@@ -109,11 +131,25 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 
 ## Crafting
 - Furniture needs gold, resources, a trait level and time.
-- Example: Chair = 100 logs + 10 gold, Woodcraft level 1, takes 1 hour.
+- Example: Chair = 100 wood + 10 gold, Carpentry level 1, takes 1 hour.
+- Good recipes mix materials from different gathering traits, so players trade.
+  Example: TV = metal + parts (Recycling), Engineering level. Sofa = wood + cloth (Woodworking + Thrifting).
+- Clothes are crafted too (Tailoring + cloth), so the Appearance app becomes part of the economy:
+  you can wear what you made or bought.
 - Crafting happens at home: the character builds it in the middle of the room.
 - Crafting gives XP to the recipe's trait (a second way to train crafting traits).
 - First recipes (prototype numbers): Ball, Chair, Lamp, Sofa, TV. One of each for now.
-- Crafted furniture appears in a fixed place for now. Moving and rotating it comes later.
+- Crafted furniture appears in a default place, then you move it with Edit layout. Rotating comes later.
+
+## Specialization and cooperation
+- Trait levels grow slowly, so players pick a few traits to master and become known for them.
+- **Trading:** sell materials to other players in the Market app (prices in gold).
+- **Processing (later):** raw materials become better materials, e.g. wood → planks, cloth → fabric.
+  Processing is one more specialty to be known for.
+- **Group bonus (later):** gathering at the same place as a friend at the same time gives more.
+- **Craft help:** a high-level friend speeds up your craft (see Neighborhood).
+- **Security:** once players trade, cheating hurts OTHER players. So trading only starts after the server
+  step: the server keeps the real inventories and checks every trade.
 
 ## Neighborhood (social)
 - Visit friends, clean their yard, give gifts.
@@ -159,9 +195,11 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 6. Core loop inside the phone: work, study, gather, craft. Rules kept in their own file.
 7. The 5 test furnitures and their interactions.
 8. Health states and chance rolls, visible in the dev panel.
+   Then: pixel-art makeover, Appearance app, Edit layout (done).
+   Then: present-day concept in the code (new trait and resource names, new recipes, save upgrade) (done).
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.
-11. Friends, visits, gifts, craft help.
+11. Friends, visits, gifts, craft help, Market (trading between players).
 12. Neighborhoods and weekly titles.
 13. City, mayor elections, buildings, buffs, pharmacy and food.
 14. Deployment, then mobile.
