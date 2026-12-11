@@ -92,7 +92,9 @@ function scheduleReply(id, yourText) {
   if (status === "away" && Math.random() < 0.5) return;       // they'll see it some day...
   if (!isFriend(id) && Math.random() < 0.3) return;           // a stranger's message: maybe never read
   const [min, max] = RULES.messages.replySeconds;
-  const list = yourText.includes("?") ? QUESTION_REPLIES : MESSAGE_REPLIES;
+  // Half the time they answer in their own personality (neighbors.js)
+  const own = PERSONALITIES[player.personality] && Math.random() < 0.5 ? PERSONALITIES[player.personality].reply.map((r) => r.replaceAll("{you}", "{me}")) : null;
+  const list = yourText.includes("?") ? QUESTION_REPLIES : own || MESSAGE_REPLIES;
   setTimeout(() => receiveMessage(id, pickRandom(list).replaceAll("{me}", state.name)),
     (min + Math.random() * (max - min)) * 1000);
 }

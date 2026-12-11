@@ -28,6 +28,7 @@ setupMessages();  // messages.js:  check saved messages, a welcome from a neighb
 setupPets();      // pets.js:      check saved pets, clicks on pets and the shelter
 setupBlueprints(); // blueprints.js: check saved blueprints
 setupQuests();    // quests.js:    today's quest board
+setupNeighbors(); // neighbors.js: personalities, friendship, visits, birthdays
 setupNotifications(); // notifications.js: the saved list, the report popup
 setupTripEvents(); // trip-events.js: a story waiting for your choice?
 setupTripScenes(); // trip-scenes.js: the trip animation and the activity card
@@ -59,6 +60,7 @@ function gameTick() {
   friendsTick();    // friends.js:    now and then someone sends you a friend request
   petsTick();       // pets.js:       your pets walk around the room
   homeTick();       // home.js:       your home fills the storage crate
+  neighborsTick();  // neighbors.js:  sometimes a neighbor drops by
   drawScenePanel(); // neighborhood.js: keep the repair button up to date
 }
 gameTick();                     // once right now

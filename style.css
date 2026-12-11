@@ -482,7 +482,7 @@ button { font-family: inherit; }
    POPUP (the bus stop's "go out into the city" menu)
    Centered on the screen with "fixed" + translate(-50%, -50%).
    ========================================================= */
-#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup {
+#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -1809,3 +1809,47 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 #minigame-button[hidden] { display: none; }
 #minigame-button:hover { border-image-source: var(--px-buttonHover); }
 @keyframes mg-wiggle { 0%, 80%, 100% { rotate: 0deg; } 85% { rotate: -3deg; } 90% { rotate: 3deg; } 95% { rotate: -2deg; } }
+
+/* ---------------------------------------------------------
+   Neighbors with personality (neighbors.js)
+   --------------------------------------------------------- */
+#talk-popup { width: 380px; z-index: 66; image-rendering: pixelated; }
+#talk-popup[hidden] { display: none; }
+.talk-top { display: flex; gap: 10px; align-items: flex-start; }
+.talk-face {
+  width: 64px; height: 64px; flex-shrink: 0;
+  object-fit: cover; object-position: top;
+  image-rendering: pixelated;
+  background: #f1d9a4; border: 2px solid #c9a46a; border-radius: 6px;
+}
+.talk-name { font-size: 17px; }
+.talk-kind { font-size: 12px; padding: 1px 5px; background: #fff1c4; border: 1px solid #e6b450; border-radius: 6px; }
+.talk-kind.birthday { background: #ffd6e7; border-color: #e07a9f; }
+.talk-hearts { color: #e63946; letter-spacing: 1px; font-size: 14px; }
+.talk-hearts small { color: #9a6233; letter-spacing: 0; }
+.talk-line { margin: 10px 0 6px; padding: 8px 10px; background: #fff; border: 2px solid #c9a46a; border-radius: 10px; font-size: 15px; line-height: 1.35; }
+.talk-note { margin: 4px 0; font-size: 13px; font-weight: 600; color: #3f7a2f; }
+.talk-buttons { display: flex; gap: 4px; }
+.talk-buttons .craft-button { flex: 1; padding-left: 2px; padding-right: 2px; }
+.gift-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 4px 0; }
+.gift-option {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  padding: 4px 0; background: #fff6dc; border: 2px solid #c9a46a; border-radius: 6px; cursor: pointer; font: inherit;
+}
+.gift-option:hover { background: #ffe8a3; }
+.gift-option .px-icon { width: 24px; height: 24px; }
+.gift-love { position: absolute; top: -4px; right: -2px; color: #e63946; font-size: 12px; }
+
+/* A row in the Neighbors tab */
+.neighbor-row { display: flex; align-items: center; gap: 8px; text-align: left; }
+.neighbor-info { display: flex; flex-direction: column; gap: 1px; }
+.neighbor-info .px-icon { width: 14px; height: 14px; vertical-align: -2px; }
+
+/* A neighbor standing in a yard (a visitor, or the owner): click to talk */
+.neighbor-standing { position: absolute; background-size: 100% 100%; image-rendering: pixelated; cursor: pointer; }
+.neighbor-standing:hover { filter: brightness(1.15); }
+.neighbor-bubble {
+  position: absolute; left: 50%; top: -22px; translate: -50% 0;
+  font-size: 24px; animation: bubble-bob 1.2s ease-in-out infinite;
+}
+@keyframes bubble-bob { 50% { translate: -50% -4px; } }

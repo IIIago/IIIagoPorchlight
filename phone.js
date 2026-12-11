@@ -17,7 +17,10 @@
 // unlock: the app (or tab) only shows from that player level on (RULES.unlocks, unlocks.js).
 const PHONE_APPS = [
   { id: "myhome",   name: "My Home",  icon: "🏠", draw: drawHomeApp },   // the heart of the game
-  { id: "quests",   name: "Quests",   icon: "📋", draw: drawQuestsApp, unlock: "quests" },   // the daily board
+  { id: "quests",   name: "Quests",   icon: "📋", unlock: "quests", tabs: [            // the daily board
+    { id: "board",     name: "📋 Board",     draw: drawQuestsApp },
+    { id: "neighbors", name: "🏘️ Neighbors", draw: drawNeighborsTab },                // neighbors.js: friendship
+  ] },
   { id: "notifications", name: "Notifications", icon: "🔔", draw: drawNotificationsApp },   // last 50 events
   { id: "craft",    name: "Craft",    icon: "🔨", tabs: [                     // everything for your home
     { id: "room", name: "🏠 Room", draw: drawCraftApp },                        // furniture, built with a timer

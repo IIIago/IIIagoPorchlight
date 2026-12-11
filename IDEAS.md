@@ -171,6 +171,8 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   everything, rain and wind, and a volume panel in the top bar.
 - Fun pass F3, trip mini-game: "Help out!" during a trip: a 5-round timing game with each place's words
   (Reel!, Chop!...), up to +50% materials and +1 special material for a perfect run.
+- Fun pass F4, neighbors with personality: 6 personalities with their own lines and voices, loves / dislikes
+  to discover, birthdays, friendship levels with gifts and letters, neighbors visiting your yard, a Neighbors tab.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -684,6 +686,33 @@ they hate feeling pushed to pay to finish a set.
 - Later: a different mini-game per place (fishing with a tug of war, sorting scrap...), harder versions for
   higher trait levels, a best-score in the Profile.
 
+## Neighbors with personality (built 2026-12-11, fun pass F4)
+- **6 personalities:** Cheerful 😊, Grumpy 😤, Shy 🙈, Sporty 💪, Artsy 🎨, Nerdy 🤓. Each one talks its own way
+  (greetings, chats, gift reactions, quest requests, thank-yous, goodbyes, DM replies) and has its own "voice":
+  talking blips at a different pitch and speed (grumpy = low and slow, nerdy = fast...).
+- **Every made-up player** gets a personality, 2 loved materials (one typical of the personality, one surprise),
+  1 disliked material and a birthday, always the same (from their number). Your street has all 6 personalities;
+  Ana, the tutorial guide, is cheerful.
+- **Friendship with each street neighbor** (♥♥♡♡♡, 0 to 5: Stranger, Acquaintance, Friendly, Good friend,
+  Close friend, Best friend): +1 for the first chat of the day, gifts (loved +4, liked +2, neutral +1,
+  disliked 0, one a day), +2 for doing their quest. Birthdays count double.
+- **Discover their likes:** "Loves: ❓ ❓" until a chat mentions it ("Nothing beats fish after a workout!") or a
+  gift gets a big reaction. Then the gift picker marks it with ♥.
+- **Rewards:** each new level = a letter with a gift (5 × level of a thing they love, + a special material at
+  levels 3 and 5). Friends pay +10% per level for quests. Friends who visit bring a present.
+- **Where you meet them:** their face on a quest card, the new **Neighbors** tab in the Quests app, a neighbor
+  who **drops by your yard** (a knock, a 💬 over their head; from level 2, about once every 8 game hours),
+  their own yard (if they're home), and their profile ("💬 Talk").
+- Quest cards speak in the neighbor's voice ("Hmph. I need this to fix my fence. If you're not busy.").
+- Birthdays use the real date: a notification on the day ("A gift counts double").
+- No surprise trip stories during the tutorial (they used to block it).
+- Rules: RULES.neighbors (levels, points, gifts, birthday, visit chance). Dev panel: a visit now, +10 friendship,
+  birthday today, forget friendships.
+- Security: friendship is counted in the browser (the save can be edited, so it's checked and capped on load).
+  Later the server keeps it. Names in the talk window are escaped.
+- Later: neighbors walking around the street, asking for crafted furniture, remembering what you gave them,
+  their own little stories (moving in, a new pet), real players' personalities from their profile.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -731,7 +760,7 @@ they hate feeling pushed to pay to finish a set.
    F3. One trip mini-game (e.g. fishing at the pier): 30 seconds of play for a bonus, or skip and just wait.
        The active play should feel good, not only a timer (done: a timing game for every place).
    F4. Neighbors with personality: each made-up neighbor gets a character (cheerful, grumpy, shy...),
-       lines they say, likes and dislikes, birthdays, gifts. Quests come from people you know.
+       lines they say, likes and dislikes, birthdays, gifts. Quests come from people you know (done).
    F5. Long-term goals: a collection catalog (furniture, finds, pets: "47/60") and a bigger house
        (new rooms, a second floor) as the big thing to save up for.
    F6. Seasons and events: spring / summer / fall / winter looks, holidays with limited items.

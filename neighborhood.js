@@ -117,6 +117,8 @@ function makePlayer(i, id, name, neighborhood, lot, hoursAway) {
     baseLikes: Math.floor(hash(i * 4.4 + 3) * 30),
     colors: { walls: pick(choices.walls, 1), roof: pick(choices.roof, 2), door: pick(choices.door, 3) },
     decorations: decorations,
+    // Personality, loves, dislikes, birthday (neighbors.js). Your street gets a fixed mix.
+    ...makePersonality(i, id.startsWith("n"), pick),
   };
 }
 

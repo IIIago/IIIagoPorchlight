@@ -110,6 +110,13 @@ const SOUNDS = {
   blip:    (t) => [0, 1, 2].forEach((i) => tone(noteHz([74, 76, 79, 81, 84][Math.floor(Math.random() * 5)]), t + i * 0.07, 0.06, { volume: 0.04 })),
 };
 
+// A neighbor "talking": 3 soft blips around their note, at their speed (neighbors.js)
+function playBlips(note, gap) {
+  if (!audio || !soundSettings.sounds) return;
+  const t = audio.ctx.currentTime + 0.01;
+  for (let i = 0; i < 3; i++) tone(noteHz(note + [0, 2, 4, 7, -3][Math.floor(Math.random() * 5)]), t + i * gap, gap * 0.9, { volume: 0.045 });
+}
+
 // Plays one effect now. Quietly does nothing before the first click,
 // when sounds are off, or if the browser has no Web Audio.
 const lastPlayed = {};

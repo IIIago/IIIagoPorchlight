@@ -118,7 +118,10 @@ function drawPlayerProfile(player) {
       <li><span><span class="status-dot ${status}"></span> Last login</span> <b>${player.mine ? "online" : timeAgo(player.lastLogin)}</b></li>
       <li><span>${pixelIcon("visits")} Visits</span> <b>${house.visits}</b></li>
       <li><span>${pixelIcon("like")} Likes</span> <b>${house.likes}</b></li>
-      <li><span>${pixelIcon("heart")} Hearts</span> <b>${player.hearts}</b></li>`)}
+      <li><span>${pixelIcon("heart")} Hearts</span> <b>${player.hearts}</b></li>
+      ${player.personality ? `<li><span>${PERSONALITIES[player.personality].icon} Personality</span> <b>${PERSONALITIES[player.personality].name}</b></li>
+      <li><span>🎂 Birthday</span> <b>${birthdayText(player)}</b></li>` : ""}`)}
+    ${!player.mine && isStreetNeighbor(player.id) ? `<button class="craft-button" data-talk="${player.id}">💬 Talk · ${friendshipHearts(player.id)}</button>` : ""}
     ${movedOut ? `<p class="small">Moved out · data stored.</p>`
       : `<button class="craft-button" data-visit-nh="${player.neighborhood}" data-visit-house="${player.id}">Visit neighborhood</button>`}
     ${player.mine ? "" : `
