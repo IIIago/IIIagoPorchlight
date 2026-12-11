@@ -13,6 +13,7 @@ setupPhone();     // phone.js:     connect the phone buttons
 setupOutside();   // outside.js:   connect the bus stop menu
 setupLayout();    // layout.js:    connect the Edit layout button
 setupScenes();    // scenes.js:    connect the Room / Yard button
+setupNeighborhood(); // neighborhood.js: the map button and repairs
 setupCharacter(); // character.js: create the character and start it
 updateHealthLook(); // health.js:  show the health state on the character
 
@@ -24,6 +25,9 @@ function gameTick() {
   refreshOutside(); // outside.js:    same for the window menu
   checkHealth();    // health.js:     has the health state run out?
   updateHealthChip(); // hud.js:      count down the time left
+  checkWeather();   // weather.js:    new weather? (maybe a storm)
+  tickLeaves();     // leaves.js:     leaves fall in the yards
+  drawScenePanel(); // neighborhood.js: keep the repair button up to date
 }
 gameTick();                     // once right now
 setInterval(gameTick, 1000);    // then every second

@@ -52,6 +52,9 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   sections in Craft / Garden / Market, 30 furniture with interactions, 15 garden items, room limit 100,
   small items on tables.
 - Phone navigation: round home button, round back button at the top of every app and the city popup.
+- Neighborhood screen (map from above, 10 mini houses with names, cars, smoke, cloud shadows), visiting
+  neighbors' yards, player name (Profile), weather (sunny, cloudy, rainy, windy) in the window, the yard sky,
+  the map and the HUD, natural disasters (flood, hurricane) with damage and repairs, fallen leaves to clean.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -59,6 +62,42 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Goal: successful and earns money.
 - Sign in with Google. Security matters from day one.
 - You are alive: you must take care of your character.
+
+## Neighborhood screen (decided 2026-12-11)
+- **A map seen from above** (bird's-eye 3/4 view, same pixel style): two streets, 10 lots, a park at the bottom.
+- **Mini houses, not icons:** each house is a small copy of the real one, drawn from its owner's colors,
+  decorations, fallen leaves and storm damage. Repaint your roof and the map changes too.
+- The owner's **name** floats over each house (yours is gold, "(you)"). Change your name in the Profile app.
+  Names: 2-16 letters, numbers, spaces, _ and -; shown as text only (safe from code injection).
+- **Click a house to visit** that yard: your character walks in from the sidewalk and hangs around.
+  You can't edit or repaint someone else's house.
+- Little animations so it's never frozen: cars driving both ways, chimney smoke, cloud shadows, rain or wind.
+- The map button (bottom-left) opens it; the house button goes back to your yard.
+- For now the 9 neighbors are made up (always the same); later they're real players (step 11-12).
+- Later: click neighbors walking by, see who's online, gifts in the mailbox, a neighborhood chat.
+
+## Weather (decided 2026-12-11)
+- **Sunny, cloudy, rainy, windy.** Shown in the HUD, the room's window, the yard's sky, and over the map
+  (rain falling, a grey sky, leaves blowing, plants swaying).
+- The weather comes from the **clock** (the same for every player at the same time), changing every 6 game hours.
+  Refreshing can't change it. Later the server decides the weather per city (and seasons).
+- Windy weather makes leaves fall 3 × faster. Bad weather can bring disasters.
+
+## Natural disasters (decided 2026-12-11)
+- When the weather changes, a storm may hit ONE house in the neighborhood (yours too):
+  **Flood** (rainy, 15%): puddles on the lawn, soaked walls. **Hurricane** (windy, 15%): holes in the roof,
+  a boarded-up window, shingles and branches on the lawn.
+- Damage shows in the yard AND on the map, until someone **repairs** it (wood, cloth, metal, parts, gold).
+  Anyone can pay for a neighbor's repair and gets Carpentry XP: helping is rewarded.
+- **Later:** the mayor gets an alert, uses city resources and organizes neighbors to rebuild; bigger disasters
+  can hit several houses; insurance; damage that gets worse if ignored (but never destroys your things).
+- **Security:** the roll must happen on the server once neighbors are real.
+
+## Fallen leaves (decided 2026-12-11)
+- Leaves fall on every lawn over time (max 12, faster when windy), even while you're offline.
+- Click a leaf to clean it: in your yard a small chance of herbs or wood; in a **neighbor's yard** a better
+  reward (gold, herbs, wood, flowers, cloth), because you're helping. The map shows who has a messy yard.
+- Later: friends clean YOUR yard, a rake tool, the character walks over to sweep, weekly "helpful neighbor" title.
 
 ## World structure
 - **House** inside a **Neighborhood** (up to 10 houses) inside a **City**.
@@ -319,6 +358,7 @@ they hate feeling pushed to pay to finish a set.
    Then: HD pixel art, 640 × 400, Stardew-style redraw (done).
    Then: pixel-art UI, 30 furniture + 15 garden items in sections, Market app, professions, 100-furniture room (done).
    Then: phone navigation: round home button, back button at the top of every app (done).
+   Then: neighborhood screen, visiting, player name, weather, natural disasters and repairs, fallen leaves (done).
    **Next:** pet adoption center + rare finds on city trips (see "Luck and collecting"). Browser prototype first,
    rolls move to the server in step 9.
 9. Google sign-in, server, database, API. Move rules to the server.

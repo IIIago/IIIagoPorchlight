@@ -314,6 +314,56 @@ const PIXEL_ICONS = {
       }
     }
   },
+  // Weather (weather.js)
+  sunny(p) {
+    for (const [x, y, w, h] of [[7, 0, 2, 3], [7, 13, 2, 3], [0, 7, 3, 2], [13, 7, 3, 2]]) p.rect(x, y, w, h, "#ffb627");
+    for (const [x, y] of [[2, 2], [12, 2], [2, 12], [12, 12]]) p.rect(x, y, 2, 2, "#ffb627");
+    p.ellipse(8, 8, 4, 4, "#ffd93d");
+    p.px(6, 6, "#fff3b0");
+  },
+  cloudy(p) {
+    p.ellipse(6, 9, 4, 3, "#dfe6ec");
+    p.ellipse(10, 7, 4, 4, "#eef2f5");
+    p.rect(3, 10, 11, 3, "#dfe6ec");
+    p.rect(3, 12, 11, 1, "#b8c4ce");
+  },
+  rainy(p) {
+    p.ellipse(6, 6, 4, 3, "#8592a0");
+    p.ellipse(10, 5, 4, 3, "#97a3b0");
+    p.rect(3, 7, 11, 2, "#8592a0");
+    for (const x of [4, 8, 12]) { p.px(x, 11, "#5fa8d3"); p.px(x - 1, 12, "#5fa8d3"); p.px(x, 14, "#5fa8d3"); }
+  },
+  windy(p) {
+    p.rect(1, 4, 9, 2, "#cfe8f5");
+    p.rect(10, 2, 2, 2, "#cfe8f5");
+    p.rect(1, 8, 12, 2, "#a9d8ee");
+    p.rect(13, 10, 2, 2, "#a9d8ee");
+    p.rect(3, 12, 7, 2, "#cfe8f5");
+    p.rect(11, 6, 2, 2, "#e07a2e");   // a flying leaf
+  },
+  // Neighborhood (neighborhood.js)
+  map(p) {     // a folded map with a red pin
+    p.rect(1, 3, 5, 11, "#9ccf72");
+    p.rect(6, 2, 5, 11, "#c5e3a5");
+    p.rect(11, 3, 4, 11, "#9ccf72");
+    p.rect(1, 8, 14, 2, "#d9c9a3");
+    p.rect(8, 2, 1, 12, "#d9c9a3");
+    p.ellipse(11, 5, 2, 2, "#e63946");
+    p.px(11, 8, "#e63946");
+  },
+  flood(p) {   // waves
+    for (const y of [4, 8, 12]) {
+      for (let x = 1; x < 15; x++) p.px(x, y + (Math.floor(x / 2) % 2), y === 8 ? "#3f88c5" : "#5fa8d3");
+      p.rect(1, y + 2, 14, 1, "#a9def9");
+    }
+  },
+  hurricane(p) {  // a swirl
+    p.ellipse(8, 8, 6, 6, "#8592a0");
+    p.ellipse(8, 8, 4, 4, "#c5ced9");
+    p.ellipse(8, 8, 2, 2, "#5c6678");
+    p.rect(8, 1, 6, 2, "#8592a0");
+    p.rect(2, 13, 6, 2, "#8592a0");
+  },
   check(p) {   // "done"
     for (let i = 0; i < 4; i++) p.rect(2 + i, 7 + i, 3, 3, "#6cbf4f");
     for (let i = 0; i < 7; i++) p.rect(5 + i, 10 - i, 3, 3, "#6cbf4f");

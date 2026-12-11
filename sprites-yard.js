@@ -76,20 +76,46 @@ function grassTuft(p, x, y, color) {
   p.px(x + 1, y + 1, shade(color, -0.1));
 }
 
-// The whole yard background, in your house's colors: { walls, roof, door }
-function drawYardPicture(colors) {
-  const key = "yard|" + colors.walls + "|" + colors.roof + "|" + colors.door;
+// The sky in each weather (weather.js): 3 bands from top to horizon, and clouds
+const YARD_SKIES = {
+  sunny:  { bands: ["#86cbef", "#98d4f2", "#b0e0f6"], cloud: "#ffffff", sun: true,
+            clouds: [[120, 36, 1], [500, 52, 0.8], [330, 22, 0.6]] },
+  windy:  { bands: ["#7cc2ea", "#93cff0", "#b7e3f7"], cloud: "#ffffff", sun: true,
+            clouds: [[90, 30, 0.7], [380, 48, 0.6]], streaks: true },
+  cloudy: { bands: ["#9fb0bf", "#afbecb", "#c3cfd9"], cloud: "#eef2f5",
+            clouds: [[60, 30, 1.3], [200, 50, 1.1], [330, 24, 1.4], [470, 46, 1.2], [610, 28, 1.3]] },
+  rainy:  { bands: ["#5f6e7d", "#6d7c8a", "#7f8c98"], cloud: "#4f5a66",
+            clouds: [[40, 24, 1.5], [180, 40, 1.4], [320, 20, 1.6], [460, 36, 1.4], [600, 22, 1.5]] },
+};
+
+// The whole yard background, in the house's colors: { walls, roof, door }.
+//   weather -> the sky (weather.js)
+//   damage  -> null, "flood" or "hurricane" (a storm hit this house, neighborhood.js)
+// Your yard AND your neighbors' yards use this, with different colors.
+function drawYardPicture(colors, weather = "sunny", damage = null) {
+  const key = ["yard", colors.walls, colors.roof, colors.door, weather, damage].join("|");
+  const sky = YARD_SKIES[weather] || YARD_SKIES.sunny;
 
   return cachedPicture(key, WORLD.width, WORLD.height, (p) => {
-    // ---------- SKY: lighter near the horizon, fluffy clouds ----------
-    p.rect(0, 0, 640, 60, "#86cbef");
-    p.rect(0, 60, 640, 50, "#98d4f2");
-    p.rect(0, 110, 640, 70, "#b0e0f6");
-    for (const [cx, cy, s] of [[120, 36, 1], [500, 52, 0.8], [330, 22, 0.6]]) {
-      p.ellipse(cx, cy, Math.round(30 * s), Math.round(9 * s), "#ffffff");
-      p.ellipse(cx + Math.round(16 * s), cy - Math.round(6 * s), Math.round(16 * s), Math.round(9 * s), "#ffffff");
-      p.ellipse(cx - Math.round(14 * s), cy - Math.round(3 * s), Math.round(12 * s), Math.round(7 * s), "#ffffff");
-      p.rect(cx - Math.round(28 * s), cy + Math.round(6 * s), Math.round(56 * s), 2, "#dcefff");   // shadow under it
+    // ---------- SKY: lighter near the horizon, clouds, maybe the sun ----------
+    p.rect(0, 0, 640, 60, sky.bands[0]);
+    p.rect(0, 60, 640, 50, sky.bands[1]);
+    p.rect(0, 110, 640, 70, sky.bands[2]);
+    if (sky.sun) {
+      p.ellipse(572, 44, 26, 26, "#fff3b0");
+      p.ellipse(572, 44, 19, 19, "#ffd93d");
+      p.ellipse(566, 38, 6, 6, "#fff8d6");
+    }
+    for (const [cx, cy, s] of sky.clouds) {
+      p.ellipse(cx, cy, Math.round(30 * s), Math.round(9 * s), sky.cloud);
+      p.ellipse(cx + Math.round(16 * s), cy - Math.round(6 * s), Math.round(16 * s), Math.round(9 * s), sky.cloud);
+      p.ellipse(cx - Math.round(14 * s), cy - Math.round(3 * s), Math.round(12 * s), Math.round(7 * s), sky.cloud);
+      p.rect(cx - Math.round(28 * s), cy + Math.round(6 * s), Math.round(56 * s), 2, shade(sky.cloud, -0.12));   // shadow under it
+    }
+    if (sky.streaks) {   // wind lines
+      for (let i = 0; i < 9; i++) {
+        p.rect(Math.floor(hash(i * 4.1) * 600), 14 + Math.floor(hash(i * 2.3) * 140), 24 + Math.floor(hash(i) * 30), 1, "rgba(255,255,255,0.75)");
+      }
     }
 
     // ---------- FAR TREES behind the houses ----------
@@ -195,7 +221,51 @@ function drawYardPicture(colors) {
     p.rect(587, 272, 4, 4, OUTLINE);
     p.rect(603, 272, 4, 4, OUTLINE);
     p.rect(588, 344, 18, 4, "rgba(0,0,0,0.15)");
+
+    // ---------- STORM DAMAGE (until someone repairs it) ----------
+    if (damage === "hurricane") drawHurricaneDamage(p, colors);
+    if (damage === "flood") drawFloodDamage(p);
   });
+}
+
+// A hurricane tore off shingles, broke a window and threw branches on the lawn
+function drawHurricaneDamage(p, colors) {
+  // Holes in the roof: dark inside, with wooden beams showing
+  for (const [x, y, w, h] of [[226, 70, 34, 16], [356, 52, 26, 14], [300, 86, 22, 10]]) {
+    p.rect(x, y, w, h, "#2b1d14");
+    for (let bx = x + 3; bx < x + w; bx += 8) p.rect(bx, y, 2, h, "#8b5a2b");
+    p.rect(x - 1, y - 1, w + 2, 1, shade(colors.roof, -0.5));
+  }
+  // The left window is boarded up with two crossed planks
+  for (let i = 0; i < 56; i++) {
+    p.rect(208 + i, 130 + Math.floor(i * 0.9), 6, 3, i % 9 ? "#b08355" : "#8b5a2b");
+    p.rect(208 + i, 180 - Math.floor(i * 0.9), 6, 3, i % 9 ? "#c2945f" : "#8b5a2b");
+  }
+  // Shingles and broken branches on the lawn
+  for (let i = 0; i < 14; i++) {
+    const x = 40 + Math.floor(hash(i * 6.1) * 560), y = 246 + Math.floor(hash(i * 2.7) * 64);
+    p.rect(x, y, 7, 4, shade(colors.roof, -0.15));
+    p.rect(x, y + 4, 7, 1, shade(colors.roof, -0.5));
+  }
+  for (const [x, y] of [[120, 276], [430, 296], [520, 252]]) {
+    p.rect(x, y, 30, 3, "#6d4c33");
+    p.rect(x + 8, y - 4, 2, 5, "#6d4c33");
+    p.ellipse(x + 26, y - 2, 5, 3, "#4f8a3c");
+    p.ellipse(x + 6, y - 5, 4, 3, "#5c9a46");
+  }
+}
+
+// A flood: muddy water on the lawn, and wet, dark walls up to the water line
+function drawFloodDamage(p) {
+  p.rect(184, 192, 272, 36, "rgba(40, 55, 80, 0.35)");          // soaked walls
+  p.rect(184, 192, 272, 2, "rgba(120, 100, 70, 0.8)");          // the dirty water line
+  // Big puddles all over the lawn, with ripples
+  for (const [x, y, rx, ry] of [[110, 270, 90, 22], [320, 292, 140, 24], [530, 262, 80, 20], [250, 248, 60, 10]]) {
+    p.ellipse(x, y, rx + 4, ry + 3, "rgba(110, 85, 50, 0.6)");    // mud around it
+    p.ellipse(x, y, rx, ry, "rgba(70, 120, 170, 0.75)");
+    p.rect(x - Math.round(rx / 2), y - 4, Math.round(rx / 3), 1, "rgba(220, 240, 255, 0.7)");   // ripples
+    p.rect(x + 6, y + 5, Math.round(rx / 4), 1, "rgba(220, 240, 255, 0.6)");
+  }
 }
 
 // ---------------------------------------------------------

@@ -38,6 +38,8 @@ function setupDevPanel() {
   const traitOptions = makeOptions(RULES.traits.map((t) => [t.id, t.icon + " " + t.name]));
   const furnitureOptions = makeOptions(Object.entries(RULES.crafting.recipes).map(([id, r]) => [id, r.icon + " " + r.name]));
   const decorOptions = makeOptions(Object.entries(RULES.decorations.items).map(([id, d]) => [id, d.icon + " " + d.name]));
+  const weatherOptions = makeOptions([["auto", "Auto (real)"]].concat(Object.entries(RULES.weather.types).map(([id, w]) => [id, w.name])));
+  const disasterOptions = makeOptions(Object.entries(RULES.disasters).map(([id, d]) => [id, d.name]));
   const healthOptions = makeOptions(Object.entries(RULES.health.states).map(([id, h]) => [id, h.icon + " " + h.name]));
   // Every furniture action (interactions.js), plus just walking around
   const actions = [...new Set(Object.values(FURNITURE_SPOTS).map((spot) => spot.action))];   // Set = no repeats
@@ -83,6 +85,20 @@ function setupDevPanel() {
         <select id="dev-decor">${decorOptions}</select>
         <button data-action="decor">Place</button>
         <button data-action="undecorate" title="Remove all decorations">Remove all</button>
+      </div>
+
+      <h3>Weather & neighborhood</h3>
+      <div class="dev-row">
+        <select id="dev-weather">${weatherOptions}</select>
+        <button data-action="weather">Set</button>
+      </div>
+      <div class="dev-row">
+        <select id="dev-disaster">${disasterOptions}</select>
+        <button data-action="disaster-me">Hit me</button>
+        <button data-action="disaster-random">Hit a neighbor</button>
+      </div>
+      <div class="dev-row">
+        <button data-action="leaves">Fill all yards with leaves</button>
       </div>
 
       <h3>Health</h3>
@@ -143,6 +159,23 @@ function setupDevPanel() {
       const amount = data.action === "xp" ? 100 : getXpForLevel(getLevel(xp) + 1) - xp;
       addTraitXp(traitId, amount);
       devLog(traitId + " +" + amount + " XP -> level " + getLevel(state.traits[traitId]));
+    }
+    else if (data.action === "weather") {
+      setDevWeather(document.getElementById("dev-weather").value);
+      devLog("Weather -> " + currentWeather());
+    }
+    else if (data.action === "disaster-me" || data.action === "disaster-random") {
+      const type = document.getElementById("dev-disaster").value;
+      const id = data.action === "disaster-me" ? "me" : pickRandom(NEIGHBORS).id;
+      hitHouse(id, type);
+    }
+    else if (data.action === "leaves") {
+      for (const id of ["me", ...NEIGHBORS.map((n) => n.id)]) {
+        leafPlace(id).lastLeaf = 0;   // pretend a long time passed
+        growLeaves(id);
+      }
+      drawRoom();
+      devLog("Leaves everywhere!");
     }
     else if (data.action === "health") {
       setHealth(document.getElementById("dev-health").value);

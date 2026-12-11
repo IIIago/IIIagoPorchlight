@@ -45,28 +45,58 @@ function bevelRect(p, x, y, w, h, color) {
   p.rect(x + w - 1, y, 1, h, shade(color, -0.2));
 }
 
+// How the view out of the window looks in each weather (weather.js)
+const WINDOW_WEATHER = {
+  sunny:  { sun: true,  cloud: "#ffffff", clouds: [[30, 22], [52, 40]] },
+  windy:  { sun: true,  cloud: "#ffffff", clouds: [[28, 20], [60, 44]] },
+  cloudy: { sun: false, cloud: "#eef2f5", clouds: [[28, 20], [52, 18], [40, 34], [66, 40], [24, 46]], sky: "#a9b8c6" },
+  rainy:  { sun: false, cloud: "#8592a0", clouds: [[28, 18], [52, 16], [70, 24], [40, 26]], sky: "#71808f", dark: true },
+};
+
 const FURNITURE_SPRITES = {
 
   // ---------- WINDOW, on the back wall (frame, glass, sun, curtain) ----------
   window: {
     w: 96, h: 80, wall: true,
-    draw(p, c) {
-      // The view: a sky that gets lighter near the horizon...
-      const sky = [shade(c.glass, -0.14), shade(c.glass, -0.06), c.glass, shade(c.glass, 0.14), shade(c.glass, 0.28)];
+    // variant = the WEATHER outside (weather.js): sunny, cloudy, rainy, windy
+    draw(p, c, variant) {
+      const weather = WINDOW_WEATHER[variant] ? variant : "sunny";
+      const look = WINDOW_WEATHER[weather];
+      // The view: a sky that gets lighter near the horizon (grey when it's cloudy or rainy)...
+      const glass = look.sky || c.glass;
+      const sky = [shade(glass, -0.14), shade(glass, -0.06), glass, shade(glass, 0.14), shade(glass, 0.28)];
       sky.forEach((color, i) => p.rect(18, 12 + i * 11, 60, 11, color));
-      // ...the sun with a glow, two clouds, hills with tiny trees
-      p.ellipse(63, 25, 10, 10, shade(c.sun, 0.55));
-      p.ellipse(63, 25, 7, 7, c.sun);
-      p.rect(60, 20, 3, 2, shade(c.sun, 0.7));
-      for (const [cx, cy] of [[30, 22], [52, 40]]) {
-        p.ellipse(cx, cy, 7, 3, "#ffffff");
-        p.ellipse(cx + 5, cy - 2, 5, 3, "#ffffff");
-        p.rect(cx - 6, cy + 2, 14, 1, shade(c.glass, 0.35));
+      // ...the sun (only when it's not covered by clouds)...
+      if (look.sun) {
+        p.ellipse(63, 25, 10, 10, shade(c.sun, 0.55));
+        p.ellipse(63, 25, 7, 7, c.sun);
+        p.rect(60, 20, 3, 2, shade(c.sun, 0.7));
       }
-      p.ellipse(34, 62, 16, 6, "#8cc084");
-      p.ellipse(62, 63, 16, 7, "#6a994e");
-      p.rect(18, 60, 60, 4, "#7fb069");
-      for (const x of [26, 31, 58, 66]) { p.rect(x, 54, 3, 3, "#3f7d32"); p.px(x + 1, 57, "#5c4033"); }
+      // ...clouds (more and darker in bad weather)...
+      for (const [cx, cy] of look.clouds) {
+        p.ellipse(cx, cy, 7, 3, look.cloud);
+        p.ellipse(cx + 5, cy - 2, 5, 3, look.cloud);
+        p.rect(cx - 6, cy + 2, 14, 1, shade(look.cloud, -0.2));
+      }
+      // ...hills with tiny trees (bent by the wind when it's windy)
+      p.ellipse(34, 62, 16, 6, look.dark ? "#6f9a68" : "#8cc084");
+      p.ellipse(62, 63, 16, 7, look.dark ? "#527a3c" : "#6a994e");
+      p.rect(18, 60, 60, 4, look.dark ? "#648f58" : "#7fb069");
+      const bend = weather === "windy" ? 2 : 0;
+      for (const x of [26, 31, 58, 66]) { p.rect(x + bend, 54, 3, 3, "#3f7d32"); p.px(x + 1, 57, "#5c4033"); }
+      // Rain: slanted drops. Wind: white streaks and a flying leaf.
+      if (weather === "rainy") {
+        for (let i = 0; i < 26; i++) {
+          const x = 19 + Math.floor(hash(i * 3.7) * 56), y = 13 + Math.floor(hash(i * 5.3) * 44);
+          p.px(x, y, "#c9dcef");
+          p.px(x - 1, y + 1, "#c9dcef");
+        }
+      }
+      if (weather === "windy") {
+        for (const [x, y, w] of [[22, 30, 14], [44, 46, 18], [56, 16, 12]]) p.rect(x, y, w, 1, "rgba(255,255,255,0.8)");
+        p.rect(36, 50, 2, 2, "#e07a2e");
+        p.px(38, 49, "#e07a2e");
+      }
 
       // Frame around the glass, and the cross bars
       const frameDark = shade(c.frame, -0.22);

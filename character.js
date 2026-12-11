@@ -263,9 +263,9 @@ function rest() {
     goAndStay(scene.exitSpot, "away");
     return;
   }
-  // Busy at home (work, study, craft) but you're looking at the yard?
+  // Busy at home (work, study, craft) but you're looking outside?
   // Go inside the house: it's busy in there.
-  if (state.activity && currentScene === "yard") {
+  if (state.activity && currentScene !== "room") {
     goAndStay(scene.doorSpot, "away");
     return;
   }

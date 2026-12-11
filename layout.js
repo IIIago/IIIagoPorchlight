@@ -69,6 +69,11 @@ function drawColorBar() {
 
 // Turns edit mode on or off.
 function toggleEditLayout() {
+  // Only your own room and yard can be edited (not a neighbor's house!)
+  if (!editingLayout && !SCENES[currentScene].editable) {
+    showMessage("You can only edit your own house.");
+    return;
+  }
   editingLayout = !editingLayout;
 
   document.getElementById("room").classList.toggle("editing", editingLayout);
