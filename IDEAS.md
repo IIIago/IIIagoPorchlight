@@ -16,19 +16,42 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 
 ## Art direction (most important for the look)
 - **16-bit Pixel art everywhere:** room, furniture, character, and UI.
+  The UI is drawn by code too: wooden HUD bar, phone with a cream paper screen, orange pixel buttons,
+  16 × 16 pixel icons (apps, resources, gold) and a pixel font (Pixelify Sans, from Google Fonts).
 - **3/4 top-down view:** back wall at the top, floor seen from above, furniture shows its top and front.
   The character walks anywhere on the floor and goes behind or in front of furniture (depth by height on screen).
-- Low resolution world (480 × 270 pixels) scaled up with sharp pixels.
-- Detailed and cozy: shading (light top, dark front), outlines, small props (mug, plant, curtains, door mat).
+- World of **640 × 400 pixels** scaled up with sharp pixels (raised from 320 × 200 for more clarity).
+  The character is 32 × 48 pixels.
+- **Style reference: cozy farm/life games like Stardew Valley** (the feeling, not copied art):
+  warm saturated colors, 3-4 shades per color with light from the top-left,
+  **soft colored outlines** (each shape's edge is a darker version of its own color, not black),
+  big readable faces, lots of small texture (wood grain, grass tufts, shingles, folds).
+- Detailed and cozy: shading (light top, dark front), small props (curtains, door mat, books).
 - **Built for customization:** every sprite is drawn from the item's colors, so any furniture can be recolored.
   The character is built in layers (body, clothes, hair, extras) so hair, clothes and accessories can be swapped.
 - Original art made for this game (no copied sprites).
 - **Appearance app (phone):** hair (short, long, bald), beard (stubble, mustache, full), top (T-shirt, tank top, dress),
   bottom (pants, shorts, skirt), plus colors for hair, top, bottom and skin. A dress covers the bottom.
   Later: clothes are bought or crafted, and you can only wear what you own (checked by the server).
-- **Edit layout:** the ✏️ button lets you drag furniture. Wall items (window, TV) only move on the wall and never over the door;
+- **Edit layout:** the pencil button lets you drag furniture. Wall items (window, TV, poster, clock, painting)
+  only move on the wall and never over the door; small items (mug, cactus...) can go on tables;
   everything else stays on the floor. Each furniture's "use spot" moves with it.
-- Next art steps: more hairstyles and clothes, accessories, facial features, pixel-art UI, walking around furniture (pathfinding).
+- Next art steps: more hairstyles and clothes, accessories, facial features, walking around furniture (pathfinding).
+
+## What's built so far (keep this updated)
+A quick log of every feature in the code, so nothing gets lost. Newest last.
+- Starter room, save game in the browser, gold HUD, dev cheat panel (only with `?dev`).
+- Animated character that walks, uses furniture by itself, or when you click it.
+- Phone with apps; Work, Study, gathering trips (bus stop → city), crafting with timers and trait levels.
+- Health states with chance rolls (Healthy, Motivated, Sick, Exhausted, Injured).
+- Pixel art for everything; Appearance app (hair, beard, top, bottom, colors); Edit layout (drag, repaint).
+- Present-day concept: modern traits, resources and places.
+- The yard (street view): Garden app, neighbors walking by, mailbox, bus stop, room ↔ yard button.
+- HD pixel art: 640 × 400 world, Stardew-style redraw, soft colored outlines.
+- Pixel-art UI (frames and icons drawn by code), profession in HUD and Profile, Market app,
+  sections in Craft / Garden / Market, 30 furniture with interactions, 15 garden items, room limit 100,
+  small items on tables.
+- Phone navigation: round home button, round back button at the top of every app and the city popup.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -47,31 +70,44 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 - A 2D space, not blank: starts with walls, a bed and a computer desk in the bedroom.
 - 3 rooms: bedroom, kitchen, living room. **Focus on the bedroom first.**
 - Craft furniture and place it freely. Rotate items. Unlock new colors for each furniture. Everything fully customizable by the player.
+- **The house is a reflection of the player:** furniture covers many styles and hobbies (gamer, musician,
+  artist, gym lover, bookworm, plant lover, cozy homebody...), each with its own interaction.
+- **Up to 100 furniture in the room**, and as many of each as you want (three chairs is fine).
+- The desk starts clean: the mug and the cactus are their own furniture now.
 
 ## Your yard (street view)
 - A second screen: your house seen from the street, with neighbor houses on the sides,
   the sidewalk and the street in front. Same pixel art and 3/4 depth as the room.
-- Starts with just the house and a mailbox. Decorate it with things from the **Garden** phone app:
-  flower beds, bushes, trees, gnomes (plants cost Gardening materials, so gardeners have customers).
+- Starts with just the house and a mailbox. Decorate it with things from the **Garden** phone app
+  (plants cost Gardening materials, so gardeners have customers).
+- **15 decorations in 3 sections**, up to 50 in the yard, bought instantly (no timer for now):
+  - Plants: flower bed, rose bush, sunflowers, bush, tree, pine tree
+  - Fun: bench, BBQ grill, fish pond, bird bath, doghouse
+  - Decor: gnome, flamingo, fence, garden lamp
 - **Edit layout works here too:** drag decorations (only on the grass) and repaint the house
   (walls, roof, door). The room can be repainted the same way (wall, floor).
 - **How you move around:** room door → yard. Front door → room. **Bus stop** → the city (gathering trips).
   The 🏡 / 🛏️ button switches quickly. The character goes where you look.
-- The character uses yard things too: checks the mail, waters plants, sits under the tree.
+- The character uses yard things too: checks the mail, waters plants, sits under the tree, sits on the bench,
+  grills (smoke!), feeds the pond fish, watches birds at the bird bath, pets the dog.
   Busy at home (work, study, craft)? It goes inside.
 - **Neighbors walk by** on the sidewalk. For now they're made up; later they'll be real players from
   your neighborhood, and you can click them to visit or say hi.
-- Ideas for later: fences, paths, a car in the driveway, seasons and weather, a yard you can expand,
+- Ideas for later: paths, a car in the driveway, seasons and weather, a yard you can expand,
   removing or storing decorations, recoloring each decoration, friends leaving gifts in the mailbox.
 
 ## Furniture unlocks interactions
 - Acquiring furniture is exciting because each piece unlocks new character interactions.
-- Can unlock 5 furnitures to test:
-  - **Chair:** sits and reads a book.
-  - **Ball:** kicks it sometimes.
-  - **Lamp:** turns it on or off sometimes.
-  - **TV:** turns it on and watches.
-  - **Sofa:** sits on it.
+- New furniture is used more often at first (it's exciting), old furniture less.
+- **Room interactions (30 furniture):**
+  - Bed: reads in bed. Desk: uses the computer. Window: looks outside.
+  - Chair, sofa, bean bag: sits. Yoga mat: does yoga.
+  - Lamp: turns it on or off. TV: watches (the screen animates). Arcade: plays (the screen blinks).
+  - Record player: plays music (notes float). Mini fridge: grabs a snack (the door opens). Mug: drinks coffee.
+  - Guitar, piano: plays. Easel: paints. Dumbbells: lifts weights. Ball: kicks it across the room.
+  - Bookshelf: browses books. Wardrobe: changes clothes.
+  - Big plant, cactus: waters them. Fishbowl: feeds the fish.
+  - Just decoration (no interaction yet): nightstand, coffee table, poster, clock, painting, carpet, rug.
 
 ## Character
 - Visible, animated character you customize: clothes, accessories.
@@ -100,20 +136,70 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
   - Injured: -25% resources and -25% XP (my guess, to be tuned).
   - When feeling bad, the character rests in bed much more often.
 
+## Luck and collecting (decided 2026-12-11)
+This is NOT a gacha game: nothing you get by luck makes you stronger. Luck is about **collecting,
+showing off and (later) trading**. Players like completing collections and showing what they found;
+they hate feeling pushed to pay to finish a set.
+
+**Fair-luck rules (apply to everything random):**
+- Pulls are **earned by playing** (gold + tickets from work, trips, helping neighbors). No real-money pulls.
+  If we ever sell something, sell convenience or extra looks, never pulls aimed at kids
+  (loot-box laws are getting stricter: Belgium, Brazil for minors, the EU, odds laws in South Korea and Taiwan).
+- **Show the odds** in the app.
+- **Pity:** a rare is guaranteed after a set number of tries without one.
+- **No wasted duplicates:** they turn into points you can spend to pick what you want, or can be gifted.
+- **Security:** in the browser prototype a player could refresh until they get a rare, or edit the save.
+  OK for testing. Once rare things can be traded, **the dice roll must happen on the server** (step 9).
+
+### Pet adoption center (next feature)
+- A place in the city (from the bus stop): you visit the shelter and a random pet "chooses you".
+- Costs gold + an **adoption ticket** (earned from work, trips, helping neighbors later).
+- **Rarity comes from species and look, not power.** Draft list, to be tuned:
+  - Common (70%): cats and dogs in common colors (orange cat, black cat, brown dog...)
+  - Uncommon (25%): rabbit, hamster, parrot, rarer coats (calico cat, dalmatian)
+  - Rare (4.5%): husky, fox, turtle
+  - Legendary (0.5%): axolotl, red panda, or a special color of any pet
+  - Pity: a Rare or better guaranteed within 20 adoptions. Duplicates become shelter points.
+- **Pets live in your house and yard** and use furniture: sleep in the bean bag or on the bed, stare at the
+  fishbowl, play with the ball, live in the doghouse, follow the character around.
+  Neighbors walking by can see them.
+- **Light care** (fits "you are alive"): feed and play now and then. A happy pet does cute things more often.
+  A neglected pet never dies or leaves; it just looks sad until you care for it (cozy, not punishing).
+- Later: name your pet, pet beds and bowls as furniture, trading pets (server only), pets visiting friends.
+- Open questions: how many pets at once? Do pets need food made by Cooking? Do pets give any small
+  non-power bonus (e.g. a happy pet makes "Motivated" a bit more likely)?
+
+### Rare finds on city trips
+- Every gathering trip has a small chance to bring back a **rare collectible** along with the materials:
+  a vintage record (thrift market), a message in a bottle (pier), a golden gnome (park),
+  an old radio (scrapyard), a giant pumpkin (community farm), a carved wooden duck (lumber yard).
+- Higher trait level = slightly better odds, so specialists are rewarded. No buying, luck is part of play.
+- Rare finds are decorations you can place, and they fill a **collection book** in the phone.
+
+### Later: mystery furniture crates
+- Rare colors and patterns of normal furniture (golden piano, starry carpet) and themed sets
+  (Retro, Japanese, Gamer). Finishing a set gives a cosmetic reward. Good for seasonal events.
+
 ## Food
 - Eating is optional.
 - Eating gives buffs. Details later.
 
 ## Phone (main menu)
 - The character's phone is the in-game hub.
-- Buy and sell resources. Prices in gold only.
+- Apps now: Work, Study, Craft, Appearance, Garden, Market, Profile. Coming: Friends, City, Pharmacy.
+- **Navigation:** every app page has a round back button at the top (an arrow + the icon of where it goes:
+  the menu, or the app's first page). The top bar stays visible while scrolling.
+  The phone's home button is round. The city popup has the same back button.
+- **Long lists use sections:** Craft, Garden and Market show their sections first, because there will be hundreds of items.
+- **Market app:** buy and sell materials in lots of 10, in sections (Building materials, Nature, Food).
+  Buying costs more than selling gives back, so it's never free money. Prices in gold only.
 - Call friends to help.
 - Access city facilities: pharmacy, supermarket, public market, and more.
-- Shows profile details, trait levels, gold and everything the game tracks.
+- **Profile:** profession, specialty (your best trait), health, gold, resources, trait levels.
 
 ## Screen layout (HUD)
-- Gold tracker always visible at the top.
-- Resources tab: wood, metal, parts, cloth, and more.
+- Gold, profession, health and resources (pixel icon + amount) always visible in a wooden bar at the top.
+- Bottom-left square buttons: phone, edit layout, room / yard.
 
 ## Traits (skills)
 - **Crafting & Production:** Carpentry (wood furniture), Engineering (electronics), Tailoring (clothes), Cooking (food).
@@ -141,7 +227,7 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
   long trips still allow AFK. Example: 4 × 2h trips beat one 8h trip.
 
 ## Work and gold
-- Everyone starts as a freelancer.
+- Everyone starts as a **Freelancer** (shown in the HUD and the Profile). Your best trait is your "specialty".
 - Work for 2h, 4h, 8h, 12h. Working generates gold.
 - City buildings later create new jobs.
 
@@ -152,14 +238,28 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
   Example: TV = metal + parts (Recycling), Engineering level. Sofa = wood + cloth (Woodworking + Thrifting).
 - Clothes are crafted too (Tailoring + cloth), so the Appearance app becomes part of the economy:
   you can wear what you made or bought.
+- **Every recipe needs a trait level and has a timer.** Short now (testing), very long later
+  (hours or days for big furniture). Then you can **call a friend with a higher craft speed** to finish
+  faster, and the friend gets XP, so specialists are wanted.
 - Crafting happens at home: the character builds it in the middle of the room.
 - Crafting gives XP to the recipe's trait (a second way to train crafting traits).
-- First recipes (prototype numbers): Ball, Chair, Lamp, Sofa, TV. One of each for now.
-- Crafted furniture appears in a default place, then you move it with Edit layout. Rotating comes later.
+- **30 recipes in 8 sections** (prototype numbers, in game-rules.js):
+  - Beds & seating: bed, chair, sofa, bean bag
+  - Tables & storage: desk with computer, nightstand, coffee table, bookshelf, wardrobe
+  - Kitchen: mini fridge, coffee mug
+  - Lights & walls: floor lamp, window, band poster, wall clock, painting
+  - Tech & games: TV, arcade machine, record player
+  - Hobbies: guitar, piano, easel, dumbbells, yoga mat, ball
+  - Plants & pets: big plant, cactus, fishbowl
+  - Rugs: carpet, striped rug
+- Craft cards show a picture of the furniture, how many you own, the time, the cost (icons) and the trait level.
+- Crafted furniture appears in a default place (small things on a free table spot), then you move it with
+  Edit layout. Rotating comes later.
 
 ## Specialization and cooperation
 - Trait levels grow slowly, so players pick a few traits to master and become known for them.
-- **Trading:** sell materials to other players in the Market app (prices in gold).
+- **Market (now):** buy and sell materials with the game (see Phone).
+- **Trading (later):** sell materials to OTHER players in the Market app (prices in gold).
 - **Processing (later):** raw materials become better materials, e.g. wood → planks, cloth → fabric.
   Processing is one more specialty to be known for.
 - **Group bonus (later):** gathering at the same place as a friend at the same time gives more.
@@ -201,6 +301,8 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 - Pay-to-win: sell looks and convenience, not power.
 - Scope: ship a small version first.
 - Cheating: game rules must run on the server, never trusted from the browser.
+  Lesson learned: check ids with `Object.hasOwn(list, id)`, not `list[id]`, because every object has hidden
+  names like `__proto__` that a cheater could send (a test caught this in the Market).
 
 ## Roadmap (suggested order)
 1. Starter room (done).
@@ -214,9 +316,14 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
    Then: pixel-art makeover, Appearance app, Edit layout (done).
    Then: present-day concept in the code (new trait and resource names, new recipes, save upgrade) (done).
    Then: the yard (street view), Garden app, repainting the house and room (done).
+   Then: HD pixel art, 640 × 400, Stardew-style redraw (done).
+   Then: pixel-art UI, 30 furniture + 15 garden items in sections, Market app, professions, 100-furniture room (done).
+   Then: phone navigation: round home button, back button at the top of every app (done).
+   **Next:** pet adoption center + rare finds on city trips (see "Luck and collecting"). Browser prototype first,
+   rolls move to the server in step 9.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.
-11. Friends, visits, gifts, craft help, Market (trading between players).
+11. Friends, visits, gifts, craft help, Market (trading between players), trading pets and rare finds.
 12. Neighborhoods and weekly titles.
 13. City, mayor elections, buildings, buffs, pharmacy and food.
 14. Deployment, then mobile.
