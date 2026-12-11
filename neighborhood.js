@@ -258,13 +258,24 @@ function repairHouse(houseId) {
     else addResource(thing, -cost[thing]);
   }
   delete state.neighborhood.damage[houseId];
-  if (!house.mine) addTraitXp(RULES.repairXp.trait, RULES.repairXp.xp);
+  if (!house.mine) {
+    addTraitXp(RULES.repairXp.trait, RULES.repairXp.xp);
+    addFriendship(RULES.friendship.repair);   // helping a neighbor = hearts (ranking.js)
+  }
   saveState();
   updateHud();
   showMessage(house.mine
     ? "Your house is repaired!"
-    : house.name + " thanks you! +" + RULES.repairXp.xp + " " + getTrait(RULES.repairXp.trait).name + " XP");
+    : house.name + " thanks you! +" + RULES.repairXp.xp + " " + getTrait(RULES.repairXp.trait).name
+      + " XP, +" + RULES.friendship.repair + " hearts");
   redrawIfShowing(houseId);
+}
+
+// Clears every disaster in the neighborhood (dev panel)
+function clearDisasters() {
+  state.neighborhood.damage = {};
+  saveState();
+  drawRoom();
 }
 
 // Redraws the scene if it shows this house (its yard, or the neighborhood)

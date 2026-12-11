@@ -810,3 +810,74 @@ button { font-family: inherit; }
 #scene-panel[hidden] { display: none; }
 .repair-box { margin-top: 4px; }
 .repair-box .cost .px-icon { width: 16px; height: 16px; }
+
+/* =========================================================
+   LEAF REWARDS: "+2 [flower] +1 [heart]" floating up (leaves.js)
+   ========================================================= */
+.float-reward {
+  transform: translate(-30%, -100%);
+  display: flex;
+  gap: 4px;
+  padding: 0 4px;
+  font-size: clamp(14px, 1.8vw, 22px);
+  font-weight: 600;
+  white-space: nowrap;
+  color: #fff8e1;
+  text-shadow: 1px 1px 0 #3b2412, -1px -1px 0 #3b2412, 1px -1px 0 #3b2412, -1px 1px 0 #3b2412;
+  z-index: 950;
+  pointer-events: none;
+  animation: float-up 1.4s ease-out forwards;   /* forwards = stay at the end (invisible) */
+}
+.float-reward span { display: inline-flex; align-items: center; gap: 1px; }
+.float-reward .px-icon { width: 1.2em; height: 1.2em; }
+@keyframes float-up {
+  0%   { translate: 0 0;     opacity: 0; scale: 0.6; }
+  15%  { translate: 0 -30%;  opacity: 1; scale: 1.1; }
+  30%  {                               scale: 1; }
+  100% { translate: 0 -260%; opacity: 0; }
+}
+
+/* =========================================================
+   CITY APP (city.js)
+   ========================================================= */
+.notice {
+  margin: 4px 0;
+  padding: 4px 6px;
+  font-size: 12px;
+  background: #fff3c4;
+  border: 2px dashed #c98b4f;
+}
+.notice .px-icon { width: 14px; height: 14px; }
+.stock { display: flex; flex-wrap: wrap; gap: 2px 6px; font-size: 13px; }
+.stock .px-icon { width: 16px; height: 16px; }
+.donate-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 4px;
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  border-bottom: 2px dotted #d4b077;
+  font-size: 13px;
+}
+.donate-buttons { grid-column: 1 / -1; display: flex; gap: 3px; }
+.donate-buttons .craft-button { margin: 2px 0 0; font-size: 12px; }
+.debt { color: #c1121f; }
+
+/* =========================================================
+   RANKING APP (ranking.js)
+   ========================================================= */
+.rank-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  font-size: 13px;
+  border-bottom: 2px dotted #d4b077;
+}
+.rank-row .rank-place { width: 20px; text-align: center; }
+.rank-row .rank-name { flex: 1; }
+.rank-row.mine { background: #ffd35a; }
+.rank-row.gold .rank-place   { color: #c98a1a; }
+.rank-row.silver .rank-place { color: #7d8a99; }
+.rank-row.bronze .rank-place { color: #a0632e; }

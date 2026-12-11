@@ -16,7 +16,8 @@ const PHONE_APPS = [
   { id: "garden",   name: "Garden",   icon: "🌷", draw: drawGardenApp },
   { id: "market",   name: "Market",   icon: "🛒", draw: drawMarketApp },
   { id: "friends",  name: "Friends",  icon: "👥", comingInStep: 11 },
-  { id: "city",     name: "City",     icon: "🏙️", comingInStep: 13 },
+  { id: "city",     name: "City",     icon: "🏙️", draw: drawCityApp },
+  { id: "ranking",  name: "Ranking",  icon: "🏆", draw: drawRankingApp },
   { id: "pharmacy", name: "Pharmacy", icon: "💊", comingInStep: 13 },
   { id: "profile",  name: "Profile",  icon: "👤", draw: drawProfileApp },
 ];
@@ -55,6 +56,12 @@ function setupPhone() {
     const decorButton = event.target.closest("[data-decor]");
     const sceneButton = event.target.closest("[data-scene]");
     const renameButton = event.target.closest("[data-rename]");
+    const donateButton = event.target.closest("[data-donate]");
+
+    if (donateButton) {
+      donate(donateButton.dataset.donate, Number(donateButton.dataset.amount));   // city.js
+      refreshPhone();
+    }
 
     if (renameButton) renameFromProfile();
     const sectionButton = event.target.closest("[data-section]");
@@ -443,6 +450,7 @@ function drawProfileApp() {
       <li><span>⭐ Specialty</span> <b>${best ? best.icon + " " + best.name : "None yet"}</b></li>
       <li><span>${getHealth().icon} Health</span> <b>${getHealth().name}</b></li>
       <li><span>${pixelIcon("gold")} Gold</span> <b>${state.gold}</b></li>
+      <li><span>${pixelIcon("heart")} Hearts</span> <b>${state.friendship} · #${myFriendRank()} Neighborhood Friend</b></li>
     </ul>
     <p class="small">Effects: ${healthEffectsText(state.health.status)}</p>
     <h3>Resources</h3>
@@ -459,6 +467,7 @@ function renameFromProfile() {
   input.blur();                    // stop typing, so the phone can redraw
   refreshPhone();
   refreshNeighborhoodLabels();     // neighborhood.js: the new name over your house
+  updateHud();                     // and in the top bar
 }
 
 // Makes text safe to put inside HTML: < > & " ' become harmless codes.

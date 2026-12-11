@@ -98,6 +98,10 @@ function setupDevPanel() {
         <button data-action="disaster-random">Hit a neighbor</button>
       </div>
       <div class="dev-row">
+        <button data-action="clear-disasters">Clear all disasters</button>
+        <button data-action="tax">Charge tax now</button>
+      </div>
+      <div class="dev-row">
         <button data-action="leaves">Fill all yards with leaves</button>
       </div>
 
@@ -168,6 +172,14 @@ function setupDevPanel() {
       const type = document.getElementById("dev-disaster").value;
       const id = data.action === "disaster-me" ? "me" : pickRandom(NEIGHBORS).id;
       hitHouse(id, type);
+    }
+    else if (data.action === "clear-disasters") {
+      clearDisasters();
+      devLog("All disasters cleared");
+    }
+    else if (data.action === "tax") {
+      state.city.lastTax = Date.now() - taxPeriodMs();   // pretend a tax period passed
+      checkTaxes();
     }
     else if (data.action === "leaves") {
       for (const id of ["me", ...NEIGHBORS.map((n) => n.id)]) {

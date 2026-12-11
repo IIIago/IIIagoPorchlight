@@ -364,6 +364,44 @@ const PIXEL_ICONS = {
     p.rect(8, 1, 6, 2, "#8592a0");
     p.rect(2, 13, 6, 2, "#8592a0");
   },
+  // City and ranking (city.js, ranking.js)
+  heart(p) {
+    p.ellipse(5, 6, 3, 3, "#e63946");
+    p.ellipse(11, 6, 3, 3, "#e63946");
+    for (let y = 7; y < 14; y++) p.rect(2 + (y - 7), y, 13 - (y - 7) * 2 - 1, 1, "#e63946");
+    p.rect(4, 4, 2, 2, "#ff8fa3");
+  },
+  ranking(p) { // a trophy
+    p.rect(4, 2, 8, 6, "#ffd35a");
+    p.ellipse(8, 7, 4, 3, "#ffd35a");
+    p.rect(1, 3, 3, 1, "#e8a427");
+    p.rect(1, 3, 1, 3, "#e8a427");
+    p.rect(12, 3, 3, 1, "#e8a427");
+    p.rect(14, 3, 1, 3, "#e8a427");
+    p.rect(7, 10, 2, 3, "#e8a427");
+    p.rect(4, 13, 8, 2, "#8b5a2b");
+    p.rect(5, 3, 1, 4, "#fff3b0");
+  },
+  storage(p) { // a warehouse with a big door
+    for (let y = 2; y < 7; y++) p.rect(8 - (y - 1) * 2, y, (y - 1) * 4, 1, "#c0392b");
+    p.rect(2, 6, 12, 9, "#d9c9a3");
+    p.rect(5, 9, 6, 6, "#8b5a2b");
+    for (let y = 10; y < 15; y += 2) p.rect(5, y, 6, 1, "#6d4320");
+  },
+  taxes(p) {   // a receipt with a coin
+    p.rect(3, 1, 9, 14, "#f4f1ea");
+    for (let x = 3; x < 12; x += 2) p.px(x, 15, "#f4f1ea");
+    for (const y of [4, 7, 10]) p.rect(5, y, 5, 1, "#8d99ae");
+    p.ellipse(11, 11, 3, 3, "#e8a427");
+    p.px(11, 11, "#ffd35a");
+  },
+  lock(p) {
+    p.rect(5, 2, 6, 2, "#8d99ae");
+    p.rect(4, 3, 2, 5, "#8d99ae");
+    p.rect(10, 3, 2, 5, "#8d99ae");
+    p.rect(3, 7, 10, 8, "#e8a427");
+    p.rect(7, 10, 2, 3, "#6d4320");
+  },
   check(p) {   // "done"
     for (let i = 0; i < 4; i++) p.rect(2 + i, 7 + i, 3, 3, "#6cbf4f");
     for (let i = 0; i < 7; i++) p.rect(5 + i, 10 - i, 3, 3, "#6cbf4f");

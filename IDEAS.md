@@ -55,6 +55,9 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Neighborhood screen (map from above, 10 mini houses with names, cars, smoke, cloud shadows), visiting
   neighbors' yards, player name (Profile), weather (sunny, cloudy, rainy, windy) in the window, the yard sky,
   the map and the HUD, natural disasters (flood, hurricane) with damage and repairs, fallen leaves to clean.
+- Player name in the HUD. City app: city storage (donate gold or resources) and taxes (gold, paid automatically).
+  Friendship points (hearts) for helping neighbors, Ranking app with "Neighborhood Friend".
+  Floating "+2 [icon]" rewards when cleaning leaves. Dev: clear all disasters, charge tax now.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -101,8 +104,12 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 
 ## World structure
 - **House** inside a **Neighborhood** (up to 10 houses) inside a **City**.
-- Multiple cities eventually.
-- New players spawn in a random city and random neighborhood.
+- **A city = 10 neighborhoods × 10 players = 100 players** (idea, 2026-12-11).
+  New players fill the newest city; when it reaches 100, the next new player **creates a new city**.
+  So cities stay small enough that everyone can know the mayor and their neighbors.
+- Open questions: what happens to houses of players who stop playing (empty lots after N weeks of inactivity,
+  so new players can join)? Do new players get a random neighborhood or fill one neighborhood at a time
+  (filling one at a time makes neighborhoods lively faster)? Can a big famous city grow past 100?
 - Players earn money to move out if they desire.
 
 ## Your house
@@ -306,6 +313,12 @@ they hate feeling pushed to pay to finish a set.
 - **Security:** once players trade, cheating hurts OTHER players. So trading only starts after the server
   step: the server keeps the real inventories and checks every trade.
 
+## Ranking and friendship (built 2026-12-11)
+- **Hearts (friendship points)** are earned ONLY by helping others: cleaning a neighbor's leaves (+1),
+  repairing a neighbor's house after a disaster (+20). Later: crafting for a friend, gifts, help with timers.
+- **Ranking app:** "Neighborhood Friend" sorts the neighborhood by hearts. Later the weekly #1 gets the title.
+- More rankings later: city donors, best crafters, richest, most visited house...
+
 ## Neighborhood (social)
 - Visit friends, clean their yard, give gifts.
 - Weekly title like "Neighborhood Friend" for the most helpful neighbor.
@@ -321,7 +334,15 @@ they hate feeling pushed to pay to finish a set.
 - Buildings cost a lot and take about 5 days. They create jobs for the population.
 - Mayor can buff something for 24h. Example: research 20% faster and 20% more XP (or money, to decide).
 - Advanced cities give benefits to their population.
-- Players can donate to the city. Donations are ranked.
+- **City storage (built):** anyone can donate gold or resources. **Only the mayor can use it, and only for
+  things that help everyone** (buildings, disaster repairs, events). Nobody can take from it for themselves,
+  not even the mayor; the City app tells players this. Later: the mayor's spending is public, so everyone can check.
+- **Taxes (built):** the cost of living, only in gold, paid automatically every game day into the storage.
+  The mayor chooses the amount (fixed at 10 gold for now). Not enough gold = a debt, paid first next time.
+  Later: what debts cause, tax limits so a mayor can't ruin players, tax breaks after disasters.
+- Players can donate to the city. Donations will get their own ranking.
+- For now the city (Maple Bay), its mayor (Rosa) and the storage are made up and live in your save.
+  **Security:** the shared storage and taxes must move to the server.
 
 ## Moving and joining cities
 - Move to another city, for example to live near a friend or a famous player.

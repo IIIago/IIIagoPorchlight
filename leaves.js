@@ -79,25 +79,46 @@ function cleanLeaf(houseId, leafId, el) {
   const place = leafPlace(houseId);
   const index = place.leaves.findIndex((leaf) => leaf.id === leafId);
   if (index === -1) return;                                // already cleaned
+  const leaf = place.leaves[index];
   place.leaves.splice(index, 1);
 
   // Roll each possible reward: [thing, amount, chance]
   const table = houseId === "me" ? RULES.leaves.reward.own : RULES.leaves.reward.neighbor;
-  const got = [];
+  const got = [];   // what you got, e.g. [["flowers", 2], ["wood", 1]]
   for (const [thing, amount, chance] of table) {
     if (Math.random() >= chance) continue;
     if (thing === "gold") addGold(amount);
     else addResource(thing, amount);
-    got.push("+" + amount + " " + thing);
+    got.push([thing, amount]);
+  }
+  // Helping a neighbor gives hearts too (ranking.js). Your own yard doesn't.
+  if (houseId !== "me") {
+    addFriendship(RULES.friendship.leaf);
+    got.push(["heart", RULES.friendship.leaf]);
   }
   saveState();
   updateHud();
-  showMessage(got.length ? "Cleaned! " + got.join(", ") : "Cleaned!");
+  showMessage(got.length ? "Cleaned! " + got.map(([thing, n]) => "+" + n + " " + thing).join(", ") : "Cleaned!");
+  showFloatingReward(leaf.x, leaf.y, got);
 
   // The leaf flies away (style.css), then disappears
   el.classList.add("swept");
   setTimeout(() => el.remove(), 400);
   drawScenePanel();          // "the yard is clean" (neighborhood.js)
+}
+
+// A little "+2 [flower] +1 [heart]" that floats up from where you clicked, then fades.
+// got = [["flowers", 2], ["heart", 1]]. Nothing? It says "clean!".
+function showFloatingReward(x, y, got) {
+  const el = document.createElement("div");
+  el.className = "scene-extra float-reward";
+  el.style.left = worldX(x);
+  el.style.top = worldY(y);
+  el.innerHTML = got.length
+    ? got.map(([thing, n]) => `<span>+${n}${pixelIcon(thing)}</span>`).join("")
+    : "<span>clean!</span>";
+  document.getElementById("room").appendChild(el);
+  setTimeout(() => el.remove(), 1400);   // the animation (style.css) lasts 1.4 s
 }
 
 // Every second (main.js): leaves fall in every yard. Redraw the ones on screen.

@@ -63,6 +63,21 @@ function createNewState() {
     //   yards  -> { neighborId: { leaves: [...], lastLeaf: time } }
     neighborhood: { damage: {}, yards: {} },
 
+    // Friendship points (hearts), earned by helping others (ranking.js)
+    friendship: 0,
+
+    // The city (city.js). For now the shared storage is kept here too.
+    //   storage -> what's in the city storage   donated -> what YOU gave
+    //   taxPaid -> all the taxes you paid       taxDebt -> taxes you still owe
+    //   lastTax -> when the last tax period started
+    city: {
+      storage: { ...RULES.city.startingStorage },
+      donated: {},
+      taxPaid: 0,
+      taxDebt: 0,
+      lastTax: Date.now(),
+    },
+
     room: createStartingRoom(),
     yard: createStartingYard(),
   };
@@ -232,6 +247,9 @@ function loadState() {
       state.neighborhood = { ...fresh.neighborhood, ...state.neighborhood };
       if (!Array.isArray(state.yard.leaves)) state.yard.leaves = [];
       if (!state.yard.lastLeaf) state.yard.lastLeaf = Date.now();
+      // New fields for the city and the ranking
+      state.city = { ...fresh.city, ...state.city };
+      if (typeof state.friendship !== "number") state.friendship = 0;
       return;
     }
   } catch (error) {
