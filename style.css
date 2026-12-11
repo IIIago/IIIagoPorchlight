@@ -448,14 +448,15 @@ button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
    in its pixel art: see sprites-character.js */
 
 /* =========================================================
-   DOOR (an invisible box over the door in the room picture)
+   HOTSPOTS: invisible clickable boxes over the background
+   (doors, the bus stop; see scenes.js)
    ========================================================= */
-#door {
+.hotspot {
   position: absolute;
   z-index: 2;                  /* above the rug, under standing furniture */
   cursor: pointer;
 }
-#door:hover { background: rgba(255, 255, 255, 0.15); }
+.hotspot:hover { background: rgba(255, 255, 255, 0.18); }
 
 /* =========================================================
    EDIT LAYOUT (layout.js)
@@ -487,7 +488,7 @@ button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
   outline: 2px solid #ffd93d;
 }
 #room.editing .character { opacity: 0.4; }   /* fade the character out of the way */
-#room.editing #door { pointer-events: none; }
+#room.editing .hotspot { pointer-events: none; }
 
 /* =========================================================
    APPEARANCE APP (appearance.js)
@@ -524,3 +525,36 @@ button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
 /* The style or color you're wearing now */
 .look-style.chosen,
 .swatch.chosen { border-color: #ffd93d; }
+
+/* =========================================================
+   VIEW BUTTON and EDIT COLORS (scenes.js, layout.js)
+   ========================================================= */
+#view-button {
+  position: fixed;
+  left: 150px;                 /* next to the edit button */
+  bottom: 16px;
+  width: 48px;
+  height: 48px;
+  font-size: 22px;
+  background: #3d405b;
+  border: 3px solid #ffd93d;
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 50;
+}
+#view-button:hover { transform: scale(1.1); }
+
+/* The color bar shown at the top while editing */
+#edit-colors {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  background: rgba(27, 28, 46, 0.9);
+  border-radius: 8px;
+  z-index: 45;
+}
+#edit-colors[hidden] { display: none; }
+.color-row { display: flex; align-items: center; gap: 4px; margin: 2px 0; }
+.color-row span { width: 44px; text-align: left; font-size: 12px; text-transform: capitalize; }

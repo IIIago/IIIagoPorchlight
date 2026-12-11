@@ -34,6 +34,11 @@ const INTERACTIONS = {
     seconds: 1.5,
     start: kickBall,
   },
+
+  // Yard
+  checkMail: { weight: 0.5, seconds: 3 },
+  waterPlants: { weight: 1.5, seconds: 4 },
+  sitUnderTree: { weight: 1 },
 };
 
 // Where the character's FEET go to use each kind of furniture, and what
@@ -48,18 +53,21 @@ const FURNITURE_SPOTS = {
   lamp:   { dx: 16, dy: 42, action: "useLamp" },       // just right of the lamp
   sofa:   { dx: 28, dy: 28, action: "sitOnSofa" },     // middle of the seat
   tv:     { dx: 20, dy: 90, action: "watchTV" },       // on the floor, under the TV
+  // In the yard
+  mailbox: { dx: 6, dy: 26, action: "checkMail" },     // right in front of it
+  flowers: { dx: -5, dy: 11, action: "waterPlants" },  // just left of the flowers
+  bush:    { dx: -5, dy: 16, action: "waterPlants" },  // just left of the bush
+  tree:    { dx: 20, dy: 60, action: "sitUnderTree" }, // in front of the trunk
 };
-
-// The floor area the character can stand on (world pixels)
-const FLOOR_AREA = { x1: 6, x2: 314, y1: 70, y2: 197 };
 
 // Where the character stands to use this furniture, or null.
 function getSpot(item) {
   const spot = FURNITURE_SPOTS[item.type];
   if (!spot) return null;
 
-  // Keep it on the floor, even if the furniture is pushed into a corner
-  const a = FLOOR_AREA;
+  // Keep it where the character can stand, even if the furniture
+  // is pushed into a corner (the floor, or the yard: scenes.js)
+  const a = SCENES[currentScene].walkArea;
   return {
     x: Math.max(a.x1, Math.min(a.x2, item.x + spot.dx)),
     y: Math.max(a.y1, Math.min(a.y2, item.y + spot.dy)),
@@ -93,7 +101,8 @@ function setTvOn(item, on) {
 function toggleLamp(item) {
   item.on = !item.on;
   saveState();
-  document.getElementById(item.id).classList.toggle("on", item.on);   // the glow (style.css)
+  const el = document.getElementById(item.id);
+  if (el) el.classList.toggle("on", item.on);                          // the glow (style.css)
   showFurnitureVariant(item, item.on ? "on" : "normal");               // the picture
   devLog("Lamp " + (item.on ? "on" : "off"));
 }
@@ -110,7 +119,7 @@ function kickBall(item) {
 
   // The CSS transition slides it; switching pictures makes it look like it rolls
   const el = document.getElementById(item.id);
-  el.style.left = worldX(newX);
+  if (el) el.style.left = worldX(newX);
   let frame = 0;
   const rolling = setInterval(() => {
     frame++;

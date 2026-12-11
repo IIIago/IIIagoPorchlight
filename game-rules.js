@@ -87,6 +87,19 @@ const RULES = {
     },
   },
 
+  // Yard decorations: bought in the Garden app, placed right away (no timer).
+  // You can have many of each, up to "max" in total.
+  // Plants need materials from Gardening, so gardeners have customers.
+  decorations: {
+    max: 20,
+    items: {
+      flowers: { name: "Flower bed", icon: "🌷", cost: { flowers: 8, gold: 10 } },
+      bush:    { name: "Bush",       icon: "🌿", cost: { herbs: 6, gold: 15 } },
+      tree:    { name: "Tree",       icon: "🌳", cost: { herbs: 10, wood: 10, gold: 60 } },
+      gnome:   { name: "Gnome",      icon: "🧙", cost: { metal: 5, gold: 40 } },
+    },
+  },
+
   // Health: one state at a time. It lasts some game hours, then you're Healthy again.
   //   effects -> multiplies rewards: 1.2 = +20%, 0.8 = -20%
   //             (gold = work pay, xp = all XP, resources = gathering)

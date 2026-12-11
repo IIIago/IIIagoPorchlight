@@ -48,6 +48,22 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 - 3 rooms: bedroom, kitchen, living room. **Focus on the bedroom first.**
 - Craft furniture and place it freely. Rotate items. Unlock new colors for each furniture. Everything fully customizable by the player.
 
+## Your yard (street view)
+- A second screen: your house seen from the street, with neighbor houses on the sides,
+  the sidewalk and the street in front. Same pixel art and 3/4 depth as the room.
+- Starts with just the house and a mailbox. Decorate it with things from the **Garden** phone app:
+  flower beds, bushes, trees, gnomes (plants cost Gardening materials, so gardeners have customers).
+- **Edit layout works here too:** drag decorations (only on the grass) and repaint the house
+  (walls, roof, door). The room can be repainted the same way (wall, floor).
+- **How you move around:** room door → yard. Front door → room. **Bus stop** → the city (gathering trips).
+  The 🏡 / 🛏️ button switches quickly. The character goes where you look.
+- The character uses yard things too: checks the mail, waters plants, sits under the tree.
+  Busy at home (work, study, craft)? It goes inside.
+- **Neighbors walk by** on the sidewalk. For now they're made up; later they'll be real players from
+  your neighborhood, and you can click them to visit or say hi.
+- Ideas for later: fences, paths, a car in the driveway, seasons and weather, a yard you can expand,
+  removing or storing decorations, recoloring each decoration, friends leaving gifts in the mailbox.
+
 ## Furniture unlocks interactions
 - Acquiring furniture is exciting because each piece unlocks new character interactions.
 - Can unlock 5 furnitures to test:
@@ -197,6 +213,7 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 8. Health states and chance rolls, visible in the dev panel.
    Then: pixel-art makeover, Appearance app, Edit layout (done).
    Then: present-day concept in the code (new trait and resource names, new recipes, save upgrade) (done).
+   Then: the yard (street view), Garden app, repainting the house and room (done).
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.
 11. Friends, visits, gifts, craft help, Market (trading between players).

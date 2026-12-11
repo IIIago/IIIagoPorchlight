@@ -13,6 +13,7 @@ const PHONE_APPS = [
   { id: "study",    name: "Study",    icon: "📚", draw: drawStudyApp },
   { id: "craft",    name: "Craft",    icon: "🔨", draw: drawCraftApp },
   { id: "looks",    name: "Appearance", icon: "👕", draw: drawAppearanceApp },
+  { id: "garden",   name: "Garden",   icon: "🌷", draw: drawGardenApp },
   { id: "market",   name: "Market",   icon: "🛒", comingInStep: 6 },
   { id: "friends",  name: "Friends",  icon: "👥", comingInStep: 11 },
   { id: "city",     name: "City",     icon: "🏙️", comingInStep: 13 },
@@ -47,6 +48,17 @@ function setupPhone() {
     const backButton = event.target.closest("[data-back]");
     const craftButton = event.target.closest("[data-craft]");
     const lookButton = event.target.closest("[data-look]");
+    const decorButton = event.target.closest("[data-decor]");
+    const sceneButton = event.target.closest("[data-scene]");
+
+    if (decorButton) {
+      buyDecoration(decorButton.dataset.decor);   // yard.js
+      refreshPhone();
+    }
+    if (sceneButton) {
+      enterScene(sceneButton.dataset.scene);      // scenes.js
+      refreshPhone();
+    }
 
     if (lookButton) {
       setLook(lookButton.dataset.look, lookButton.dataset.value);   // appearance.js
@@ -251,7 +263,7 @@ function drawStudyApp() {
     return `
       <p>What do you want to study?</p>
       ${drawTraitList(true, true)}
-      <p class="small">Gathering traits are trained outside: click the door.</p>`;
+      <p class="small">Gathering traits are trained in the city: take the bus in front of your house.</p>`;
   }
 
   // 3. A trait is picked: its level, XP bar, and session buttons

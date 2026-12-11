@@ -52,6 +52,19 @@ function createNewState() {
     },
 
     room: createStartingRoom(),
+    yard: createStartingYard(),
+  };
+}
+
+// The yard, seen from the street (scenes.js, sprites-yard.js).
+// It starts with only the house (its colors) and a mailbox.
+// Decorations bought in the Garden app join "objects".
+function createStartingYard() {
+  return {
+    colors: { walls: "#f4e1c1", roof: "#b5523b", door: "#9c3d3d" },
+    objects: [
+      { id: "mailbox1", name: "Mailbox", type: "mailbox", x: 178, y: 136, colors: { box: "#3d5a80", flag: "#e63946" } },
+    ],
   };
 }
 
@@ -168,6 +181,7 @@ function loadState() {
       state.traits = { ...fresh.traits, ...saved.traits };            // new traits too
       state.resources = { ...fresh.resources, ...saved.resources };   // new resources too
       state.character.look = { ...fresh.character.look, ...saved.character.look };  // new look fields
+      state.yard.colors = { ...fresh.yard.colors, ...state.yard.colors };            // new yard colors
       // Spots used to be saved in each furniture; now they come from
       // FURNITURE_SPOTS (interactions.js), so throw the old ones away.
       state.room.objects.forEach((item) => delete item.spot);

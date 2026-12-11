@@ -1,0 +1,195 @@
+// =========================================================
+// YARD
+// Your house seen from the street (scenes.js shows it).
+//   - the Garden app (phone): buy decorations for the yard
+//   - neighbors walking by on the sidewalk
+//
+// SECURITY NOTE: like crafting, the browser checks the price and
+// takes the gold. The server must do it later, or players could
+// edit their save and decorate for free.
+// =========================================================
+
+// Where each new decoration first appears (world pixels, top-left
+// corner), and its colors. Move it after with Edit layout.
+const DECORATION_LOOKS = {
+  flowers: { x: 108, y: 128, colors: { petals: "#ff7eb6" } },
+  bush:    { x: 60,  y: 124, colors: { leaves: "#4f9a3c" } },
+  tree:    { x: 16,  y: 98,  colors: { leaves: "#3f8f3a", trunk: "#7a4b2a" } },
+  gnome:   { x: 200, y: 132, colors: { hat: "#e63946" } },
+};
+
+// Flower beds get a random color, so a garden full of them looks alive
+const PETAL_COLORS = ["#ff7eb6", "#ffd93d", "#f4f1ea", "#9b5de5", "#e63946", "#ff9f1c"];
+
+// ---------------------------------------------------------
+// Buying decorations
+// ---------------------------------------------------------
+
+// The yard's decorations (everything except the mailbox)
+function yardDecorations() {
+  return state.yard.objects.filter((item) => RULES.decorations.items[item.type]);
+}
+
+// Says why you can't buy a decoration, or "" if you can.
+function whyCantBuy(decorId) {
+  const decor = RULES.decorations.items[decorId];
+  if (yardDecorations().length >= RULES.decorations.max) return "Yard is full";
+  for (const thing in decor.cost) {
+    const missing = decor.cost[thing] - amountOwned(thing);   // crafting.js
+    if (missing > 0) return "Needs " + missing + " more " + thing;
+  }
+  return "";
+}
+
+// Pays and puts the decoration in the yard.
+function buyDecoration(decorId) {
+  const decor = RULES.decorations.items[decorId];
+  if (!decor) return;                       // only real decorations
+  if (whyCantBuy(decorId) !== "") return;
+
+  for (const thing in decor.cost) {
+    if (thing === "gold") addGold(-decor.cost[thing]);
+    else addResource(thing, -decor.cost[thing]);
+  }
+  updateHud();
+  placeDecoration(decorId);
+  showMessage(decor.icon + " " + decor.name + " placed in your yard!");
+}
+
+// Adds a decoration to the yard (when bought, or from the dev panel).
+function placeDecoration(decorId) {
+  const looks = DECORATION_LOOKS[decorId];
+  const sprite = FURNITURE_SPRITES[decorId];
+
+  // Each new one a bit to the right of the last, so they don't pile up
+  const sameKind = state.yard.objects.filter((item) => item.type === decorId).length;
+  const x = 10 + ((looks.x - 10 + sameKind * 22) % (WORLD.width - 20 - sprite.w));
+
+  const colors = { ...looks.colors };
+  if (decorId === "flowers") colors.petals = pickRandom(PETAL_COLORS);
+
+  state.yard.objects.push({
+    id: decorId + "-" + Date.now() + "-" + sameKind,   // unique
+    name: RULES.decorations.items[decorId].name,
+    type: decorId,
+    x: x,
+    y: looks.y,
+    colors: colors,
+  });
+  saveState();
+  if (currentScene === "yard") drawRoom();
+}
+
+// Removes all decorations (dev panel). The mailbox stays.
+function removeDecorations() {
+  state.yard.objects = state.yard.objects.filter((item) => !RULES.decorations.items[item.type]);
+  saveState();
+  if (currentScene === "yard") drawRoom();
+}
+
+// GARDEN (phone app): every decoration with its price.
+function drawGardenApp() {
+  let html = `
+    <p class="small">Decorations: ${yardDecorations().length} / ${RULES.decorations.max}</p>
+    ${currentScene === "yard" ? "" : `<button class="back" data-scene="yard">🏡 See your yard</button>`}`;
+
+  for (const id in RULES.decorations.items) {
+    const decor = RULES.decorations.items[id];
+    const costs = [];
+    for (const thing in decor.cost) {
+      costs.push(thing === "gold" ? "🪙 " + decor.cost.gold : decor.cost[thing] + " " + thing);
+    }
+    const reason = whyCantBuy(id);
+    html += `
+      <div class="recipe">
+        <div class="recipe-top"><b>${decor.icon} ${decor.name}</b></div>
+        <div class="small">${costs.join(" · ")}</div>
+        <button class="craft-button" data-decor="${id}" ${reason ? "disabled" : ""}>${reason || "Buy"}</button>
+      </div>`;
+  }
+  return html + `<p class="small">Move them with ✏️ in the yard.</p>`;
+}
+
+// ---------------------------------------------------------
+// Neighbors walking by (only while you look at the yard)
+// For now they're made up. Later: real players from your neighborhood!
+// ---------------------------------------------------------
+const neighbors = [];        // the people on the sidewalk right now
+let neighborLooks = null;    // a few "regulars", made once
+let neighborTimer = null;    // when the next one shows up
+let neighborLoop = null;     // moves them, 30 times per second
+
+// A random look from the Appearance app's choices (appearance.js)
+function randomLook() {
+  const look = {};
+  for (const field in LOOK_OPTIONS) {
+    const options = LOOK_OPTIONS[field];
+    look[field] = pickRandom(Array.isArray(options) ? options : Object.keys(options));
+  }
+  if (Math.random() < 0.6) look.beard = "none";   // beards are less common
+  return look;
+}
+
+// Starts (or stops) people walking by. scenes.js calls this.
+function startNeighbors(on) {
+  clearTimeout(neighborTimer);
+  clearInterval(neighborLoop);
+  neighbors.forEach((n) => n.el.remove());
+  neighbors.length = 0;
+  if (!on) return;
+
+  // 8 regulars: the same faces come back, like a real street
+  // (and the game only draws 8 sets of pictures, not thousands)
+  if (!neighborLooks) neighborLooks = Array.from({ length: 8 }, randomLook);
+
+  scheduleNeighbor(1000);
+  neighborLoop = setInterval(moveNeighbors, 1000 / 30);
+}
+
+// Waits a bit, then someone walks in (max 3 at a time)
+function scheduleNeighbor(ms) {
+  neighborTimer = setTimeout(() => {
+    if (neighbors.length < 3) addNeighbor();
+    scheduleNeighbor(randomBetween(3000, 9000));
+  }, ms);
+}
+
+function addNeighbor() {
+  const facing = Math.random() < 0.5 ? 1 : -1;   // walking right or left
+  const n = {
+    x: facing === 1 ? -10 : WORLD.width + 10,     // start just off the screen
+    y: Math.round(randomBetween(165, 174)),       // somewhere on the sidewalk
+    speed: randomBetween(18, 30),                 // pixels per second
+    facing: facing,
+    look: pickRandom(neighborLooks),
+    el: document.createElement("div"),
+  };
+  n.el.className = "character neighbor";
+  n.el.innerHTML = `<div class="sprite"></div>`;
+  document.getElementById("room").appendChild(n.el);
+  neighbors.push(n);
+}
+
+function moveNeighbors() {
+  const now = performance.now();
+  for (const n of [...neighbors]) {   // [...] = a copy, so we can remove while looping
+    n.x += (n.facing * n.speed) / 30;
+
+    // Walked off the screen? Gone.
+    if (n.x < -20 || n.x > WORLD.width + 20) {
+      n.el.remove();
+      neighbors.splice(neighbors.indexOf(n), 1);
+      continue;
+    }
+
+    n.el.style.left = worldX(n.x);
+    n.el.style.top = worldY(n.y);
+    n.el.style.zIndex = n.y;   // depth, like everyone else
+
+    const pose = Math.floor(now / FRAME_MS) % 2 ? "stand" : "walkA";
+    const sprite = n.el.firstChild;
+    const image = "url(" + getCharacterPicture("side", pose, false, n.look, "healthy") + ")";
+    if (sprite.style.backgroundImage !== image) sprite.style.backgroundImage = image;
+    sprite.classList.toggle("flip", n.facing === -1);
+  }
+}

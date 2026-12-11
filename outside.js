@@ -1,6 +1,6 @@
 // =========================================================
-// OUTSIDE (the door menu)
-// Clicking the door opens a popup to go out into the city and gather.
+// OUTSIDE (the bus stop menu)
+// Clicking the bus stop (in the yard) opens a popup to go out into the city and gather.
 // Each gathering trait is a PLACE in the city (game-rules.js):
 // the lumber yard, the scrapyard, the park, the pier...
 // Gathering traits are trained only here.
@@ -36,7 +36,7 @@ function setupOutside() {
 
 function openOutside() {
   document.getElementById("popup").hidden = false;
-  devLog("Door: opened the outside menu");
+  devLog("Bus stop: opened the city menu");
   refreshOutside();
 }
 

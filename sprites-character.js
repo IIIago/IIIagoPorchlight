@@ -277,9 +277,9 @@ function setLetter(row, x, letter) {
 // Builds one frame of the character with its current looks and health.
 //   dir: "down" | "up" | "side"    pose: "stand" | "walkA" | "walkB" | "sit"
 //   eyesClosed: true for blinking (or when exhausted)
-function getCharacterPicture(dir, pose, eyesClosed) {
-  const look = state.character.look;
-  const health = state.health.status;
+//   look, health: YOUR character's by default. Neighbors walking by
+//   in the yard (yard.js) pass their own look, with health "healthy".
+function getCharacterPicture(dir, pose, eyesClosed, look = state.character.look, health = state.health.status) {
   // Unknown style names (an old or edited save) fall back to the default
   const hairStyle = HAIR_STYLES[look.hairStyle] ? look.hairStyle : "short";
   const beard = BEARDS[look.beard] || BEARDS.none;
