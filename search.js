@@ -124,7 +124,7 @@ function drawPlayerProfile(player) {
     ${player.mine ? "" : `
       <div class="profile-actions">
         <button class="craft-button" data-dm-open="${player.id}">${pixelIcon("messages")} Message</button>
-        <button class="craft-button" data-friend="${player.id}">${isFriend(player.id) ? "Remove friend" : "Add friend"}</button>
+        ${friendButton(player.id)}
       </div>`}
     <h3>About me</h3>
     <p class="about-me">${player.bio ? escapeHtml(player.bio) : "<i>Nothing here yet.</i>"}</p>`;

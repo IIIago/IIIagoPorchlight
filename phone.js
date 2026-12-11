@@ -15,11 +15,11 @@ const PHONE_APPS = [
   { id: "looks",    name: "Appearance", icon: "👕", draw: drawAppearanceApp },
   { id: "garden",   name: "Garden",   icon: "🌷", draw: drawGardenApp },
   { id: "market",   name: "Market",   icon: "🛒", draw: drawMarketApp },
-  { id: "friends",  name: "Friends",  icon: "👥", comingInStep: 11 },
+  { id: "friends",  name: "Friends",  icon: "👥", draw: drawFriendsApp },
   { id: "city",     name: "City",     icon: "🏙️", draw: drawCityApp },
   { id: "ranking",  name: "Ranking",  icon: "🏆", draw: drawRankingApp },
   { id: "chat",     name: "Chat",     icon: "💬", draw: drawChatApp },
-  { id: "messages", name: "Messages", icon: "✉️", draw: drawMessagesApp },
+  { id: "messages", name: "Direct Messages", icon: "✉️", draw: drawMessagesApp },
   { id: "search",   name: "Search",   icon: "🔍", draw: drawSearchApp },
   { id: "elections", name: "Elections", icon: "🗳️", draw: drawElectionsApp },
   { id: "profile",  name: "Profile",  icon: "👤", draw: drawProfileApp },
@@ -72,6 +72,7 @@ function setupPhone() {
     appearanceClick(event);                                                 // appearance.js: arrows and tabs
     chatPhoneClick(event);                                                  // chat.js
     messagesClick(event);                                                   // messages.js
+    friendsClick(event);                                                    // friends.js
     const medicineButton = event.target.closest("[data-medicine]");
     if (medicineButton) {
       buyMedicine(medicineButton.dataset.medicine);                         // market.js
@@ -174,7 +175,7 @@ function showHomeScreen() {
     icons += `
       <button class="app-icon" data-app="${app.id}">
         <span class="emoji">${pixelIcon(app.id, "big")}</span>
-        ${app.id === "messages" ? `<span class="badge" hidden></span>` : ""}
+        ${app.id === "messages" || app.id === "friends" ? `<span class="badge" hidden></span>` : ""}
         <span>${app.name}</span>
       </button>`;
   }

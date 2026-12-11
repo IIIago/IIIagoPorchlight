@@ -1228,3 +1228,32 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .badge[hidden] { display: none; }
 #phone-button .badge, .app-icon .badge { position: absolute; top: -6px; right: -6px; }
 .app-icon { position: relative; }
+
+/* =========================================================
+   FRIENDS (friends.js) and the Requests folder (messages.js)
+   ========================================================= */
+.friend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+  padding: 4px;
+  background: #fff8e6;
+  border: 2px solid #c9b48a;
+}
+.friend-buttons { display: flex; gap: 4px; margin-top: 2px; }
+.friend-buttons .craft-button { flex: 1; margin: 0; padding: 2px 4px; font-size: 11px; }
+.look-tab .badge { display: inline-block; vertical-align: middle; }
+/* The Requests folder's count: grey, so it never looks urgent */
+.quiet-count {
+  min-width: 16px;
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  color: #4a2c17;
+  background: #d9d0bd;
+  border-radius: 9px;
+}
+.dm-stranger { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.dm-stranger .craft-button { width: auto; margin: 0; padding: 2px 6px; font-size: 11px; }

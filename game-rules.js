@@ -222,15 +222,28 @@ const RULES = {
     npcSeconds: { local: 25, neighborhood: 30, city: 20, global: 12 },
   },
 
-  // PRIVATE MESSAGES and FRIENDS (messages.js)
+  // DIRECT MESSAGES (messages.js)
   //   keep         -> messages kept per conversation
   //   replySeconds -> made-up players answer after [min, max] seconds
+  // Messages from people who aren't your friends go to a "Requests" folder:
+  // no red number, no pop-up (so famous players aren't flooded).
   messages: {
     maxLength: 300,
     cooldownSeconds: 1,
     keep: 50,
     replySeconds: [3, 8],
-    friendsMax: 100,
+  },
+
+  // FRIENDS (friends.js). A friend request must be ACCEPTED by the other player.
+  //   max            -> friends per player
+  //   maxPendingSent -> requests you can have waiting at the same time
+  //   answerSeconds  -> made-up players answer your request after [min, max] seconds
+  //   npcRequestSeconds -> a made-up player sends YOU a request about every N seconds
+  friends: {
+    max: 100,
+    maxPendingSent: 20,
+    answerSeconds: [5, 15],
+    npcRequestSeconds: 180,
   },
 
   // PHARMACY (a section of the Market). Only if the city has a Pharmacy building.

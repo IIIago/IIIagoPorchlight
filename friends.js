@@ -1,0 +1,234 @@
+// =========================================================
+// FRIENDS (phone app "Friends")
+// To be friends, one player sends a REQUEST and the other ACCEPTS it.
+//   - "Add friend" on a profile sends a request (it waits in "Sent")
+//   - requests you receive wait in "Requests": Accept or Decline
+//   - if you add someone who already asked you, you're friends at once
+// Friends' direct messages go to your main inbox; everybody else's go
+// to the quiet "Requests" folder (messages.js).
+//
+// For now the other players are made up: active players accept your
+// request after a few seconds, away players sometimes, inactive never.
+// Now and then a made-up player sends YOU a request.
+//
+// SECURITY: player ids come from buttons (editable!), so every id is
+// checked against the real players. Later the SERVER keeps the requests,
+// so nobody can make themselves someone's friend without their OK.
+// =========================================================
+
+let nextNpcFriendRequest = null;   // when a made-up player sends you a request (not saved)
+
+function isFriend(id) {
+  return state.friends.includes(id);
+}
+function requestSentTo(id) {
+  return Object.hasOwn(state.friendRequests.sent, id);
+}
+function requestFrom(id) {
+  return Object.hasOwn(state.friendRequests.received, id);
+}
+function pendingRequests() {
+  return Object.keys(state.friendRequests.received).length;
+}
+
+// ---------------------------------------------------------
+// Sending, accepting, declining
+// ---------------------------------------------------------
+function whyCantRequest(id) {
+  if (!messagePlayer(id)) return "Unknown player";                 // messages.js: real players only
+  if (isFriend(id)) return "Already friends";
+  if (requestSentTo(id)) return "Request already sent";
+  if (state.friends.length >= RULES.friends.max) return "Your friends list is full";
+  if (Object.keys(state.friendRequests.sent).length >= RULES.friends.maxPendingSent) return "Too many requests waiting";
+  return "";
+}
+
+function sendFriendRequest(id) {
+  const reason = whyCantRequest(id);
+  if (reason) return showMessage(reason);
+  if (requestFrom(id)) return acceptFriend(id);                    // they asked first: friends now
+  state.friendRequests.sent[id] = Date.now();
+  saveState();
+  showMessage("Friend request sent to " + messagePlayer(id).name + ".");
+  scheduleFriendAnswer(id);
+  devLog("Friend request sent: " + id);
+}
+
+function cancelFriendRequest(id) {
+  if (!requestSentTo(id)) return;
+  delete state.friendRequests.sent[id];
+  saveState();
+}
+
+// Becomes friends (from a request you received, or when they accept yours)
+function makeFriends(id) {
+  delete state.friendRequests.sent[id];
+  delete state.friendRequests.received[id];
+  if (!isFriend(id)) state.friends.push(id);
+  saveState();
+  updateMessageBadges();
+}
+
+function acceptFriend(id) {
+  if (!requestFrom(id) || !messagePlayer(id)) return;
+  if (state.friends.length >= RULES.friends.max) return showMessage("Your friends list is full.");
+  makeFriends(id);
+  showMessage("You and " + messagePlayer(id).name + " are friends now!");
+}
+
+function declineFriend(id) {
+  if (!requestFrom(id)) return;
+  delete state.friendRequests.received[id];   // (they are not told: no hard feelings)
+  saveState();
+  updateMessageBadges();
+}
+
+function removeFriend(id) {
+  if (!isFriend(id)) return;
+  state.friends = state.friends.filter((f) => f !== id);
+  saveState();
+  showMessage(messagePlayer(id).name + " is no longer your friend.");
+}
+
+// ---------------------------------------------------------
+// Made-up players
+// ---------------------------------------------------------
+
+// They answer your request (or not, if they don't play much)
+function scheduleFriendAnswer(id) {
+  const player = messagePlayer(id);
+  const status = activityStatus(player.lastLogin);
+  if (isMovedOut(player) || status === "inactive") return;        // stays waiting
+  if (status === "away" && Math.random() < 0.5) return;
+  const [min, max] = RULES.friends.answerSeconds;
+  setTimeout(() => {
+    if (!requestSentTo(id)) return;                                // you cancelled it
+    makeFriends(id);
+    showMessage("🤝 " + player.name + " accepted your friend request!");
+    refreshPhone();
+  }, (min + Math.random() * (max - min)) * 1000);
+}
+
+// A made-up player asks to be YOUR friend
+function receiveFriendRequest(id) {
+  if (!messagePlayer(id) || isFriend(id) || requestFrom(id) || requestSentTo(id)) return;
+  state.friendRequests.received[id] = Date.now();
+  saveState();
+  showMessage("🤝 " + messagePlayer(id).name + " wants to be your friend!");
+  updateMessageBadges();
+  refreshPhone();
+}
+
+// main.js calls this every second
+function friendsTick() {
+  const now = Date.now();
+  if (nextNpcFriendRequest === null) nextNpcFriendRequest = now + RULES.friends.npcRequestSeconds * 1000 * 0.5;
+  if (now < nextNpcFriendRequest) return;
+  nextNpcFriendRequest = now + RULES.friends.npcRequestSeconds * 1000 * (0.5 + Math.random());
+  if (pendingRequests() >= 3) return;                              // don't pile them up
+  const candidates = PLAYERS.filter((p) => activityStatus(p.lastLogin) === "active" && !isMovedOut(p)
+    && !isFriend(p.id) && !requestFrom(p.id) && !requestSentTo(p.id));
+  if (candidates.length) receiveFriendRequest(pickRandom(candidates).id);
+}
+
+// ---------------------------------------------------------
+// Buttons on profiles (search.js)
+// ---------------------------------------------------------
+function friendButton(id) {
+  if (isFriend(id)) return `<button class="craft-button" data-friend-remove="${id}">Remove friend</button>`;
+  if (requestFrom(id)) return `<button class="craft-button" data-friend-accept="${id}">Accept request</button>`;
+  if (requestSentTo(id)) return `<button class="craft-button" data-friend-cancel="${id}" title="Cancel the request">Request sent ✕</button>`;
+  return `<button class="craft-button" data-friend-add="${id}">Add friend</button>`;
+}
+
+// ---------------------------------------------------------
+// The Friends app: your friends, and the requests
+// ---------------------------------------------------------
+const FRIEND_SECTIONS = ["Friends", "Requests"];
+
+function drawFriendsApp() {
+  const section = FRIEND_SECTIONS.includes(appSection) ? appSection : "Friends";
+  const pending = pendingRequests();
+  const tabs = FRIEND_SECTIONS.map((name) => `
+    <button class="look-tab ${name === section ? "chosen" : ""}" data-friend-tab="${name}">
+      ${name}${name === "Requests" && pending ? ` <span class="badge">${pending}</span>` : ""}
+    </button>`).join("");
+  return `<div class="look-tabs">${tabs}</div>` + (section === "Requests" ? drawFriendRequests() : drawFriendList());
+}
+
+// One row: face, name, status, and some buttons
+function friendRow(player, buttons, note = "") {
+  return `
+    <div class="friend-row">
+      <button class="portrait-button" data-friend-profile="${player.id}" title="Open profile">
+        <img class="dm-face" src="${getCharacterPicture("down", "stand", false, player.look, "healthy")}" alt="">
+      </button>
+      <div class="dm-text">
+        <b>${escapeHtml(player.name)}</b>
+        <span class="small"><span class="status-dot ${activityStatus(player.lastLogin)}"></span> ${note || timeAgo(player.lastLogin)}</span>
+        <div class="friend-buttons">${buttons}</div>
+      </div>
+    </div>`;
+}
+
+function drawFriendList() {
+  const friends = state.friends.map(messagePlayer).filter(Boolean)
+    .sort((a, b) => b.lastLogin - a.lastLogin);                    // who played most recently first
+  if (!friends.length) {
+    return `<p class="small">No friends yet. Open someone's profile (Search app, or click a name in the chat)
+      and press "Add friend". They must accept.</p>`;
+  }
+  return `<p class="small">${friends.length} / ${RULES.friends.max} friends</p>` + friends.map((p) => friendRow(p, `
+    <button class="craft-button" data-dm-open="${p.id}">Message</button>
+    <button class="craft-button" data-visit-nh="${p.neighborhood}" data-visit-house="${p.id}">Visit</button>`)).join("");
+}
+
+function drawFriendRequests() {
+  const received = Object.keys(state.friendRequests.received).map(messagePlayer).filter(Boolean);
+  const sent = Object.keys(state.friendRequests.sent).map(messagePlayer).filter(Boolean);
+  let html = `<h3>Received</h3>`;
+  html += received.length ? received.map((p) => friendRow(p, `
+      <button class="craft-button" data-friend-accept="${p.id}">Accept</button>
+      <button class="craft-button" data-friend-decline="${p.id}">Decline</button>`, "wants to be your friend")).join("")
+    : `<p class="small">No requests.</p>`;
+  html += `<h3>Sent</h3>`;
+  html += sent.length ? sent.map((p) => friendRow(p, `
+      <button class="craft-button" data-friend-cancel="${p.id}">Cancel</button>`, "waiting for an answer")).join("")
+    : `<p class="small">No requests waiting.</p>`;
+  return html;
+}
+
+// The phone's click listener sends friend actions here
+function friendsClick(event) {
+  const find = (name) => event.target.closest("[data-friend-" + name + "]");
+  const actions = {
+    add: sendFriendRequest, accept: acceptFriend, decline: declineFriend,
+    cancel: cancelFriendRequest, remove: removeFriend, profile: openPlayerProfile,   // chat.js
+  };
+  for (const [name, action] of Object.entries(actions)) {
+    const button = find(name);
+    if (button) {
+      action(button.dataset["friend" + name[0].toUpperCase() + name.slice(1)]);
+      if (name !== "profile") refreshPhone();
+    }
+  }
+  const tab = event.target.closest("[data-friend-tab]");
+  if (tab && FRIEND_SECTIONS.includes(tab.dataset.friendTab)) {
+    appSection = tab.dataset.friendTab;
+    refreshPhone();
+  }
+}
+
+// main.js calls this once
+function setupFriends() {
+  // SECURITY: the save can be edited: keep only real players
+  state.friends = [...new Set(state.friends)].filter((id) => typeof id === "string" && messagePlayer(id)).slice(0, RULES.friends.max);
+  for (const box of ["sent", "received"]) {
+    for (const id of Object.keys(state.friendRequests[box])) {
+      if (!messagePlayer(id) || isFriend(id)) delete state.friendRequests[box][id];
+    }
+  }
+  // Requests you sent before closing the game still get an answer
+  for (const id of Object.keys(state.friendRequests.sent)) scheduleFriendAnswer(id);
+  saveState();
+}
