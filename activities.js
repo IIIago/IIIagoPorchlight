@@ -118,6 +118,7 @@ function finishActivity() {
     if (help) { report.notes.push({ text: help.text }); message += " " + help.text; }
     message += rollTripFinds(activity.trait, activity.hours, walkBonus(activity, "blueprintChance"));   // blueprints.js
     message += rollRareFind(activity, report);   // collection.js: maybe a rare find for your collection
+    message += eventTripTokens(activity, report);   // seasons.js: holiday tokens (only during an event)
     const pet = petById(activity.pet);
     const petText = finishPetWalk(activity);    // trip-events.js: the pet's help and +1 walk
     if (pet) report.notes.push({ picture: `<img class="report-pet" src="${petImage(pet)}" alt="">`, text: petText.trim() });
@@ -198,7 +199,8 @@ function showMessage(text) {
 //   getHealthyHaul("recycling", 2) -> { metal: 6, parts: 4 }
 function getHealthyHaul(traitId, hours) {
   const haul = getGatherHaul(traitId, getLevel(state.traits[traitId]), hours);   // game-rules.js
-  for (const resource in haul) haul[resource] = applyHealth(haul[resource], "resources");
+  const season = 1 + seasonBonus(traitId);   // seasons.js: +25% at the season's place
+  for (const resource in haul) haul[resource] = applyHealth(Math.round(haul[resource] * season), "resources");
   return haul;
 }
 

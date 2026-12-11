@@ -20,6 +20,8 @@ const PHONE_APPS = [
   { id: "quests",   name: "Quests",   icon: "📋", unlock: "quests", tabs: [            // the daily board
     { id: "board",     name: "📋 Board",     draw: drawQuestsApp },
     { id: "neighbors", name: "🏘️ Neighbors", draw: drawNeighborsTab },                // neighbors.js: friendship
+    { id: "events",    name: "🎉 Events",    draw: drawEventsApp, unlock: "events",      // seasons.js: holidays
+      badge: () => redBadge(eventsWaiting()) },
   ] },
   { id: "notifications", name: "Notifications", icon: "🔔", draw: drawNotificationsApp },   // last 50 events
   { id: "craft",    name: "Craft",    icon: "🔨", tabs: [                     // everything for your home
@@ -150,6 +152,7 @@ function setupPhone() {
     homeClick(event);                                                       // home.js
     houseClick(event);                                                      // house.js: build rooms
     collectionClick(event);                                                 // collection.js: claim rewards
+    eventsClick(event);                                                     // seasons.js: gift, goals, limited items
     questsClick(event);                                                     // quests.js
     notificationsClick(event);                                              // notifications.js
     marketClick(event);                                                     // market.js: the shop

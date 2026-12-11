@@ -241,14 +241,15 @@ function openNeighborTalk(id) {
   talkingTo = id;
   talkPicking = false;
   talkNote = "";
-  talkLine = isBirthday(player) ? sayLine(player, "birthday") : visitorHere(id) ? sayLine(player, "visit") : sayLine(player, "greet");
+  talkLine = isBirthday(player) ? sayLine(player, "birthday") : visitorHere(id) ? sayLine(player, "visit")
+    : eventGreeting() || sayLine(player, "greet");   // seasons.js: sometimes a holiday line
   // A friend who's visiting brings a present (once per visit)
   if (visitorHere(id) && !state.visitor.gave && friendshipLevel(id) >= 1) {
     state.visitor.gave = true;
     const thing = player.loves[1];
     addResource(thing, RULES.neighbors.visit.gift);
     updateHud();
-    talkNote = "🎁 " + player.name + " brought you " + RULES.neighbors.visit.gift + " " + thingName(thing) + "!";
+    talkNote = "🎁 " + player.name + " brought you " + RULES.neighbors.visit.gift + " " + thingName(thing) + eventVisitTokens() + "!";   // seasons.js: + tokens
     saveState();
   }
   document.getElementById("talk-popup").hidden = false;

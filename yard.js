@@ -28,6 +28,12 @@ const DECORATION_LOOKS = {
   flamingo:   { x: 320, y: 262, colors: { pink: "#ff7eb6" } },
   fence:      { x: 0,   y: 290, colors: { paint: "#f4f1ea" } },
   lampPost:   { x: 280, y: 236, colors: { metal: "#3d3d3d" } },
+  // Event decorations (seasons.js, sprites-events.js)
+  scarecrow:   { x: 140, y: 230, colors: { shirt: "#c0392b", hat: "#8d6e63" } },
+  snowman:     { x: 140, y: 248, colors: { scarf: "#e63946" } },
+  reindeer:    { x: 410, y: 252, colors: { lights: "#e8d8a8" } },
+  fireworks:   { x: 480, y: 270, colors: { box: "#3d5a80" } },
+  partyLights: { x: 360, y: 220, colors: { lights: "#ff9f1c" } },
 };
 
 // Flower beds get a random color, so a garden full of them looks alive
@@ -45,6 +51,7 @@ function yardDecorations() {
 // Says why you can't buy a decoration, or "" if you can.
 function whyCantBuy(decorId) {
   const decor = RULES.decorations.items[decorId];
+  if (decor.event) return "Only from Quests › Events";   // seasons.js: event items aren't sold here
   if (yardDecorations().length >= RULES.decorations.max) return "Yard is full";
   for (const thing in decor.cost) {
     const missing = decor.cost[thing] - amountOwned(thing);   // crafting.js

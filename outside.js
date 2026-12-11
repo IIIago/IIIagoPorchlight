@@ -72,6 +72,12 @@ function refreshOutside() {
 }
 
 // What the popup shows, depending on the situation.
+// " · ❄️ Winter +25%" on the season's place (seasons.js), or nothing
+function seasonTag(traitId) {
+  const season = RULES.seasons.list[currentSeason()];
+  return seasonBonus(traitId) ? ` <b class="season-tag">${season.icon} ${season.name} +${Math.round(seasonBonus(traitId) * 100)}%</b>` : "";
+}
+
 function drawOutsideMenu() {
   const activity = state.activity;
 
@@ -102,7 +108,7 @@ function drawOutsideMenu() {
       const special = RULES.special.materials[traitId];    // blueprints.js: only from trips
       buttons += `
         <button class="trait-row" data-gather="${traitId}">
-          <span>${place.icon} ${place.place} <small>· ${trait.icon} ${trait.name} → ${gives} + ${pixelIcon(special.id)}${special.name.toLowerCase()}</small></span>
+          <span>${place.icon} ${place.place} <small>· ${trait.icon} ${trait.name} → ${gives} + ${pixelIcon(special.id)}${special.name.toLowerCase()}${seasonTag(traitId)}</small></span>
           <b>Lv ${getLevel(state.traits[traitId])}</b>
         </button>`;
     }
@@ -127,7 +133,7 @@ function drawOutsideMenu() {
   return `
     <h3>${place.icon} ${place.place} · ${trait.icon} ${trait.name} Lv ${level}</h3>
     <p class="small">Each level brings +${RULES.gathering.bonusPerLevel * 100}% materials.
-      Short trips give more per hour!</p>
+      Short trips give more per hour!${seasonTag(trait.id)}</p>
     ${placeFindsHtml(trait.id)}
     ${petPickerHtml()}
     ${trips}`;

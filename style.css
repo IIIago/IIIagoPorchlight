@@ -1633,7 +1633,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 
 /* An app's tabs (phone.js): never break a word in two. With 4 tabs, smaller letters. */
 .app-tabs .look-tab { min-width: 0; padding: 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.app-tabs:has(.look-tab:nth-child(4)) .look-tab { font-size: 11px; }
+.app-tabs:has(.look-tab:nth-child(3)) .look-tab { font-size: 11px; }   /* 3+ tabs: smaller text, so names fit */
 
 /* ---------------------------------------------------------
    Player level and gradual unlocks (unlocks.js)
@@ -1897,3 +1897,74 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .collection-cell.have.rarity-rare { border-color: #3d7dd1; }
 .collection-cell.have.rarity-legendary { border-color: #d4a017; background: #fff6d0; }
 .collection-cell.have.rarity-uncommon { border-color: #2a9d8f; }
+
+/* =========================================================
+   SEASONS AND EVENTS (fun pass F6, seasons.js)
+   ========================================================= */
+/* SNOW: like the rain (see WEATHER), but slow, straight down, with a soft white veil */
+.weather-layer.snowy { background: rgba(230, 240, 250, 0.12); }
+.weather-layer.snowy::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -20%;
+  height: 120%;
+  background-image: var(--snow);
+  background-size: 5% 6.667%;
+  image-rendering: pixelated;
+  animation: snow 3s linear infinite;
+}
+@keyframes snow { to { translate: 0 6.667%; } }
+
+/* FIREWORKS: each burst grows, glows and fades, again and again */
+.fireworks-layer { inset: 0; z-index: 899; pointer-events: none; overflow: hidden; }
+.firework {
+  position: absolute;
+  width: 10%;
+  image-rendering: pixelated;
+  opacity: 0;
+  animation: firework 3.5s ease-out infinite;
+}
+@keyframes firework {
+  0%   { opacity: 0; scale: 0.2; }
+  10%  { opacity: 1; }
+  45%  { opacity: 0.9; scale: 1.1; }
+  60%  { opacity: 0; scale: 1.25; translate: 0 8%; }
+  100% { opacity: 0; }
+}
+
+/* The Events app */
+.event-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  border: 2px solid rgba(0, 0, 0, 0.15);
+}
+.season-spring  { background: #fde2ea; }
+.season-summer  { background: #fff3c4; }
+.season-fall    { background: #fbd9b8; }
+.season-winter  { background: #e3f0fa; }
+.event-halloween { background: #2d2238; color: #ffb35c; }
+.event-christmas { background: #1f4d3a; color: #fbe9e7; }
+.event-newyear   { background: #1d2d50; color: #ffe08a; }
+.event-tokens { font-size: 1.1em; margin-top: 4px; }
+.event-goal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px dashed rgba(0, 0, 0, 0.15);
+}
+.event-goal > span:first-child { flex: 1; min-width: 0; }
+.event-goal button { flex-shrink: 0; width: auto; padding: 4px 10px; }   /* not full width: the text needs room */
+.event-goal.done { opacity: 0.6; }
+.event-goal .thumb { width: 22px; height: 22px; vertical-align: middle; }
+.event-bar { width: 70px; height: 8px; background: #ddd; border-radius: 4px; overflow: hidden; flex-shrink: 0; }
+.event-bar span { display: block; height: 100%; background: #f4a261; }
+.event-row { padding: 2px 0; }
+.season-tag { color: #2a9d8f; }

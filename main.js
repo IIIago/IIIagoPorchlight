@@ -32,6 +32,7 @@ setupQuests();    // quests.js:    today's quest board
 setupNeighbors(); // neighbors.js: personalities, friendship, visits, birthdays
 setupCollection(); // collection.js: what you've collected (counts what you already have)
 setupNotifications(); // notifications.js: the saved list, the report popup
+setupSeasons();   // seasons.js:   the season, and the holiday event's tokens (old ones become gold)
 setupTripEvents(); // trip-events.js: a story waiting for your choice?
 setupTripScenes(); // trip-scenes.js: the trip animation and the activity card
 setupMinigame();  // minigame.js:  the "Help out!" game during trips
@@ -54,6 +55,7 @@ function gameTick() {
   checkHealth();    // health.js:     has the health state run out?
   updateHealthChip(); // hud.js:      count down the time left
   checkWeather();   // weather.js:    new weather? (maybe a storm)
+  seasonsTick();    // seasons.js:    a new season or holiday? (redraws, the Quests app's badge)
   soundTick();      // sound.js:      rain and wind sounds follow the weather
   tickLeaves();     // leaves.js:     leaves fall in the yards
   checkTaxes();     // city.js:       time to pay city taxes?

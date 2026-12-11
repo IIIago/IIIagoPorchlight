@@ -44,10 +44,12 @@ function currentWeather() {
 
 // The HUD chip, e.g. [sun icon] Sunny
 function updateWeatherChip() {
-  const weather = currentWeather();
+  const weather = weatherLook();   // seasons.js: "snowy" when it rains in winter
   const chip = document.getElementById("weather");
   chip.innerHTML = pixelIcon(weather);   // just the icon: the name is in the tooltip
-  chip.title = RULES.weather.types[weather].name + ". The weather changes every " + RULES.weather.hours + " game hours";
+  const name = weather === "snowy" ? "Snowy" : RULES.weather.types[weather].name;
+  const season = RULES.seasons.list[currentSeason()];
+  chip.title = name + ". The weather changes every " + RULES.weather.hours + " game hours. " + season.icon + " " + season.name;
 }
 
 // Called every second (main.js). Did the weather change?
@@ -86,6 +88,7 @@ function drawWeatherLayer(roomEl, outdoor) {
   const weather = currentWeather();
   roomEl.classList.toggle("windy", outdoor && weather === "windy");   // trees sway (style.css)
   if (!outdoor || weather === "sunny") return;
+  if (weatherLook() === "snowy") return;   // in winter it snows instead (seasons.js draws it)
 
   const layer = document.createElement("div");
   layer.className = "scene-extra weather-layer " + weather;

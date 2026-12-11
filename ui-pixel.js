@@ -697,6 +697,35 @@ const PIXEL_ICONS = {
     p.ellipse(9, 9, 1, 1, "#1d1d2b");
     p.rect(2, 6, 2, 1, "#ffd35a");
   },
+
+  // ---- Seasons and events (fun pass F6, seasons.js) ----
+  events(p) {   // a calendar page with a star
+    p.rect(2, 3, 12, 11, "#fff8e8");
+    p.rect(2, 3, 12, 3, "#e63946");
+    p.rect(4, 1, 2, 4, "#6c757d"); p.rect(10, 1, 2, 4, "#6c757d");
+    p.rect(7, 7, 2, 6, "#ffd35a"); p.rect(5, 9, 6, 2, "#ffd35a");
+  },
+  snowy(p) {    // a cloud with snowflakes
+    p.ellipse(6, 6, 4, 3, "#c9d3dc");
+    p.ellipse(10, 5, 4, 3, "#dde4ea");
+    p.rect(3, 7, 11, 2, "#c9d3dc");
+    for (const [x, y] of [[4, 11], [8, 13], [12, 11]]) { p.px(x, y, "#ffffff"); p.px(x - 1, y, "#cfe8f5"); p.px(x + 1, y, "#cfe8f5"); p.px(x, y - 1, "#cfe8f5"); p.px(x, y + 1, "#cfe8f5"); }
+  },
+  token_candy(p) {    // Halloween: a wrapped candy
+    p.ellipse(8, 8, 4, 3, "#f77f00");
+    p.rect(1, 6, 3, 5, "#ffd35a"); p.rect(12, 6, 3, 5, "#ffd35a");
+    p.rect(6, 6, 2, 1, "#ffd8a8");
+  },
+  token_snowflake(p) {   // Christmas
+    p.rect(7, 1, 2, 14, "#9bd7f5");
+    p.rect(1, 7, 14, 2, "#9bd7f5");
+    for (let i = 0; i < 4; i++) { p.px(3 + i, 3 + i, "#cfefff"); p.px(12 - i, 3 + i, "#cfefff"); p.px(3 + i, 12 - i, "#cfefff"); p.px(12 - i, 12 - i, "#cfefff"); }
+    p.rect(7, 7, 2, 2, "#ffffff");
+  },
+  token_confetti(p) {    // New Year: a party popper with confetti
+    for (let i = 0; i < 6; i++) p.rect(2 + i, 13 - i * 2, 7 - i, 2, i % 2 ? "#ffd35a" : "#9b5de5");
+    for (const [x, y, c] of [[11, 2, "#e63946"], [13, 5, "#4ea8de"], [9, 1, "#2a9d8f"], [14, 9, "#ffd35a"]]) p.rect(x, y, 2, 1, c);
+  },
 };
 
 // The icon as a picture (data URL), drawn once and remembered.
