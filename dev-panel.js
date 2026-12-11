@@ -29,35 +29,18 @@ function devLog(message) {
 function setupDevPanel() {
   if (!DEV_MODE) return;   // not in dev mode: no panel at all
 
-  // One row of buttons per resource, e.g. "Logs +10 +100"
-  let resourceRows = "";
-  for (const name in state.resources) {
-    resourceRows += `
-      <div class="dev-row">
-        <span>${name}</span>
-        <button data-resource="${name}" data-amount="10">+10</button>
-        <button data-resource="${name}" data-amount="100">+100</button>
-      </div>`;
-  }
+  // Everything that comes in lists is a DROPDOWN (<select>), so the panel
+  // stays small even with lots of resources, furniture and actions.
+  // makeOptions turns a list of [value, label] pairs into <option>s.
+  const makeOptions = (pairs) => pairs.map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
 
-  // One <option> per trait for the trait dropdown
-  let traitOptions = "";
-  for (const trait of RULES.traits) {
-    traitOptions += `<option value="${trait.id}">${trait.icon} ${trait.id}</option>`;
-  }
-
-  // One button per craftable furniture, to place it instantly
-  let furnitureButtons = "";
-  for (const id in RULES.crafting.recipes) {
-    furnitureButtons += `<button data-furniture="${id}" title="Place ${id}">${RULES.crafting.recipes[id].icon}</button>`;
-  }
-
-  // One button per health state, to force it
-  let healthButtons = "";
-  for (const status in RULES.health.states) {
-    const info = RULES.health.states[status];
-    healthButtons += `<button data-health="${status}" title="${info.name}">${info.icon}</button>`;
-  }
+  const resourceOptions = makeOptions(Object.keys(state.resources).map((name) => [name, name]));
+  const traitOptions = makeOptions(RULES.traits.map((t) => [t.id, t.icon + " " + t.id]));
+  const furnitureOptions = makeOptions(Object.entries(RULES.crafting.recipes).map(([id, r]) => [id, r.icon + " " + r.name]));
+  const healthOptions = makeOptions(Object.entries(RULES.health.states).map(([id, h]) => [id, h.icon + " " + h.name]));
+  // Every furniture action (interactions.js), plus just walking around
+  const actions = Object.values(FURNITURE_SPOTS).map((spot) => spot.action);
+  const activityOptions = makeOptions(actions.concat("wander").map((a) => [a, a]));
 
   // The panel's HTML. "data-..." attributes store what each button does.
   const panel = document.createElement("div");
@@ -74,7 +57,11 @@ function setupDevPanel() {
       </div>
 
       <h3>Resources</h3>
-      ${resourceRows}
+      <div class="dev-row">
+        <select id="dev-resource">${resourceOptions}</select>
+        <button data-action="resource" data-amount="10">+10</button>
+        <button data-action="resource" data-amount="100">+100</button>
+      </div>
 
       <h3>Traits</h3>
       <div class="dev-row">
@@ -85,32 +72,26 @@ function setupDevPanel() {
 
       <h3>Furniture</h3>
       <div class="dev-row">
-        ${furnitureButtons}
-        <button data-action="unfurnish">Remove</button>
+        <select id="dev-furniture">${furnitureOptions}</select>
+        <button data-action="place">Place</button>
+        <button data-action="unfurnish" title="Remove all crafted furniture">Remove all</button>
       </div>
 
       <h3>Health</h3>
-      <div class="dev-row">${healthButtons}</div>
-
-      <h3>Timers</h3>
       <div class="dev-row">
-        <button data-action="finish">Finish timer now</button>
+        <select id="dev-health">${healthOptions}</select>
+        <button data-action="health">Set</button>
       </div>
 
       <h3>Character</h3>
       <div class="dev-row">
-        <button data-activity="lookOutside">Window</button>
-        <button data-activity="useComputer">Computer</button>
-        <button data-activity="readInBed">Bed</button>
-        <button data-activity="wander">Wander</button>
-        <button data-action="hair" title="Next hairstyle">💇</button>
+        <select id="dev-activity">${activityOptions}</select>
+        <button data-action="activity">Go</button>
       </div>
+
+      <h3>Timers</h3>
       <div class="dev-row">
-        <button data-activity="readOnChair" title="Chair">🪑</button>
-        <button data-activity="sitOnSofa" title="Sofa">🛋️</button>
-        <button data-activity="watchTV" title="TV">📺</button>
-        <button data-activity="useLamp" title="Lamp">💡</button>
-        <button data-activity="kickBall" title="Ball">⚽</button>
+        <button data-action="finish">Finish timer now</button>
       </div>
 
       <h3>Save</h3>
@@ -137,23 +118,15 @@ function setupDevPanel() {
       addGold(Number(data.gold));   // data- values are text, so convert to a number
       devLog("Gold " + data.gold + " -> " + state.gold);
     }
-    else if (data.resource) {
-      addResource(data.resource, Number(data.amount));
-      devLog(data.resource + " +" + data.amount + " -> " + state.resources[data.resource]);
+    else if (data.action === "resource") {
+      const name = document.getElementById("dev-resource").value;   // the chosen resource
+      addResource(name, Number(data.amount));
+      devLog(name + " +" + data.amount + " -> " + state.resources[name]);
     }
-    else if (data.activity === "wander") {
-      wander();
-    }
-    else if (data.action === "hair") {
-      // Switch to the next hairstyle (sprites-character.js)
-      const styles = Object.keys(HAIR_STYLES);
-      const now = styles.indexOf(state.character.look.hairStyle);
-      state.character.look.hairStyle = styles[(now + 1) % styles.length];
-      saveState();
-      devLog("Hair: " + state.character.look.hairStyle);
-    }
-    else if (data.activity) {
-      forceActivity(data.activity);
+    else if (data.action === "activity") {
+      const activity = document.getElementById("dev-activity").value;
+      if (activity === "wander") wander();
+      else forceActivity(activity);
     }
     else if (data.action === "xp" || data.action === "level") {
       const traitId = document.getElementById("dev-trait").value;   // the chosen trait
@@ -163,12 +136,13 @@ function setupDevPanel() {
       addTraitXp(traitId, amount);
       devLog(traitId + " +" + amount + " XP -> level " + getLevel(state.traits[traitId]));
     }
-    else if (data.health) {
-      setHealth(data.health);
+    else if (data.action === "health") {
+      setHealth(document.getElementById("dev-health").value);
     }
-    else if (data.furniture) {
-      placeFurniture(data.furniture);
-      devLog("Placed " + data.furniture);
+    else if (data.action === "place") {
+      const id = document.getElementById("dev-furniture").value;
+      placeFurniture(id);
+      devLog("Placed " + id);
     }
     else if (data.action === "unfurnish") {
       removeCraftedFurniture();

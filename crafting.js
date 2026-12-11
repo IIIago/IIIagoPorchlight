@@ -9,23 +9,15 @@
 // edit their save and craft for free.
 // =========================================================
 
-// Where each crafted furniture appears in the room (world pixels,
+// Where each crafted furniture first appears in the room (world pixels,
 // top-left corner of its picture), and the colors it's drawn with.
-// Moving furniture freely comes later; for now each has a fixed place.
-//
-// spot = where the character's FEET go to use it, measured FROM the
-// furniture (dx, dy), plus the interaction (see interactions.js).
+// After that, you can move it with "Edit layout" (layout.js).
 const FURNITURE_LOOKS = {
-  ball:  { x: 180, y: 168, colors: { color: "#e63946" },
-           spot: { dx: -8, dy: 8, action: "kickBall" } },       // just left of the ball
-  chair: { x: 24, y: 140, colors: { wood: "#8d5a35", seat: "#e9c46a" },
-           spot: { dx: 9, dy: 24, action: "readOnChair" } },    // sitting on the seat
-  lamp:  { x: 46, y: 128, colors: { shade: "#f4a261", metal: "#4a4a4a" },
-           spot: { dx: 16, dy: 42, action: "useLamp" } },       // just right of the lamp
-  sofa:  { x: 220, y: 148, colors: { fabric: "#6d597a" },
-           spot: { dx: 28, dy: 28, action: "sitOnSofa" } },     // middle of the seat
-  tv:    { x: 66, y: 12, colors: { frame: "#2b2b2b", screen: "#2b2d42" },
-           spot: { dx: 20, dy: 90, action: "watchTV" } },       // on the floor, under the TV
+  ball:  { x: 180, y: 168, colors: { color: "#e63946" } },
+  chair: { x: 24, y: 140, colors: { wood: "#8d5a35", seat: "#e9c46a" } },
+  lamp:  { x: 46, y: 128, colors: { shade: "#f4a261", metal: "#4a4a4a" } },
+  sofa:  { x: 220, y: 148, colors: { fabric: "#6d597a" } },
+  tv:    { x: 66, y: 12, colors: { frame: "#2b2b2b", screen: "#2b2d42" } },
 };
 
 // Is this furniture already in the room? (one of each, for now)
@@ -91,7 +83,6 @@ function createFurnitureItem(recipeId) {
     x: looks.x,
     y: looks.y,
     colors: { ...looks.colors },
-    spot: null,   // null: the spot comes from FURNITURE_LOOKS (see getSpot)
   };
 }
 

@@ -36,19 +36,34 @@ const INTERACTIONS = {
   },
 };
 
-// Where the character stands to use a furniture.
-// The starting furniture has its spot saved (item.spot).
-// Crafted furniture gets it from FURNITURE_LOOKS (crafting.js), measured
-// FROM the furniture's position (dx, dy), so it follows the furniture.
-function getSpot(item) {
-  if (item.spot) return item.spot;
+// Where the character's FEET go to use each kind of furniture, and what
+// it does there. Measured FROM the furniture's top-left corner (dx, dy),
+// so the spot moves with the furniture. No entry = can't be used (carpet).
+const FURNITURE_SPOTS = {
+  window: { dx: 24, dy: 72, action: "lookOutside" },   // on the floor, under the window
+  desk:   { dx: 26, dy: 52, action: "useComputer" },   // in front of the computer
+  bed:    { dx: 20, dy: 36, action: "readInBed" },     // feet here = head on the pillow
+  ball:   { dx: -8, dy: 8, action: "kickBall" },       // just left of the ball
+  chair:  { dx: 9, dy: 24, action: "readOnChair" },    // sitting on the seat
+  lamp:   { dx: 16, dy: 42, action: "useLamp" },       // just right of the lamp
+  sofa:   { dx: 28, dy: 28, action: "sitOnSofa" },     // middle of the seat
+  tv:     { dx: 20, dy: 90, action: "watchTV" },       // on the floor, under the TV
+};
 
-  const looks = FURNITURE_LOOKS[item.type];
-  if (!looks || !looks.spot) return null;   // can't be used (like the carpet)
+// The floor area the character can stand on (world pixels)
+const FLOOR_AREA = { x1: 6, x2: 314, y1: 70, y2: 197 };
+
+// Where the character stands to use this furniture, or null.
+function getSpot(item) {
+  const spot = FURNITURE_SPOTS[item.type];
+  if (!spot) return null;
+
+  // Keep it on the floor, even if the furniture is pushed into a corner
+  const a = FLOOR_AREA;
   return {
-    x: item.x + looks.spot.dx,
-    y: item.y + looks.spot.dy,
-    action: looks.spot.action,
+    x: Math.max(a.x1, Math.min(a.x2, item.x + spot.dx)),
+    y: Math.max(a.y1, Math.min(a.y2, item.y + spot.dy)),
+    action: spot.action,
   };
 }
 
@@ -88,9 +103,10 @@ function toggleLamp(item) {
 // ---------------------------------------------------------
 function kickBall(item) {
   // Roll 30 to 70 pixels to the right, or back left near the wall
+  const maxX = WORLD.width - 12;
   let newX = item.x + Math.round(randomBetween(30, 70));
-  if (newX > 290) newX = item.x - Math.round(randomBetween(30, 70));
-  newX = Math.max(100, Math.min(290, newX));   // keep it on the open floor
+  if (newX > maxX) newX = item.x - Math.round(randomBetween(30, 70));
+  newX = Math.max(8, Math.min(maxX, newX));   // keep it inside the room
 
   // The CSS transition slides it; switching pictures makes it look like it rolls
   const el = document.getElementById(item.id);

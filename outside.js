@@ -1,6 +1,6 @@
 // =========================================================
-// OUTSIDE (the window menu)
-// Clicking the window opens a popup to go outside and gather.
+// OUTSIDE (the door menu)
+// Clicking the door opens a popup to go outside and gather.
 // Gathering traits (logging, mining...) are trained only here.
 //
 // It reuses pieces from phone.js: drawTimer(), drawBusy()
@@ -34,7 +34,7 @@ function setupOutside() {
 
 function openOutside() {
   document.getElementById("popup").hidden = false;
-  devLog("Window: opened the outside menu");
+  devLog("Door: opened the outside menu");
   refreshOutside();
 }
 

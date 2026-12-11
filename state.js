@@ -41,9 +41,14 @@ function createNewState() {
     traits: createStartingTraits(),
 
     // How the character looks (sprites-character.js draws it with these).
-    // Clothes and hair customization will change these.
+    // The Appearance app (appearance.js) changes these.
+    //   hairStyle, beard, top, bottom -> which style (sprites-character.js)
+    //   skin, hair, shirt, pants      -> colors (shirt = the top's color, pants = the bottom's)
     character: {
-      look: { hairStyle: "short", skin: "#f1c27d", hair: "#4a2c1a", shirt: "#e9c46a", pants: "#3d5a80" },
+      look: {
+        hairStyle: "short", beard: "none", top: "tshirt", bottom: "pants",
+        skin: "#f1c27d", hair: "#4a2c1a", shirt: "#e9c46a", pants: "#3d5a80",
+      },
     },
 
     room: createStartingRoom(),
@@ -58,7 +63,9 @@ function createNewState() {
 //   type   -> kind of furniture (its picture in sprites-furniture.js)
 //   x, y   -> top-left corner of its picture (the size comes from the picture)
 //   colors -> the colors its picture is drawn with
-//   spot   -> where the character's FEET go to use it, and what it does there
+// Where the character stands to use each one is in FURNITURE_SPOTS
+// (interactions.js), measured from the furniture, so it follows it
+// when you move the furniture in "Edit layout".
 function createStartingRoom() {
   return {
     colors: { wall: "#9fc5c8", floor: "#b07a4f" },
@@ -66,22 +73,18 @@ function createStartingRoom() {
       {
         id: "window1", name: "Window", type: "window", x: 136, y: 8,
         colors: { frame: "#f4f1ea", glass: "#8fd3ff", sun: "#ffd93d", curtain: "#e07a5f" },
-        spot: { x: 160, y: 80, action: "lookOutside" },
       },
       {
         id: "carpet1", name: "Silly Carpet", type: "carpet", x: 120, y: 112,
         colors: { rug: "#ff7eb6", dots: "#ffe066" },
-        spot: null,   // nothing to do with the carpet (yet!)
       },
       {
         id: "desk1", name: "Desk with Computer", type: "desk", x: 232, y: 40,
         colors: { wood: "#9c6b3f", computer: "#3a3f4b", screen: "#3a7bd5" },
-        spot: { x: 258, y: 92, action: "useComputer" },
       },
       {
         id: "bed1", name: "Bed", type: "bed", x: 16, y: 44,
         colors: { frame: "#7a4b2a", blanket: "#e63946", pillow: "#ffffff" },
-        spot: { x: 36, y: 80, action: "readInBed" },   // feet here = head on the pillow
       },
     ],
   };
@@ -134,6 +137,9 @@ function loadState() {
       state.traits = { ...fresh.traits, ...saved.traits };            // new traits too
       state.resources = { ...fresh.resources, ...saved.resources };   // new resources too
       state.character.look = { ...fresh.character.look, ...saved.character.look };  // new look fields
+      // Spots used to be saved in each furniture; now they come from
+      // FURNITURE_SPOTS (interactions.js), so throw the old ones away.
+      state.room.objects.forEach((item) => delete item.spot);
       return;
     }
   } catch (error) {
