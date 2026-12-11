@@ -1,5 +1,5 @@
 // =========================================================
-// FURNITURE SPRITES (pixel art)
+// FURNITURE SPRITES (pixel art, 640 × 400 world)
 // Each furniture is drawn by a function, with the painter "p"
 // from pixel-art.js and the item's colors "c" (item.colors).
 //
@@ -9,412 +9,538 @@
 //   draw(p, c, variant) -> variant is "normal", or "on" (lamp),
 //                          "on1"/"on2" (TV frames), "roll" (ball)
 //
-// Pixel art tips used here, in 3/4 top-down view:
+// Pixel art tips used here (cozy life-game style, 3/4 view):
 //   - the TOP of an object is lighter, the FRONT is darker
-//   - a dark outline (shade -0.6) makes shapes pop
-//   - small details (a mug, a plant, folds) make it feel alive
+//   - 3-4 shades per color, light from the top-left
+//   - p.outline() at the end adds a soft dark edge in each color
+//   - small details (grain, folds, a mug, books) make it feel alive
 // =========================================================
 
-const OUTLINE = "#2d2238";   // the darkest color, for eyes and outlines
+const OUTLINE = "#2d2238";   // the darkest color, for eyes and small details
+
+// Round-cornered filled rectangle (corners cut off: looks round in pixel art)
+function roundRectF(p, x, y, w, h, color) {
+  p.rect(x + 1, y, w - 2, h, color);
+  p.rect(x, y + 1, w, h - 2, color);
+}
+
+// Wood grain: short darker lines here and there on a wooden surface
+function woodGrain(p, x, y, w, h, color, seed) {
+  for (let gy = y + 2; gy < y + h - 1; gy += 3) {
+    for (let k = 0; k < Math.ceil(w / 30); k++) {
+      const gx = x + Math.floor(hash(seed + gy * 7 + k * 13) * (w - 12));
+      p.rect(gx, gy, 6 + Math.floor(hash(seed + gy + k) * 14), 1, shade(color, -0.09));
+    }
+  }
+}
+
+// A shape that is light on top, normal in the middle, dark at the bottom
+function bevelRect(p, x, y, w, h, color) {
+  p.rect(x, y, w, h, color);
+  p.rect(x, y, w, 1, shade(color, 0.25));
+  p.rect(x, y + h - 1, w, 1, shade(color, -0.3));
+  p.rect(x + w - 1, y, 1, h, shade(color, -0.2));
+}
 
 const FURNITURE_SPRITES = {
 
   // ---------- WINDOW, on the back wall (frame, glass, sun, curtain) ----------
   window: {
-    w: 48, h: 40, wall: true,
+    w: 96, h: 80, wall: true,
     draw(p, c) {
-      const frameLine = shade(c.frame, -0.55);
+      // The view: a sky that gets lighter near the horizon...
+      const sky = [shade(c.glass, -0.14), shade(c.glass, -0.06), c.glass, shade(c.glass, 0.14), shade(c.glass, 0.28)];
+      sky.forEach((color, i) => p.rect(18, 12 + i * 11, 60, 11, color));
+      // ...the sun with a glow, two clouds, hills with tiny trees
+      p.ellipse(63, 25, 10, 10, shade(c.sun, 0.55));
+      p.ellipse(63, 25, 7, 7, c.sun);
+      p.rect(60, 20, 3, 2, shade(c.sun, 0.7));
+      for (const [cx, cy] of [[30, 22], [52, 40]]) {
+        p.ellipse(cx, cy, 7, 3, "#ffffff");
+        p.ellipse(cx + 5, cy - 2, 5, 3, "#ffffff");
+        p.rect(cx - 6, cy + 2, 14, 1, shade(c.glass, 0.35));
+      }
+      p.ellipse(34, 62, 16, 6, "#8cc084");
+      p.ellipse(62, 63, 16, 7, "#6a994e");
+      p.rect(18, 60, 60, 4, "#7fb069");
+      for (const x of [26, 31, 58, 66]) { p.rect(x, 54, 3, 3, "#3f7d32"); p.px(x + 1, 57, "#5c4033"); }
 
-      // Frame and glass with a sky that gets lighter near the horizon
-      p.rect(7, 4, 34, 31, frameLine);
-      p.rect(8, 5, 32, 29, c.frame);
-      p.rect(10, 7, 28, 25, c.glass);
-      p.rect(10, 7, 28, 6, shade(c.glass, -0.15));
-      p.rect(10, 22, 28, 5, shade(c.glass, 0.3));
+      // Frame around the glass, and the cross bars
+      const frameDark = shade(c.frame, -0.22);
+      p.rect(14, 8, 68, 4, c.frame);
+      p.rect(14, 64, 68, 4, frameDark);
+      p.rect(14, 8, 4, 60, c.frame);
+      p.rect(78, 8, 4, 60, frameDark);
+      p.rect(14, 8, 68, 1, shade(c.frame, 0.3));
+      p.rect(46, 12, 4, 52, c.frame);
+      p.rect(49, 12, 1, 52, frameDark);
+      p.rect(18, 36, 60, 4, c.frame);
+      p.rect(18, 39, 60, 1, frameDark);
+      // A shine on the glass
+      for (let i = 0; i < 6; i++) p.px(22 + i, 22 - i, "rgba(255,255,255,0.7)");
+      for (let i = 0; i < 4; i++) p.px(22 + i, 26 - i, "rgba(255,255,255,0.5)");
 
-      // Sun with a glow, a cloud, green hills
-      p.ellipse(31, 12, 4, 4, shade(c.sun, 0.45));
-      p.ellipse(31, 12, 3, 3, c.sun);
-      p.rect(14, 12, 4, 2, "#ffffff");
-      p.rect(12, 14, 9, 2, "#ffffff");
-      p.rect(10, 27, 28, 5, "#7fb069");
-      p.ellipse(16, 28, 6, 2, "#6a994e");
-      p.ellipse(31, 29, 6, 2, "#8cc084");
+      // Sill: light top, dark front
+      p.rect(10, 67, 76, 2, shade(c.frame, 0.2));
+      p.rect(10, 69, 76, 3, frameDark);
 
-      // The cross bars and a shine on the glass
-      p.rect(23, 7, 2, 25, c.frame);
-      p.rect(10, 18, 28, 2, c.frame);
-      p.rect(12, 9, 3, 1, "rgba(255,255,255,0.6)");
-      p.rect(12, 10, 1, 2, "rgba(255,255,255,0.6)");
-
-      // Window sill and its shadow on the wall
-      p.rect(5, 33, 38, 1, frameLine);
-      p.rect(5, 34, 38, 2, c.frame);
-      p.rect(5, 36, 38, 1, shade(c.frame, -0.25));
-      p.rect(7, 37, 34, 1, "rgba(0,0,0,0.15)");
-
-      // Curtains on both sides, with folds (dark and light stripes)
-      for (const x of [1, 39]) {
-        p.rect(x, 3, 9, 35, c.curtain);
-        p.rect(x + 2, 3, 1, 35, shade(c.curtain, -0.2));
-        p.rect(x + 6, 3, 1, 35, shade(c.curtain, -0.2));
-        p.rect(x + 4, 3, 1, 35, shade(c.curtain, 0.2));
-        p.rect(x, 3, 1, 35, shade(c.curtain, -0.45));
-        p.rect(x + 8, 3, 1, 35, shade(c.curtain, -0.45));
-        p.rect(x, 37, 9, 1, shade(c.curtain, -0.45));
+      // Curtains with folds, tied back in the middle
+      for (const x0 of [2, 76]) {
+        for (let x = x0; x < x0 + 18; x++) {
+          const fold = Math.floor((x - x0) / 3) % 3;   // light, normal, dark stripes
+          const color = [shade(c.curtain, 0.15), c.curtain, shade(c.curtain, -0.18)][fold];
+          p.rect(x, 5, 1, 72, color);
+        }
+        p.rect(x0, 44, 18, 3, shade(c.curtain, -0.4));   // the tie
+        p.rect(x0, 45, 18, 1, shade(c.curtain, -0.25));
+        p.rect(x0, 75, 18, 2, shade(c.curtain, -0.3));   // hem
       }
 
-      // Curtain rod on top
-      p.rect(0, 1, 48, 2, "#5c4033");
-      p.rect(0, 1, 2, 2, "#3b2a20");
-      p.rect(46, 1, 2, 2, "#3b2a20");
+      // Curtain rod with round ends
+      p.rect(0, 2, 96, 3, "#6d4c33");
+      p.rect(0, 2, 96, 1, "#8a6446");
+      p.rect(0, 1, 4, 5, "#4a3428");
+      p.rect(92, 1, 4, 5, "#4a3428");
+
+      p.outline();
+      p.rect(14, 73, 68, 3, "rgba(0,0,0,0.12)");   // shadow on the wall under the sill
     },
   },
 
   // ---------- DESK with a computer (wood, computer, screen) ----------
   desk: {
-    w: 56, h: 44,
+    w: 112, h: 88,
     draw(p, c) {
-      const line = shade(c.wood, -0.6);
-      const top = shade(c.wood, 0.15);
-      const front = shade(c.wood, -0.15);
-      const dark = shade(c.wood, -0.35);
+      const wood = c.wood;
+      const top = shade(wood, 0.18);
+      const front = shade(wood, -0.12);
+      const dark = shade(wood, -0.35);
 
-      // Desk: top face (light), front face (dark), drawer, legs
-      p.rect(0, 19, 56, 20, line);
-      p.rect(1, 20, 54, 10, top);
-      p.rect(4, 23, 18, 1, shade(top, -0.08));    // wood grain
-      p.rect(30, 27, 20, 1, shade(top, -0.08));
-      p.rect(1, 30, 54, 1, shade(top, 0.25));     // shiny front edge
-      p.rect(1, 31, 54, 7, front);
-      p.rect(30, 32, 22, 5, dark);                 // drawer
-      p.rect(31, 33, 20, 3, front);
-      p.rect(39, 34, 4, 1, "#e9d8a6");             // drawer handle
-      p.rect(1, 39, 5, 5, line);                   // legs
-      p.rect(2, 39, 3, 4, dark);
-      p.rect(50, 39, 5, 5, line);
-      p.rect(51, 39, 3, 4, dark);
+      // Legs (behind the front)
+      for (const x of [4, 100]) { p.rect(x, 74, 8, 13, dark); p.rect(x, 74, 2, 13, front); }
+
+      // Desk top (seen from above: light) with wood grain
+      p.rect(0, 40, 112, 22, top);
+      woodGrain(p, 0, 40, 112, 22, top, 3);
+      p.rect(0, 40, 112, 1, shade(wood, 0.05));          // back edge, against the wall
+      p.rect(0, 61, 112, 2, shade(wood, 0.35));          // shiny front edge
+
+      // Front: a cubby with books, and a drawer
+      p.rect(0, 63, 112, 12, front);
+      p.rect(4, 65, 40, 9, shade(wood, -0.45));          // the cubby (dark inside)
+      const books = ["#e76f51", "#2a9d8f", "#e9c46a", "#264653", "#9b5de5", "#f4a261"];
+      books.forEach((color, i) => {
+        const h = 6 + (i % 3);
+        p.rect(6 + i * 6, 74 - h, 5, h, color);
+        p.rect(6 + i * 6, 74 - h, 1, h, shade(color, 0.25));
+        p.rect(6 + i * 6, 74 - h + 2, 5, 1, shade(color, -0.3));
+      });
+      bevelRect(p, 54, 65, 52, 9, shade(wood, -0.05));   // drawer
+      p.rect(76, 68, 8, 2, "#e9c46a");                   // handle
+      p.rect(76, 69, 8, 1, "#b08d3a");
 
       // A mug of coffee
-      p.rect(5, 21, 5, 6, "#7a1f1f");
-      p.rect(6, 22, 3, 4, "#e63946");
-      p.rect(6, 22, 3, 1, "#4a2c1a");
-      p.px(10, 23, "#7a1f1f");
-      p.px(10, 24, "#7a1f1f");
-
-      // A little plant
-      p.rect(47, 24, 6, 5, "#8c4a2f");
-      p.rect(47, 24, 6, 1, "#a85d3c");
-      p.rect(48, 19, 4, 5, "#4c9a4c");
-      p.px(47, 20, "#4c9a4c");
-      p.px(52, 21, "#4c9a4c");
-      p.px(49, 18, "#6fbf6f");
-      p.px(50, 20, "#6fbf6f");
-
-      // Keyboard and mouse
-      const pcLine = shade(c.computer, -0.5);
-      p.rect(17, 24, 22, 4, pcLine);
-      p.rect(18, 24, 20, 3, "#d9dde3");
-      for (let x = 19; x < 37; x += 2) {
-        p.px(x, 25, "#9aa1ab");
+      roundRectF(p, 8, 45, 10, 11, "#e63946");
+      p.rect(8, 45, 2, 10, "#f07167");
+      p.rect(9, 45, 8, 2, "#4a2c1a");                    // coffee
+      p.rect(18, 48, 2, 5, "#b02a35");                   // handle
+      // A little plant in a pot
+      roundRectF(p, 93, 49, 12, 10, "#c0663f");
+      p.rect(92, 48, 14, 3, "#d9804f");
+      for (const [lx, ly, rx, ry] of [[99, 41, 5, 6], [94, 44, 4, 4], [104, 43, 4, 5], [99, 36, 3, 4]]) {
+        p.ellipse(lx, ly, rx, ry, "#4c9a4c");
+        p.px(lx - 1, ly - 2, "#7cc47c");
       }
-      p.rect(41, 24, 5, 6, pcLine);
-      p.rect(42, 25, 3, 4, "#d9dde3");
+      // Keyboard, and a mouse on its pad
+      p.rect(34, 49, 44, 9, "#b8bec7");
+      p.rect(34, 49, 44, 1, "#dfe3e8");
+      for (let y = 51; y < 56; y += 2) for (let x = 36; x < 76; x += 3) p.rect(x, y, 2, 1, "#6c727c");
+      p.rect(46, 56, 20, 1, "#6c727c");                  // space bar
+      p.rect(80, 48, 14, 12, "#3d5a80");
+      p.ellipse(87, 54, 3, 4, "#dfe3e8");
+      p.px(87, 51, "#9aa1ab");
 
       // Monitor (drawn last: it stands on the desk, in front of the wall)
-      p.rect(13, 0, 30, 18, pcLine);
-      p.rect(14, 1, 28, 16, c.computer);
-      p.rect(14, 1, 28, 1, shade(c.computer, 0.25));
-      p.rect(16, 3, 24, 12, c.screen);
-      p.rect(16, 3, 24, 2, shade(c.screen, 0.25));
-      // Lines of "code" on the screen
-      p.rect(18, 6, 10, 1, "#ffd93d");
-      p.rect(20, 8, 12, 1, "#a7f3d0");
-      p.rect(20, 10, 7, 1, "#ffffff");
-      p.rect(18, 12, 14, 1, "#f4a261");
-      p.px(39, 15, "#7fff7f");                     // power light
-      p.rect(26, 18, 4, 3, pcLine);                // stand
-      p.rect(27, 18, 2, 3, c.computer);
-      p.rect(22, 21, 12, 2, pcLine);
-      p.rect(23, 21, 10, 1, c.computer);
+      const pc = c.computer;
+      roundRectF(p, 24, 0, 64, 38, pc);
+      p.rect(25, 1, 62, 1, shade(pc, 0.3));
+      p.rect(28, 4, 56, 30, c.screen);
+      p.rect(28, 4, 56, 3, shade(c.screen, 0.3));        // window title bar
+      p.rect(30, 5, 2, 1, "#ff6b6b"); p.rect(33, 5, 2, 1, "#ffd93d"); p.rect(36, 5, 2, 1, "#6bcb77");
+      // Lines of "code"
+      const code = ["#ffd93d", "#a7f3d0", "#ffffff", "#f4a261", "#a7f3d0", "#c3a6ff", "#ffffff"];
+      code.forEach((color, i) => {
+        const indent = [0, 4, 4, 8, 4, 0, 4][i];
+        p.rect(31 + indent, 10 + i * 3, 8 + Math.floor(hash(i + 5) * 22), 1, color);
+      });
+      p.rect(28, 31, 56, 3, shade(c.screen, -0.15));     // darker at the bottom
+      p.rect(39, 31, 3, 1, "#ffffff");                   // cursor
+      p.px(56, 36, shade(pc, 0.4));                      // logo
+      p.px(84, 36, "#7fff7f");                           // power light
+      p.rect(52, 38, 8, 6, shade(pc, -0.2));             // stand
+      p.rect(44, 44, 24, 3, pc);
+      p.rect(44, 44, 24, 1, shade(pc, 0.3));
+
+      p.outline();
+      for (const [x, y] of [[11, 42], [13, 40], [12, 38], [14, 36]]) p.px(x, y, "rgba(255,255,255,0.6)");   // steam
     },
   },
 
   // ---------- BED, headboard against the wall (frame, blanket, pillow) ----------
   bed: {
-    w: 40, h: 66,
+    w: 80, h: 132,
     draw(p, c) {
-      const line = shade(c.frame, -0.6);
-      const sheet = "#f1ede4";
-      const sheetShadow = "#d8d2c4";
+      const frame = c.frame;
+      const sheet = "#f4efe6";
+      const sheetShadow = "#ddd5c4";
 
-      // Frame sides and mattress
-      p.rect(0, 10, 40, 50, line);
-      p.rect(1, 10, 38, 50, c.frame);
-      p.rect(3, 11, 34, 47, sheet);
-      p.rect(3, 11, 1, 47, sheetShadow);
-      p.rect(36, 11, 1, 47, sheetShadow);
+      // Side rails and mattress (white sheet)
+      p.rect(2, 24, 76, 96, shade(frame, -0.1));
+      p.rect(6, 24, 68, 92, sheet);
+      p.rect(6, 24, 2, 92, sheetShadow);
+      p.rect(72, 24, 2, 92, sheetShadow);
 
-      // Pillow
-      p.rect(6, 13, 28, 10, shade(c.pillow, -0.5));
-      p.rect(7, 14, 26, 8, c.pillow);
-      p.rect(7, 20, 26, 2, shade(c.pillow, -0.12));
-      p.px(20, 17, shade(c.pillow, -0.12));
+      // Pillow, puffy: light on top, shadow at the bottom, a crease in the middle
+      roundRectF(p, 12, 28, 56, 20, c.pillow);
+      p.rect(14, 29, 40, 2, shade(c.pillow, 0.2));
+      p.rect(13, 43, 54, 4, shade(c.pillow, -0.12));
+      p.rect(39, 34, 2, 8, shade(c.pillow, -0.1));
 
-      // Folded sheet, then the blanket with a plaid pattern
-      p.rect(3, 25, 34, 3, sheet);
-      p.rect(3, 28, 34, 1, sheetShadow);
-      p.rect(3, 29, 34, 29, c.blanket);
-      p.rect(3, 29, 34, 1, shade(c.blanket, 0.25));
-      for (let y = 34; y < 58; y += 6) p.rect(3, y, 34, 1, shade(c.blanket, -0.15));
-      for (let x = 9; x < 37; x += 7) p.rect(x, 30, 1, 28, shade(c.blanket, -0.15));
-      p.rect(3, 29, 1, 29, shade(c.blanket, -0.3));
-      p.rect(36, 29, 1, 29, shade(c.blanket, -0.3));
+      // Folded sheet, then the blanket with a plaid (checkered) pattern
+      p.rect(6, 52, 68, 6, sheet);
+      p.rect(6, 57, 68, 2, sheetShadow);
+      const b = c.blanket;
+      p.rect(4, 59, 72, 58, b);
+      for (let y = 66; y < 117; y += 14) p.rect(4, y, 72, 3, shade(b, -0.14));
+      for (let x = 12; x < 76; x += 14) p.rect(x, 59, 3, 58, shade(b, -0.14));
+      for (let y = 66; y < 117; y += 14) for (let x = 12; x < 76; x += 14) p.rect(x, y, 3, 3, shade(b, -0.28));
+      for (let y = 71; y < 117; y += 14) p.rect(4, y, 72, 1, shade(b, 0.18));   // thin light lines
+      p.rect(4, 59, 72, 2, shade(b, 0.25));               // top edge, folded over
+      p.rect(4, 59, 2, 58, shade(b, 0.1));
+      p.rect(74, 59, 2, 58, shade(b, -0.3));
 
-      // Headboard with two panels
-      p.rect(0, 0, 40, 13, line);
-      p.rect(1, 1, 38, 11, c.frame);
-      p.rect(1, 1, 38, 2, shade(c.frame, 0.2));
-      p.rect(5, 4, 13, 6, shade(c.frame, -0.25));
-      p.rect(22, 4, 13, 6, shade(c.frame, -0.25));
+      // Headboard with two panels and round posts
+      p.rect(2, 2, 76, 25, frame);
+      p.rect(2, 2, 76, 3, shade(frame, 0.25));
+      for (const x of [9, 42]) {
+        p.rect(x, 9, 29, 13, shade(frame, -0.22));
+        p.rect(x, 21, 29, 1, shade(frame, 0.15));
+      }
+      for (const x of [0, 74]) {
+        p.rect(x, 0, 6, 30, shade(frame, -0.05));
+        p.rect(x, 0, 2, 30, shade(frame, 0.2));
+      }
 
-      // Footboard: top face light, front face dark
-      p.rect(0, 57, 40, 9, line);
-      p.rect(1, 58, 38, 3, shade(c.frame, 0.2));
-      p.rect(1, 61, 38, 4, shade(c.frame, -0.25));
+      // Footboard: top face light, front face dark, with a panel
+      p.rect(0, 114, 80, 6, shade(frame, 0.22));
+      p.rect(0, 120, 80, 10, shade(frame, -0.2));
+      p.rect(8, 122, 64, 6, shade(frame, -0.32));
+      p.rect(0, 114, 80, 1, shade(frame, 0.4));
+
+      p.outline();
     },
   },
 
   // ---------- SILLY CARPET with a face (rug, dots) ----------
   carpet: {
-    w: 80, h: 40,
+    w: 160, h: 80,
     flat: true,
     draw(p, c) {
-      p.ellipse(40, 20, 39, 19, shade(c.rug, -0.45));
-      p.ellipse(40, 20, 38, 18, c.dots);
-      p.ellipse(40, 20, 35, 16, c.rug);
+      p.ellipse(80, 40, 79, 39, shade(c.rug, -0.4));
+      p.ellipse(80, 40, 77, 37, c.dots);
+      p.ellipse(80, 40, 73, 34, c.rug);
+      p.ellipse(80, 40, 65, 29, shade(c.rug, 0.1));      // a lighter ring
+      p.ellipse(80, 40, 62, 27, c.rug);
 
       // Polka dots, but not on the face
-      for (let y = 8; y < 34; y += 6) {
-        for (let x = 9 + (y % 12 === 2 ? 3 : 0); x < 72; x += 7) {
-          const insideRug = ((x - 40) / 33) ** 2 + ((y - 20) / 14) ** 2 < 0.85;
-          const onFace = x > 25 && x < 55 && y > 10 && y < 28;
-          if (insideRug && !onFace) p.rect(x, y, 2, 2, c.dots);
+      for (let y = 10; y < 72; y += 10) {
+        for (let x = 14 + (y % 20 === 0 ? 6 : 0); x < 148; x += 12) {
+          const insideRug = ((x - 80) / 68) ** 2 + ((y - 40) / 30) ** 2 < 0.85;
+          const onFace = x > 50 && x < 110 && y > 20 && y < 58;
+          if (insideRug && !onFace) {
+            p.rect(x, y, 4, 3, c.dots);
+            p.px(x, y, shade(c.dots, 0.4));
+          }
         }
       }
 
-      // The face: eyes with a shine, a smile, rosy cheeks
-      p.rect(32, 13, 3, 5, OUTLINE);
-      p.rect(45, 13, 3, 5, OUTLINE);
-      p.px(33, 14, "#ffffff");
-      p.px(46, 14, "#ffffff");
-      p.rect(35, 24, 10, 1, OUTLINE);
-      p.px(34, 23, OUTLINE);
-      p.px(45, 23, OUTLINE);
-      p.px(33, 22, OUTLINE);
-      p.px(46, 22, OUTLINE);
-      p.rect(28, 20, 3, 2, shade(c.rug, -0.2));
-      p.rect(49, 20, 3, 2, shade(c.rug, -0.2));
+      // The face: big shiny eyes, a smile, rosy cheeks
+      for (const ex of [64, 92]) {
+        p.rect(ex, 25, 6, 10, OUTLINE);
+        p.rect(ex + 1, 26, 2, 3, "#ffffff");
+      }
+      for (let x = 68; x <= 91; x++) {
+        const y = 51 - Math.floor(((x - 80) * (x - 80)) / 36);   // a curve: the smile
+        p.rect(x, y, 1, 2, OUTLINE);
+      }
+      p.ellipse(56, 44, 5, 3, shade(c.rug, -0.2));
+      p.ellipse(104, 44, 5, 3, shade(c.rug, -0.2));
 
       // Tassels on the sides
-      for (let y = 14; y < 27; y += 2) {
-        p.px(0, y, "#fff8e7");
-        p.px(79, y, "#fff8e7");
+      for (let y = 28; y < 54; y += 3) {
+        p.rect(0, y, 3, 1, "#fff8e7");
+        p.rect(157, y, 3, 1, "#fff8e7");
       }
     },
   },
 
   // ---------- TV on the wall (frame, screen). Variants: off, on1, on2 ----------
   tv: {
-    w: 40, h: 28, wall: true,
+    w: 80, h: 56, wall: true,
     draw(p, c, variant) {
-      p.rect(2, 26, 36, 2, "rgba(0,0,0,0.15)");   // shadow on the wall
-      p.rect(0, 0, 40, 26, shade(c.frame, -0.5));
-      p.rect(1, 1, 38, 24, c.frame);
-      p.rect(1, 1, 38, 1, shade(c.frame, 0.3));
+      roundRectF(p, 0, 0, 80, 52, c.frame);
+      p.rect(1, 1, 78, 2, shade(c.frame, 0.3));
+      p.rect(1, 49, 78, 2, shade(c.frame, -0.3));
 
       if (variant === "on1" || variant === "on2") {
         // A tiny cartoon: a pink blob hops on a hill
         const hop = variant === "on2" ? 1 : 0;
-        p.rect(3, 3, 34, 19, "#5ec8f2");
-        p.rect(3, 16, 34, 6, "#57b05a");
-        p.ellipse(28, 17, 8, 2, "#6cc46f");
-        p.ellipse(32, 7, 2, 2, "#ffd93d");
-        p.rect(7 + hop * 3, 6, 5, 1, "#ffffff");
-        const x = 13 + hop * 4;
-        const y = 11 - hop * 2;
-        p.rect(x, y, 6, 5, "#ff6b9d");
-        p.px(x + 1, y + 1, OUTLINE);
-        p.px(x + 4, y + 1, OUTLINE);
+        p.rect(5, 4, 70, 42, "#5ec8f2");
+        p.rect(5, 4, 70, 10, "#4bb8e6");
+        p.rect(5, 34, 70, 12, "#57b05a");
+        p.ellipse(56, 35, 16, 4, "#6cc46f");
+        p.ellipse(64, 13, 5, 5, "#ffd93d");
+        p.ellipse(18 + hop * 6, 13, 6, 2, "#ffffff");
+        const x = 26 + hop * 8, y = 22 - hop * 5;
+        p.ellipse(x + 6, 34, 6, 1, "#3f8f3a");                // its shadow
+        roundRectF(p, x, y, 12, 10, "#ff6b9d");
+        p.rect(x + 1, y + 1, 4, 2, "#ffa3c4");
+        p.rect(x + 3, y + 3, 2, 2, OUTLINE);
+        p.rect(x + 8, y + 3, 2, 2, OUTLINE);
       } else {
-        // Off: a dark screen with a soft shine
-        p.rect(3, 3, 34, 19, c.screen);
-        p.rect(5, 5, 7, 1, "rgba(255,255,255,0.18)");
-        p.rect(5, 6, 4, 1, "rgba(255,255,255,0.18)");
+        // Off: a dark screen with a soft reflection
+        p.rect(5, 4, 70, 42, c.screen);
+        for (let i = 0; i < 10; i++) p.px(10 + i, 14 - i, "rgba(255,255,255,0.18)");
+        for (let i = 0; i < 6; i++) p.px(10 + i, 20 - i, "rgba(255,255,255,0.12)");
       }
-      p.px(36, 23, variant === "normal" ? "#c1121f" : "#7fff7f");   // power light
+      p.rect(39, 48, 2, 1, shade(c.frame, 0.45));                       // logo
+      p.rect(72, 48, 2, 1, variant === "normal" ? "#c1121f" : "#7fff7f"); // power light
+
+      p.outline();
+      p.rect(4, 53, 72, 3, "rgba(0,0,0,0.12)");   // shadow on the wall
     },
   },
 
   // ---------- FLOOR LAMP (shade, metal). Variant: on ----------
   lamp: {
-    w: 12, h: 40,
+    w: 24, h: 80,
     draw(p, c, variant) {
       const on = variant === "on";
       const fill = on ? shade(c.shade, 0.5) : c.shade;
-      const edge = shade(c.shade, -0.45);
 
-      // The shade: a trapezoid, wider at the bottom
-      for (let y = 0; y < 12; y++) {
-        const half = 3 + Math.floor((y * 3) / 11);
-        p.rect(6 - half, y, half * 2, 1, fill);
-        p.px(6 - half, y, edge);
-        p.px(5 + half, y, edge);
+      // The shade: wider at the bottom, with soft folds
+      for (let y = 1; y < 24; y++) {
+        const half = 6 + Math.floor((y * 5) / 23);
+        for (let x = 12 - half; x < 12 + half; x++) {
+          const fold = (x + 1) % 4 === 0 ? -0.1 : 0;
+          p.px(x, y, shade(fill, fold + (x > 12 + half - 3 ? -0.15 : 0)));
+        }
       }
-      p.rect(3, 0, 6, 1, edge);
-      p.rect(0, 11, 12, 1, edge);
-      if (on) p.rect(4, 12, 4, 2, "#fff3b0");   // the glowing bulb
+      p.rect(6, 1, 12, 1, shade(fill, 0.2));
+      p.rect(1, 22, 22, 2, shade(c.shade, -0.3));            // trim at the bottom
+      if (on) p.rect(8, 24, 8, 3, "#fff3b0");                // the glowing bulb
 
       // Pole and round base
-      p.rect(5, 12, 2, 24, shade(c.metal, -0.3));
-      p.rect(5, 12, 1, 24, c.metal);
-      p.ellipse(6, 37, 5, 2, shade(c.metal, -0.4));
-      p.ellipse(6, 37, 4, 1, c.metal);
+      p.rect(11, 24, 2, 48, shade(c.metal, -0.2));
+      p.rect(11, 24, 1, 48, shade(c.metal, 0.3));
+      p.ellipse(12, 75, 9, 3, shade(c.metal, -0.3));
+      p.ellipse(12, 74, 8, 2, c.metal);
+      p.rect(9, 73, 4, 1, shade(c.metal, 0.4));
+
+      p.outline();
     },
   },
 
   // ---------- CHAIR, facing us (wood, seat) ----------
   chair: {
-    w: 18, h: 26,
+    w: 36, h: 52,
     draw(p, c) {
-      const line = shade(c.wood, -0.6);
-
-      // Back with a cushion
-      p.rect(1, 0, 16, 13, line);
-      p.rect(2, 1, 14, 11, c.wood);
-      p.rect(2, 1, 14, 1, shade(c.wood, 0.25));
-      p.rect(4, 3, 10, 8, c.seat);
-      p.rect(4, 10, 10, 1, shade(c.seat, -0.25));
+      const wood = c.wood;
+      // Back posts and top rail
+      for (const x of [4, 28]) { p.rect(x, 0, 4, 26, wood); p.rect(x, 0, 1, 26, shade(wood, 0.25)); }
+      bevelRect(p, 4, 0, 28, 6, wood);
+      // Back cushion with two buttons
+      roundRectF(p, 9, 7, 18, 16, c.seat);
+      p.rect(10, 8, 12, 2, shade(c.seat, 0.25));
+      p.rect(10, 20, 16, 2, shade(c.seat, -0.2));
+      p.px(14, 14, shade(c.seat, -0.35));
+      p.px(21, 14, shade(c.seat, -0.35));
 
       // Seat: top face light, front dark
-      p.rect(0, 12, 18, 8, shade(c.seat, -0.55));
-      p.rect(1, 13, 16, 4, shade(c.seat, 0.2));
-      p.rect(1, 17, 16, 2, shade(c.seat, -0.25));
+      roundRectF(p, 2, 24, 32, 11, shade(c.seat, 0.12));
+      p.rect(4, 25, 20, 2, shade(c.seat, 0.3));
+      p.rect(2, 35, 32, 4, shade(c.seat, -0.22));
+      bevelRect(p, 2, 38, 32, 3, wood);                      // wooden edge
 
-      // Legs
-      p.rect(1, 20, 3, 6, line);
-      p.rect(2, 20, 1, 5, shade(c.wood, -0.3));
-      p.rect(14, 20, 3, 6, line);
-      p.rect(15, 20, 1, 5, shade(c.wood, -0.3));
+      // Legs (the back ones are darker and shorter)
+      for (const x of [7, 25]) p.rect(x, 41, 3, 6, shade(wood, -0.35));
+      for (const x of [3, 29]) { p.rect(x, 41, 4, 11, shade(wood, -0.1)); p.rect(x, 41, 1, 11, shade(wood, 0.15)); }
+
+      p.outline();
     },
   },
 
   // ---------- SOFA, facing us (fabric) ----------
   sofa: {
-    w: 56, h: 32,
+    w: 112, h: 64,
     draw(p, c) {
       const f = c.fabric;
-      const line = shade(f, -0.6);
 
-      // Back with buttons
-      p.rect(4, 0, 48, 14, line);
-      p.rect(5, 1, 46, 12, shade(f, -0.2));
-      p.rect(5, 1, 46, 2, f);
-      for (const x of [17, 28, 39]) p.px(x, 7, shade(f, -0.45));
-
-      // Two seat cushions
-      p.rect(6, 12, 44, 12, line);
-      p.rect(7, 13, 20, 6, shade(f, 0.2));
-      p.rect(29, 13, 20, 6, shade(f, 0.2));
-      p.rect(7, 19, 20, 4, f);
-      p.rect(29, 19, 20, 4, f);
-
-      // Base
-      p.rect(6, 23, 44, 6, line);
-      p.rect(7, 23, 42, 5, shade(f, -0.4));
-
-      // Arms: light top, darker front
-      for (const x of [0, 48]) {
-        p.rect(x, 6, 8, 22, line);
-        p.rect(x + 1, 7, 6, 3, shade(f, 0.2));
-        p.rect(x + 1, 10, 6, 16, f);
-        p.rect(x + 1, 25, 6, 2, shade(f, -0.25));
+      // Back, with a rolled top and tufting buttons
+      roundRectF(p, 8, 0, 96, 28, shade(f, -0.12));
+      p.rect(9, 1, 94, 5, shade(f, 0.12));
+      p.rect(9, 1, 94, 1, shade(f, 0.3));
+      for (let x = 22; x < 100; x += 18) {
+        for (const [dx, y] of [[0, 12], [9, 20]]) {
+          p.px(x + dx, y, shade(f, -0.4));
+          p.px(x + dx + 1, y + 1, shade(f, 0.05));
+        }
       }
 
-      // A yellow throw pillow and little legs
-      p.rect(10, 8, 9, 8, "#b8860b");
-      p.rect(11, 9, 7, 6, "#ffd166");
-      p.px(14, 11, "#e0a800");
-      p.rect(2, 28, 3, 4, "#2b1d14");
-      p.rect(51, 28, 3, 4, "#2b1d14");
+      // Two seat cushions: top face light, front darker, a seam between them
+      for (const x of [14, 56]) {
+        roundRectF(p, x, 24, 42, 14, shade(f, 0.15));
+        p.rect(x + 2, 25, 30, 2, shade(f, 0.3));
+        p.rect(x, 38, 42, 9, f);
+        p.rect(x, 38, 42, 1, shade(f, -0.15));
+      }
+      p.rect(55, 24, 2, 23, shade(f, -0.3));
+
+      // Base
+      p.rect(8, 47, 96, 8, shade(f, -0.35));
+
+      // Arms: round light top, darker front
+      for (const x of [0, 96]) {
+        roundRectF(p, x, 12, 16, 9, shade(f, 0.15));
+        p.rect(x + 2, 13, 10, 2, shade(f, 0.3));
+        p.rect(x, 20, 16, 35, f);
+        p.rect(x + 14, 20, 2, 35, shade(f, -0.25));
+        p.rect(x, 52, 16, 3, shade(f, -0.3));
+      }
+
+      // A yellow throw pillow
+      roundRectF(p, 20, 14, 18, 16, "#ffd166");
+      p.rect(22, 15, 10, 2, "#ffe29a");
+      p.rect(20, 26, 18, 3, "#e0a800");
+      p.px(29, 21, "#c99400");
+
+      // Little wooden legs
+      for (const x of [6, 100]) p.rect(x, 55, 6, 9, "#4a3428");
+
+      p.outline();
     },
   },
 
   // ---------- BALL (color). Variant "roll" turns the stripe ----------
   ball: {
-    w: 8, h: 8,
+    w: 16, h: 16,
     draw(p, c, variant) {
-      const rows = variant === "roll"
-        ? ["..oooo..", ".oCCCCo.", "oCCCCWWo", "oCCCWWCo", "oWCCCCDo", "oWWCCDDo", ".oCDDDo.", "..oooo.."]
-        : ["..oooo..", ".oCCCCo.", "oCCWWCCo", "oCWWCCCo", "oCCCCCDo", "oCCCCDDo", ".oCDDDo.", "..oooo.."];
-      p.grid(rows, { o: shade(c.color, -0.55), C: c.color, D: shade(c.color, -0.25), W: "#ffffff" });
+      p.ellipse(8, 8, 7, 7, shade(c.color, -0.3));   // dark side...
+      p.ellipse(7, 7, 6, 6, c.color);                // ...the light covers most of it
+      if (variant === "roll") {
+        p.rect(3, 9, 9, 2, "#ffffff");
+        p.rect(5, 11, 5, 1, "#ffffff");
+      } else {
+        p.rect(5, 3, 2, 9, "#ffffff");
+        p.rect(7, 4, 1, 7, "#ffffff");
+      }
+      p.rect(4, 4, 2, 1, shade(c.color, 0.5));       // shine
+      p.outline();
     },
   },
 };
 
 // ---------------------------------------------------------
 // THE ROOM itself: wallpaper, floor planks and the door.
-// One big 320 × 200 picture behind everything.
+// One big 640 × 400 picture behind everything.
 // ---------------------------------------------------------
 function drawRoomPicture(colors) {
   const wall = colors.wall;
   const floor = colors.floor;
 
   return cachedPicture("room|" + wall + "|" + floor, WORLD.width, WORLD.height, (p) => {
-    // Wall with striped wallpaper and tiny dots
-    p.rect(0, 0, 320, 58, wall);
-    for (let x = 4; x < 320; x += 16) p.rect(x, 4, 1, 50, shade(wall, -0.06));
-    for (let x = 12; x < 320; x += 16) {
-      for (let y = 12; y < 52; y += 12) p.px(x, y, shade(wall, 0.3));
+    // ---------- WALL (y 0-115): striped wallpaper with little diamonds ----------
+    p.rect(0, 0, 640, 116, wall);
+    for (let x = 8; x < 640; x += 32) {
+      p.rect(x, 10, 4, 96, shade(wall, -0.05));
+      p.rect(x + 6, 10, 1, 96, shade(wall, 0.06));
     }
-    p.rect(0, 0, 320, 3, shade(wall, -0.3));      // ceiling trim
-    p.rect(0, 3, 320, 1, shade(wall, 0.2));
-    p.rect(0, 52, 320, 6, shade(wall, -0.08));    // wall gets darker near the floor
+    for (let y = 26; y < 100; y += 24) {
+      for (let x = 24 + ((y / 24) % 2) * 16; x < 640; x += 32) {
+        p.px(x, y - 2, shade(wall, 0.2));
+        p.rect(x - 1, y - 1, 3, 1, shade(wall, 0.2));
+        p.rect(x - 2, y, 5, 1, shade(wall, 0.14));
+        p.rect(x - 1, y + 1, 3, 1, shade(wall, 0.2));
+        p.px(x, y + 2, shade(wall, 0.2));
+      }
+    }
+    // Crown molding at the ceiling
+    p.rect(0, 0, 640, 4, shade(wall, -0.35));
+    p.rect(0, 4, 640, 2, shade(wall, 0.25));
+    p.rect(0, 6, 640, 3, shade(wall, -0.12));
+    p.rect(0, 9, 640, 1, shade(wall, -0.3));
+    // The wall gets darker near the floor
+    p.rect(0, 100, 640, 8, shade(wall, -0.06));
+    p.rect(0, 108, 640, 8, shade(wall, -0.11));
 
-    // Baseboard
-    p.rect(0, 58, 320, 1, "#a89580");
-    p.rect(0, 59, 320, 4, "#efe6d8");
-    p.rect(0, 63, 320, 1, "#b8a892");
+    // ---------- BASEBOARD (y 116-127) ----------
+    p.rect(0, 116, 640, 1, "#a89580");
+    p.rect(0, 117, 640, 2, "#fbf4e8");
+    p.rect(0, 119, 640, 6, "#efe6d8");
+    p.rect(0, 125, 640, 2, "#d8ccb8");
+    p.rect(0, 127, 640, 1, "#b8a892");
 
-    // Floor: rows of wooden planks, 8 pixels tall, ends staggered
+    // ---------- FLOOR (y 128-399): wooden planks, 16 pixels tall ----------
     for (let row = 0; row < 17; row++) {
-      const y = 64 + row * 8;
-      p.rect(0, y, 320, 8, row % 2 ? floor : shade(floor, 0.05));
-      p.rect(0, y + 7, 320, 1, shade(floor, -0.25));                  // gap between rows
-      for (let x = (row * 23) % 48; x < 320; x += 48) {
-        p.rect(x, y, 1, 7, shade(floor, -0.25));                      // plank ends
-        p.px(x + 1, y, shade(floor, 0.15));
+      const y = 128 + row * 16;
+      const offset = (row * 37) % 96;
+      for (let k = -1; k < 8; k++) {
+        const x = offset + k * 96;
+        const plank = shade(floor, (hash(row * 31 + k) - 0.5) * 0.12);   // each plank a bit different
+        p.rect(x, y, 96, 15, plank);
+        p.rect(x, y, 96, 1, shade(plank, 0.1));                          // light top edge
+        for (const gy of [4, 8, 11]) {                                   // grain
+          const gx = x + 4 + Math.floor(hash(row * 7 + k * 3 + gy) * 60);
+          p.rect(gx, y + gy, 10 + Math.floor(hash(gy + k + row) * 24), 1, shade(plank, -0.1));
+        }
+        if (hash(row * 13 + k * 17) > 0.82) {                            // a knot in the wood
+          const kx = x + 20 + Math.floor(hash(k + row) * 50);
+          p.ellipse(kx, y + 7, 3, 2, shade(plank, -0.18));
+          p.px(kx, y + 7, shade(plank, -0.35));
+        }
+        p.rect(x, y, 2, 15, shade(floor, -0.3));                         // plank end
+        p.rect(x + 2, y, 1, 15, shade(plank, 0.12));
       }
-      for (let x = ((row * 37) % 31) + 5; x < 320; x += 31) {
-        p.rect(x, y + 3, 6, 1, shade(floor, -0.1));                   // wood grain
-      }
+      p.rect(0, y + 15, 640, 1, shade(floor, -0.32));                    // gap between rows
     }
-    p.rect(0, 64, 320, 2, "rgba(0,0,0,0.18)");    // shadow where the floor meets the wall
-    p.rect(0, 66, 320, 1, "rgba(0,0,0,0.08)");
-    p.rect(0, 0, 3, 200, "rgba(0,0,0,0.2)");      // darker side edges, for depth
-    p.rect(317, 0, 3, 200, "rgba(0,0,0,0.2)");
+    // Soft shadows: where the floor meets the wall, and at the sides
+    for (let i = 0; i < 6; i++) p.rect(0, 128 + i, 640, 1, `rgba(0,0,0,${0.22 - i * 0.035})`);
+    for (let i = 0; i < 6; i++) {
+      p.rect(i, 0, 1, 400, `rgba(0,0,0,${0.2 - i * 0.03})`);
+      p.rect(639 - i, 0, 1, 400, `rgba(0,0,0,${0.2 - i * 0.03})`);
+    }
 
-    // The door (the character leaves through it to go outside)
-    p.rect(198, 18, 28, 46, "#5c4033");
-    p.rect(199, 19, 26, 45, "#d9c7a8");
-    p.rect(201, 21, 22, 43, "#5c4033");
-    p.rect(202, 22, 20, 42, "#9c6b3f");
-    p.rect(204, 25, 16, 14, "#8a5d36");
-    p.rect(205, 26, 14, 12, "#a87545");
-    p.rect(204, 43, 16, 17, "#8a5d36");
-    p.rect(205, 44, 14, 15, "#a87545");
-    p.rect(219, 42, 2, 2, "#ffd166");
-    p.rect(201, 66, 22, 4, "#52796f");            // doormat
-    p.rect(202, 67, 20, 2, "#84a98c");
+    // ---------- DOOR (x 396-451): you go out to the yard through it ----------
+    p.rect(390, 30, 68, 98, "#d9cdb8");                 // trim
+    p.rect(390, 30, 68, 2, "#fbf4e8");
+    p.rect(392, 34, 64, 94, "#efe6d8");
+    p.rect(398, 36, 52, 92, "#5c4033");                 // dark gap around the door
+    p.rect(400, 38, 48, 90, "#9c6b3f");                 // the door
+    p.rect(400, 38, 2, 90, "#b5824f");
+    p.rect(446, 38, 2, 90, "#7d5430");
+    for (const [px, py, ph] of [[405, 44, 32], [426, 44, 32], [405, 84, 38], [426, 84, 38]]) {
+      p.rect(px, py, 17, ph, "#8a5d36");               // recessed panels
+      p.rect(px, py, 17, 1, "#6d4a2b");
+      p.rect(px, py, 1, ph, "#6d4a2b");
+      p.rect(px, py + ph - 1, 17, 1, "#b5824f");
+      p.rect(px + 16, py, 1, ph, "#b5824f");
+    }
+    p.ellipse(441, 86, 2, 2, "#d4a017");                // knob
+    p.px(440, 85, "#ffe29a");
+    // Doormat
+    p.rect(402, 132, 44, 10, "#52796f");
+    p.rect(402, 134, 44, 2, "#84a98c");
+    p.rect(402, 138, 44, 2, "#84a98c");
+    for (let x = 403; x < 446; x += 3) { p.px(x, 131, "#84a98c"); p.px(x, 142, "#84a98c"); }
   });
 }

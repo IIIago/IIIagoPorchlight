@@ -18,8 +18,13 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 - **Pixel art everywhere:** room, furniture, character, and later the UI.
 - **3/4 top-down view:** back wall at the top, floor seen from above, furniture shows its top and front.
   The character walks anywhere on the floor and goes behind or in front of furniture (depth by height on screen).
-- Low resolution world (320 × 200 pixels) scaled up with sharp pixels.
-- Detailed and cozy: shading (light top, dark front), outlines, small props (mug, plant, curtains, door mat).
+- World of **640 × 400 pixels** scaled up with sharp pixels (doubled from 320 × 200 for more clarity).
+  The character is 32 × 48 pixels.
+- **Style reference: cozy farm/life games like Stardew Valley** (the feeling, not copied art):
+  warm saturated colors, 3-4 shades per color with light from the top-left,
+  **soft colored outlines** (each shape's edge is a darker version of its own color, not black),
+  big readable faces with shiny eyes, lots of small texture (wood grain, grass tufts, shingles, folds).
+- Detailed and cozy: shading (light top, dark front), small props (mug, books, plant, curtains, door mat).
 - **Built for customization:** every sprite is drawn from the item's colors, so any furniture can be recolored.
   The character is built in layers (body, clothes, hair, extras) so hair, clothes and accessories can be swapped.
 - Original art made for this game (no copied sprites).

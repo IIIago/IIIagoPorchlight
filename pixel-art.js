@@ -8,10 +8,12 @@
 //   - colors stay customizable: we redraw with the player's colors
 //   - no files to download, and easy to change
 //
-// The whole room is a 320 × 200 pixel world (16:10, like the screen).
+// The whole room is a 640 × 400 pixel world (16:10, like the screen).
+// Style reference: cozy farm/life games like Stardew Valley:
+// warm colors, 3-4 shades per color, soft dark outlines.
 // =========================================================
 
-const WORLD = { width: 320, height: 200 };
+const WORLD = { width: 640, height: 400 };
 
 // Converts world pixels to % of the room, for CSS positions.
 function worldX(x) { return (x / WORLD.width) * 100 + "%"; }
@@ -42,6 +44,7 @@ function shade(hex, amount) {
 //   p.rect(x, y, w, h, color)    a filled rectangle
 //   p.ellipse(cx, cy, rx, ry, color)  a filled oval
 //   p.grid(rows, colors, x, y)   a picture from text (see below)
+//   p.outline()                  a soft outline around everything drawn
 // Returns the picture as an image address (a "data URL").
 function makePicture(w, h, draw) {
   const canvas = document.createElement("canvas");
@@ -76,6 +79,28 @@ function makePicture(w, h, draw) {
         }
       });
     },
+    // A SOFT OUTLINE: every empty pixel touching a colored one becomes a
+    // DARK version of that color. A red shirt gets a dark red edge, hair a
+    // dark hair edge... softer than black lines (pixel artists call it "sel-out").
+    // Call it after drawing the shapes, and before see-through shadows.
+    outline(amount = -0.6) {
+      const image = ctx.getImageData(0, 0, w, h);
+      const d = image.data;                      // 4 numbers per pixel: red, green, blue, alpha
+      const result = new Uint8ClampedArray(d);
+      const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 200;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (d[(y * w + x) * 4 + 3] > 0) continue;   // already colored
+          // A solid neighbor above, below, left or right?
+          const n = [[x, y - 1], [x, y + 1], [x - 1, y], [x + 1, y]].find(([nx, ny]) => solid(nx, ny));
+          if (!n) continue;
+          const from = (n[1] * w + n[0]) * 4, to = (y * w + x) * 4;
+          for (let i = 0; i < 3; i++) result[to + i] = d[from + i] * (1 + amount);   // darker
+          result[to + 3] = 255;
+        }
+      }
+      ctx.putImageData(new ImageData(result, w, h), 0, 0);
+    },
   };
 
   draw(p);
@@ -89,4 +114,12 @@ const pictureCache = {};
 function cachedPicture(key, w, h, draw) {
   if (!pictureCache[key]) pictureCache[key] = makePicture(w, h, draw);
   return pictureCache[key];
+}
+
+// A "random" number from 0 to 1 that is always the same for the same n.
+// Used for natural-looking details (wood grain, grass) that don't
+// change every time the picture is drawn.
+function hash(n) {
+  const x = Math.sin(n * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
 }

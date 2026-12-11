@@ -22,13 +22,13 @@ let editingLayout = false;
 //   { item, el, grabX, grabY }  grab = where you grabbed it, from its corner
 let drag = null;
 
-// Where things can go, in world pixels (the room is 320 × 200)
-const WALL_TOP = 4;      // wall things: below the ceiling trim...
-const WALL_BOTTOM = 60;  // ...and above the baseboard
-const FLOOR_TOP = 66;    // the floor starts here
-const SNAP = 2;          // positions jump 2 pixels at a time: neater, pixel-sharp
-const GRASS_TOP = 118;   // yard: below the house...
-const GRASS_BOTTOM = 162; // ...and above the sidewalk (feet of the decoration)
+// Where things can go, in world pixels (the room is 640 × 400)
+const WALL_TOP = 10;      // wall things: below the ceiling trim...
+const WALL_BOTTOM = 118;  // ...and above the baseboard
+const FLOOR_TOP = 132;    // the floor starts here
+const SNAP = 2;           // positions jump 2 pixels at a time: neater, pixel-sharp
+const GRASS_TOP = 236;    // yard: below the house...
+const GRASS_BOTTOM = 324; // ...and above the sidewalk (feet of the decoration)
 
 // Connects the button and the dragging. main.js calls this once.
 function setupLayout() {
@@ -139,7 +139,7 @@ function keepInPlace(item, x, y) {
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const snap = (value) => Math.round(value / SNAP) * SNAP;
 
-  x = snap(clamp(x, 2, WORLD.width - 2 - sprite.w));
+  x = snap(clamp(x, 4, WORLD.width - 4 - sprite.w));
 
   if (currentScene === "yard") {
     // Yard: the decoration's FEET (bottom edge) must be on the grass
@@ -155,11 +155,11 @@ function keepInPlace(item, x, y) {
     }
   } else if (sprite.flat) {
     // Rugs: fully on the floor
-    y = snap(clamp(y, FLOOR_TOP, WORLD.height - 1 - sprite.h));
+    y = snap(clamp(y, FLOOR_TOP, WORLD.height - 2 - sprite.h));
   } else {
     // Standing furniture: its FEET (bottom edge) must be on the floor.
     // Its top can cover the wall: that's how 3/4 view works.
-    y = snap(clamp(y, FLOOR_TOP + 2 - sprite.h, WORLD.height - 1 - sprite.h));
+    y = snap(clamp(y, FLOOR_TOP + 4 - sprite.h, WORLD.height - 2 - sprite.h));
   }
   return { x, y };
 }

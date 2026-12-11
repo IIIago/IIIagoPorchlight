@@ -12,10 +12,10 @@
 // Where each new decoration first appears (world pixels, top-left
 // corner), and its colors. Move it after with Edit layout.
 const DECORATION_LOOKS = {
-  flowers: { x: 108, y: 128, colors: { petals: "#ff7eb6" } },
-  bush:    { x: 60,  y: 124, colors: { leaves: "#4f9a3c" } },
-  tree:    { x: 16,  y: 98,  colors: { leaves: "#3f8f3a", trunk: "#7a4b2a" } },
-  gnome:   { x: 200, y: 132, colors: { hat: "#e63946" } },
+  flowers: { x: 216, y: 256, colors: { petals: "#ff7eb6" } },
+  bush:    { x: 120, y: 248, colors: { leaves: "#4f9a3c" } },
+  tree:    { x: 32,  y: 196, colors: { leaves: "#3f8f3a", trunk: "#7a4b2a" } },
+  gnome:   { x: 400, y: 264, colors: { hat: "#e63946" } },
 };
 
 // Flower beds get a random color, so a garden full of them looks alive
@@ -63,7 +63,7 @@ function placeDecoration(decorId) {
 
   // Each new one a bit to the right of the last, so they don't pile up
   const sameKind = state.yard.objects.filter((item) => item.type === decorId).length;
-  const x = 10 + ((looks.x - 10 + sameKind * 22) % (WORLD.width - 20 - sprite.w));
+  const x = 20 + ((looks.x - 20 + sameKind * 44) % (WORLD.width - 40 - sprite.w));
 
   const colors = { ...looks.colors };
   if (decorId === "flowers") colors.petals = pickRandom(PETAL_COLORS);
@@ -157,9 +157,9 @@ function scheduleNeighbor(ms) {
 function addNeighbor() {
   const facing = Math.random() < 0.5 ? 1 : -1;   // walking right or left
   const n = {
-    x: facing === 1 ? -10 : WORLD.width + 10,     // start just off the screen
-    y: Math.round(randomBetween(165, 174)),       // somewhere on the sidewalk
-    speed: randomBetween(18, 30),                 // pixels per second
+    x: facing === 1 ? -20 : WORLD.width + 20,     // start just off the screen
+    y: Math.round(randomBetween(330, 348)),       // somewhere on the sidewalk
+    speed: randomBetween(36, 60),                 // pixels per second
     facing: facing,
     look: pickRandom(neighborLooks),
     el: document.createElement("div"),
@@ -176,7 +176,7 @@ function moveNeighbors() {
     n.x += (n.facing * n.speed) / 30;
 
     // Walked off the screen? Gone.
-    if (n.x < -20 || n.x > WORLD.width + 20) {
+    if (n.x < -40 || n.x > WORLD.width + 40) {
       n.el.remove();
       neighbors.splice(neighbors.indexOf(n), 1);
       continue;

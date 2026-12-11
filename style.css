@@ -73,7 +73,7 @@ body {
 
 /* =========================================================
    PIXEL ART
-   Every picture is tiny (the room is 320 × 200 pixels) and scaled up.
+   Every picture is small (the room is 640 × 400 pixels) and scaled up.
    "image-rendering: pixelated" keeps the pixels sharp squares
    instead of blurring them.
    ========================================================= */
@@ -162,7 +162,7 @@ body {
 }
 
 /* =========================================================
-   CHARACTER (pixel art: 16 × 24 pixels = 5% × 12% of the room)
+   CHARACTER (pixel art: 32 × 48 pixels = 5% × 12% of the room)
    The element's (left, top) point is where the FEET are:
    translate(-50%, -100%) moves the picture up and left onto it.
    ========================================================= */
@@ -495,7 +495,7 @@ button.trait-row:hover { background: rgba(255, 255, 255, 0.3); }
    ========================================================= */
 .look-preview {
   display: block;
-  width: 64px;                 /* the 16 × 24 picture, 4 times bigger */
+  width: 64px;                 /* the 32 × 48 picture, 2 times bigger */
   height: 96px;
   margin: 0 auto;
   image-rendering: pixelated;
