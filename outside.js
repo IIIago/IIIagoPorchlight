@@ -72,6 +72,15 @@ function refreshOutside() {
 }
 
 // What the popup shows, depending on the situation.
+// A warning about the health risk of this place (the playtest got Exhausted with no warning)
+function tripRiskHtml(traitId, level) {
+  return (RULES.health.risks.gather[traitId] || []).map(([status, chance]) => {
+    const info = RULES.health.states[status];
+    const percent = Math.round(getRiskChance(status, chance, level) * 100);
+    return `<p class="small">⚠️ ${percent}% chance to come back ${info.icon} ${info.name} (${healthEffectsText(status)} for ${info.hours}h). Higher levels are safer.</p>`;
+  }).join("");
+}
+
 // " · ❄️ Winter +25%" on the season's place (seasons.js), or nothing
 function seasonTag(traitId) {
   const season = RULES.seasons.list[currentSeason()];
@@ -132,8 +141,9 @@ function drawOutsideMenu() {
 
   return `
     <h3>${place.icon} ${place.place} · ${trait.icon} ${trait.name} Lv ${level}</h3>
-    <p class="small">Each level brings +${RULES.gathering.bonusPerLevel * 100}% materials.
-      Short trips give more per hour!${seasonTag(trait.id)}</p>
+    <p class="small">Your level ${level}: ×${getLevelBonus(level).toFixed(2)} materials (level ${level + 1}: ×${getLevelBonus(level + 1).toFixed(2)}).
+      Short trips give a bit more per hour.${seasonTag(trait.id)}</p>
+    ${tripRiskHtml(trait.id, level)}
     ${placeFindsHtml(trait.id)}
     ${petPickerHtml()}
     ${trips}`;

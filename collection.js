@@ -131,7 +131,7 @@ function rollRareFind(activity, report) {
   const [id, name] = items.find((item) => item[2] === rarity);
   let text;
   if (collect("finds", [id]).length) {
-    text = "✨ A rare find: " + name + " (" + rarity + ")! It's in your Collection.";
+    text = "✨ You found something for your Collection: " + name + " (" + rarity + " find)!";
     playSound(rarity === "legendary" ? "levelup" : "perfect");
   } else {
     const gold = RULES.finds.duplicateGold[rarity];

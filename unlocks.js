@@ -72,7 +72,7 @@ function checkPlayerLevel() {
   state.levelSeen = level;
   for (const unlock of opened) {
     state.unlocked.push(unlock.id);
-    state.newUnlocks.push(unlock.id);
+    if (!/^pet\d$/.test(unlock.id)) state.newUnlocks.push(unlock.id);   // a pet slot has no app to tag "NEW"
   }
   saveState();
   if (opened.some((unlock) => unlock.id === "social")) sendWelcome();   // messages.js: a neighbor says hi

@@ -512,7 +512,7 @@ button { font-family: inherit; }
 }
 .recipe-top { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
 .recipe-name { flex: 1; display: flex; flex-direction: column; }
-.recipe .small { text-transform: capitalize; }
+.recipe .small::first-letter { text-transform: uppercase; }   /* only the first letter (Title Case read "Find It On Trips To...") */
 .cost { margin-right: 4px; white-space: nowrap; }
 .cost .px-icon { width: 16px; height: 16px; margin-right: 1px; }
 

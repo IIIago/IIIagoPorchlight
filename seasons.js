@@ -34,10 +34,10 @@ function today() {
   return new Date();
 }
 
-// "2026-12-11": today's day, to know if you already claimed the daily gift
+// Today's GAME day (the same day as the quest board: game-rules.js getQuestDay),
+// to know if you already claimed the daily gift
 function todayKey() {
-  const d = today();
-  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  return "day-" + getQuestDay(Date.now());
 }
 
 // ---------------------------------------------------------

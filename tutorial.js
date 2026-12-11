@@ -85,7 +85,7 @@ const TUTORIAL_STEPS = [
       updateHud();
       notify("🎁 " + tutorialGuide().name + " gave you " + Object.entries(RULES.tutorial.gift).map(([t, n]) => n + " " + thingName(t)).join(", ") + ".");
     },
-    text: () => "Welcome back! I put some cloth in your bag 🎁. Let's decorate: open your <b>phone</b>, then <b>Craft</b>, and make a <b>Band poster</b>.",
+    text: () => "Welcome back! I put some cloth in your bag 🎁. Let's decorate: open your <b>phone</b>, then <b>Craft</b>, and make a <b>Band poster</b> (in <b>" + RULES.crafting.recipes.poster.section + "</b>).",
     target: craftTarget,
     done: () => state.activity && state.activity.type === "craft" },
   { id: "crafting",

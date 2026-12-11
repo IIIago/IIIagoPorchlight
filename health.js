@@ -18,11 +18,19 @@ function getHealth() {
   return RULES.health.states[state.health.status];
 }
 
-// Changes a reward by the current state's effect.
+// The state that counts for an activity's reward: the one you had when it STARTED (F7).
+// Before, a 12h trip could "skip" a 4h state, and a state that began when you came back
+// spoiled a trip it had nothing to do with. Not doing anything? Your state now.
+function rewardHealth() {
+  const started = state.activity && state.activity.health;
+  return started && Object.hasOwn(RULES.health.states, started) ? RULES.health.states[started] : getHealth();
+}
+
+// Changes a reward by the health state's effect (see rewardHealth).
 //   applyHealth(100, "xp") while Sick (xp 0.8) -> 80
 // It also adds your home's SET bonuses (home.js), e.g. the Home office: +10% work pay.
 function applyHealth(amount, kind) {
-  const effect = (getHealth().effects[kind] || 1) * homeEffect(kind);
+  const effect = (rewardHealth().effects[kind] || 1) * homeEffect(kind);
   return effect !== 1 ? Math.round(amount * effect) : amount;
 }
 

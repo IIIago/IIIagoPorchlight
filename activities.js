@@ -51,6 +51,7 @@ function startActivity(activity) {
 
   const now = Date.now();   // milliseconds since 1970: the usual way to store time
   activity.startedAt = now;
+  activity.health = state.health.status;   // health.js: the state when you START counts for the reward
   activity.endsAt = now + activity.hours * RULES.secondsPerGameHour * 1000;
   // The tutorial's first trip and first craft are quick (tutorial.js)
   const cap = tutorialTimeCap(activity);
@@ -77,7 +78,7 @@ function checkActivity() {
 function finishActivity() {
   const activity = state.activity;
   const before = ownedSnapshot();         // notifications.js: to see what went up
-  const blueprintsBefore = state.blueprints.length;
+  tripBlueprintsFound = [];               // blueprints.js fills it during the trip
   const report = { title: "", notes: [] };
   let message = "";
 
@@ -140,9 +141,10 @@ function finishActivity() {
     }
   }
 
-  // A new blueprint found on this trip? Show its furniture.
-  for (const recipeId of state.blueprints.slice(blueprintsBefore)) {
-    report.notes.push({ picture: furnitureThumb(recipeId), text: "📘 New blueprint: " + RULES.crafting.recipes[recipeId].name + "! You can craft it now." });
+  // A blueprint found on this trip? Show its furniture.
+  for (const found of tripBlueprintsFound) {
+    const name = RULES.crafting.recipes[found.recipeId].name;
+    report.notes.push({ picture: furnitureThumb(found.recipeId), text: "📘 " + (found.isNew ? "New blueprint: " : "Blueprint: ") + name + "! You can craft one (you have " + blueprintCopies(found.recipeId) + ")." });
   }
 
   // Chance rolls for the health state (health.js), AFTER the reward,

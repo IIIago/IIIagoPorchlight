@@ -6,7 +6,11 @@
 //   - the place's SPECIAL MATERIAL (oak planks, copper wire, pearls...),
 //     which your home can never make and the Market never sells
 //   - sometimes a BLUEPRINT: the plans for better furniture.
-//     Without the blueprint, you can't craft it.
+//     Without the blueprint, you can't craft it. A blueprint is USED UP
+//     when you craft (decided 2026-12-11, fun pass F7): each piece needs
+//     its own blueprint, so trips stay worth it and nobody spams pianos.
+//     state.blueprints      -> every blueprint you EVER found (for the lists)
+//     state.blueprintCopies -> how many of each you HAVE now: { piano: 2 }
 // So upgrading your home means going out. The numbers are in
 // game-rules.js (RULES.special).
 //
@@ -16,13 +20,27 @@
 
 // Do you have what you need to craft this? (true if it needs no blueprint)
 function hasBlueprint(recipeId) {
-  return !blueprintPlace(recipeId) || state.blueprints.includes(recipeId);
+  return !blueprintPlace(recipeId) || blueprintCopies(recipeId) > 0;
 }
 
-// The blueprints still hidden at a place
+// How many copies of this blueprint you have
+function blueprintCopies(recipeId) {
+  return state.blueprintCopies[recipeId] || 0;
+}
+
+// Crafting uses one copy (crafting.js calls this when you start)
+function useBlueprint(recipeId) {
+  if (!blueprintPlace(recipeId) || blueprintCopies(recipeId) <= 0) return;
+  state.blueprintCopies[recipeId]--;
+}
+
+// The blueprints you never found at a place
 function blueprintsLeft(placeId) {
   return (RULES.special.blueprints[placeId] || []).filter((id) => !state.blueprints.includes(id));
 }
+
+// The blueprints found on the trip that just ended (activities.js shows them in the report)
+let tripBlueprintsFound = [];
 
 // All blueprints in the game, and how many you found
 function blueprintCount() {
@@ -70,9 +88,11 @@ function rollTripFinds(placeId, hours, extraChance = 0) {
     text += " +" + amount + " " + material.name.toLowerCase() + "!";
   }
 
-  // 2. Maybe a blueprint (if this place still hides some)
+  // 2. Maybe a blueprint. Every place always has some (they're used up when you craft).
+  //    One you never found is more likely (RULES.special.newBlueprintChance).
+  const all = RULES.special.blueprints[placeId] || [];
   const left = blueprintsLeft(placeId);
-  if (left.length) {
+  if (all.length) {
     const pity = tripsWithout(placeId) >= RULES.special.pityTrips - 1;
     const roll = Math.random();
     const found = pity || roll < getBlueprintChance(hours) + extraChance;
@@ -80,10 +100,15 @@ function rollTripFinds(placeId, hours, extraChance = 0) {
       ", blueprint roll " + roll.toFixed(2) + " vs " + Math.round(getBlueprintChance(hours) * 100) + "%" + (pity ? " (pity!)" : "") +
       (found ? " -> FOUND" : ""));
     if (found) {
-      const recipeId = left[Math.floor(Math.random() * left.length)];
-      state.blueprints.push(recipeId);
+      const pickNew = left.length && Math.random() < RULES.special.newBlueprintChance;
+      const pool = pickNew ? left : all;
+      const recipeId = pool[Math.floor(Math.random() * pool.length)];
+      const isNew = !state.blueprints.includes(recipeId);
+      if (isNew) state.blueprints.push(recipeId);
+      state.blueprintCopies[recipeId] = blueprintCopies(recipeId) + 1;
       state.blueprintLuck[placeId] = 0;
-      text += " 📘 New blueprint: " + RULES.crafting.recipes[recipeId].name + "! You can craft it now.";
+      tripBlueprintsFound.push({ recipeId, isNew });
+      text += " 📘 " + (isNew ? "New blueprint" : "Blueprint") + ": " + RULES.crafting.recipes[recipeId].name + "! You can craft one.";
     } else {
       state.blueprintLuck[placeId] = tripsWithout(placeId) + 1;
     }
@@ -99,9 +124,10 @@ function rollTripFinds(placeId, hours, extraChance = 0) {
 function blueprintLine(recipeId) {
   const place = blueprintPlace(recipeId);
   if (!place) return "";
-  return hasBlueprint(recipeId)
-    ? `<div class="small blueprint-line found">${pixelIcon("blueprint")} Blueprint found</div>`
-    : `<div class="small blueprint-line">${pixelIcon("lock")} Needs its blueprint: find it on trips to the <b>${placeName(place)}</b></div>`;
+  const copies = blueprintCopies(recipeId);
+  return copies > 0
+    ? `<div class="small blueprint-line found">${pixelIcon("blueprint")} You have ${copies} blueprint${copies === 1 ? "" : "s"} (crafting uses one)</div>`
+    : `<div class="small blueprint-line">${pixelIcon("lock")} Needs a blueprint: find one on trips to ${thePlace(place)}</div>`;
 }
 
 // On a place's page in the trip menu: its special material and blueprints
@@ -111,7 +137,8 @@ function placeFindsHtml(placeId) {
   const left = blueprintsLeft(placeId);
   const pieces = list.map((id) => {
     const owned = state.blueprints.includes(id);
-    return `<span class="set-piece ${owned ? "owned" : ""}" title="${RULES.crafting.recipes[id].name}${owned ? " (found)" : " (not found yet)"}">${furnitureThumb(id)}</span>`;
+    const copies = blueprintCopies(id);
+    return `<span class="set-piece ${owned ? "owned" : ""}" title="${RULES.crafting.recipes[id].name}${owned ? " (you have " + copies + ")" : " (not found yet)"}">${furnitureThumb(id)}</span>`;
   }).join("");
   const pityLeft = RULES.special.pityTrips - tripsWithout(placeId);
   return `
@@ -119,10 +146,8 @@ function placeFindsHtml(placeId) {
       <div>${pixelIcon(material.id)} Special here: <b>${material.name}</b> <span class="small">(only from trips)</span></div>
       <div class="small">${pixelIcon("blueprint")} Blueprints here: ${list.length - left.length} / ${list.length} found</div>
       <div class="set-pieces">${pieces}</div>
-      <div class="small">${left.length
-        ? "Chance per trip: " + RULES.gathering.trips.map((t) => t.hours + "h " + Math.round(getBlueprintChance(t.hours) * 100) + "%").join(" · ") +
-          ". One is guaranteed within " + pityLeft + " trip" + (pityLeft === 1 ? "" : "s") + "."
-        : "You found every blueprint here!"}</div>
+      <div class="small">Chance per trip: ${RULES.gathering.trips.map((t) => t.hours + "h " + Math.round(getBlueprintChance(t.hours) * 100) + "%").join(" · ")}.
+        One is guaranteed within ${pityLeft} trip${pityLeft === 1 ? "" : "s"}. Each blueprint is used up when you craft.</div>
     </div>`;
 }
 
@@ -140,6 +165,16 @@ function specialOnTrip(placeId, hours) {
 // and sane pity counters.
 function setupBlueprints() {
   state.blueprints = [...new Set(state.blueprints.filter((id) => typeof id === "string" && blueprintPlace(id)))];
+  // Copies: saves from before F7 had none (blueprints were forever): 1 free copy of each you found
+  // (only a MISSING field means an old save: a broken one gets nothing, or editing it would be a free-blueprint trick)
+  const old = state.blueprintCopies === undefined;
+  const valid = state.blueprintCopies && typeof state.blueprintCopies === "object" && !Array.isArray(state.blueprintCopies);
+  const saved = old ? Object.fromEntries(state.blueprints.map((id) => [id, 1])) : valid ? state.blueprintCopies : {};
+  state.blueprintCopies = {};
+  for (const id of state.blueprints) {
+    const n = saved[id];
+    state.blueprintCopies[id] = Number.isInteger(n) && n >= 0 ? Math.min(n, 99) : 0;
+  }
   const luck = {};
   for (const place of Object.keys(RULES.special.blueprints)) {
     const n = state.blueprintLuck[place];
@@ -151,11 +186,13 @@ function setupBlueprints() {
 // Dev panel cheats
 function devAllBlueprints() {
   state.blueprints = Object.values(RULES.special.blueprints).flat();
+  for (const id of state.blueprints) state.blueprintCopies[id] = blueprintCopies(id) + 5;
   saveState();
-  showMessage("Dev: you have every blueprint.");
+  showMessage("Dev: +5 copies of every blueprint.");
 }
 function devForgetBlueprints() {
   state.blueprints = [];
+  state.blueprintCopies = {};
   saveState();
   showMessage("Dev: blueprints forgotten.");
 }

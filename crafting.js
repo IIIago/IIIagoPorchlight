@@ -77,13 +77,35 @@ function amountOwned(thing) {
   return thing === "gold" ? state.gold : state.resources[thing];
 }
 
+// How many of this thing you own: every room + the yard (house.js)
+function ownedCount(type) {
+  return [...allRoomObjects(), ...state.yard.objects].filter((item) => item.type === type).length;
+}
+
+// Does it produce something at home? (then each copy costs more: RULES.crafting.copyCost)
+function isProducer(type) {
+  return Object.hasOwn(RULES.home.production, type);
+}
+
+// Your level in a recipe's trait (0 if it needs none)
+function recipeTraitLevel(recipeId) {
+  const trait = RULES.crafting.recipes[recipeId].trait;
+  return trait ? getLevel(state.traits[trait]) : 0;
+}
+
+// What crafting it costs YOU now: fewer materials with a high trait level,
+// more for every copy you own of a thing that produces (game-rules.js: getCraftCost)
+function craftCost(recipeId) {
+  return getCraftCost(RULES.crafting.recipes[recipeId].cost, recipeTraitLevel(recipeId), ownedCount(recipeId), isProducer(recipeId));
+}
+
 // Says why you can't craft something, or returns "" if you can.
 function whyCantCraft(recipeId) {
   const recipe = RULES.crafting.recipes[recipeId];
 
   if (recipe.event) return "Only from Quests › Events";   // seasons.js: event items aren't crafted
   if (roomIsFull()) return "Room is full";
-  if (state.activity) return "Busy";
+  if (state.activity) return "Busy: one thing at a time";
 
   if (!hasBlueprint(recipeId)) return "Needs its blueprint";   // blueprints.js
 
@@ -91,8 +113,9 @@ function whyCantCraft(recipeId) {
     return "Needs " + getTrait(recipe.trait).name + " Lv " + recipe.level;
   }
 
-  for (const thing in recipe.cost) {
-    const missing = recipe.cost[thing] - amountOwned(thing);
+  const cost = craftCost(recipeId);
+  for (const thing in cost) {
+    const missing = cost[thing] - amountOwned(thing);
     if (missing > 0) return "Needs " + missing + " more " + thingName(thing);   // "oak" -> "oak planks"
   }
   return "";   // empty text = nothing stops you
@@ -104,20 +127,23 @@ function startCraft(recipeId) {
   const recipe = RULES.crafting.recipes[recipeId];
   if (whyCantCraft(recipeId) !== "") return;
 
-  // Pay. Negative numbers remove gold / resources.
-  for (const thing in recipe.cost) {
-    if (thing === "gold") addGold(-recipe.cost[thing]);
-    else addResource(thing, -recipe.cost[thing]);
+  // Pay. Negative numbers remove gold / resources. A blueprint is used up too.
+  const cost = craftCost(recipeId);
+  for (const thing in cost) {
+    if (thing === "gold") addGold(-cost[thing]);
+    else addResource(thing, -cost[thing]);
   }
+  useBlueprint(recipeId);   // blueprints.js
   updateHud();
 
   startActivity({ type: "craft", recipe: recipeId, hours: craftHours(recipeId) });
 }
 
-// How long a craft takes: faster with the Music room set (home.js)
-// e.g. 4 hours / 1.1 = 3.64 hours
+// How long a craft takes: faster with your trait level (game-rules.js: getCraftHours)
+// and the Music room set (home.js). e.g. 4 hours, level 2 (-10%) / 1.1 = 3.27 hours
 function craftHours(recipeId) {
-  return Math.round((RULES.crafting.recipes[recipeId].hours / homeEffect("craft")) * 100) / 100;
+  const hours = getCraftHours(RULES.crafting.recipes[recipeId].hours, recipeTraitLevel(recipeId));
+  return Math.round((hours / homeEffect("craft")) * 100) / 100;
 }
 
 // Puts a new furniture in the room you're in (when crafting ends, or from the dev panel).
@@ -129,6 +155,35 @@ function placeFurniture(recipeId) {
   drawRoom();
 }
 
+// A free place for a new piece: its default spot if nothing is there, else the closest free
+// spot (wall things stay on the wall). Never under the buttons at the bottom of the screen.
+function findFreeSpot(sprite, looks) {
+  // (while an old save is being upgraded, there's no room yet: then any default spot is fine)
+  const ready = typeof state !== "undefined" && state && state.room && state.extraRooms;
+  const others = ready ? homeRoom().objects.filter((o) => FURNITURE_SPRITES[o.type]) : [];
+  const sameLayer = (o) => {
+    const s = FURNITURE_SPRITES[o.type];
+    return !!s.wall === !!sprite.wall && !!s.flat === !!sprite.flat && !s.small;
+  };
+  const free = (x, y) => {
+    if (x < 4 || x + sprite.w > WORLD.width - 4) return false;
+    if (!sprite.wall && y + sprite.h > 356) return false;                // the bottom: buttons and chat
+    if (!sprite.wall && x < 180 && y + sprite.h > 320) return false;     // the room bar, phone and tool buttons
+    return !others.filter(sameLayer).some((o) => {
+      const s = FURNITURE_SPRITES[o.type];
+      return x < o.x + s.w && x + sprite.w > o.x && y < o.y + s.h && y + sprite.h > o.y;   // rectangles overlap?
+    });
+  };
+  if (free(looks.x, looks.y)) return { x: looks.x, y: looks.y };
+  // Try spots around the default one, closest first
+  const spots = [];
+  const ys = sprite.wall ? [looks.y] : [];
+  if (!sprite.wall) for (let y = 130; y + sprite.h <= 356; y += 8) ys.push(y);
+  for (const y of ys) for (let x = 4; x + sprite.w <= WORLD.width - 4; x += 8) spots.push({ x, y });
+  spots.sort((a, b) => Math.hypot(a.x - looks.x, a.y - looks.y) - Math.hypot(b.x - looks.x, b.y - looks.y));
+  return spots.find((spot) => free(spot.x, spot.y)) || { x: looks.x, y: looks.y };   // full room: the default spot
+}
+
 // A new furniture item, in its default place, with its default colors.
 function createFurnitureItem(recipeId) {
   const looks = FURNITURE_LOOKS[recipeId];
@@ -137,11 +192,10 @@ function createFurnitureItem(recipeId) {
 
   // Small things try to find a free spot on a desk or table first.
   // Others go to their default place, a bit to the right for each copy.
+  // Others go to their default place, or the nearest FREE spot (F7: the playtest saw a
+  // Christmas tree land on the bed, and dumbbells hide behind the buttons).
   let place = sprite.small ? findTableSpot(sprite) : null;
-  if (!place) {
-    const room = WORLD.width - 8 - sprite.w;
-    place = { x: 4 + ((looks.x - 4 + count * 40) % room), y: looks.y };
-  }
+  if (!place) place = findFreeSpot(sprite, looks);
 
   return {
     id: recipeId + "-" + Date.now() + "-" + count,   // unique, e.g. "chair-1765390000000-0"

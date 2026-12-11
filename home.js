@@ -35,6 +35,11 @@ function homeReport() {
 
 // A set bonus as a multiplier: homeEffect("gold") -> 1.1 with the Home office.
 // health.js (applyHealth) and crafting.js use it.
+// Comfort -> the production bonus in %: comfort 40 -> +20% (RULES.home.comfortPerPoint)
+function comfortPercent(comfort) {
+  return Math.round(comfort * RULES.home.comfortPerPoint * 100);
+}
+
 function homeEffect(kind) {
   if (!state) return 1;
   return 1 + (homeReport().effects[kind] || 0);
@@ -184,7 +189,7 @@ function updateComfortChip() {
   if (!chip) return;
   const comfort = homeReport().comfort;
   chip.innerHTML = pixelIcon("myhome") + " " + comfort;
-  chip.title = "Comfort " + comfort + ": your home makes +" + comfort + "%. Click for My Home.";
+  chip.title = "Comfort " + comfort + ": your home makes +" + comfortPercent(comfort) + "%. Click for My Home.";
 }
 
 // ---------------------------------------------------------
@@ -243,7 +248,7 @@ function drawHomeTab(report) {
 
   const stored = Object.keys(ready).length ? haulHtml(ready) : `<span class="small">Nothing yet</span>`;
   const makes = Object.entries(report.perHour)
-    .map(([res, n]) => `<span class="cost">${pixelIcon(res)}${shortNumber(n)}</span>`).join(" ");
+    .map(([res, n]) => `<span class="cost" title="${shortNumber(n)} ${thingName(res)} per hour">${pixelIcon(res)}${shortNumber(n)} ${thingName(res)}</span>`).join(" ");
 
   const next = RULES.home.storage[home.storageLevel + 1];
   const reason = whyCantUpgradeStorage();
@@ -258,7 +263,7 @@ function drawHomeTab(report) {
     <div class="comfort-hero">
       ${pixelIcon("myhome", "big")}
       <div><b>Comfort ${report.comfort}</b>
-        <div class="small">Your home makes <b>+${report.comfort}%</b> more. Add furniture, plants, pets and sets!</div></div>
+        <div class="small">Your home makes <b>+${comfortPercent(report.comfort)}%</b> more. Add furniture, plants, pets and sets!</div></div>
     </div>
     <h3>${pixelIcon("storage")} Storage crate</h3>
     <div class="progress ${share >= 100 ? "full" : ""}"><div style="width: ${share}%"></div></div>
@@ -267,7 +272,7 @@ function drawHomeTab(report) {
       : "Full in " + formatTime(secondsToFull) + " · holds " + cap + " game hours"}</p>
     <div class="crate-stuff">${stored}</div>
     <button class="craft-button" data-home-collect ${Object.keys(ready).length ? "" : "disabled"}>Collect</button>
-    <h3>Makes per game hour</h3>
+    <h3>Your home makes (per hour)</h3>
     <div>${makes}</div>
     <p class="small">(The house itself, furniture that works, garden plants and pets' jobs, × comfort.)</p>
     ${upgrade}`;

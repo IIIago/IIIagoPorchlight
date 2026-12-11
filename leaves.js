@@ -27,7 +27,7 @@ function growLeaves(houseId) {
   const place = leafPlace(houseId);
   const rules = RULES.leaves;
   const faster = currentWeather() === "windy" ? rules.windyFaster : 1;
-  const everyMs = (rules.seconds * 1000) / faster;
+  const everyMs = (rules.hours * RULES.secondsPerGameHour * 1000) / faster;   // GAME hours (F7)
   const now = Date.now();
 
   const fallen = Math.floor((now - place.lastLeaf) / everyMs);
@@ -73,6 +73,13 @@ function drawLeaves(roomEl) {
   }
 }
 
+// How many neighbors' leaves paid a reward today (a new count every game day: quests.js's day)
+function leafHelpToday() {
+  const day = getQuestDay(Date.now());
+  if (!state.leafHelp || state.leafHelp.day !== day || !Number.isInteger(state.leafHelp.count)) state.leafHelp = { day, count: 0 };   // (a save can be edited)
+  return state.leafHelp.count;
+}
+
 // Cleans one leaf and maybe gives a reward.
 function cleanLeaf(houseId, leafId, el) {
   if (editingLayout) return;
@@ -84,7 +91,11 @@ function cleanLeaf(houseId, leafId, el) {
   playSound("rustle");   // sound.js
 
   // Roll each possible reward: [thing, amount, chance]
-  const table = houseId === "me" ? RULES.leaves.reward.own : RULES.leaves.reward.neighbor;
+  // Neighbors' leaves only pay RULES.leaves.dailyHelp times a day (F7): after that, it's just kind.
+  const helping = houseId !== "me";
+  const paid = !helping || leafHelpToday() < RULES.leaves.dailyHelp;
+  if (helping && paid) state.leafHelp.count++;
+  const table = !paid ? [] : helping ? RULES.leaves.reward.neighbor : RULES.leaves.reward.own;
   const got = [];   // what you got, e.g. [["flowers", 2], ["wood", 1]]
   for (const [thing, amount, chance] of table) {
     if (Math.random() >= chance) continue;
@@ -93,13 +104,18 @@ function cleanLeaf(houseId, leafId, el) {
     got.push([thing, amount]);
   }
   // Helping a neighbor gives hearts too (ranking.js). Your own yard doesn't.
-  if (houseId !== "me") {
+  if (helping && paid) {
     addFriendship(RULES.friendship.leaf);
     got.push(["heart", RULES.friendship.leaf]);
   }
+  if (helping && !paid && leafHelpToday() === RULES.leaves.dailyHelp) {
+    state.leafHelp.count++;   // say it only once a day
+    notify("🍂 You helped a lot today! Neighbors' leaves give rewards again tomorrow.");
+  }
   saveState();
   updateHud();
-  notify(got.length ? "Cleaned! " + got.map(([thing, n]) => "+" + n + " " + thing).join(", ") : "Cleaned!");
+  // (no notification for every leaf: the playtest got 20 "Cleaned!" lines in a row.
+  //  The little "+2 🌸" floating over the leaf is enough.)
   showFloatingReward(leaf.x, leaf.y, got);
 
   // The leaf flies away (style.css), then disappears

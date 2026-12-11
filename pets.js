@@ -74,13 +74,33 @@ const randomFrom = (list) => list[Math.floor(Math.random() * list.length)];
 // Adopting
 // ---------------------------------------------------------
 
+// How many pets your home has room for: 1, and one more for each pet slot you unlocked
+// with your player level (RULES.unlocks "pet2"..."pet5", unlocks.js), up to RULES.pets.max
+function petSlots() {
+  const extra = ["pet2", "pet3", "pet4", "pet5"].filter((id) => isUnlocked(id)).length;
+  return Math.min(RULES.pets.max, 1 + extra);
+}
+
+// What your next pet costs (more for each pet you have: game-rules.js)
+function petCost() {
+  return getPetCost(state.pets.length);
+}
+
+// The next player level that opens a pet slot, or null
+function nextPetSlotLevel() {
+  const next = RULES.unlocks.find((u) => u.id.startsWith("pet") && u.id !== "pets" && !isUnlocked(u.id));
+  return next ? next.level : null;
+}
+
 // Why you can't adopt right now (or null if you can)
 function whyCantAdopt(species, free = false) {
   if (!Object.hasOwn(RULES.pets.species, species)) return "That pen doesn't exist.";
-  if (state.pets.length >= RULES.pets.max) {
-    return "Your home is full (" + RULES.pets.max + " pets). Put one up for adoption first (Pets app).";
+  if (state.pets.length >= petSlots()) {
+    const next = nextPetSlotLevel();
+    return "Your home has room for " + petSlots() + " pet" + (petSlots() === 1 ? "" : "s") + "." +
+      (next ? " Another pet slot opens at level " + next + "." : "") + " Or put one up for adoption (Pets app).";
   }
-  if (!free && state.gold < RULES.pets.cost) return "You need " + RULES.pets.cost + " gold to adopt.";
+  if (!free && state.gold < petCost()) return "You need " + petCost() + " gold to adopt.";
   return null;
 }
 
@@ -117,7 +137,7 @@ function adoptPet(species, free = false) {
 
   // 3. Pay, keep the pet, count for the pity rule, save: all at once,
   //    BEFORE the reveal animation (closing the page can't undo it)
-  if (!free) addGold(-RULES.pets.cost);
+  if (!free) addGold(-petCost());   // (the price for the pets you had BEFORE this one)
   state.pets.push(pet);
   state.petLuck.adoptions++;
   const lucky = coat.rarity === "rare" || coat.rarity === "legendary";
@@ -217,8 +237,8 @@ function drawShelterPopup() {
     <div class="coat-grid">${cards}</div>
     <p class="small">${wish ? "🌠 Wishing for: <b>" + getPetCoats(species).find((c) => c.id === wish).name + "</b>" : "No wish yet."}</p>
     <p class="small">${pity ? "✨ This adoption is guaranteed <b>Rare or better</b>!" : "Rare or better guaranteed within <b>" + left + "</b> adoptions."}</p>
-    <p class="small">Pets at home: ${state.pets.length} / ${RULES.pets.max}</p>
-    <button class="craft-button adopt-button" data-adopt ${problem ? "disabled" : ""}>Adopt for ${pixelIcon("gold")} ${RULES.pets.cost}</button>
+    <p class="small">Pets at home: ${state.pets.length} / ${petSlots()}${nextPetSlotLevel() ? " (another slot at level " + nextPetSlotLevel() + ")" : ""}</p>
+    <button class="craft-button adopt-button" data-adopt ${problem ? "disabled" : ""}>Adopt for ${pixelIcon("gold")} ${petCost()}</button>
     ${problem ? `<p class="small warn">${problem}</p>` : ""}`;
 }
 
@@ -463,7 +483,10 @@ function drawPetsApp() {
   }).join("");
 
   return `
-    <p class="small">Your pets live in your room. Click one there to pet it! (${state.pets.length} / ${RULES.pets.max})</p>
+    <p class="small">Your pets live in your room. Click one there to pet it! (${state.pets.length} / ${petSlots()})</p>
+    ${state.pets.length < petSlots()
+      ? `<button class="craft-button" data-pet-go>Adopt another at the Adoption Center (${pixelIcon("gold")} ${petCost()})</button>`
+      : `<p class="small">${nextPetSlotLevel() ? "Another pet slot opens at player level " + nextPetSlotLevel() + "." : "Your home is full of pets!"}</p>`}
     ${rows}`;
 }
 

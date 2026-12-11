@@ -190,7 +190,7 @@ function addNeighborPoints(id, points) {
     gift += " and 1 " + thingName(special);
   }
   updateHud();
-  const text = "💌 " + player.name + " is now your " + FRIENDSHIP_NAMES[after] + "! \"" + sayLine(player, "levelUp") + "\" +" + gift + ".";
+  const text = "💌 You and " + player.name + " are now: " + FRIENDSHIP_NAMES[after] + "! \"" + sayLine(player, "levelUp") + "\" +" + gift + ".";
   notify(text);
   playSound("levelup");
   return text;
@@ -200,11 +200,12 @@ function addNeighborPoints(id, points) {
 function sayLine(player, kind, extra = {}) {
   const lines = PERSONALITIES[player.personality][kind];
   const line = Array.isArray(lines) ? pickRandom(lines) : lines;
-  return line
+  const text = line
     .replaceAll("{you}", state.name)
     .replaceAll("{love}", thingName(player.loves[Math.floor(Math.random() * 2)]))
     .replaceAll("{thing}", extra.thing ? thingName(extra.thing) : "")
     .replaceAll("{reason}", extra.reason || "");
+  return text.charAt(0).toUpperCase() + text.slice(1);   // "wood. Now THAT..." -> "Wood. Now THAT..."
 }
 
 // The likes you've discovered: "loves wood" shows only after you find out
