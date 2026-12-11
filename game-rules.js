@@ -745,6 +745,13 @@ const RULES = {
   // XP needed for level 1 (see getLevel below)
   xpPerLevel: 100,
 
+  // THE TUTORIAL (tutorial.js, fun pass F2): a neighbor shows you around.
+  //   maxSeconds -> the first trip and the first craft take at most this many REAL seconds
+  //                 (even when an hour is a real hour), so you see results right away
+  //   gift       -> what the neighbor gives you for your first craft (a Band poster needs 5 cloth)
+  //   reward     -> at the end
+  tutorial: { maxSeconds: 20, gift: { cloth: 10 }, reward: { gold: 50 } },
+
   // YOUR PLAYER LEVEL (decided 2026-12-11, the "fun pass"): ALL your trait XP added up.
   // Level L needs xpStep × L × (L - 1) XP in total:
   //   level 2 = 100 XP (about one 2h trip), 3 = 300, 4 = 600, 5 = 1000, 6 = 1500, 8 = 2800

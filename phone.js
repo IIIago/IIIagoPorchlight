@@ -82,7 +82,7 @@ function openAppTab(appId, tabId, section = null) {
   const app = PHONE_APPS.find((a) => a.id === appId);
   const tab = app && app.tabs && app.tabs.find((t) => t.id === tabId);
   if (!isUnlocked(app.unlock) || (tab && !isUnlocked(tab.unlock))) {   // unlocks.js: not open yet
-    return showMessage(lockedText(isUnlocked(app.unlock) ? tab.unlock : app.unlock));
+    return showLocked((isUnlocked(app.unlock) ? tab.unlock : app.unlock));
   }
   if (document.getElementById("phone").hidden) togglePhone();
   appTabs[appId] = tabId;
@@ -151,7 +151,7 @@ function setupPhone() {
     const profileButton = event.target.closest("[data-profile]");
     if (profileButton) openPlayerProfile(profileButton.dataset.profile);    // chat.js: Friends > Find people shows it
     const lockedButton = event.target.closest("[data-locked]");
-    if (lockedButton) showMessage(lockedText(lockedButton.dataset.locked));   // unlocks.js
+    if (lockedButton) showLocked((lockedButton.dataset.locked));   // unlocks.js
     const tabButton = event.target.closest("[data-app-tab]");
     if (tabButton && openAppId) {
       appTabs[openAppId] = tabButton.dataset.appTab;   // currentTab() checks it's a real tab
@@ -224,6 +224,7 @@ function setupPhone() {
 function togglePhone() {
   const phone = document.getElementById("phone");
   phone.hidden = !phone.hidden;
+  playSound(phone.hidden ? "close" : "open");   // sound.js
   if (!phone.hidden) showHomeScreen();   // always open on the home screen
   else stopArrangingApps();              // phone-home.js: closing ends edit mode
 }

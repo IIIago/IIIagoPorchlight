@@ -166,6 +166,9 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Fun pass F1, gradual unlocks: a player level from all your XP; new players see only the basics, and each
   level opens more (Quests, Study, Market, Yard, Pets, Neighbors, City, Elections) with a "Level up!" popup,
   NEW tags, a level bar on the phone and the Profile, and the level on your face in the top bar.
+- Fun pass F2: a tutorial (your neighbor guides your first 10 minutes with a speech bubble and a ring on what
+  to click; quick first trip and craft, a gift and a reward) and sound: code-made lo-fi music, sounds for
+  everything, rain and wind, and a volume panel in the top bar.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -630,6 +633,35 @@ they hate feeling pushed to pay to finish a set.
 - Dev panel: "+1 player level" and "Unlock everything (on/off)".
 - Security: unlocks only HIDE things, so an edited save can't break anything. Later the server decides.
 
+## Tutorial: your first 10 minutes (built 2026-12-11, fun pass F2)
+- Your next-door neighbor (always the first neighbor on your street, with their own face) shows you around
+  in a speech bubble (bottom right). A pulsing ring shows WHERE to click; it follows you through the screens
+  (door -> yard -> bus stop -> Thrift market -> 2h trip; phone -> Craft -> section -> the poster).
+- Steps: hello -> go out -> first trip (Thrift market) -> wait (the activity card) -> first craft (a Band poster;
+  the neighbor gives you 10 cloth) -> comfort -> My Home (the crate) -> Quests -> bye (+50 gold).
+- Most steps finish by themselves when you do the thing; explaining steps have a button. "Skip tutorial" any time.
+- The first trip and the first craft take at most 20 real seconds (RULES.tutorial), even when an hour is real:
+  the first reward comes fast (Hay Day does this too). The first trip also gives level 2 = Quests open.
+- The bubble hides while a report or a trip story is open (one thing at a time).
+- Saves from before the tutorial: players who already have XP skip it. Dev panel: restart, next step, skip.
+- Later: a second, short tutorial when each new thing unlocks (e.g. "This is the Market..."), voice-like blips
+  per neighbor personality (F4).
+
+## Sound and music (built 2026-12-11, fun pass F2)
+- **Everything is made by code** (Web Audio API): no sound files, nothing copied. sound.js.
+- **Music:** a calm lo-fi tune made while you play: soft electric piano chords (two 4-bar phrases in F major),
+  a bass, soft drums and a random melody on the pentatonic scale (it never repeats exactly). It rests every
+  4th bar, so it never gets tiring. Silent when the tab is hidden.
+- **Sounds:** click (every button, very soft), phone open / close, coin (gold in), spend (gold out), pop
+  (materials), ding (notification), ta-da (a report), a bigger ta-da (level up), bonk (locked), knock (the
+  hammer, in time with the animation), rustle (leaves), whoosh (leaving on a trip), blips (the tutorial
+  neighbor talking). A small sound right after a ta-da is skipped (never a pile of sounds).
+- **Weather:** rain and wind sounds, louder outside than in your room.
+- **Settings:** the speaker in the top bar: Music and Sounds volume sliders (0 = off). Saved on this device
+  only (its own localStorage key), not in the game save.
+- Browsers only allow sound after the first click, so the music starts then.
+- Later: different music for night, the city and events; a sound for each pet species.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -673,7 +705,7 @@ they hate feeling pushed to pay to finish a set.
    F1. Gradual unlocks: a player level from all your XP; each level opens new apps and buttons,
        with a "Level up!" popup (see "Player level and unlocks") (done).
    F2. First 10 minutes: a short tutorial (a neighbor guides you: first trip, first craft, first quest)
-       + sound: soft music, click / craft / coin / level-up sounds, rain and wind (mute button).
+       + sound: soft music, click / craft / coin / level-up sounds, rain and wind (mute button) (done).
    F3. One trip mini-game (e.g. fishing at the pier): 30 seconds of play for a bonus, or skip and just wait.
        The active play should feel good, not only a timer.
    F4. Neighbors with personality: each made-up neighbor gets a character (cheerful, grumpy, shy...),

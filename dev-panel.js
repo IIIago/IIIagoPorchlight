@@ -75,6 +75,13 @@ function setupDevPanel() {
         <button data-action="unlock-all">Unlock everything (on/off)</button>
       </div>
 
+      <h3>Tutorial</h3>
+      <div class="dev-row">
+        <button data-action="tutorial-restart">Restart tutorial</button>
+        <button data-action="tutorial-next">Next step</button>
+        <button data-action="tutorial-skip">Skip</button>
+      </div>
+
       <h3>Traits</h3>
       <div class="dev-row">
         <select id="dev-trait">${traitOptions}</select>
@@ -226,6 +233,18 @@ function setupDevPanel() {
       const amount = data.action === "xp" ? 100 : getXpForLevel(getLevel(xp) + 1) - xp;
       addTraitXp(traitId, amount);
       devLog(traitId + " +" + amount + " XP -> level " + getLevel(state.traits[traitId]));
+    }
+    else if (data.action === "tutorial-restart") {
+      state.tutorial.step = "hello";
+      saveState();
+      drawTutorial();
+      devLog("Tutorial restarted");
+    }
+    else if (data.action === "tutorial-next") {
+      if (tutorialActive()) nextTutorialStep();
+    }
+    else if (data.action === "tutorial-skip") {
+      if (tutorialActive()) endTutorial(false);
     }
     else if (data.action === "player-level") {
       // The XP missing to the next player level goes to the trait picked under "Traits"

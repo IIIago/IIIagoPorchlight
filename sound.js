@@ -1,0 +1,364 @@
+// =========================================================
+// SOUND AND MUSIC (fun pass F2, 2026-12-11)
+// Every sound is MADE BY CODE with the Web Audio API: no sound
+// files to download, nothing copied from other games.
+//
+// How Web Audio works (the short version):
+//   an OSCILLATOR makes a tone (a frequency, in Hz), a GAIN node
+//   is a volume knob, a FILTER removes high or low sounds.
+//   We connect them like cables: oscillator -> gain -> speakers.
+//   Every sound is "scheduled" at an exact time (ctx.currentTime).
+//
+//   playSound("coin")  -> a short effect (the list is in SOUNDS)
+//   the music          -> a calm lo-fi tune that never repeats exactly:
+//                         4 chords per phrase + a random little melody
+//   the weather        -> rain and wind sounds (louder outside)
+//
+// Browsers only allow sound after the player clicks or presses a key,
+// so everything starts on the first click (startAudio).
+// The volumes are a setting of THIS device (its own localStorage key),
+// not part of the game save: they never go to the server.
+// =========================================================
+
+const SOUND_SETTINGS_KEY = "iiiago-first-game-sound";
+
+// Volumes from 0 (off) to 1. Music on by default, like most cozy games.
+let soundSettings = { music: 0.5, sounds: 0.7 };
+
+// Everything Web Audio needs, made on the first click (null before that)
+let audio = null;   // { ctx, master, musicGain, sfxGain, musicBus, noise, rain, wind, ... }
+
+// ---------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------
+
+// A note number (MIDI: 60 = middle C, +1 = a half step) -> frequency in Hz
+const noteHz = (note) => 440 * Math.pow(2, (note - 69) / 12);
+
+// One tone with a quick start and a soft fade (an "envelope").
+//   freq   -> Hz       when -> start time      dur -> how long (seconds)
+//   type   -> "sine" (soft), "triangle" (a bit brighter), "square" (buzzy)
+//   slideTo -> the pitch glides there (a "bloop")
+function tone(freq, when, dur, { type = "sine", volume = 0.1, attack = 0.005, slideTo = null, out = audio.sfxGain } = {}) {
+  const ctx = audio.ctx;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, when);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, when + dur);
+  // Volumes can't ramp from exactly 0, so we use 0.0001 (silent enough)
+  gain.gain.setValueAtTime(0.0001, when);
+  gain.gain.exponentialRampToValueAtTime(volume, when + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  osc.connect(gain).connect(out);
+  osc.start(when);
+  osc.stop(when + dur + 0.05);   // then the browser throws it away
+}
+
+// A burst of noise (a "shhh"), filtered: low = a thud, high = a rustle
+//   filter -> "lowpass", "highpass" or "bandpass"; sweepTo -> the filter moves (a whoosh)
+function noiseHit(when, dur, { filter = "lowpass", freq = 1000, sweepTo = null, volume = 0.1, out = audio.sfxGain } = {}) {
+  const ctx = audio.ctx;
+  const source = ctx.createBufferSource();
+  source.buffer = audio.noise;
+  const shape = ctx.createBiquadFilter();
+  shape.type = filter;
+  shape.frequency.setValueAtTime(freq, when);
+  if (sweepTo) shape.frequency.exponentialRampToValueAtTime(sweepTo, when + dur);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, when);
+  gain.gain.exponentialRampToValueAtTime(volume, when + Math.min(0.02, dur / 3));
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  source.connect(shape).connect(gain).connect(out);
+  source.start(when, Math.random() * 1.5);   // a random part of the noise: never the same twice
+  source.stop(when + dur + 0.05);
+}
+
+// Notes one after the other: arpeggio([72, 76, 79], when, 0.08)
+function arpeggio(notes, when, gap, options) {
+  notes.forEach((note, i) => tone(noteHz(note), when + i * gap, options.dur || 0.3, options));
+}
+
+// ---------------------------------------------------------
+// The sound effects
+// ---------------------------------------------------------
+// Each one gets "t" = when to play it. Short, soft and never harsh:
+// you'll hear them hundreds of times.
+const SOUNDS = {
+  click:   (t) => tone(1400, t, 0.035, { type: "triangle", volume: 0.035, slideTo: 900 }),
+  open:    (t) => { tone(660, t, 0.09, { volume: 0.08 }); tone(990, t + 0.06, 0.12, { volume: 0.07 }); },
+  close:   (t) => { tone(880, t, 0.08, { volume: 0.07 }); tone(587, t + 0.05, 0.1, { volume: 0.06 }); },
+  coin:    (t) => { tone(1568, t, 0.08, { type: "triangle", volume: 0.06 }); tone(2093, t + 0.07, 0.35, { volume: 0.08 }); },
+  spend:   (t) => tone(523, t, 0.12, { type: "triangle", volume: 0.06, slideTo: 392 }),
+  pop:     (t) => tone(700, t, 0.09, { volume: 0.08, slideTo: 1150 }),
+  ding:    (t) => { tone(1318, t, 0.7, { volume: 0.07 }); tone(2636, t, 0.4, { volume: 0.015 }); },
+  locked:  (t) => tone(247, t, 0.16, { type: "triangle", volume: 0.09, slideTo: 196 }),
+  knock:   (t) => { noiseHit(t, 0.05, { freq: 1800, volume: 0.18 }); tone(160, t, 0.08, { volume: 0.15, slideTo: 90 }); },
+  rustle:  (t) => { noiseHit(t, 0.16, { filter: "highpass", freq: 2500, volume: 0.06 }); noiseHit(t + 0.07, 0.14, { filter: "highpass", freq: 3200, volume: 0.04 }); },
+  whoosh:  (t) => noiseHit(t, 0.5, { filter: "bandpass", freq: 350, sweepTo: 2200, volume: 0.12 }),
+  // A happy little "ta-da" (a trip or a craft is done)
+  reward:  (t) => arpeggio([72, 76, 79, 84], t, 0.09, { type: "triangle", volume: 0.07, dur: 0.45 }),
+  // Level up: a bigger ta-da that rings out
+  levelup: (t) => {
+    arpeggio([67, 72, 76, 79], t, 0.1, { type: "triangle", volume: 0.07, dur: 0.4 });
+    [72, 76, 79, 84].forEach((note) => tone(noteHz(note), t + 0.45, 1.4, { volume: 0.05, attack: 0.03 }));
+    arpeggio([88, 91, 96], t + 0.5, 0.07, { volume: 0.025, dur: 0.5 });
+  },
+  // The tutorial neighbor "talks": 3 soft random blips
+  blip:    (t) => [0, 1, 2].forEach((i) => tone(noteHz([74, 76, 79, 81, 84][Math.floor(Math.random() * 5)]), t + i * 0.07, 0.06, { volume: 0.04 })),
+};
+
+// Plays one effect now. Quietly does nothing before the first click,
+// when sounds are off, or if the browser has no Web Audio.
+const lastPlayed = {};
+function playSound(name) {
+  if (!audio || !soundSettings.sounds || !SOUNDS[name]) return;
+  const now = audio.ctx.currentTime;
+  // The same sound twice in a row (e.g. 5 materials at once): play it once
+  if (now - (lastPlayed[name] || -1) < 0.08) return;
+  // A small "ding" right after a big ta-da is just noise: skip it
+  const big = Math.max(lastPlayed.reward || -9, lastPlayed.levelup || -9);
+  if ((name === "ding" || name === "pop" || name === "coin") && now - big < 0.6) return;
+  lastPlayed[name] = now;
+  SOUNDS[name](now + 0.01);
+}
+
+// ---------------------------------------------------------
+// The music: a calm lo-fi tune made while you play
+// ---------------------------------------------------------
+// Two chord phrases (4 bars each, in F major). Each chord = notes (MIDI).
+const MUSIC_PHRASES = [
+  [[53, 57, 60, 64], [50, 53, 57, 60], [46, 50, 53, 57], [48, 52, 55, 57]],   // Fmaj7 Dm7 Bbmaj7 C6
+  [[46, 50, 53, 57], [45, 48, 52, 55], [43, 46, 50, 53], [48, 52, 55, 57]],   // Bbmaj7 Am7 Gm7 C6
+];
+const MELODY_NOTES = [65, 67, 69, 72, 74, 77, 79, 81];   // F major pentatonic: always sounds nice
+const MUSIC_BPM = 72;
+const BAR_SECONDS = (60 / MUSIC_BPM) * 4;
+
+let music = { bar: 0, nextBarAt: 0, melodyStep: 3 };
+
+// A soft electric-piano note: a sine plus a quieter one an octave up
+function pianoNote(note, when, dur, volume) {
+  tone(noteHz(note), when, dur, { volume, attack: 0.015, out: audio.musicBus });
+  tone(noteHz(note) * 2, when, dur * 0.5, { volume: volume * 0.25, attack: 0.01, out: audio.musicBus });
+}
+
+// Writes one bar of music, starting at "when"
+function scheduleBar(bar, when) {
+  const beat = 60 / MUSIC_BPM;
+  const phrase = MUSIC_PHRASES[Math.floor(bar / 4) % MUSIC_PHRASES.length];
+  const chord = phrase[bar % 4];
+
+  // The chord, gently "rolled" (one note after the other), on beats 1 and 3
+  chord.forEach((note, i) => {
+    pianoNote(note + 12, when + i * 0.03, beat * 2.2, 0.035);
+    pianoNote(note + 12, when + beat * 2 + i * 0.03, beat * 1.8, 0.022);
+  });
+  // The bass: the chord's root, low
+  tone(noteHz(chord[0] - 12), when, beat * 1.8, { type: "triangle", volume: 0.09, attack: 0.02, out: audio.musicBus });
+  tone(noteHz(chord[0] - 12 + 7), when + beat * 2, beat * 1.5, { type: "triangle", volume: 0.06, attack: 0.02, out: audio.musicBus });
+  // Soft drums: a low "thump" on 1 and 3, a tiny shaker on the off-beats
+  for (const b of [0, 2]) tone(110, when + b * beat, 0.2, { volume: 0.08, slideTo: 45, out: audio.musicBus });
+  for (let e = 1; e < 8; e += 2) noiseHit(when + e * beat / 2, 0.03, { filter: "highpass", freq: 7000, volume: 0.012, out: audio.musicBus });
+
+  // The melody: a random walk on the pentatonic notes, in eighth notes.
+  // Every 4th bar rests, so the music "breathes".
+  if (bar % 4 === 3) return;
+  for (let e = 0; e < 8; e++) {
+    const onBeat = e % 2 === 0;
+    if (Math.random() > (onBeat ? 0.55 : 0.25)) continue;
+    music.melodyStep = Math.max(0, Math.min(MELODY_NOTES.length - 1, music.melodyStep + [-2, -1, -1, 1, 1, 2][Math.floor(Math.random() * 6)]));
+    const note = MELODY_NOTES[music.melodyStep];
+    tone(noteHz(note), when + e * beat / 2, 0.9, { volume: 0.045, attack: 0.008, out: audio.musicBus });          // a soft bell
+    tone(noteHz(note) * 3, when + e * beat / 2, 0.3, { volume: 0.006, attack: 0.005, out: audio.musicBus });      // its shine
+  }
+}
+
+// Called often: writes the next bars a little AHEAD of time, so the music
+// never stutters (a timer in JavaScript isn't exact, the audio clock is).
+function scheduleMusic() {
+  if (!audio || !soundSettings.music || audio.ctx.state !== "running") return;
+  const now = audio.ctx.currentTime;
+  if (music.nextBarAt < now) music.nextBarAt = now + 0.1;   // we fell behind (tab was hidden): start fresh
+  while (music.nextBarAt < now + 1.5) {
+    scheduleBar(music.bar, music.nextBarAt);
+    music.nextBarAt += BAR_SECONDS;
+    music.bar++;
+  }
+}
+
+// ---------------------------------------------------------
+// The weather: rain and wind (main.js calls soundTick every second)
+// ---------------------------------------------------------
+function soundTick() {
+  if (!audio) return;
+  const weather = currentWeather();                       // weather.js
+  const outside = !!SCENES[currentScene].outdoor;         // scenes.js: inside, it's quieter
+  const level = soundSettings.sounds ? (outside ? 1 : 0.4) : 0;
+  const now = audio.ctx.currentTime;
+  audio.rain.volume.gain.setTargetAtTime(weather === "rainy" ? 0.12 * level : 0, now, 1.5);   // fade over ~1.5 s
+  audio.wind.volume.gain.setTargetAtTime(weather === "windy" ? 0.10 * level : 0, now, 1.5);
+}
+
+// A looping "shhh" through a filter, with its own volume knob (starts silent)
+function makeAmbience(filterType, freq) {
+  const ctx = audio.ctx;
+  const source = ctx.createBufferSource();
+  source.buffer = audio.noise;
+  source.loop = true;
+  const filter = ctx.createBiquadFilter();
+  filter.type = filterType;
+  filter.frequency.value = freq;
+  const volume = ctx.createGain();
+  volume.gain.value = 0;
+  source.connect(filter).connect(volume).connect(audio.master);
+  source.start();
+  return { volume, filter };
+}
+
+// ---------------------------------------------------------
+// Starting (on the first click) and the volume settings
+// ---------------------------------------------------------
+function startAudio() {
+  if (audio) return;
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;   // a very old browser: the game works, silently
+  const ctx = new AudioContext();
+  audio = { ctx };
+  audio.master = ctx.createGain();
+  audio.master.connect(ctx.destination);
+  audio.sfxGain = ctx.createGain();
+  audio.sfxGain.connect(audio.master);
+  // Music: everything goes through a soft filter (warm, "lo-fi") and an echo
+  audio.musicGain = ctx.createGain();
+  audio.musicGain.gain.value = 0;
+  audio.musicGain.connect(audio.master);
+  audio.musicBus = ctx.createBiquadFilter();
+  audio.musicBus.type = "lowpass";
+  audio.musicBus.frequency.value = 2400;
+  audio.musicBus.connect(audio.musicGain);
+  const echo = ctx.createDelay();
+  echo.delayTime.value = 0.42;
+  const feedback = ctx.createGain();
+  feedback.gain.value = 0.28;   // each echo is quieter than the last
+  const wet = ctx.createGain();
+  wet.gain.value = 0.22;
+  audio.musicBus.connect(echo).connect(feedback).connect(echo);
+  echo.connect(wet).connect(audio.musicGain);
+
+  // 2 seconds of random noise, reused by every "shhh" sound
+  audio.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const data = audio.noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+  audio.rain = makeAmbience("lowpass", 1100);
+  audio.wind = makeAmbience("bandpass", 500);
+  // The wind goes up and down: a very slow oscillator moves its filter
+  const gust = ctx.createOscillator();
+  const gustDepth = ctx.createGain();
+  gust.frequency.value = 0.12;
+  gustDepth.gain.value = 250;
+  gust.connect(gustDepth).connect(audio.wind.filter.frequency);
+  gust.start();
+
+  applySoundSettings();
+  music.nextBarAt = ctx.currentTime + 0.3;
+  setInterval(scheduleMusic, 250);
+  scheduleMusic();
+  soundTick();
+}
+
+// Sets the volume knobs from soundSettings (music fades in and out)
+function applySoundSettings() {
+  if (!audio) return;
+  const now = audio.ctx.currentTime;
+  audio.musicGain.gain.setTargetAtTime(soundSettings.music * 0.6, now, 0.5);
+  audio.sfxGain.gain.setTargetAtTime(soundSettings.sounds, now, 0.05);
+  scheduleMusic();
+  soundTick();
+}
+
+// The settings panel (the speaker button in the HUD)
+function drawSoundPanel() {
+  const slider = (id, label, icon) => `
+    <label class="sound-row">${icon} ${label}
+      <input type="range" min="0" max="100" step="5" data-sound="${id}" value="${Math.round(soundSettings[id] * 100)}" aria-label="${label} volume">
+    </label>`;
+  document.getElementById("sound-panel").innerHTML = `
+    <div class="popup-top"><b class="popup-title">${pixelIcon("sound")} Sound</b></div>
+    ${slider("music", "Music", "🎵")}
+    ${slider("sounds", "Sounds", "🔔")}
+    <p class="small">Sounds include the rain and the wind. Slide to 0 to turn off.</p>`;
+}
+
+function updateSoundButton() {
+  const off = !soundSettings.music && !soundSettings.sounds;
+  document.getElementById("sound-button").innerHTML = pixelIcon(off ? "mute" : "sound");
+}
+
+function saveSoundSettings() {
+  localStorage.setItem(SOUND_SETTINGS_KEY, JSON.stringify(soundSettings));
+}
+
+// SECURITY: the setting is read from localStorage (anyone can edit it): keep only numbers 0..1
+function loadSoundSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SOUND_SETTINGS_KEY)) || {};
+    for (const key of ["music", "sounds"]) {
+      const value = Number(saved[key]);
+      if (Number.isFinite(value)) soundSettings[key] = Math.min(1, Math.max(0, value));
+    }
+  } catch (error) { /* a broken setting: keep the defaults */ }
+}
+
+// Setup (main.js calls this once)
+function setupSound() {
+  loadSoundSettings();
+  updateSoundButton();
+  // The first click or key press starts the audio (a browser rule)
+  const start = () => { startAudio(); window.removeEventListener("pointerdown", start); window.removeEventListener("keydown", start); };
+  window.addEventListener("pointerdown", start);
+  window.addEventListener("keydown", start);
+
+  // A soft click for every button (other sounds are played where things happen)
+  document.addEventListener("click", (event) => {
+    if (event.target.closest("button, .hotspot, .furniture")) playSound("click");
+  }, true);
+
+  // A hidden tab is silent (and doesn't use the computer for nothing)
+  document.addEventListener("visibilitychange", () => {
+    if (!audio) return;
+    if (document.hidden) audio.ctx.suspend();
+    else audio.ctx.resume();
+  });
+
+  // The speaker button opens the volume panel
+  const panel = document.getElementById("sound-panel");
+  document.getElementById("sound-button").addEventListener("click", (event) => {
+    event.stopPropagation();
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) drawSoundPanel();
+  });
+  panel.addEventListener("input", (event) => {
+    const id = event.target.dataset.sound;
+    if (id !== "music" && id !== "sounds") return;
+    soundSettings[id] = Number(event.target.value) / 100;
+    saveSoundSettings();
+    applySoundSettings();
+    updateSoundButton();
+  });
+  panel.addEventListener("change", () => playSound("pop"));   // hear the new volume
+  document.addEventListener("click", (event) => {
+    if (!panel.hidden && !panel.contains(event.target)) panel.hidden = true;
+  });
+}
+
+// The hammer: a "knock" each time it hits the nail. The swing (style.css)
+// lasts 0.6 s and hits at 60%, so 0.36 s after each swing starts.
+function setupHammerSound(hammer) {
+  const hit = () => setTimeout(() => {
+    if (hammer.offsetParent !== null && SCENES[currentScene] && currentScene === "room") playSound("knock");
+  }, 360);
+  hammer.addEventListener("animationstart", hit);
+  hammer.addEventListener("animationiteration", hit);
+}
