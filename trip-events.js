@@ -80,6 +80,7 @@ function walkBonus(activity, kind) {
 
 // When a trip ends: maybe a story happens. Returns a text for the message.
 function maybeStartTripEvent(activity) {
+  if (tutorialActive()) return "";   // tutorial.js: no surprise stories during your first steps
   const chance = RULES.trips.eventChance + walkBonus(activity, "eventChance");
   const roll = Math.random();
   devLog("Trip event roll " + roll.toFixed(2) + " vs " + Math.round(chance * 100) + "%");

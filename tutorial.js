@@ -134,7 +134,7 @@ function nextTutorialStep() {
   saveState();
   devLog("Tutorial: " + state.tutorial.step);
   if (TUTORIAL_STEPS[i].enter) TUTORIAL_STEPS[i].enter();
-  playSound("blip");   // sound.js: your neighbor "talks"
+  playVoice(tutorialGuide());   // neighbors.js: your neighbor "talks" in her own voice
   drawTutorial();
 }
 

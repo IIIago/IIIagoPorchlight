@@ -77,11 +77,14 @@ function deliverQuest(slot) {
     if (thing === "gold") addGold(-amount);
     else addResource(thing, -amount);
   }
-  addGold(quest.gold);
+  // A friend pays more: +10% per friendship level (neighbors.js, game-rules.js)
+  const gold = getFriendQuestGold(quest.gold, friendshipLevel(quest.from));
+  addGold(gold);
   addFriendship(quest.hearts);   // ranking.js: helping = hearts
   state.quests.done[slot] = true;
   const name = neighborName(quest.from);
-  let message = "🤝 " + name + ": \"Thank you so much!\" +" + quest.gold + " gold, +" + quest.hearts + " hearts.";
+  const thanks = questDeliveredTo(quest.from);   // neighbors.js: their way of saying thanks (+ friendship)
+  let message = "🤝 " + name + ": \"" + thanks + "\" +" + gold + " gold" + (gold > quest.gold ? " (friend bonus!)" : "") + ", +" + quest.hearts + " hearts.";
 
   // All 3 done today: the daily bonus
   if (state.quests.done.every(Boolean) && !state.quests.bonus) {
@@ -142,7 +145,7 @@ function drawQuestsApp() {
 
   const cards = quests.map((quest) => {
     const house = quest.from && findHouse(quest.from);
-    const face = house ? `<button class="portrait-button" data-quest-profile="${house.id}" title="Open profile">
+    const face = house ? `<button class="portrait-button" data-talk="${house.id}" title="Talk to ${escapeHtml(house.name)}">
         <img class="dm-face" src="${getCharacterPicture("down", "stand", false, house.look, "healthy")}" alt=""></button>` : "";
     const needs = Object.entries(quest.needs).map(([thing, amount]) => {
       const have = amountOwned(thing);
@@ -158,10 +161,11 @@ function drawQuestsApp() {
         <div class="quest-top">
           ${face}
           <div><b>${escapeHtml(neighborName(quest.from))}</b> <span class="quest-tier ${quest.tier.toLowerCase()}">${quest.tier}</span>
-            <div class="small">"I need this ${questReason(quest)}!"</div></div>
+            ${quest.from ? `<span class="talk-hearts">${friendshipHearts(quest.from)}</span>` : ""}
+            <div class="small">"${escapeHtml(questAskLine(quest.from, questReason(quest)))}"</div></div>
         </div>
         <div class="quest-needs">${needs}</div>
-        <div class="small">Reward: ${pixelIcon("gold")} ${quest.gold} · ${pixelIcon("heart")} ${quest.hearts}</div>
+        <div class="small">Reward: ${pixelIcon("gold")} ${getFriendQuestGold(quest.gold, friendshipLevel(quest.from))} · ${pixelIcon("heart")} ${quest.hearts}${friendshipLevel(quest.from) ? " · friend bonus!" : ""}</div>
         ${button}
       </div>`;
   }).join("");
@@ -180,11 +184,10 @@ function drawQuestsApp() {
 function questsClick(event) {
   const deliver = event.target.closest("[data-quest-deliver]");
   const swap = event.target.closest("[data-quest-swap]");
-  const profile = event.target.closest("[data-quest-profile]");
   if (deliver) deliverQuest(Number(deliver.dataset.questDeliver));
   if (swap) swapQuest(Number(swap.dataset.questSwap));
   if (deliver || swap) refreshPhone();
-  if (profile) openPlayerProfile(profile.dataset.questProfile);   // chat.js
+  // (a click on a face opens the talk window: neighbors.js)
 }
 
 // The City Hall's board opens the app (city-map.js)

@@ -75,6 +75,14 @@ function setupDevPanel() {
         <button data-action="unlock-all">Unlock everything (on/off)</button>
       </div>
 
+      <h3>Neighbors</h3>
+      <div class="dev-row">
+        <button data-action="nb-visit">A visit now</button>
+        <button data-action="nb-points">+10 friendship (all)</button>
+        <button data-action="nb-birthday">Birthday today (random)</button>
+        <button data-action="nb-reset">Forget all friendships</button>
+      </div>
+
       <h3>Tutorial</h3>
       <div class="dev-row">
         <button data-action="tutorial-restart">Restart tutorial</button>
@@ -239,6 +247,26 @@ function setupDevPanel() {
       if (state.activity) delete state.activity.minigame;
       saveState();
       devLog(state.activity && state.activity.type === "gather" ? "Mini-game: you can play again" : "Mini-game: start a trip first");
+    }
+    else if (data.action === "nb-visit") {
+      if (state.visitor) endVisit();
+      startVisit(pickRandom(streetNeighbors()).id);
+    }
+    else if (data.action === "nb-points") {
+      for (const player of streetNeighbors()) addNeighborPoints(player.id, 10);
+      devLog("Neighbors: +10 friendship each");
+      refreshPhone();
+    }
+    else if (data.action === "nb-birthday") {
+      devBirthdayId = pickRandom(streetNeighbors()).id;
+      devLog("Birthday today: " + devBirthdayId);
+      refreshPhone();
+    }
+    else if (data.action === "nb-reset") {
+      state.neighbors = {};
+      saveState();
+      devLog("Neighbors: friendships forgotten");
+      refreshPhone();
     }
     else if (data.action === "tutorial-restart") {
       state.tutorial.step = "hello";

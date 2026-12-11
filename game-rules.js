@@ -745,6 +745,31 @@ const RULES = {
   // XP needed for level 1 (see getLevel below)
   xpPerLevel: 100,
 
+  // NEIGHBORS WITH PERSONALITY (neighbors.js, fun pass F4)
+  // Each neighbor has a FRIENDSHIP with you (points -> a level from 0 to 5).
+  //   levels        -> points needed for level 0, 1, 2, 3, 4, 5
+  //   talk          -> points for your first chat of the day with them
+  //   gift          -> how much one gift is (common / special material), and its points
+  //                    (loved, liked, neutral, disliked). One gift per neighbor per day.
+  //   birthday      -> chats and gifts count this many times on their birthday
+  //   quest         -> points for delivering their request on the board
+  //   questGoldPerLevel -> +10% quest gold per friendship level ("for a friend")
+  //   levelGift     -> at each new level they send you a letter with
+  //                    levelGift × level of a thing they like (+1 special material at levelGiftSpecial)
+  //   visit         -> a neighbor drops by your yard: the chance each game hour, how long they
+  //                    stay, and the gift they bring (if you're at least friendship level 1)
+  neighbors: {
+    levels: [0, 5, 12, 22, 35, 50],
+    talk: 1,
+    gift: { common: 5, special: 1, points: { love: 4, like: 2, neutral: 1, dislike: 0 } },
+    birthday: 2,
+    quest: 2,
+    questGoldPerLevel: 0.1,
+    levelGift: 5,
+    levelGiftSpecial: [3, 5],
+    visit: { chancePerGameHour: 0.12, stayGameHours: 3, gift: 3 },
+  },
+
   // TRIP MINI-GAME (minigame.js, fun pass F3): while you're out, help once per trip.
   // A marker swings along a bar; click when it's over the gold zone.
   //   rounds      -> how many tries
@@ -1162,4 +1187,17 @@ function applyMinigameBonus(haul, points) {
   const result = {};
   for (const thing in haul) result[thing] = Math.round(haul[thing] * (1 + bonus));
   return result;
+}
+
+// A neighbor's friendship level from points: 0 -> 0, 5 -> 1, 12 -> 2 ... (RULES.neighbors.levels)
+function getFriendshipLevel(points) {
+  const levels = RULES.neighbors.levels;
+  let level = 0;
+  while (level + 1 < levels.length && points >= levels[level + 1]) level++;
+  return level;
+}
+
+// A quest's gold for a friend: +10% per friendship level, rounded
+function getFriendQuestGold(gold, level) {
+  return Math.round(gold * (1 + level * RULES.neighbors.questGoldPerLevel));
 }

@@ -87,6 +87,13 @@ function createNewState() {
     notifications: [],       // notifications.js: the last 50 { text, time }
     notificationsSeen: 0,    // time of the newest one you saw
 
+    // Neighbors (neighbors.js): your friendship with each one, and who's visiting
+    //   neighbors -> { n3: { points, talked: day, gifted: day, known: ["wood"] } }
+    //   visitor   -> { id, until, gave } or null    birthdaysSeen -> the day we said "birthday today"
+    neighbors: {},
+    visitor: null,
+    birthdaysSeen: null,
+
     // The tutorial (tutorial.js): { step: "door" }, "done" = finished or skipped.
     // null = decide on load (players who already played skip it)
     tutorial: null,

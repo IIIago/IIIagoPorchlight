@@ -43,6 +43,14 @@
   <button id="activity-card" hidden></button>
   <!-- On a trip: "Help out!" starts the mini-game (minigame.js) -->
   <button id="minigame-button" hidden></button>
+  <!-- TALKING TO A NEIGHBOR: chat, gifts, friendship (neighbors.js fills it) -->
+  <div id="talk-popup" hidden>
+    <div class="popup-top">
+      <b class="popup-title">💬 Neighbor</b>
+      <button id="talk-close" title="Close">✕</button>
+    </div>
+    <div id="talk-content"></div>
+  </div>
   <!-- THE TRIP MINI-GAME: a timing game (minigame.js fills it) -->
   <div id="minigame-popup" hidden>
     <div class="popup-top">
@@ -150,6 +158,7 @@
   <script src="appearance.js"></script>
   <script src="yard.js"></script>
   <script src="weather.js"></script>
+  <script src="neighbors.js"></script>
   <script src="neighborhood.js"></script>
   <script src="leaves.js"></script>
   <script src="city.js"></script>

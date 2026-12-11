@@ -63,7 +63,7 @@ const SCENES = {
     entrySpot: { x: 320, y: 240 },   // on the front step
     exitSpot: { x: 596, y: 344 },    // the bus stop
     doorSpot: { x: 320, y: 234 },    // going back inside (busy at home)
-    extras: (roomEl) => drawHomeCrate(roomEl),   // the storage crate (home.js)
+    extras: (roomEl) => { drawHomeCrate(roomEl); drawVisitor(roomEl); },   // the storage crate (home.js), a visiting neighbor (neighbors.js)
   },
   neighborhood: {
     outdoor: true,
@@ -122,6 +122,7 @@ const SCENES = {
     hotspots: [],
     walkArea: { x1: 12, x2: 628, y1: 236, y2: 348 },
     wanderArea: { x1: 60, x2: 580, y1: 244, y2: 312 },
+    extras: (roomEl) => drawYardOwner(roomEl),   // neighbors.js: the owner, if they're home
     entrySpot: { x: 20, y: 336 },    // walks in from the sidewalk
     exitSpot: { x: 630, y: 340 },
     doorSpot: { x: 630, y: 340 },    // busy at home? It's not here
