@@ -48,13 +48,19 @@ function yardDecorations() {
   return state.yard.objects.filter((item) => RULES.decorations.items[item.type]);
 }
 
+// What a decoration costs YOU now: plants, trees and the pond produce, so each copy costs more
+function decorCost(decorId) {
+  return getCraftCost(RULES.decorations.items[decorId].cost, 0, ownedCount(decorId), isProducer(decorId));   // crafting.js
+}
+
 // Says why you can't buy a decoration, or "" if you can.
 function whyCantBuy(decorId) {
   const decor = RULES.decorations.items[decorId];
   if (decor.event) return "Only from Quests › Events";   // seasons.js: event items aren't sold here
   if (yardDecorations().length >= RULES.decorations.max) return "Yard is full";
-  for (const thing in decor.cost) {
-    const missing = decor.cost[thing] - amountOwned(thing);   // crafting.js
+  const cost = decorCost(decorId);
+  for (const thing in cost) {
+    const missing = cost[thing] - amountOwned(thing);   // crafting.js
     if (missing > 0) return "Needs " + missing + " more " + thingName(thing);   // blueprints.js
   }
   return "";
@@ -66,9 +72,10 @@ function buyDecoration(decorId) {
   const decor = RULES.decorations.items[decorId];
   if (whyCantBuy(decorId) !== "") return;
 
-  for (const thing in decor.cost) {
-    if (thing === "gold") addGold(-decor.cost[thing]);
-    else addResource(thing, -decor.cost[thing]);
+  const cost = decorCost(decorId);
+  for (const thing in cost) {
+    if (thing === "gold") addGold(-cost[thing]);
+    else addResource(thing, -cost[thing]);
   }
   updateHud();
   placeDecoration(decorId);
@@ -137,7 +144,7 @@ function drawCraftYard() {
           <div class="recipe-name"><b>${decor.name}</b></div>
         </div>
         ${homeInfoLine(id)}
-        <div class="small">${costHtml(decor.cost)}</div>
+        <div class="small">${costHtml(decorCost(id))}${costNote(id, decor.cost)}</div>
         <button class="craft-button" data-decor="${id}" ${reason ? "disabled" : ""}>${reason || "Buy"}</button>
       </div>`;
   }

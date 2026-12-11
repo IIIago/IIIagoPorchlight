@@ -128,6 +128,9 @@ function createNewState() {
     // Blueprints you found on trips (blueprints.js), e.g. ["piano", "tv"]
     //   blueprintLuck -> trips to each place without finding one (pity): { woodworking: 2 }
     blueprints: [],
+    blueprintCopies: undefined,   // copies you have now (used up when you craft): { piano: 2 }.
+                                  // Left undefined: setupBlueprints sees "an old save" and fills it in.
+    leafHelp: null,          // leaves.js: neighbors' leaves that paid today: { day, count }
     blueprintLuck: {},
 
     // Your home's production (home.js): the storage crate in your yard
@@ -411,7 +414,9 @@ function addTraitXp(traitId, amount) {
 }
 
 // Writes down that you opened the game now (main.js calls it once).
+// A reload within 30 minutes is the same visit, not a new login (the playtest saw every reload listed).
 function recordLogin() {
+  if (state.loginLog[0] && Date.now() - state.loginLog[0] < 30 * 60000) return;
   state.loginLog.unshift(Date.now());                          // add to the front
   state.loginLog = state.loginLog.slice(0, RULES.activity.logSize);   // keep the newest
   saveState();
@@ -424,7 +429,8 @@ function timeAgo(time) {
   if (minutes < 60) return minutes + " min ago";
   const hours = Math.floor(minutes / 60);
   if (hours < 48) return hours + (hours === 1 ? " hour ago" : " hours ago");
-  return Math.floor(hours / 24) + " days ago";
+  const days = Math.floor(hours / 24);
+  return days + (days === 1 ? " day ago" : " days ago");
 }
 
 // "active", "away" or "inactive", from when a player last logged in

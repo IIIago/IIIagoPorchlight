@@ -179,6 +179,10 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Fun pass F6, seasons and events: 4 seasons from the real calendar (snow, fall colors, blossoms; winter rain
   is snow; +25% at one place per season) and 3 holidays (Halloween, Christmas, New Year) with tokens, a daily
   gift, goals, 16 limited items (Quests › Events tab), decorated yards and fireworks.
+- Fun pass F7, balance from a real-time playtest (two AI agents, see playtest-notes/): blueprints are used up
+  when you craft; more copies of a producer cost more; crafting traits make crafting faster and cheaper; a
+  steeper level curve (level 10 = ×3.5); 1h and 12h trips; much less gold; pet slots 1 → 5 by level; many small
+  fixes (second pet, comfort %, leaves, health at start, mini-game resume, quest reset at 4am, overlap).
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -357,8 +361,10 @@ they hate feeling pushed to pay to finish a set.
   2 Rare (3.5%), 1 Legendary (1%). The odds are shown in the shelter.
 - **Wish**: tap a coat to wish for it: its chance × 1.25 (+25% of its own chance: 17% -> ~20%, 1% -> ~1.25%).
   Helps a bit, never guarantees. Decided 2026-12-11; tune `wishBonus` in game-rules.js.
-- **Pity**: a Rare or Legendary coat is guaranteed within 20 adoptions.
-- Costs 100 gold. Up to 3 pets at home.
+- **Pity**: a Rare or Legendary coat is guaranteed within 15 adoptions.
+- **Pet slots (decided 2026-12-11, F7):** you start with **1 pet**. More slots open with your level:
+  2nd at level 7, 3rd at 11, 4th at 15, 5th at 20 (max 5). Each new pet costs more:
+  100 / 300 / 700 / 1,500 / 3,000 gold. Pity: a Rare+ coat within 15 adoptions.
 - **Pets live only in your room**: dogs, cats and birds walk around, fish swim in a bowl by the wall.
   One interaction for now: **click a pet to pet it** (a jump, a heart and a reaction).
 - **Pets app**: your pets with coat, rarity and eyes. **Put up for adoption** = the pet is **gone for good**
@@ -760,6 +766,42 @@ they hate feeling pushed to pay to finish a set.
   known colors, real furniture, at most 100 each).
 - Later: a second floor with stairs, a bathroom, rooms you can name, walking through doors between rooms.
 
+## Balance from a real-time playtest (built 2026-12-11, fun pass F7)
+Two AI agents played as if the game ran in real time (1 game hour = 1 real hour): a blind new player and an
+economy analyst. Notes and screenshots: playtest-notes/. Decisions:
+- **Pacing target (decided by the user):** the tutorial lets you craft your **first furniture in ~10 minutes**.
+  After that it gets harder: you pick what you want and **focus one day** of trips on it. Checked with a
+  calculator: small pieces 1–6h of trips, mid pieces 9–12h, sofa/bed/desk ~16h, arcade/piano ~20–23h
+  (a casual player has ~20h of activity time per day).
+- **No crafting during a trip (decided by the user):** "you're either in one place or the other". One thing at
+  a time stays, and the busy message explains it.
+- **Blueprints are used up:** each craft uses one copy. Trips can always find a copy (60% a new blueprint when
+  you're missing some, otherwise any blueprint of that place), with pity after 4 trips. The card says
+  "You have N blueprints (crafting uses one)". Old saves got 1 copy of each blueprint they had found.
+- **More copies cost more (only producers):** furniture that makes things for you (passive income) costs
+  +60% materials for each copy you already own (max 3 copies). Decorations are NOT affected, so decorating
+  is never punished. Same in the Market and the Yard. The card shows "+60%: you own 1".
+  (The user's idea was "price grows with how many furnitures you have"; a global count would punish players
+  who decorate, so it's per copy of producers instead.)
+- **Crafting traits help:** each level of the recipe's trait = 5% faster (max 50%) and 4% fewer common
+  materials (max 40%). Blueprints and special materials are never reduced. The card shows "-X% (your level)".
+  Food buffs can join this later.
+- **Gathering:** a steeper level curve: bonus = 1 + 0.15 × level + 0.01 × level² (level 10 = ×3.5), so a
+  recycling level 10 brings much more than level 3. Trips: 1h, 2h, 4h (92%), 8h (80%), 12h (72% per hour:
+  for overnight). The trip menu shows your level bonus and the health risk.
+- **Much less gold:** comfort 0.5% per point (was much higher), parrots make less, room comfort lowered;
+  quests pay by tier (Easy ×0.9 + 5, Medium ×1.0 + 15, Hard asks 2 materials + specials, ×1.1 + 40) so buying
+  in the Market to fill quests no longer makes a profit. Home income drops from ~1,500 to ~500 gold a day.
+- **Quests reset at 4am in your own time zone** (not midnight UTC).
+- **Smaller numbers:** leaves grow every 2 game hours (max 6), neighbor leaf help pays 20 times a day; health
+  states last 2–6 hours; event tokens 1 per trip hour, daily gift 10, leftover token = 1 gold; event goals
+  rebalanced; neighbors stay 8 hours; rare finds 4% per hour, pity after 6 trips.
+- **Fixes from the playtest:** the second pet couldn't be adopted; trip rewards used your health at the END
+  (now at the start); the mini-game couldn't be resumed; new furniture overlapped; comfort shown as %;
+  "1 day ago"; login history no longer fills with reloads; a notice when a new mandate starts.
+- Security: still all in the browser. Copies, costs and slots are re-checked on load and before every
+  craft, but the server must own blueprints, gold and crafting before trading exists.
+
 ## Seasons and holiday events (built 2026-12-11, fun pass F6)
 - **The real calendar** decides the season and the holiday, the same for every player (like the weather).
   Seasons are 3 months each (northern hemisphere; RULES.seasons.southern = true flips them).
@@ -769,14 +811,14 @@ they hate feeling pushed to pay to finish a set.
 - **Season bonus:** +25% materials at one place: spring = park (gardening), summer = pier (fishing),
   fall = farm (farming), winter = lumber yard ("everyone needs firewood"). The trip menu shows it.
 - **Holidays:** 🎃 Halloween (Oct 17 – Nov 2), 🎄 Christmas (Dec 1 – 26), 🎆 New Year (Dec 27 – Jan 7).
-  - Each has its own **token** (🍬 candy, ❄️ snowflakes, 🎊 confetti). You get them from every trip (2 per hour),
-    a **daily gift** (15, claim it once a day) and neighbors who visit (5).
+  - Each has its own **token** (🍬 candy, ❄️ snowflakes, 🎊 confetti). You get them from every trip (1 per hour since F7),
+    a **daily gift** (10 since F7, claim it once a day) and neighbors who visit (5).
   - Spend them on **limited items** (furniture and yard decorations, placed right away).
   - **Goals** for the tokens you earned (spending doesn't lower it): gold, special materials, and a **trophy**
     you can only get there (Golden pumpkin, Snow globe, Midnight clock).
   - Neighbors sometimes say holiday lines; every yard on the street gets decorated (pumpkins and bats,
     Christmas lights and a wreath, a party garland); fireworks fly over the outdoors at New Year.
-  - When the event ends, leftover tokens become gold (3 each). **Missed items come back next year** (cozy:
+  - When the event ends, leftover tokens become gold (1 each since F7). **Missed items come back next year** (cozy:
     no "gone forever" pressure).
 - **16 event items:** Jack-o'-lantern, Spooky candles, Ghost plush, Scarecrow, Golden pumpkin 🏆 / Stocking,
   Pile of presents, Snowman, Light-up reindeer, Christmas tree, Snow globe 🏆 / Party balloons, Party lanterns,
@@ -847,7 +889,8 @@ they hate feeling pushed to pay to finish a set.
    F6. Seasons and events: spring / summer / fall / winter looks, holidays with limited items (done:
        real-calendar seasons with a trip bonus, Halloween / Christmas / New Year with tokens, goals, 16 items).
    F7. Balance the numbers by playing, then playtest with 3-5 friends on GitHub Pages and watch where they
-       get bored or lost. Fix that before anything else.
+       get bored or lost. Fix that before anything else (part 1 done: AI real-time playtest + balance pass;
+       still to do: a playtest with real friends, and the playtest items not touched yet, see playtest-notes/).
    F8. The simplest real multiplayer (step 9): sign in, visit real friends' rooms, likes, gifts, and
        fill each other's quest requests. Live chat, elections and taxes need many players: they come later.
    Then ask again: "is this a game people would want to play?"

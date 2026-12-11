@@ -340,12 +340,25 @@ function updatePhoneClock() {
 // Pieces shared by several apps ------------------------------
 
 // A cost as icons and numbers, e.g. { wood: 30, gold: 10 } -> [wood] 30 [coin] 10
+// A cost as icons + numbers. Hover one to see its name (the playtest mixed up cloth and metal).
 function costHtml(cost) {
   const parts = [];
   for (const thing in cost) {
-    parts.push(`<span class="cost" title="${thing}">${pixelIcon(thing)}${cost[thing]}</span>`);
+    const name = thing === "gold" ? "gold" : thingName(thing);   // blueprints.js: "oak" -> "oak planks"
+    parts.push(`<span class="cost" title="${cost[thing]} ${name}">${pixelIcon(thing)}${cost[thing]}</span>`);
   }
   return parts.join(" ");
+}
+
+// Why the price isn't the normal one (crafting.js): your trait saves materials, or you own copies
+function costNote(id, baseCost) {
+  const notes = [];
+  const level = RULES.crafting.recipes[id] ? recipeTraitLevel(id) : 0;
+  const save = Math.round(Math.min(RULES.crafting.traitBonus.maxSave, level * RULES.crafting.traitBonus.savePerLevel) * 100);
+  if (save > 0 && Object.keys(baseCost).some((t) => Object.hasOwn(RULES.market.prices, t))) notes.push("-" + save + "% materials (your level)");
+  const copies = ownedCount(id);
+  if (isProducer(id) && copies > 0) notes.push("+" + Math.round(copies * RULES.crafting.copyCost * 100) + "%: you own " + copies);
+  return notes.length ? ` <span class="cost-note">(${notes.join(", ")})</span>` : "";
 }
 
 // One button in a list of sections: a picture, the name, a small note.
@@ -450,7 +463,7 @@ function drawCraftApp() {
         </div>
         ${homeInfoLine(id)}
         ${blueprintLine(id)}
-        <div class="small">${costHtml(recipe.cost)}</div>
+        <div class="small">${costHtml(craftCost(id))}${costNote(id, recipe.cost)}</div>
         <button class="craft-button" data-craft="${id}" ${reason ? "disabled" : ""}>
           ${reason || "Craft"}
         </button>

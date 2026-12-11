@@ -35,8 +35,16 @@ const MINIGAME_PLACES = {
 let minigame = null;
 
 // The points of this trip's game (0 if you didn't play)
+// Rounds already played on this trip (old saves have no "played": their game counts as done)
+function minigamePlayed(activity) {
+  const mg = activity && activity.minigame;
+  if (!mg) return 0;
+  return Number.isInteger(mg.played) ? Math.min(mg.played, RULES.minigame.rounds) : RULES.minigame.rounds;
+}
+
 function minigamePoints(activity) {
-  return activity && activity.minigame ? activity.minigame.points : 0;
+  const points = activity && activity.minigame ? activity.minigame.points : 0;
+  return Number.isInteger(points) ? Math.max(0, Math.min(points, getMinigameMaxPoints())) : 0;   // a save can be edited
 }
 
 // A trip's materials, with your health AND the mini-game bonus
@@ -47,7 +55,9 @@ function tripHaul(activity) {
 // Can you play now? Only on a trip, once per trip
 function canPlayMinigame() {
   const activity = state.activity;
-  return !!activity && activity.type === "gather" && !activity.minigame && Object.hasOwn(MINIGAME_PLACES, activity.trait);
+  // F7: you can CONTINUE a game you closed early (the rounds you played stay, so closing
+  // never re-rolls a bad score, but closing before the end doesn't lose the rest)
+  return !!activity && activity.type === "gather" && minigamePlayed(activity) < RULES.minigame.rounds && Object.hasOwn(MINIGAME_PLACES, activity.trait);
 }
 
 // Is the game window open? (activities.js waits for it before ending the trip)
@@ -61,10 +71,14 @@ function minigameOpen() {
 function openMinigame() {
   if (!canPlayMinigame() || minigameOpen()) return;
   const place = state.activity.trait;
-  // Starting uses this trip's try: saved right away (closing keeps the points)
-  state.activity.minigame = { points: 0 };
+  // Saved right away: the rounds you play count, and a closed game continues where it stopped
+  const played = minigamePlayed(state.activity);
+  const points = minigamePoints(state.activity);
+  const saved = (state.activity.minigame && state.activity.minigame.results) || [];
+  const earlier = (Array.isArray(saved) ? saved : []).filter((r) => ["perfect", "good", "miss"].includes(r)).slice(0, played);
+  state.activity.minigame = { points, played, results: earlier };
   saveState();
-  minigame = { place, round: 0, points: 0, results: [], at: 0, dir: 1, zoneAt: 0.5, speed: 0, pauseUntil: 0, lastFrame: performance.now() };
+  minigame = { place, round: played, points, results: earlier, at: 0, dir: 1, zoneAt: 0.5, speed: 0, pauseUntil: 0, lastFrame: performance.now() };
   closeOutside();   // outside.js: one window at a time
   const words = MINIGAME_PLACES[place];
   document.getElementById("minigame-title").textContent = RULES.gathering.places[place].icon + " " + words.title;
@@ -133,7 +147,7 @@ function minigameHit() {
   const result = distance <= rules.perfectZone / 2 ? "perfect" : distance <= rules.goodZone / 2 ? "good" : "miss";
   minigame.results.push(result);
   minigame.points += rules.points[result];
-  state.activity.minigame = { points: minigame.points };   // saved after every try
+  state.activity.minigame = { points: minigame.points, played: minigame.round + 1, results: minigame.results };   // saved after every try
   saveState();
 
   const feedback = document.querySelector("#minigame-content .mg-feedback");

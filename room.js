@@ -110,7 +110,7 @@ function selectFurniture(item) {
   // If the furniture can be used, send the character to use it (character.js)
   // (not while it's busy with a timed activity, like work or study)
   if (getSpot(item) && state.activity) {
-    showMessage("Busy! Wait for the timer.");
+    showMessage("Busy! You can only do one thing at a time. Wait for the timer (the card at the top).");
   } else if (getSpot(item)) {
     goUse(item);
   }

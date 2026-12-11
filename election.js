@@ -220,6 +220,10 @@ function checkElections() {
     if (won) notify("🎉 You won the election! You are now " + RULES.professions[won].name + ".");
     else if (ranFor) notify(results[ranFor].name + " won the election for " + RULES.elections.roles[ranFor].name + ".");
     else if (before !== state.profession) notify("Your mandate ended. You are a Freelancer again.");
+    // Everyone hears who's in charge now (the playtest saw the mayor change with no notice)
+    if (!won && isUnlocked("city")) {
+      notify("🏛️ Mandate #" + term + " started: Mayor " + currentMayorName() + ", Community Leader " + currentLeaderName() + ".");
+    }
   }
 
   // The campaign is over: forget your candidacy and votes

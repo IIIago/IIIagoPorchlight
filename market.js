@@ -101,8 +101,10 @@ const SHOP = {
   yard: { things: () => RULES.decorations.items, sections: () => RULES.decorations.sections },
 };
 
+// The shop's price: from the crafting cost, and like crafting, each copy of a thing
+// that produces costs more (no trait discount: it's ready-made)
 function shopPrice(kind, id) {
-  return getShopPrice(SHOP[kind].things()[id].cost);
+  return getShopPrice(getCraftCost(SHOP[kind].things()[id].cost, 0, ownedCount(id), isProducer(id)));
 }
 
 // Says why you can't buy it, or "" if you can.

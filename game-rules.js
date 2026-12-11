@@ -65,16 +65,22 @@ const RULES = {
     // Trip lengths and their "efficiency". Shorter trips pay more PER HOUR,
     // to reward active players. Long trips still exist for AFK players.
     // Example (level 0): 4 trips of 2h = 40 wood, one 8h trip = 30 wood.
+    // (F7: a 1h trip for the first minutes, and long trips lose less, so players who
+    //  can only check in 2-3 times a day in REAL time aren't punished too much)
     trips: [
+      { hours: 1,  efficiency: 1.0 },
       { hours: 2,  efficiency: 1.0 },
-      { hours: 4,  efficiency: 0.9 },
-      { hours: 8,  efficiency: 0.75 },
-      { hours: 12, efficiency: 0.65 },
+      { hours: 4,  efficiency: 0.92 },
+      { hours: 8,  efficiency: 0.8 },
+      { hours: 12, efficiency: 0.72 },
     ],
 
     resourcesPerHour: 5,
     xpPerHour: 50,
-    bonusPerLevel: 0.1,   // +10% resources for each trait level
+    // A HIGH level gathers a LOT more (F7: specialists are worth it). The bonus grows faster
+    // and faster: × (1 + linear × level + squared × level × level)
+    //   level 1 = ×1.16, 3 = ×1.54, 5 = ×2.0, 7 = ×2.54, 10 = ×3.5 (common AND special materials)
+    levelBonus: { linear: 0.15, squared: 0.01 },
   },
 
   // Crafting: spend gold and resources to build furniture, at home.
@@ -99,11 +105,12 @@ const RULES = {
   //                  Special gives: clue = N trips closer to a blueprint here (pity),
   //                  pet = a free pet of that species (if there's room), randomSpecial = N random special materials
   trips: {
-    eventChance: 0.35,
+    eventChance: 0.4,
     petWalk: {
-      dog:    { special: 1,           text: "sniffs out +1 special material" },
+      // (F7: per trip HOUR, so long trips are as good as many short ones)
+      dog:    { specialPerHour: 0.15, text: "sniffs out special materials (+0.15 per trip hour)" },
       cat:    { eventChance: 0.3,     text: "finds adventures (+30% story chance)" },
-      parrot: { gold: 20,             text: "finds shiny coins (+20 gold)" },
+      parrot: { goldPerHour: 3,       text: "finds shiny coins (+3 gold per trip hour)" },
       bird:   { blueprintChance: 0.1, text: "spots blueprints from above (+10% chance)" },
     },
     bond: { walks: [3, 8, 15, 25, 40], productionPerLevel: 0.1 },
@@ -212,7 +219,10 @@ const RULES = {
       thrifting:   ["sofa", "recordPlayer"],
     },
     chance: { base: 0.15, perHour: 0.05, max: 0.6 },
-    pityTrips: 5,
+    pityTrips: 4,
+    // Blueprints are USED UP when you craft (F7). When a trip finds one, it's one you
+    // never found with this chance (if any are left), else any blueprint of the place.
+    newBlueprintChance: 0.6,
   },
 
   // Crafting: spend gold and resources to build furniture, at home.
@@ -225,6 +235,15 @@ const RULES = {
   // so specialists need each other (see IDEAS.md).
   // You can build as many of each as you like (up to the room's max).
   crafting: {
+    // TRAITS HELP (F7): each level of the recipe's trait (carpentry, engineering, tailoring)
+    //   fasterPerLevel -> crafting takes 5% less time per level (at most maxFaster: -50%)
+    //   savePerLevel   -> uses 4% fewer COMMON materials per level (at most maxSave: -40%)
+    //                     (special materials, gold and the blueprint are never reduced)
+    traitBonus: { fasterPerLevel: 0.05, maxFaster: 0.5, savePerLevel: 0.04, maxSave: 0.4 },
+    // MORE COPIES COST MORE (F7): only for things that PRODUCE something at home (desk, arcade,
+    // plants, trees, pond...). Each copy you already own makes the next one +60%:
+    //   1st desk = normal price, 2nd = ×1.6, 3rd = ×2.2. Decorations that don't produce stay cheap.
+    copyCost: 0.6,
     // The sections of the Craft app's Room tab, by what you use things for (reviewed 2026-12-11).
     sections: ["Beds & seats", "Tables & storage", "Kitchen", "Lights & decor", "Music & games", "Art & sport", "Plants & pets"],
     recipes: {
@@ -478,15 +497,19 @@ const RULES = {
   //   bonus       -> all 3 done today: extra gold + random special materials
   quests: {
     dayHours: 24,
+    resetHour: 4,     // the new day starts at 4:00 (local time) in real time
     swapsPerDay: 1,
     asks: ["wood", "metal", "parts", "herbs", "flowers", "fish", "crops", "cloth"],
+    // (F7: the reward is about what the things COST in the Market, so buying them to deliver
+    //  is NOT a money machine anymore; you win when you gathered them yourself. Harder = more.)
+    //   extra -> gold on top, so a Hard request always pays the most
     tiers: [
-      { name: "Easy",   asks: 1, amount: [8, 15],  special: null,   gold: 1.6, hearts: 2 },
-      { name: "Medium", asks: 2, amount: [8, 18],  special: null,   gold: 1.6, hearts: 3 },
-      { name: "Hard",   asks: 1, amount: [12, 25], special: [2, 3], gold: 1.8, hearts: 5 },
+      { name: "Easy",   asks: 1, amount: [8, 15],  special: null,   gold: 0.9, extra: 5,  hearts: 2 },
+      { name: "Medium", asks: 2, amount: [8, 18],  special: null,   gold: 1.0, extra: 15, hearts: 3 },
+      { name: "Hard",   asks: 2, amount: [10, 20], special: [2, 3], gold: 1.1, extra: 40, hearts: 5 },
     ],
-    specialValue: 12,
-    bonus: { gold: 50, specials: 3 },
+    specialValue: 20,
+    bonus: { gold: 30, specials: 3 },
   },
 
   // THE CITY (city.js)
@@ -548,7 +571,8 @@ const RULES = {
   //            craft = crafting speed, production = { resource: extra }
   home: {
     comfortCopies: [1, 0.5],   // the 1st copy counts 100%, the 2nd 50%, the rest 0
-    maxCopies: 5,              // up to 5 of each kind produce
+    maxCopies: 3,              // up to 3 of each kind produce (F7: was 5, too much gold)
+    comfortPerPoint: 0.005,    // each comfort point = +0.5% production (F7: was +1%, too much gold)
     petComfort: 5,
     storage: [
       { hours: 12 },
@@ -592,7 +616,7 @@ const RULES = {
       dog:    { metal: 0.4, parts: 0.2 },      // digs up scrap
       cat:    { cloth: 0.5 },                  // brings home yarn
       fish:   {},                              // no job: calms the house (comfort)
-      parrot: { gold: 1 },                     // shiny things!
+      parrot: { gold: 0.5 },                   // shiny things! (F7: was 1, every player picked it)
       bird:   { flowers: 0.5 },                // drops seeds
     },
     sets: {
@@ -629,10 +653,13 @@ const RULES = {
   //                  patterns: plain, belly, points, stripes, spots, patches, sparkle
   //   eyes        -> eye styles and eye colors, picked at random (makes pets more unique)
   pets: {
-    cost: 100,
-    max: 3,
+    // PET SLOTS (F7): you start with room for ONE pet. More open with your player level
+    // (RULES.unlocks "pet2"..."pet5"), up to 5. Each pet you have makes the next one cost more:
+    //   costs -> gold to adopt when you have 0, 1, 2, 3, 4 pets
+    costs: [100, 300, 700, 1500, 3000],
+    max: 5,
     wishBonus: 1.25,
-    pityAfter: 20,
+    pityAfter: 15,
     rarities: {
       common:    { name: "Common",    weight: 17,  color: "#8d99ae" },
       uncommon:  { name: "Uncommon",  weight: 8,   color: "#2a9d8f" },
@@ -718,14 +745,17 @@ const RULES = {
   },
 
   // FALLEN LEAVES in the yards. Click them to clean up.
-  //   seconds -> a new leaf falls every N real seconds (faster when windy)
+  //   hours   -> a new leaf falls every N GAME hours (faster when windy). F7: it was 20 REAL
+  //              seconds, which in real time made leaves the best job in the game (gold and hearts)
   //   max     -> at most this many leaves in a yard
+  //   dailyHelp -> rewards from NEIGHBORS' leaves per day (after that, cleaning is just kind)
   //   reward  -> what cleaning ONE leaf can give: [thing, amount, chance]
   //              Your own yard gives a little; a neighbor's gives more (helping!)
   leaves: {
-    seconds: 20,
-    windyFaster: 3,
-    max: 12,
+    hours: 2,
+    windyFaster: 2,
+    max: 6,
+    dailyHelp: 20,
     reward: {
       own:      [["herbs", 1, 0.25], ["wood", 1, 0.15]],
       neighbor: [["gold", 2, 0.5], ["herbs", 1, 0.3], ["wood", 1, 0.3], ["flowers", 1, 0.2], ["cloth", 1, 0.1]],
@@ -738,10 +768,11 @@ const RULES = {
   health: {
     states: {
       healthy:   { icon: "🙂", name: "Healthy",   hours: 0, effects: {} },
-      motivated: { icon: "🤩", name: "Motivated", hours: 4, effects: { gold: 1.2, xp: 1.2 } },
-      sick:      { icon: "🤒", name: "Sick",      hours: 6, effects: { gold: 0.9, xp: 0.8 } },
-      exhausted: { icon: "😩", name: "Exhausted", hours: 4, effects: { resources: 0.75 } },
-      injured:   { icon: "🤕", name: "Injured",   hours: 8, effects: { resources: 0.75, xp: 0.75 } },
+      // (F7: shorter bad states, a longer good one: in real time they felt like punishment)
+      motivated: { icon: "🤩", name: "Motivated", hours: 6, effects: { gold: 1.2, xp: 1.2 } },
+      sick:      { icon: "🤒", name: "Sick",      hours: 3, effects: { gold: 0.9, xp: 0.8 } },
+      exhausted: { icon: "😩", name: "Exhausted", hours: 2, effects: { resources: 0.75 } },
+      injured:   { icon: "🤕", name: "Injured",   hours: 4, effects: { resources: 0.75, xp: 0.75 } },
     },
 
     // The chance rolls made when an activity ENDS: [state, chance].
@@ -751,8 +782,8 @@ const RULES = {
       study: [["sick", 0.03]],
       craft: [["sick", 0.03]],
       gather: {
-        woodworking: [["exhausted", 0.25]],   // heavy lifting
-        recycling:   [["injured", 0.20]],     // cuts from scrap metal
+        woodworking: [["exhausted", 0.12]],   // heavy lifting
+        recycling:   [["injured", 0.10]],     // cuts from scrap metal
         gardening:   [["sick", 0.08]],
         fishing:     [["sick", 0.08]],        // cold and wet at the pier
         farming:     [["sick", 0.08]],
@@ -776,7 +807,7 @@ const RULES = {
   //                     colors = its walls and floor when it's new (you can repaint it in Edit layout)
   // Each room holds RULES.room.maxFurniture pieces of its own.
   house: {
-    comfortPerRoom: 10,
+    comfortPerRoom: 20,
     buildHours: 12,
     rooms: {
       bedroom: { name: "Bedroom",     icon: "🛏️", level: 1,  cost: null,                                                  colors: { wall: "#9fc5c8", floor: "#b07a4f" } },
@@ -809,10 +840,10 @@ const RULES = {
   //   rarity    -> when you find something, how likely each rarity is (weights)
   //   duplicateGold -> a find you already have becomes gold
   finds: {
-    perHour: 0.03,
+    perHour: 0.04,
     max: 0.5,
-    pityTrips: 12,
-    rarity: { common: 70, rare: 25, legendary: 5 },
+    pityTrips: 6,
+    rarity: { common: 60, rare: 30, legendary: 10 },
     duplicateGold: { common: 15, rare: 40, legendary: 120 },
     items: {
       woodworking: [["pinecone", "Giant pinecone", "common"], ["duck", "Carved wooden duck", "rare"], ["acorn", "Golden acorn", "legendary"]],
@@ -854,30 +885,30 @@ const RULES = {
   //   visitTokens      -> a neighbor visiting your yard brings this many too
   //   leftoverGold     -> after the event, tokens you didn't spend become gold (each one = this much)
   events: {
-    tokensPerTripHour: 2,
-    dailyGift: 15,
+    tokensPerTripHour: 1,
+    dailyGift: 10,
     visitTokens: 5,
-    leftoverGold: 3,
+    leftoverGold: 1,
     list: {
       halloween: {
         name: "Halloween", icon: "🎃", start: [10, 17], end: [11, 2],
         token: { id: "candy", name: "Candy" },
         shop: { jackOLantern: 40, spookyCandles: 50, ghostPlush: 70, scarecrow: 100 },
-        goals: [{ tokens: 60, gold: 200 }, { tokens: 180, specials: 4 }, { tokens: 360, item: "goldenPumpkin" }],
+        goals: [{ tokens: 60, gold: 100 }, { tokens: 180, specials: 4 }, { tokens: 340, item: "goldenPumpkin" }],
         greet: ["Happy Halloween, {you}! Trick or treat!", "Boo! Did I scare you?", "I carved SIX pumpkins this year!"],
       },
       christmas: {
         name: "Christmas", icon: "🎄", start: [12, 1], end: [12, 26],
         token: { id: "snowflake", name: "Snowflakes" },
         shop: { stocking: 40, giftPile: 60, snowman: 80, reindeer: 90, xmasTree: 120 },
-        goals: [{ tokens: 60, gold: 200 }, { tokens: 200, specials: 4 }, { tokens: 400, item: "snowGlobe" }],
+        goals: [{ tokens: 60, gold: 100 }, { tokens: 220, specials: 4 }, { tokens: 450, item: "snowGlobe" }],
         greet: ["Merry Christmas, {you}!", "Have you seen the lights on our street?", "I wrapped all my gifts. Twice."],
       },
       newyear: {
         name: "New Year", icon: "🎆", start: [12, 27], end: [1, 7],
         token: { id: "confetti", name: "Confetti" },
         shop: { balloons: 40, partyLights: 50, discoBall: 80, fireworks: 100 },
-        goals: [{ tokens: 50, gold: 200 }, { tokens: 150, specials: 4 }, { tokens: 300, item: "midnightClock" }],
+        goals: [{ tokens: 50, gold: 100 }, { tokens: 150, specials: 4 }, { tokens: 260, item: "midnightClock" }],
         greet: ["Happy New Year, {you}!", "My resolution: more naps.", "Did you see the fireworks last night?"],
       },
     },
@@ -905,7 +936,7 @@ const RULES = {
     questGoldPerLevel: 0.1,
     levelGift: 5,
     levelGiftSpecial: [3, 5],
-    visit: { chancePerGameHour: 0.12, stayGameHours: 3, gift: 3 },
+    visit: { chancePerGameHour: 0.12, stayGameHours: 8, gift: 3 },
   },
 
   // TRIP MINI-GAME (minigame.js, fun pass F3): while you're out, help once per trip.
@@ -957,7 +988,12 @@ const RULES = {
     { id: "pets",      level: 4, icon: "pets",    name: "Pets",            text: "Adopt a pet. Pets help at home and on trips." },
     { id: "social",    level: 5, icon: "friends", name: "Neighbors",       text: "The neighborhood map, friends, messages and the chat." },
     { id: "city",      level: 6, icon: "city",    name: "City",            text: "The city map, city storage, taxes and the ranking." },
+    // More room for pets (F7): goals after level 10 too (keep this list in level order)
+    { id: "pet2",      level: 7,  icon: "pets",   name: "2nd pet slot",    text: "Your home has room for a 2nd pet. Visit the Adoption Center!" },
     { id: "elections", level: 8, icon: "city",    name: "Elections",       text: "Run for Mayor or Community Leader, and vote." },
+    { id: "pet3",      level: 11, icon: "pets",   name: "3rd pet slot",    text: "Room for a 3rd pet!" },
+    { id: "pet4",      level: 15, icon: "pets",   name: "4th pet slot",    text: "Room for a 4th pet!" },
+    { id: "pet5",      level: 20, icon: "pets",   name: "5th pet slot",    text: "Room for a 5th pet: a full house!" },
   ],
 
   // All the traits (skills). id = the name used in the save, name = what players see.
@@ -1037,12 +1073,17 @@ function getTrip(hours) {
   return RULES.gathering.trips.find((trip) => trip.hours === hours);
 }
 
+// The gathering bonus of a trait level: getLevelBonus(0) = 1, getLevelBonus(10) = 3.5
+function getLevelBonus(level) {
+  const b = RULES.gathering.levelBonus;
+  return 1 + b.linear * level + b.squared * level * level;
+}
+
 // How many resources IN TOTAL a trip brings back, for a trait level.
 //   hours × per hour × trip efficiency × level bonus, rounded
 function getGatherAmount(level, hours) {
   const g = RULES.gathering;
-  const levelBonus = 1 + level * g.bonusPerLevel;   // level 3 -> 1.3 (= +30%)
-  return Math.round(hours * g.resourcesPerHour * getTrip(hours).efficiency * levelBonus);
+  return Math.round(hours * g.resourcesPerHour * getTrip(hours).efficiency * getLevelBonus(level));
 }
 
 // What a trip brings back, split between the place's materials.
@@ -1184,7 +1225,7 @@ function getHomeReport(roomTypes, yardTypes, pets, extraRooms = 0) {
   // × comfort (1 point = +1%) × the sets' bonus for that resource
   const perHour = {};
   for (const [res, amount] of Object.entries(base)) {
-    perHour[res] = amount * (1 + comfort / 100) * (1 + (productionBonus[res] || 0));
+    perHour[res] = amount * (1 + comfort * h.comfortPerPoint) * (1 + (productionBonus[res] || 0));
   }
   return { comfort, parts, sets, effects, perHour };
 }
@@ -1206,8 +1247,7 @@ function isSpecial(resource) {
 
 // How much special material a trip SHOULD bring, with decimals (e.g. 1.4)
 function getSpecialExpected(level, hours) {
-  const levelBonus = 1 + level * RULES.gathering.bonusPerLevel;
-  return hours * RULES.special.perHour * getTrip(hours).efficiency * levelBonus;
+  return hours * RULES.special.perHour * getTrip(hours).efficiency * getLevelBonus(level);
 }
 
 // The real amount: the whole part, plus one more if the roll (0 to 1) is under the decimals
@@ -1236,8 +1276,14 @@ function blueprintPlace(recipeId) {
 // ---------------------------------------------------------
 
 // The game day number: it goes up by one every "dayHours" game hours
-function getQuestDay(now) {
-  return Math.floor(now / (RULES.quests.dayHours * RULES.secondsPerGameHour * 1000));
+function getQuestDay(now, offsetMinutes = new Date(now).getTimezoneOffset()) {
+  // ONE "game day" for everything daily (F7): quests, neighbor chats and gifts, the event gift,
+  // leaf help. It starts at resetHour in YOUR time zone (4:00 at night, so it never resets
+  // while you're playing in the evening). The playtest found quests resetting at UTC midnight
+  // and the event gift at local midnight: two different "days".
+  const hourMs = RULES.secondsPerGameHour * 1000;
+  const local = now - offsetMinutes * 60000 - RULES.quests.resetHour * hourMs;
+  return Math.floor(local / (RULES.quests.dayHours * hourMs));
 }
 
 // A "random" number generator that always gives the SAME numbers for the same seed.
@@ -1280,7 +1326,7 @@ function getQuest(day, playerId, slot, variant, neighbors) {
     value += amount * (RULES.market.prices[thing] ? RULES.market.prices[thing][0] : q.specialValue);
   }
   const from = neighbors.length ? neighbors[Math.floor(rng() * neighbors.length)] : null;
-  return { from, needs, gold: Math.round(value * tier.gold), hearts: tier.hearts, tier: tier.name };
+  return { from, needs, gold: Math.round(value * tier.gold + (tier.extra || 0)), hearts: tier.hearts, tier: tier.name };
 }
 
 // A pet's bond level from its walks: 0 walks -> 0, 3 -> 1, 8 -> 2... (RULES.trips.bond)
@@ -1412,4 +1458,36 @@ function getEventDaysLeft(id, date) {
   if (event.end[0] < event.start[0] && date.getMonth() + 1 >= event.start[0]) year++;   // ends next year
   const end = new Date(year, event.end[0] - 1, event.end[1]);
   return Math.max(1, Math.floor((end - new Date(date.getFullYear(), date.getMonth(), date.getDate())) / 86400000) + 1);
+}
+
+// CRAFTING COST (crafting.js, yard.js, market.js): what this thing costs YOU right now.
+//   cost        -> the recipe's normal cost, e.g. { wood: 30, gold: 10 }
+//   traitLevel  -> your level in the recipe's trait: fewer COMMON materials (special ones never)
+//   copies      -> how many you already own
+//   producer    -> true if it produces something at home: then each copy makes it pricier
+//   getCraftCost({ wood: 30, gold: 10 }, 5, 0, false) -> { wood: 24, gold: 10 }  (5 × 4% = -20% wood)
+//   getCraftCost({ wood: 30, gold: 10 }, 0, 2, true)  -> { wood: 66, gold: 22 }  (×2.2 for the 3rd copy)
+function getCraftCost(cost, traitLevel = 0, copies = 0, producer = false) {
+  const t = RULES.crafting.traitBonus;
+  const save = Math.min(t.maxSave, traitLevel * t.savePerLevel);
+  const more = producer ? 1 + copies * RULES.crafting.copyCost : 1;
+  const result = {};
+  for (const [thing, amount] of Object.entries(cost)) {
+    const common = Object.hasOwn(RULES.market.prices, thing);   // wood, metal... (not gold, not specials)
+    result[thing] = Math.max(1, Math.ceil(amount * more * (common ? 1 - save : 1)));
+  }
+  return result;
+}
+
+// How many game hours a craft takes with your trait level (before the home's music bonus)
+//   getCraftHours(4, 5) -> 3 (5 levels × 5% = -25%)
+function getCraftHours(hours, traitLevel = 0) {
+  const t = RULES.crafting.traitBonus;
+  return hours * (1 - Math.min(t.maxFaster, traitLevel * t.fasterPerLevel));
+}
+
+// What adopting your next pet costs, when you have "petCount" pets now
+function getPetCost(petCount) {
+  const costs = RULES.pets.costs;
+  return costs[Math.min(petCount, costs.length - 1)];
 }

@@ -35,7 +35,8 @@ function timeAgo(time) {
   if (minutes < 1) return "just now";
   if (minutes < 60) return minutes + " min ago";
   if (minutes < 60 * 24) return Math.floor(minutes / 60) + " h ago";
-  return Math.floor(minutes / 60 / 24) + " days ago";
+  const days = Math.floor(minutes / 60 / 24);
+  return days + (days === 1 ? " day ago" : " days ago");
 }
 
 // The Notifications app (phone.js calls this). Opening it marks all as seen.

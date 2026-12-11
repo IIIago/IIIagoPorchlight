@@ -52,14 +52,20 @@ function finishPetWalk(activity) {
   if (!pet) return "";
   const help = RULES.trips.petWalk[pet.species] || {};
   let text = " 🐾 " + pet.name + " came along";
-  if (help.special) {
+  // Per trip HOUR (F7): the decimals are a chance (1.8 = 1, and 80% chance of one more)
+  const perHour = (rate) => { const x = rate * activity.hours; return Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); };
+  if (help.specialPerHour) {
     const material = RULES.special.materials[activity.trait];
-    addResource(material.id, help.special);
-    text += " and sniffed out +" + help.special + " " + material.name.toLowerCase();
+    const amount = perHour(help.specialPerHour);
+    if (amount > 0) {
+      addResource(material.id, amount);
+      text += " and sniffed out +" + amount + " " + material.name.toLowerCase();
+    }
   }
-  if (help.gold) {
-    addGold(help.gold);
-    text += " and found +" + help.gold + " shiny gold";
+  if (help.goldPerHour) {
+    const gold = perHour(help.goldPerHour);
+    addGold(gold);
+    text += " and found +" + gold + " shiny gold";
   }
   const bondBefore = getPetBond(pet.walks);
   pet.walks++;
@@ -142,10 +148,8 @@ function applyEventGives(gives, pending) {
     }
     else if (kind === "clue") {
       // N trips closer to a blueprint here (the pity counter goes up)
-      if (blueprintsLeft(pending.place).length) {
-        state.blueprintLuck[pending.place] = Math.min(RULES.special.pityTrips - 1, tripsWithout(pending.place) + value);
-        got.push("📘 a blueprint is closer");
-      } else { addGold(30); got.push("+30 gold (you know every blueprint here)"); }
+      state.blueprintLuck[pending.place] = Math.min(RULES.special.pityTrips - 1, tripsWithout(pending.place) + value);
+      got.push("📘 a blueprint is closer");
     }
     else if (kind === "pet") {
       const newPet = adoptPet(value, true);   // pets.js: free, if there's room
