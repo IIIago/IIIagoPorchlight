@@ -24,7 +24,6 @@ const ACTIVITY_BUBBLES = {
   lookOutside: "☀️",
   useComputer: "⌨️",
   readInBed: "📖",
-  crafting: "🔨",
   readOnChair: "📖",
   sitOnSofa: "😌",
   watchTV: "📺",
@@ -71,7 +70,7 @@ const STATE_LOOKS = {
   useComputer: ["up", "stand"],
   watchTV:     ["up", "stand"],
   readInBed:   ["down", "stand"],
-  crafting:    ["down", "stand"],
+  crafting:    ["side", "stand", 1],   // facing right, toward the workpiece
   readOnChair: ["down", "sit"],
   sitOnSofa:   ["down", "sit"],
   useLamp:     ["side", "stand", -1],
@@ -119,7 +118,12 @@ const character = {
 // The character's HTML: a speech bubble and the pixel-art picture
 const characterTemplate = `
   <div class="bubble"></div>
-  <div class="sprite"></div>`;
+  <div class="sprite"></div>
+  <div class="craft-tools">
+    <img class="craft-piece" alt="">
+    <img class="craft-hammer" alt="">
+    <span class="craft-spark"></span>
+  </div>`;
 
 // ---------------------------------------------------------
 // Helpers
@@ -143,6 +147,9 @@ function pickRandom(list) {
 function setupCharacter() {
   character.el = document.createElement("div");
   character.el.innerHTML = characterTemplate;
+  // The hammer and the workpiece (only visible while crafting: style.css)
+  character.el.querySelector(".craft-hammer").src = hammerPicture();     // sprites-character.js
+  character.el.querySelector(".craft-piece").src = workPiecePicture();
   document.getElementById("room").appendChild(character.el);
 
   placeCharacter();

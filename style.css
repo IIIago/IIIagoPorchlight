@@ -245,7 +245,7 @@ button { font-family: inherit; }
 
 /* Typing at the computer, hammering while crafting: a little bob */
 .character.useComputer .sprite { animation: bob 0.5s steps(2) infinite; }
-.character.crafting .sprite    { animation: bob 0.25s steps(2) infinite; }
+.character.crafting .sprite    { animation: bob 0.6s steps(2) infinite; }   /* in time with the hammer */
 .character.playArcade .sprite,
 .character.playPiano .sprite,
 .character.playGuitar .sprite  { animation: bob 0.4s steps(2) infinite; }
@@ -1512,3 +1512,49 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 #activity-card .progress { display: block; width: 100%; }
 #activity-card .progress span { display: block; height: 100%; background: repeating-linear-gradient(90deg, #ffd35a 0 6px, #f0a33a 6px 8px); }
 #activity-card .activity-time { font-size: 12px; }
+
+/* Edit mode on the phone's home screen (phone-home.js) */
+.phone-top { align-items: center; }
+.phone-buttons { display: flex; align-items: center; gap: 4px; }
+#phone-arrange { padding: 0; background: none; border: none; cursor: pointer; }
+#phone-arrange .px-icon { width: 18px; height: 18px; }
+#phone-arrange[hidden], #phone-reset[hidden] { display: none; }
+#phone-reset { padding: 0 4px; background: #f8e7bd; border: 2px solid #9a6233; color: #6b3f1f; font: inherit; font-size: 11px; cursor: pointer; }
+.app-icon img { -webkit-user-drag: none; user-select: none; }   /* the browser never drags the pictures */
+.app-grid.arranging .app-icon { cursor: grab; }
+.app-grid.arranging .app-icon .emoji { animation: wiggle 0.5s ease-in-out infinite; }
+.app-grid.arranging .app-icon:nth-child(even) .emoji { animation-delay: -0.25s; }
+.app-icon.picked .emoji { border-image-source: var(--px-buttonHover); scale: 1.08; animation: none !important; }
+@keyframes wiggle { 0%, 100% { rotate: -3deg; } 50% { rotate: 3deg; } }
+
+/* Crafting at home: a hammer swings in your hand and hits a little workpiece.
+   Positions are in % of the character (32 × 48 pixels): the hand is at about (19, 30). */
+.craft-tools { display: none; position: absolute; inset: 0; pointer-events: none; }
+.character.crafting .craft-tools { display: block; }
+.craft-tools img { position: absolute; image-rendering: pixelated; }
+.craft-hammer {
+  left: 44%;                    /* the handle's bottom is in the hand */
+  bottom: 36%;
+  width: 31%;                   /* 10 × 16 pixels */
+  height: 33%;
+  transform-origin: 50% 100%;   /* it turns around the hand */
+  animation: hammer 0.6s infinite;
+}
+.craft-piece { left: 78%; bottom: 0; width: 56%; height: 23%; }   /* 18 × 11 pixels, in front of you */
+.craft-spark {                  /* little yellow sparks when the hammer hits */
+  position: absolute;
+  left: 104%;
+  bottom: 26%;
+  width: 6%;
+  height: 4%;
+  background: #ffd35a;
+  box-shadow: 6px -6px 0 #fff3b0, -6px -4px 0 #ffd35a, 10px 2px 0 #f0a33a;
+  opacity: 0;
+  animation: spark 0.6s infinite;
+}
+@keyframes hammer {
+  0%, 45%  { rotate: -45deg; }  /* raised behind you */
+  60%, 75% { rotate: 118deg; }  /* BANG on the nail */
+  100%     { rotate: -45deg; }
+}
+@keyframes spark { 0%, 58% { opacity: 0; } 62%, 72% { opacity: 1; } 76%, 100% { opacity: 0; } }
