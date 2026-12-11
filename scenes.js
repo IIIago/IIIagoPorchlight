@@ -33,10 +33,11 @@ const BUS_STOP = { x: 572, y: 252, w: 52, h: 100 };
 const SCENES = {
   room: {
     editable: true,
-    info: () => "Your room",
-    picture: () => drawRoomPicture(state.room.colors),
-    objects: () => state.room.objects,
-    colors: () => state.room.colors,
+    info: () => "Your " + RULES.house.rooms[currentRoomId].name.toLowerCase(),
+    // The room you're in (house.js): your bedroom, or a room you built
+    picture: () => drawRoomPicture(homeRoom().colors),
+    objects: () => homeRoom().objects,
+    colors: () => homeRoom().colors,
     hotspots: [
       { ...ROOM_DOOR, title: "Go to the yard", click: () => enterScene("yard") },
     ],
@@ -182,6 +183,7 @@ function enterScene(name) {
   // The view button: from your yard it goes inside, from anywhere else to your yard
   document.getElementById("view-button").innerHTML = pixelIcon(name === "yard" ? "bed" : "house");
   if (name !== "room") showMessage(scene.info());   // a short hint about the place (not for your own room)
+  drawRoomBar();                                    // house.js: the room buttons (only inside)
   devLog("Scene: " + name);
 }
 

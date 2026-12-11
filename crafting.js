@@ -49,14 +49,15 @@ const FURNITURE_LOOKS = {
 // The furniture you start with. They're never removed by the dev panel's "Remove all".
 const STARTING_FURNITURE = ["window1", "carpet1", "desk1", "bed1"];
 
-// Is the room full? (RULES.room.maxFurniture pieces, all kinds together)
+// Is the room you're in full? (RULES.room.maxFurniture pieces, all kinds together.
+// Each room of your house has its own space: house.js)
 function roomIsFull() {
-  return state.room.objects.length >= RULES.room.maxFurniture;
+  return homeRoom().objects.length >= RULES.room.maxFurniture;
 }
 
-// How many of this furniture are in the room
+// How many of this furniture are in the room you're in
 function countFurniture(recipeId) {
-  return state.room.objects.filter((item) => item.type === recipeId).length;
+  return homeRoom().objects.filter((item) => item.type === recipeId).length;
 }
 
 // How much of something you have: "gold" or a resource name.
@@ -106,11 +107,11 @@ function craftHours(recipeId) {
   return Math.round((RULES.crafting.recipes[recipeId].hours / homeEffect("craft")) * 100) / 100;
 }
 
-// Puts a new furniture in the room (when crafting ends, or from the dev panel).
+// Puts a new furniture in the room you're in (when crafting ends, or from the dev panel).
 function placeFurniture(recipeId) {
   if (!Object.hasOwn(RULES.crafting.recipes, recipeId) || roomIsFull()) return;
 
-  state.room.objects.push(createFurnitureItem(recipeId));
+  homeRoom().objects.push(createFurnitureItem(recipeId));
   saveState();
   drawRoom();
 }
@@ -141,13 +142,13 @@ function createFurnitureItem(recipeId) {
 
 // Finds a free spot on top of a desk or table for a small thing, or null.
 function findTableSpot(sprite) {
-  for (const table of state.room.objects) {
+  for (const table of homeRoom().objects) {
     const surface = FURNITURE_SPRITES[table.type].surface;
     if (!surface) continue;
     const tableW = FURNITURE_SPRITES[table.type].w;
     const feetY = table.y + Math.round((surface.y1 + surface.y2) / 2);   // middle of the table top
     for (let x = table.x + 4; x + sprite.w <= table.x + tableW - 4; x += 6) {
-      const taken = state.room.objects.some((other) =>
+      const taken = homeRoom().objects.some((other) =>
         FURNITURE_SPRITES[other.type].small &&
         Math.abs(other.x - x) < sprite.w + 2 &&
         Math.abs(other.y + FURNITURE_SPRITES[other.type].h - feetY) < 6);
@@ -174,6 +175,7 @@ function tableUnder(item) {
 // Removes all crafted furniture (dev panel, for testing). The starting furniture stays.
 function removeCraftedFurniture() {
   state.room.objects = state.room.objects.filter((item) => STARTING_FURNITURE.includes(item.id));
+  for (const room of Object.values(state.extraRooms)) room.objects = room.objects.filter((item) => item.id.startsWith("window-"));   // house.js
   saveState();
   drawRoom();
 }

@@ -745,6 +745,61 @@ const RULES = {
   // XP needed for level 1 (see getLevel below)
   xpPerLevel: 100,
 
+  // A BIGGER HOUSE (house.js, fun pass F5): new rooms to save up for.
+  //   comfortPerRoom -> each room you build adds this much comfort
+  //   buildHours     -> building a room takes this many game hours (you can keep playing)
+  //   rooms          -> level = the player level you need, cost = what it costs (null = you start with it),
+  //                     colors = its walls and floor when it's new (you can repaint it in Edit layout)
+  // Each room holds RULES.room.maxFurniture pieces of its own.
+  house: {
+    comfortPerRoom: 10,
+    buildHours: 12,
+    rooms: {
+      bedroom: { name: "Bedroom",     icon: "🛏️", level: 1,  cost: null,                                                  colors: { wall: "#9fc5c8", floor: "#b07a4f" } },
+      living:  { name: "Living room", icon: "🛋️", level: 4,  cost: { gold: 1500, wood: 120, cloth: 60, oak: 4 },           colors: { wall: "#f2d0a9", floor: "#8d5a35" } },
+      kitchen: { name: "Kitchen",     icon: "🍳", level: 7,  cost: { gold: 4000, metal: 150, parts: 80, copper: 8 },       colors: { wall: "#f4f1ea", floor: "#a5a58d" } },
+      studio:  { name: "Studio",      icon: "🎨", level: 10, cost: { gold: 8000, wood: 250, cloth: 200, silk: 10, pearl: 6 }, colors: { wall: "#cdb4db", floor: "#d4a373" } },
+    },
+  },
+
+  // THE COLLECTION (collection.js, fun pass F5): everything you can collect.
+  //   milestones     -> rewards for the whole collection (percent found): claim them in the app
+  //   categoryReward -> finishing one category (all furniture, all pets...)
+  //   title          -> what your profile says at 100%
+  collection: {
+    milestones: [
+      { percent: 10,  gold: 100,   specials: 0 },
+      { percent: 25,  gold: 300,   specials: 3 },
+      { percent: 50,  gold: 1000,  specials: 6 },
+      { percent: 75,  gold: 2500,  specials: 10 },
+      { percent: 100, gold: 10000, specials: 20 },
+    ],
+    categoryReward: { gold: 300, specials: 3 },
+    title: "Master collector",
+  },
+
+  // RARE FINDS on trips (collection.js): 3 per place, a common, a rare and a legendary one.
+  //   perHour   -> the chance of a find per trip hour (2h = 6%, 12h = 36%), +10% per trait level
+  //   max       -> never more than this chance
+  //   pityTrips -> this many trips in a row without a find = the next trip brings one
+  //   rarity    -> when you find something, how likely each rarity is (weights)
+  //   duplicateGold -> a find you already have becomes gold
+  finds: {
+    perHour: 0.03,
+    max: 0.5,
+    pityTrips: 12,
+    rarity: { common: 70, rare: 25, legendary: 5 },
+    duplicateGold: { common: 15, rare: 40, legendary: 120 },
+    items: {
+      woodworking: [["pinecone", "Giant pinecone", "common"], ["duck", "Carved wooden duck", "rare"], ["acorn", "Golden acorn", "legendary"]],
+      recycling:   [["gear", "Shiny gear", "common"], ["oldradio", "Old radio", "rare"], ["robot", "Tin robot", "legendary"]],
+      gardening:   [["feather", "Blue feather", "common"], ["gnome", "Garden gnome", "rare"], ["clover", "Four-leaf clover", "legendary"]],
+      fishing:     [["shell", "Spiral shell", "common"], ["bottle", "Message in a bottle", "rare"], ["starfish", "Golden starfish", "legendary"]],
+      farming:     [["egg", "Speckled egg", "common"], ["pumpkin", "Giant pumpkin", "rare"], ["horseshoe", "Lucky horseshoe", "legendary"]],
+      thrifting:   [["button", "Old button", "common"], ["record", "Vintage record", "rare"], ["camera", "Antique camera", "legendary"]],
+    },
+  },
+
   // NEIGHBORS WITH PERSONALITY (neighbors.js, fun pass F4)
   // Each neighbor has a FRIENDSHIP with you (points -> a level from 0 to 5).
   //   levels        -> points needed for level 0, 1, 2, 3, 4, 5
@@ -812,6 +867,7 @@ const RULES = {
   unlocks: [
     { id: "quests",    level: 2, icon: "quests",  name: "Quests",          text: "Neighbors post 3 requests every day. Deliver them for gold and hearts." },
     { id: "study",     level: 2, icon: "study",   name: "Study",           text: "Study on your computer to level up a trait without going out." },
+    { id: "collection", level: 2, icon: "collection", name: "Collection",  text: "Everything you can collect: furniture, yard things, pets and rare finds. Fill it for rewards!" },
     { id: "market",    level: 3, icon: "market",  name: "Market",          text: "Buy and sell materials. Rich? Buy ready-made furniture." },
     { id: "yard",      level: 3, icon: "craft",   name: "Yard decorations", text: "Craft › Yard: decorate the front of your house." },
     { id: "pets",      level: 4, icon: "pets",    name: "Pets",            text: "Adopt a pet. Pets help at home and on trips." },
@@ -987,7 +1043,8 @@ function countTypes(types) {
 //   sets       -> the ids of the COMPLETE sets
 //   effects    -> { gold, xp, resources, craft } extra from sets (0.1 = +10%)
 //   perHour    -> what the home makes per game hour, AFTER comfort and set bonuses
-function getHomeReport(roomTypes, yardTypes, pets) {
+// extraRooms = how many rooms you built (house.js): each one adds comfort
+function getHomeReport(roomTypes, yardTypes, pets, extraRooms = 0) {
   const h = RULES.home;
   const room = countTypes(roomTypes);
   const yard = countTypes(yardTypes);
@@ -1001,7 +1058,7 @@ function getHomeReport(roomTypes, yardTypes, pets) {
     }
     return total;
   };
-  const parts = { room: comfortOf(room), yard: comfortOf(yard), pets: pets.length * h.petComfort, sets: 0 };
+  const parts = { room: comfortOf(room), yard: comfortOf(yard), pets: pets.length * h.petComfort, sets: 0, rooms: extraRooms * RULES.house.comfortPerRoom };
 
   // 2. Complete sets: every piece is there (in the right place)
   const sets = [];
@@ -1021,7 +1078,7 @@ function getHomeReport(roomTypes, yardTypes, pets) {
       }
     }
   }
-  const comfort = Math.round(parts.room + parts.yard + parts.pets + parts.sets);
+  const comfort = Math.round(parts.room + parts.yard + parts.pets + parts.sets + parts.rooms);
 
   // 3. Production: the house + up to maxCopies of each producer + pets' jobs
   const base = {};
@@ -1200,4 +1257,27 @@ function getFriendshipLevel(points) {
 // A quest's gold for a friend: +10% per friendship level, rounded
 function getFriendQuestGold(gold, level) {
   return Math.round(gold * (1 + level * RULES.neighbors.questGoldPerLevel));
+}
+
+// RARE FINDS: the chance of a find on a trip (before pity), e.g. 2h at level 0 = 6%
+function getFindChance(level, hours) {
+  const f = RULES.finds;
+  return Math.min(f.max, f.perHour * hours * (1 + level * 0.1));
+}
+
+// Which find, from a random number 0..1 for the rarity: "common" | "rare" | "legendary"
+function pickFindRarity(roll) {
+  const weights = Object.entries(RULES.finds.rarity);
+  const total = weights.reduce((sum, [, w]) => sum + w, 0);
+  let at = roll * total;
+  for (const [rarity, weight] of weights) {
+    if (at < weight) return rarity;
+    at -= weight;
+  }
+  return weights[0][0];
+}
+
+// A room's build cost check: what's missing, or "" (house.js shows it)
+function getRoomCost(roomId) {
+  return Object.hasOwn(RULES.house.rooms, roomId) ? RULES.house.rooms[roomId].cost : null;
 }

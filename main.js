@@ -8,6 +8,7 @@ loadState();      // state.js:     load the save, or start a new game
 recordLogin();    // state.js:     write down this login (last login, Profile)
 setupUnlocks();   // unlocks.js:   your player level and what's open (others ask isUnlocked)
 setupSound();     // sound.js:     music and sounds start on the first click
+setupHouse();     // house.js:     your rooms (before the room is drawn)
 setupPixelUi();   // ui-pixel.js:  draw the pixel-art frames and icons
 setupDevPanel();  // dev-panel.js: only does something with ?dev
 drawRoom();       // room.js:      draw the room and furniture
@@ -29,6 +30,7 @@ setupPets();      // pets.js:      check saved pets, clicks on pets and the shel
 setupBlueprints(); // blueprints.js: check saved blueprints
 setupQuests();    // quests.js:    today's quest board
 setupNeighbors(); // neighbors.js: personalities, friendship, visits, birthdays
+setupCollection(); // collection.js: what you've collected (counts what you already have)
 setupNotifications(); // notifications.js: the saved list, the report popup
 setupTripEvents(); // trip-events.js: a story waiting for your choice?
 setupTripScenes(); // trip-scenes.js: the trip animation and the activity card
@@ -61,6 +63,9 @@ function gameTick() {
   petsTick();       // pets.js:       your pets walk around the room
   homeTick();       // home.js:       your home fills the storage crate
   neighborsTick();  // neighbors.js:  sometimes a neighbor drops by
+  houseTick();      // house.js:      is a new room built?
+  drawRoomBar();    // house.js:      the room buttons (a countdown while building)
+  collectionTick(); // collection.js: anything new for your collection?
   drawScenePanel(); // neighborhood.js: keep the repair button up to date
 }
 gameTick();                     // once right now
