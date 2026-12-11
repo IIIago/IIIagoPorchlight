@@ -76,6 +76,11 @@ function createNewState() {
     pets: [],
     petLuck: { adoptions: 0, sinceRare: 0 },
 
+    // Blueprints you found on trips (blueprints.js), e.g. ["piano", "tv"]
+    //   blueprintLuck -> trips to each place without finding one (pity): { woodworking: 2 }
+    blueprints: [],
+    blueprintLuck: {},
+
     // Your home's production (home.js): the storage crate in your yard
     //   stored       -> what's in it, with fractions: { gold: 12.4, herbs: 3.1 }
     //   filledHours  -> how many game hours of production are in it (full = its size)
@@ -319,6 +324,9 @@ function loadState() {
       if (!Array.isArray(state.pets)) state.pets = [];
       state.petLuck = { ...fresh.petLuck, ...state.petLuck };
       state.home = { ...fresh.home, ...state.home };   // (home.js checks the numbers)
+      // Blueprints (blueprints.js checks the ids)
+      if (!Array.isArray(state.blueprints)) state.blueprints = [];
+      if (!state.blueprintLuck || typeof state.blueprintLuck !== "object" || Array.isArray(state.blueprintLuck)) state.blueprintLuck = {};
       state.bio = state.bio.slice(0, RULES.bio.maxLength);
       state.election = { ...fresh.election, ...state.election };
       if (!state.election.votes || typeof state.election.votes !== "object") state.election.votes = {};

@@ -41,7 +41,7 @@ button { font-family: inherit; }
   top: 6px;
   left: 50%;
   transform: translateX(-50%);   /* center it horizontally */
-  width: min(980px, 96vw);
+  width: min(1080px, 98vw);     /* wide enough for all the chips on one line */
   box-sizing: border-box;
   display: flex;               /* put children side by side */
   justify-content: space-between;
@@ -55,7 +55,7 @@ button { font-family: inherit; }
   z-index: 40;
 }
 #hud .gold { font-size: 1.4em; font-weight: 600; color: #ffd93d; white-space: nowrap; }
-#resources { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+#resources { display: flex; flex-wrap: wrap; gap: 3px; justify-content: flex-end; }
 /* Resource chips and the profession chip: a sunken paper box */
 .resource, .hud-chip {
   display: inline-flex;
@@ -548,7 +548,7 @@ button { font-family: inherit; }
    ========================================================= */
 
 /* HUD: gold, profession and health side by side */
-.hud-left { display: flex; align-items: center; gap: 8px; }
+.hud-left { display: flex; align-items: center; gap: 6px; }
 .health-chip {
   padding: 0 4px;
   border: 3px solid #3b2412;
@@ -1390,3 +1390,13 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .comfort-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 6px 0; font-size: 13px; }
 .idea-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
 .idea-row span { flex: 1; }
+
+/* =========================================================
+   BLUEPRINTS and SPECIAL MATERIALS (blueprints.js)
+   ========================================================= */
+.blueprint-line { color: #8a3a2a; margin: 2px 0; }
+.blueprint-line.found { color: #2f6fb0; }
+.blueprint-line .px-icon { width: 12px; height: 12px; }
+.place-finds { margin: 6px 0; padding: 6px; background: #e8f1fb; border: 2px solid #9fc0e6; }
+.special-chip { cursor: help; }
+.trait-row b { white-space: nowrap; }   /* "Lv 3" never splits in two lines */

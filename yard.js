@@ -48,7 +48,7 @@ function whyCantBuy(decorId) {
   if (yardDecorations().length >= RULES.decorations.max) return "Yard is full";
   for (const thing in decor.cost) {
     const missing = decor.cost[thing] - amountOwned(thing);   // crafting.js
-    if (missing > 0) return "Needs " + missing + " more " + thing;
+    if (missing > 0) return "Needs " + missing + " more " + thingName(thing);   // blueprints.js
   }
   return "";
 }

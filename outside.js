@@ -77,8 +77,9 @@ function drawOutsideMenu() {
     return `
       <p>${place.icon} At the ${place.place.toLowerCase()} (${trait.name}) for ${activity.hours}h...</p>
       ${drawTimer()}
-      <p>Bringing back <b>${haulText(getHealthyHaul(trait.id, activity.hours))}</b>
-        and <b>${applyHealth(getGatherXp(activity.hours), "xp")} XP</b></p>`;
+      <p>Bringing back <b>${haulText(getHealthyHaul(trait.id, activity.hours))}</b>,
+        <b>${specialOnTrip(trait.id, activity.hours)}</b> ${thingName(RULES.special.materials[trait.id].id)}
+        and <b>${applyHealth(getGatherXp(activity.hours), "xp")} XP</b>. Maybe a blueprint too!</p>`;
   }
   if (activity) return drawBusy();   // working or studying: can't go out
 
@@ -89,9 +90,10 @@ function drawOutsideMenu() {
       const trait = getTrait(traitId);
       const place = RULES.gathering.places[traitId];
       const gives = Object.keys(place.gives).join(", ");   // e.g. "metal, parts"
+      const special = RULES.special.materials[traitId];    // blueprints.js: only from trips
       buttons += `
         <button class="trait-row" data-gather="${traitId}">
-          <span>${place.icon} ${place.place} <small>· ${trait.icon} ${trait.name} → ${gives}</small></span>
+          <span>${place.icon} ${place.place} <small>· ${trait.icon} ${trait.name} → ${gives} + ${pixelIcon(special.id)}${special.name.toLowerCase()}</small></span>
           <b>Lv ${getLevel(state.traits[traitId])}</b>
         </button>`;
     }
@@ -109,7 +111,7 @@ function drawOutsideMenu() {
     trips += `
       <button class="shift" data-trip="${trip.hours}">
         <b>${trip.hours}h</b>
-        <span>+${haulText(getHealthyHaul(trait.id, trip.hours))} · +${applyHealth(getGatherXp(trip.hours), "xp")} XP · ${formatTime(realSeconds)}</span>
+        <span>+${haulText(getHealthyHaul(trait.id, trip.hours))} + ${specialOnTrip(trait.id, trip.hours)} · +${applyHealth(getGatherXp(trip.hours), "xp")} XP · ${formatTime(realSeconds)}</span>
       </button>`;
   }
 
@@ -117,5 +119,6 @@ function drawOutsideMenu() {
     <h3>${place.icon} ${place.place} · ${trait.icon} ${trait.name} Lv ${level}</h3>
     <p class="small">Each level brings +${RULES.gathering.bonusPerLevel * 100}% materials.
       Short trips give more per hour!</p>
+    ${placeFindsHtml(trait.id)}
     ${trips}`;
 }

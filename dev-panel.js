@@ -138,6 +138,13 @@ function setupDevPanel() {
         <button data-action="pet-clear">Remove all pets</button>
       </div>
 
+      <h3>Blueprints</h3>
+      <div class="dev-row">
+        <button data-action="bp-all">All blueprints</button>
+        <button data-action="bp-none">Forget all</button>
+        <button data-action="bp-specials">+10 specials</button>
+      </div>
+
       <h3>Home</h3>
       <div class="dev-row">
         <button data-action="crate-fill">Fill the crate</button>
@@ -234,6 +241,9 @@ function setupDevPanel() {
     else if (data.action === "pet-rare") devNextIsRare();
     else if (data.action === "pet-clear") devRemovePets();
     else if (data.action === "crate-fill") devFillCrate();   // home.js
+    else if (data.action === "bp-all") devAllBlueprints();   // blueprints.js
+    else if (data.action === "bp-none") devForgetBlueprints();
+    else if (data.action === "bp-specials") devSpecials();
     else if (data.action === "crate-level") devCrateLevel();
     else if (data.action === "unbuild") devRemoveBuildings();
     else if (data.action === "mayor") devToggleMayor();

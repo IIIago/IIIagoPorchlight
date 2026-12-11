@@ -93,6 +93,7 @@ function finishActivity() {
 
     let message = trait.icon + " Back home with " + haulText(haul) + "! +" + xp + " " + trait.name + " XP";
     if (levelsGained > 0) message += ". 🎉 Level up! Now level " + getLevel(state.traits[activity.trait]);
+    message += "." + rollTripFinds(activity.trait, activity.hours);   // blueprints.js: special material, blueprints
     showMessage(message);
     devLog("Gather finished: " + message);
   }

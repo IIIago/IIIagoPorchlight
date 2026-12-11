@@ -71,13 +71,15 @@ function whyCantCraft(recipeId) {
   if (roomIsFull()) return "Room is full";
   if (state.activity) return "Busy";
 
+  if (!hasBlueprint(recipeId)) return "Needs its blueprint";   // blueprints.js
+
   if (recipe.trait && getLevel(state.traits[recipe.trait]) < recipe.level) {
     return "Needs " + getTrait(recipe.trait).name + " Lv " + recipe.level;
   }
 
   for (const thing in recipe.cost) {
     const missing = recipe.cost[thing] - amountOwned(thing);
-    if (missing > 0) return "Needs " + missing + " more " + thing;
+    if (missing > 0) return "Needs " + missing + " more " + thingName(thing);   // "oak" -> "oak planks"
   }
   return "";   // empty text = nothing stops you
 }

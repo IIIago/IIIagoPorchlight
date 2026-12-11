@@ -24,12 +24,14 @@ function updateHud() {
   const list = document.getElementById("resources");
   list.innerHTML = "";
   for (const name in state.resources) {
+    if (isSpecial(name)) continue;   // special materials share one chip (below)
     const item = document.createElement("span");
     item.className = "resource";
     item.title = name;
     item.innerHTML = pixelIcon(name) + "<b>" + Number(state.resources[name]) + "</b>";
     list.appendChild(item);
   }
+  list.insertAdjacentHTML("beforeend", specialChipHtml());   // blueprints.js: ✨ special materials
 }
 
 // The health chip, e.g. "🤒 Sick 0:45". main.js also calls this every

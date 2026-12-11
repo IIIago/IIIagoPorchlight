@@ -28,6 +28,22 @@ Inspired by what makes idle games (like AFK Arena) fun, but cozy and social:
 - **Pets have jobs by species** (dog digs up scrap, cat brings yarn, parrot finds gold, bird drops seeds,
   fish calm the house). Rarity is only looks: a Legendary cat works like any cat.
 - No energy bars, no punishment for being away, no paying to speed up.
+
+### Why go out? Three kinds of play, three jobs (decided 2026-12-11)
+| | Home (idle) | Outside (active) | Neighbors (social) |
+|---|---|---|---|
+| Gives | a small trickle of COMMON stuff | lots of materials, SPECIAL materials, XP, blueprints, rare finds | hearts, rare rewards |
+- **The home can never replace going out:** only active play gives XP (levels unlock furniture), and the
+  best furniture needs things only trips give. An hour out is worth about 5-10 hours of home production.
+- **Special materials (built):** one per place, only from trips, never made at home, never in the Market:
+  Oak planks (lumber yard), Copper wire (scrapyard), Rare seeds (park), Pearls (pier), Wool (farm), Silk
+  (thrift market). About 0.5 per trip hour (short trips win per hour, levels add +10% each).
+- **Blueprints (built):** 15 better furniture pieces (piano, TV, sofa, bookshelf, guitar...) need their
+  blueprint, found on trips to the right place: 25% on a 2h trip up to 60% on 12h; guaranteed on the 5th trip
+  to a place without one (pity). Early sets (bedroom, office, gym) need no blueprints; the bigger sets do.
+- Garden plants (roses, sunflowers, trees, pond) need rare seeds or pearls.
+- Next: the quest board (3 daily requests from neighbors, later real players), trip events with choices,
+  pet walks, new places unlocked by level.
 - Next ideas: helping friends gives THEM a production boost (needs the server), pets get better with care,
   weekly neighborhood projects (like a cozy guild boss), short daily goals.
 
@@ -113,6 +129,8 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Core loop: home production into a storage crate in the yard (12h, upgradable), comfort score (HUD chip),
   15 sets (10 room, 5 yard) with bonuses, pets' jobs, My Home app (Home / Sets / Comfort tabs),
   comfort and set info on Craft and Garden cards, "welcome back" message after time away.
+- Special materials (6, one per place, only from trips) and blueprints (15 furniture pieces, found on trips,
+  with pity): shown in the trip menu, the Craft app and a ✨ chip in the HUD.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -517,6 +535,7 @@ they hate feeling pushed to pay to finish a set.
    Then: friend requests + Friends app, Direct Messages Inbox/Requests folders, real unread red dot (done).
    Then: pet adoption center (5 species, random coats and eyes, wish, pity, Pets app) (done).
    Then: the core loop: home production + storage crate, comfort, sets, pets' jobs (done).
+   Then: special materials + blueprints from trips (done). Next: the quest board.
    **Then (before multiplayer):** balance the numbers by playing, playtest with a friend (GitHub Pages).
    **Next:** rare finds on city trips (see "Luck and collecting"). Browser prototype first,
    rolls move to the server in step 9.

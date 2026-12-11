@@ -415,6 +415,61 @@ const PIXEL_ICONS = {
     p.rect(1, 12, 14, 1, "#d4b077");
     // (no red stamp: red in a corner looks like an "unread" dot)
   },
+  // Special materials (only from trips) and blueprints
+  oak(p) {         // stacked oak planks
+    for (const y of [4, 8, 12]) {
+      p.rect(1, y, 14, 3, "#a8743f");
+      p.rect(1, y, 14, 1, "#c9955c");
+      p.px(4 + y % 5, y + 1, "#7a4f26");
+      p.px(11 - y % 3, y + 2, "#7a4f26");
+    }
+  },
+  copper(p) {      // a coil of copper wire
+    p.ellipse(8, 8, 6, 6, "#c8702f");
+    p.ellipse(8, 8, 4, 4, "#e8924a");
+    p.ellipse(8, 8, 2, 2, "#c8702f");
+    p.ellipse(8, 8, 1, 1, "#f4f1ea");
+    p.rect(13, 3, 2, 1, "#f4b07a");
+  },
+  seeds(p) {       // a seed packet
+    p.rect(3, 2, 10, 13, "#f4e1c1");
+    p.rect(3, 2, 10, 2, "#c0604a");
+    p.ellipse(8, 9, 3, 3, "#5fa84a");
+    p.rect(8, 9, 1, 4, "#3f7a2f");
+    for (const [x, y] of [[5, 13], [10, 12], [7, 14]]) p.px(x, y, "#8a5a33");
+  },
+  pearl(p) {       // a pearl in an open shell
+    p.ellipse(8, 11, 7, 4, "#e8b4c0");
+    p.ellipse(8, 11, 5, 2, "#f4d4dc");
+    p.ellipse(8, 8, 3, 3, "#f8f6f0");
+    p.px(7, 7, "#ffffff");
+    p.px(9, 10, "#d8d0c8");
+  },
+  wool(p) {        // a ball of wool
+    p.ellipse(8, 9, 6, 6, "#f0ebe0");
+    for (let i = 0; i < 4; i++) p.rect(3 + i, 6 + i * 2, 9 - i, 1, "#d8d0c0");
+    p.rect(12, 13, 3, 1, "#d8d0c0");
+  },
+  silk(p) {        // folded shiny silk
+    p.rect(2, 4, 12, 9, "#c46ad8");
+    p.rect(2, 4, 12, 2, "#e09af0");
+    p.rect(2, 8, 12, 1, "#9a48b0");
+    p.px(4, 5, "#ffffff");
+    p.px(10, 10, "#e09af0");
+  },
+  blueprint(p) {   // a rolled-out blue plan
+    p.rect(1, 3, 14, 11, "#3d7dd1");
+    p.rect(1, 3, 14, 1, "#5b9be6");
+    p.rect(3, 6, 6, 5, "#d8ecff");
+    p.rect(4, 7, 4, 3, "#3d7dd1");
+    for (const y of [6, 8, 10]) p.rect(10, y, 3, 1, "#d8ecff");
+  },
+  special(p) {     // a sparkle: special materials
+    p.rect(7, 1, 2, 14, "#ffd35a");
+    p.rect(1, 7, 14, 2, "#ffd35a");
+    p.rect(5, 5, 6, 6, "#ffd35a");
+    p.rect(6, 6, 4, 4, "#fff6c8");
+  },
   myhome(p) {      // My Home / comfort: a house with a heart
     p.rect(3, 7, 10, 8, "#f4e1c1");
     for (let i = 0; i < 7; i++) p.rect(1 + i, 7 - i, 14 - i * 2, 1, "#c0604a");

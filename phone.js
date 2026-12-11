@@ -423,7 +423,9 @@ function drawCraftApp() {
 
   const recipes = RULES.crafting.recipes;
   const inSection = (section) => Object.keys(recipes).filter((id) => recipes[id].section === section);
-  const roomCount = `<p class="small">Furniture in your room: ${state.room.objects.length} / ${RULES.room.maxFurniture}</p>`;
+  const blueprints = blueprintCount();   // blueprints.js
+  const roomCount = `<p class="small">Furniture in your room: ${state.room.objects.length} / ${RULES.room.maxFurniture}
+    · ${pixelIcon("blueprint")} Blueprints: ${blueprints.found} / ${blueprints.total}</p>`;
 
   // 1. No section picked: the list of sections
   if (!appSection || !RULES.crafting.sections.includes(appSection)) {
@@ -452,6 +454,7 @@ function drawCraftApp() {
           </div>
         </div>
         ${homeInfoLine(id)}
+        ${blueprintLine(id)}
         <div class="small">${costHtml(recipe.cost)}</div>
         <button class="craft-button" data-craft="${id}" ${reason ? "disabled" : ""}>
           ${reason || "Craft"}
