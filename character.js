@@ -13,8 +13,8 @@
 
 // How it moves. These only change how things LOOK, not the game's
 // economy, so they stay here instead of game-rules.js.
-// Positions are in WORLD PIXELS (the room is 320 × 200, see pixel-art.js).
-const WALK_SPEED = 45;               // pixels per second
+// Positions are in WORLD PIXELS (the room is 640 × 400, see pixel-art.js).
+const WALK_SPEED = 90;               // pixels per second
 const FRAME_MS = 150;                // how long each walking picture shows
 const IDLE_SECONDS = [2, 4];         // [min, max] time standing still
 const ACTIVITY_SECONDS = [5, 10];    // [min, max] time doing an activity
@@ -44,7 +44,7 @@ const BUSY_BUBBLES = {
 // Where the character builds furniture: on the carpet (in the room).
 // Where it leaves for the city, and where it wanders, depend on the
 // scene (room or yard): see SCENES in scenes.js.
-const CRAFT_SPOT = { x: 160, y: 134 };
+const CRAFT_SPOT = { x: 320, y: 268 };
 
 // How the character looks in each state: [direction, pose, facing]
 // (facing: 1 = right, -1 = left; only matters for "side")
@@ -70,8 +70,8 @@ const ON_FURNITURE = ["readInBed", "readOnChair", "sitOnSofa"];
 
 // The character's current situation (not saved: it resets on refresh)
 const character = {
-  x: 150,         // feet position, in world pixels
-  y: 150,
+  x: 300,         // feet position, in world pixels
+  y: 300,
   dir: "down",    // which way it looks: "down", "up" or "side"
   facing: 1,      // 1 = right, -1 = left
   target: null,   // where it's walking to: { x, y, onArrive }

@@ -16,9 +16,9 @@
 // =========================================================
 
 // Clickable parts of the backgrounds (world pixels)
-const ROOM_DOOR = { x: 198, y: 18, w: 28, h: 52 };
-const YARD_DOOR = { x: 148, y: 76, w: 24, h: 40 };
-const BUS_STOP = { x: 286, y: 126, w: 26, h: 50 };
+const ROOM_DOOR = { x: 396, y: 36, w: 56, h: 106 };
+const YARD_DOOR = { x: 296, y: 152, w: 48, h: 80 };
+const BUS_STOP = { x: 572, y: 252, w: 52, h: 100 };
 
 const SCENES = {
   room: {
@@ -28,10 +28,10 @@ const SCENES = {
     hotspots: [
       { ...ROOM_DOOR, title: "Go to the yard", click: () => enterScene("yard") },
     ],
-    walkArea: { x1: 6, x2: 314, y1: 70, y2: 197 },
-    wanderArea: { x1: 96, x2: 210, y1: 100, y2: 186 },
-    entrySpot: { x: 212, y: 74 },    // just inside the door
-    exitSpot: { x: 212, y: 70 },     // the doormat
+    walkArea: { x1: 12, x2: 628, y1: 140, y2: 394 },
+    wanderArea: { x1: 192, x2: 420, y1: 200, y2: 372 },
+    entrySpot: { x: 424, y: 148 },   // just inside the door
+    exitSpot: { x: 424, y: 140 },    // the doormat
   },
   yard: {
     picture: () => drawYardPicture(state.yard.colors),
@@ -41,11 +41,11 @@ const SCENES = {
       { ...YARD_DOOR, title: "Go inside", click: () => enterScene("room") },
       { ...BUS_STOP, title: "Go out into the city", click: () => openOutside() },
     ],
-    walkArea: { x1: 6, x2: 314, y1: 118, y2: 174 },
-    wanderArea: { x1: 30, x2: 290, y1: 122, y2: 156 },
-    entrySpot: { x: 160, y: 120 },   // on the front step
-    exitSpot: { x: 298, y: 172 },    // the bus stop
-    doorSpot: { x: 160, y: 117 },    // going back inside (busy at home)
+    walkArea: { x1: 12, x2: 628, y1: 236, y2: 348 },
+    wanderArea: { x1: 60, x2: 580, y1: 244, y2: 312 },
+    entrySpot: { x: 320, y: 240 },   // on the front step
+    exitSpot: { x: 596, y: 344 },    // the bus stop
+    doorSpot: { x: 320, y: 234 },    // going back inside (busy at home)
   },
 };
 

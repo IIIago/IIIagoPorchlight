@@ -13,11 +13,11 @@
 // top-left corner of its picture), and the colors it's drawn with.
 // After that, you can move it with "Edit layout" (layout.js).
 const FURNITURE_LOOKS = {
-  ball:  { x: 180, y: 168, colors: { color: "#e63946" } },
-  chair: { x: 24, y: 140, colors: { wood: "#8d5a35", seat: "#e9c46a" } },
-  lamp:  { x: 46, y: 128, colors: { shade: "#f4a261", metal: "#4a4a4a" } },
-  sofa:  { x: 220, y: 148, colors: { fabric: "#6d597a" } },
-  tv:    { x: 66, y: 12, colors: { frame: "#2b2b2b", screen: "#2b2d42" } },
+  ball:  { x: 360, y: 336, colors: { color: "#e63946" } },
+  chair: { x: 48, y: 280, colors: { wood: "#8d5a35", seat: "#e9c46a" } },
+  lamp:  { x: 92, y: 256, colors: { shade: "#f4a261", metal: "#4a4a4a" } },
+  sofa:  { x: 440, y: 296, colors: { fabric: "#6d597a" } },
+  tv:    { x: 132, y: 24, colors: { frame: "#2b2b2b", screen: "#2b2d42" } },
 };
 
 // Is this furniture already in the room? (one of each, for now)

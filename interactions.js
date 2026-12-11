@@ -45,19 +45,19 @@ const INTERACTIONS = {
 // it does there. Measured FROM the furniture's top-left corner (dx, dy),
 // so the spot moves with the furniture. No entry = can't be used (carpet).
 const FURNITURE_SPOTS = {
-  window: { dx: 24, dy: 72, action: "lookOutside" },   // on the floor, under the window
-  desk:   { dx: 26, dy: 52, action: "useComputer" },   // in front of the computer
-  bed:    { dx: 20, dy: 36, action: "readInBed" },     // feet here = head on the pillow
-  ball:   { dx: -8, dy: 8, action: "kickBall" },       // just left of the ball
-  chair:  { dx: 9, dy: 24, action: "readOnChair" },    // sitting on the seat
-  lamp:   { dx: 16, dy: 42, action: "useLamp" },       // just right of the lamp
-  sofa:   { dx: 28, dy: 28, action: "sitOnSofa" },     // middle of the seat
-  tv:     { dx: 20, dy: 90, action: "watchTV" },       // on the floor, under the TV
+  window: { dx: 48, dy: 144, action: "lookOutside" },   // on the floor, under the window
+  desk:   { dx: 52, dy: 104, action: "useComputer" },   // in front of the computer
+  bed:    { dx: 40, dy: 72,  action: "readInBed" },     // feet here = head on the pillow
+  ball:   { dx: -16, dy: 16, action: "kickBall" },       // just left of the ball
+  chair:  { dx: 18, dy: 48, action: "readOnChair" },    // sitting on the seat
+  lamp:   { dx: 32, dy: 84, action: "useLamp" },       // just right of the lamp
+  sofa:   { dx: 56, dy: 56, action: "sitOnSofa" },     // middle of the seat
+  tv:     { dx: 40, dy: 180, action: "watchTV" },       // on the floor, under the TV
   // In the yard
-  mailbox: { dx: 6, dy: 26, action: "checkMail" },     // right in front of it
-  flowers: { dx: -5, dy: 11, action: "waterPlants" },  // just left of the flowers
-  bush:    { dx: -5, dy: 16, action: "waterPlants" },  // just left of the bush
-  tree:    { dx: 20, dy: 60, action: "sitUnderTree" }, // in front of the trunk
+  mailbox: { dx: 12, dy: 52, action: "checkMail" },     // right in front of it
+  flowers: { dx: -10, dy: 22, action: "waterPlants" },  // just left of the flowers
+  bush:    { dx: -10, dy: 32, action: "waterPlants" },  // just left of the bush
+  tree:    { dx: 40, dy: 120, action: "sitUnderTree" }, // in front of the trunk
 };
 
 // Where the character stands to use this furniture, or null.
@@ -111,11 +111,11 @@ function toggleLamp(item) {
 // BALL: rolls to a new place on the floor (saved in the item).
 // ---------------------------------------------------------
 function kickBall(item) {
-  // Roll 30 to 70 pixels to the right, or back left near the wall
-  const maxX = WORLD.width - 12;
-  let newX = item.x + Math.round(randomBetween(30, 70));
-  if (newX > maxX) newX = item.x - Math.round(randomBetween(30, 70));
-  newX = Math.max(8, Math.min(maxX, newX));   // keep it inside the room
+  // Roll 60 to 140 pixels to the right, or back left near the wall
+  const maxX = WORLD.width - 24;
+  let newX = item.x + Math.round(randomBetween(60, 140));
+  if (newX > maxX) newX = item.x - Math.round(randomBetween(60, 140));
+  newX = Math.max(16, Math.min(maxX, newX));   // keep it inside the room
 
   // The CSS transition slides it; switching pictures makes it look like it rolls
   const el = document.getElementById(item.id);

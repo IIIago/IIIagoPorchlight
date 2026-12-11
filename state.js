@@ -17,7 +17,7 @@ const SAVE_KEY = "iiiago-first-game-save";
 // Change this number when the shape of the state changes.
 // Old saves with a different version get replaced by a fresh game,
 // so they can't break the new code.
-const SAVE_VERSION = 4;   // 2: added the character. 3: pixel-art room, in pixels. 4: present day
+const SAVE_VERSION = 5;   // 2: character. 3: pixel-art room. 4: present day. 5: 640 × 400 world
 
 // The game's current state. Every other file reads and changes this.
 let state;
@@ -63,13 +63,13 @@ function createStartingYard() {
   return {
     colors: { walls: "#f4e1c1", roof: "#b5523b", door: "#9c3d3d" },
     objects: [
-      { id: "mailbox1", name: "Mailbox", type: "mailbox", x: 178, y: 136, colors: { box: "#3d5a80", flag: "#e63946" } },
+      { id: "mailbox1", name: "Mailbox", type: "mailbox", x: 356, y: 272, colors: { box: "#3d5a80", flag: "#e63946" } },
     ],
   };
 }
 
 // The starting bedroom. Positions are in WORLD PIXELS: the room is
-// 320 × 200 (pixel-art.js). The wall is the top 64 pixels.
+// 640 × 400 (pixel-art.js). The wall is the top 128 pixels.
 //
 // Each furniture item:
 //   id     -> unique name, to find this exact item
@@ -84,19 +84,19 @@ function createStartingRoom() {
     colors: { wall: "#9fc5c8", floor: "#b07a4f" },
     objects: [
       {
-        id: "window1", name: "Window", type: "window", x: 136, y: 8,
+        id: "window1", name: "Window", type: "window", x: 272, y: 16,
         colors: { frame: "#f4f1ea", glass: "#8fd3ff", sun: "#ffd93d", curtain: "#e07a5f" },
       },
       {
-        id: "carpet1", name: "Silly Carpet", type: "carpet", x: 120, y: 112,
+        id: "carpet1", name: "Silly Carpet", type: "carpet", x: 240, y: 224,
         colors: { rug: "#ff7eb6", dots: "#ffe066" },
       },
       {
-        id: "desk1", name: "Desk with Computer", type: "desk", x: 232, y: 40,
+        id: "desk1", name: "Desk with Computer", type: "desk", x: 464, y: 80,
         colors: { wood: "#9c6b3f", computer: "#3a3f4b", screen: "#3a7bd5" },
       },
       {
-        id: "bed1", name: "Bed", type: "bed", x: 16, y: 44,
+        id: "bed1", name: "Bed", type: "bed", x: 32, y: 88,
         colors: { frame: "#7a4b2a", blanket: "#e63946", pillow: "#ffffff" },
       },
     ],
@@ -108,14 +108,20 @@ function createStartingRoom() {
 // furniture in its new places, plus every crafted furniture you had.
 // (This is called a "migration": changing old saved data to a new shape.)
 function upgradeFromVersion2(saved) {
+  saved.rebuildRoom = true;   // done at the END, so the room uses today's positions
+  saved.version = 3;
+}
+
+// Rebuilds the room: starting furniture in its places, plus your crafted furniture.
+function rebuildRoom(saved) {
   const crafted = saved.room.objects.filter((item) => RULES.crafting.recipes[item.type]);
   saved.room = createStartingRoom();
   for (const old of crafted) {
-    const item = createFurnitureItem(old.type);   // crafting.js: new position, default colors
+    const item = createFurnitureItem(old.type);   // crafting.js: default position and colors
     item.on = old.on;                              // a lamp that was on stays on
     saved.room.objects.push(item);
   }
-  saved.version = 3;
+  delete saved.rebuildRoom;
 }
 
 // Version 4 is the PRESENT-DAY concept: old medieval names get new ones.
@@ -135,6 +141,21 @@ function upgradeFromVersion3(saved) {
     activity.trait = RENAMED_IN_VERSION_4.traits[activity.trait];
   }
   saved.version = 4;
+}
+
+// Version 5 doubles the world (320 × 200 -> 640 × 400) for sharper pixel
+// art, so every saved position doubles too. Your layout stays the same.
+function upgradeFromVersion4(saved) {
+  if (!saved.rebuildRoom) {
+    const places = [saved.room, saved.yard].filter(Boolean);   // old saves may have no yard
+    for (const place of places) {
+      for (const item of place.objects) {
+        item.x *= 2;
+        item.y *= 2;
+      }
+    }
+  }
+  saved.version = 5;
 }
 
 // Moves values to new names: renameKeys({ logs: 5 }, { logs: "wood" }) -> { wood: 5 }
@@ -167,9 +188,11 @@ function saveState() {
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-    // Old saves get upgraded step by step instead of erased: 2 -> 3 -> 4
+    // Old saves get upgraded step by step instead of erased: 2 -> 3 -> 4 -> 5
     if (saved && saved.version === 2) upgradeFromVersion2(saved);
     if (saved && saved.version === 3) upgradeFromVersion3(saved);
+    if (saved && saved.version === 4) upgradeFromVersion4(saved);
+    if (saved && saved.rebuildRoom) rebuildRoom(saved);
 
     if (saved && saved.version === SAVE_VERSION) {
       // Fill in fields that were added AFTER this save was made.
