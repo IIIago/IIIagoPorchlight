@@ -61,6 +61,19 @@ function cleanCityBuildings() {
     used.add(cell);
   }
   state.city.buildings = clean;
+  addStarterBuildings();
+}
+
+// "Starter" buildings (game-rules.js) are in every city from the start,
+// like the Adoption Center. Put them back if they're missing.
+const STARTER_CELLS = { shelter: "r1c3" };   // where they go first (next to the City Hall)
+function addStarterBuildings() {
+  for (const [type, info] of Object.entries(RULES.cityBuildings)) {
+    if (!info.starter || Object.hasOwn(state.city.buildings, type)) continue;
+    const wanted = STARTER_CELLS[type];
+    const cell = wanted && !buildingAt(wanted) ? wanted : CITY_PLOTS.find((c) => !buildingAt(c));
+    if (cell) state.city.buildings[type] = cell;
+  }
 }
 
 // ---------------------------------------------------------
@@ -172,6 +185,9 @@ function cityMapClick(event) {
   const type = buildingAt(cell);
   if (cityEditing) return editClick(cell, type);
 
+  // The Adoption Center: go inside (pets.js)
+  if (type === "shelter") return enterScene("shelter");
+
   // A building: show its info in the panel (click again to close)
   selectedBuilding = type && type !== selectedBuilding ? type : null;
   refreshCity();
@@ -256,7 +272,7 @@ function drawCityPanel(panel) {
   if (cityEditing) {
     html += `<div class="small">${selectedBuilding ? "Now click where it goes." : "Pick a building to move."}</div>`;
   } else {
-    html += `<div class="small">Click a neighborhood to visit it.</div>`;
+    html += `<div class="small">Click a neighborhood to visit it, or the Adoption Center to adopt a pet.</div>`;
   }
   if (isMayor()) {
     html += `<button class="craft-button" data-city-edit>${cityEditing ? "Done" : "Move buildings"}</button>`;
@@ -298,6 +314,7 @@ function devBuildAll() {
 
 function devRemoveBuildings() {
   state.city.buildings = { cityHall: CITY_HALL_CELL };
+  addStarterBuildings();   // the Adoption Center stays
   selectedBuilding = null;
   saveState();
   refreshCity();

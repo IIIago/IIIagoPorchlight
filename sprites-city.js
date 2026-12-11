@@ -242,6 +242,32 @@ const CITY_BUILDING_SPRITES = {
     p.px(63, 74, "#2b2b2b");
     p.px(79, 74, "#2b2b2b");
   },
+  shelter(p) {   // the Adoption Center: a cozy house, a paw sign and a play yard
+    p.rect(0, 52, 90, 26, "#8cc56a");                          // grass
+    for (let x = 3; x < 90; x += 7) p.px(x, 56 + (x % 3) * 6, "#6fa856");
+    cityBox(p, 8, 22, 54, 36, "#f6d7a7", "#c0604a");
+    p.rect(8, 22, 54, 3, "#d9785f");
+    p.rect(14, 34, 9, 8, "#9fd4ec");                           // windows
+    p.rect(14, 34, 9, 2, "#d9f0fa");
+    p.rect(47, 34, 9, 8, "#9fd4ec");
+    p.rect(47, 34, 9, 2, "#d9f0fa");
+    cityDoor(p, 29, 42, 12, 16, "#9c5a3c");
+    p.rect(24, 8, 22, 16, "#f4f1ea");                          // the sign with a paw print
+    p.rect(24, 8, 22, 2, "#ffffff");
+    p.rect(34, 24, 2, 3, "#6b6b6b");
+    p.ellipse(35, 18, 4, 3, "#c0604a");                        // paw pad
+    for (const [x, y] of [[29, 13], [33, 11], [37, 11], [41, 13]]) p.rect(x, y, 2, 2, "#c0604a");
+    p.rect(64, 50, 24, 1, "#f4f1ea");                          // the fence of the play yard
+    p.rect(64, 70, 24, 1, "#f4f1ea");
+    for (let x = 64; x <= 88; x += 4) p.rect(x, 48, 1, 24, "#f4f1ea");
+    p.rect(70, 61, 7, 4, "#d9a04e");                           // a tiny dog
+    p.rect(75, 58, 4, 4, "#d9a04e");
+    p.px(78, 59, "#2b2b2b");
+    p.px(69, 60, "#d9a04e");
+    p.rect(71, 65, 1, 2, "#a8742f");
+    p.rect(75, 65, 1, 2, "#a8742f");
+    p.ellipse(82, 56, 2, 2, "#e63946");                        // a ball
+  },
   pharmacy(p) {
     cityBox(p, 16, 26, 58, 36, "#f4f1ea", "#9ab0a0");
     for (let x = 16; x < 74; x += 8) {                         // green awning

@@ -338,6 +338,108 @@ const RULES = {
     hotel:       { name: "Hotel",           description: "Visitors from other cities can stay here.", cost: { wood: 700, cloth: 500, metal: 300, gold: 5000 }, days: 6 },
     restaurant:  { name: "Restaurant",      description: "Eat for buffs. A new job: cook.", cost: { wood: 300, fish: 200, crops: 200, gold: 2000 }, days: 4 },
     supermarket: { name: "Supermarket",     description: "Everything you need, at fair prices.", cost: { wood: 500, metal: 400, crops: 300, gold: 4000 }, days: 5 },
+    // starter: true -> every city already has it (like the City Hall), but the mayor can move it
+    shelter:     { name: "Adoption Center", description: "Adopt a dog, cat, fish, parrot or bird.", cost: {}, days: 0, starter: true },
+  },
+
+  // PETS (the Adoption Center, pets.js). Pets are for COLLECTING and showing off:
+  // they never make you stronger (see "Luck and collecting" in IDEAS.md).
+  //   cost        -> gold for one adoption
+  //   max         -> pets you can have at home at once
+  //   wishBonus   -> wishing for a coat multiplies its chance: 1.25 = +25% of its chance
+  //                  (a 17% coat becomes about 20%, a 1% coat about 1.25%: helps, never guarantees)
+  //   pityAfter   -> a Rare or Legendary coat is guaranteed within this many adoptions
+  //   rarities    -> weight = chance in % of EACH coat of that rarity (4+3+2+1 coats = 100%)
+  //   coats       -> 10 per species: [id, name, pattern, rarity, colors]
+  //                  patterns: plain, belly, points, stripes, spots, patches, sparkle
+  //   eyes        -> eye styles and eye colors, picked at random (makes pets more unique)
+  pets: {
+    cost: 100,
+    max: 3,
+    wishBonus: 1.25,
+    pityAfter: 20,
+    rarities: {
+      common:    { name: "Common",    weight: 17,  color: "#8d99ae" },
+      uncommon:  { name: "Uncommon",  weight: 8,   color: "#2a9d8f" },
+      rare:      { name: "Rare",      weight: 3.5, color: "#3d7dd1" },
+      legendary: { name: "Legendary", weight: 1,   color: "#d4a017" },
+    },
+    species: {
+      dog:    { name: "Dog",    pen: "Dogs" },
+      cat:    { name: "Cat",    pen: "Cats" },
+      fish:   { name: "Fish",   pen: "Fish" },
+      parrot: { name: "Parrot", pen: "Parrots" },
+      bird:   { name: "Bird",   pen: "Little birds" },
+    },
+    coats: {
+      dog: [
+        ["golden",   "Golden",          "plain",   "common",    ["#d9a04e"]],
+        ["choco",    "Chocolate",       "plain",   "common",    ["#6b4226"]],
+        ["blacktan", "Black and tan",   "points",  "common",    ["#2f2a28", "#c98a4b"]],
+        ["patchy",   "Brown and white", "patches", "common",    ["#f4efe6", "#8a5a33"]],
+        ["dalmatian","Dalmatian",       "spots",   "uncommon",  ["#f4f1ea", "#2b2b2b"]],
+        ["brindle",  "Gray brindle",    "stripes", "uncommon",  ["#9a9590", "#5f5a56"]],
+        ["merle",    "Red merle",       "spots",   "uncommon",  ["#d39a7e", "#8a4a36"]],
+        ["husky",    "Silver husky",    "belly",   "rare",      ["#7f8a99", "#f5f5f5"]],
+        ["midnight", "Midnight stripes","stripes", "rare",      ["#34406e", "#8d9fe0"]],
+        ["sunbeam",  "Sunbeam",         "sparkle", "legendary", ["#f2c94c", "#fff8d6"]],
+      ],
+      cat: [
+        ["ginger",   "Ginger tabby",    "stripes", "common",    ["#e8913a", "#b85e1e"]],
+        ["black",    "Black",           "plain",   "common",    ["#2e2b36"]],
+        ["gray",     "Gray",            "plain",   "common",    ["#9a9aa6"]],
+        ["tuxedo",   "Tuxedo",          "belly",   "common",    ["#2e2b36", "#f4f4f4"]],
+        ["calico",   "Calico",          "patches", "uncommon",  ["#f4efe6", "#e08a3a", "#3a3230"]],
+        ["siamese",  "Siamese",         "points",  "uncommon",  ["#efe2c8", "#5a4033"]],
+        ["snowleo",  "Snow leopard",    "spots",   "uncommon",  ["#e8e4da", "#6b6b6b"]],
+        ["lilac",    "Lilac",           "plain",   "rare",      ["#c3b1d6"]],
+        ["mint",     "Mint tabby",      "stripes", "rare",      ["#a8e0c8", "#5fae8f"]],
+        ["galaxy",   "Galaxy",          "sparkle", "legendary", ["#2f2a5c", "#d6c8ff"]],
+      ],
+      fish: [
+        ["goldie",   "Goldfish",        "plain",   "common",    ["#f08a24"]],
+        ["ruby",     "Ruby red",        "plain",   "common",    ["#d94a3a"]],
+        ["orangewhite","Orange and white","patches","common",   ["#f4f1ea", "#f08a24"]],
+        ["bluestripe","Blue striped",   "stripes", "common",    ["#4a8fd9", "#d8ecff"]],
+        ["clown",    "Clown",           "stripes", "uncommon",  ["#f07a24", "#ffffff"]],
+        ["lemon",    "Spotted lemon",   "spots",   "uncommon",  ["#f2d04a", "#2b2b2b"]],
+        ["koi",      "Koi",             "patches", "uncommon",  ["#f7f3ea", "#e04a2a", "#2b2b2b"]],
+        ["neon",     "Neon",            "stripes", "rare",      ["#2ac8e8", "#e83a6a"]],
+        ["betta",    "Royal betta",     "belly",   "rare",      ["#6a2ab0", "#d08ae8"]],
+        ["goldkoi",  "Golden koi",      "sparkle", "legendary", ["#f2c94c", "#ffffff"]],
+      ],
+      parrot: [
+        ["green",    "Green",           "belly",   "common",    ["#3fae4a", "#a8e05a"]],
+        ["macaw",    "Blue and gold",   "belly",   "common",    ["#2a7fd0", "#f2c94c"]],
+        ["scarlet",  "Scarlet",         "points",  "common",    ["#d93a3a", "#2a5fd0"]],
+        ["gray",     "Gray",            "points",  "common",    ["#9a9aa6", "#d93a3a"]],
+        ["rainbow",  "Rainbow",         "patches", "uncommon",  ["#2a5fd0", "#3fae4a", "#f08a24"]],
+        ["sun",      "Sun conure",      "belly",   "uncommon",  ["#f2a024", "#f7e05a"]],
+        ["pink",     "Pink cockatoo",   "plain",   "uncommon",  ["#f4b6c8"]],
+        ["hyacinth", "Hyacinth",        "plain",   "rare",      ["#3a3ab8"]],
+        ["mintspot", "Spotted mint",    "spots",   "rare",      ["#8fe0c0", "#2a8f6a"]],
+        ["golden",   "Golden",          "sparkle", "legendary", ["#f2c94c", "#ffffff"]],
+      ],
+      bird: [
+        ["canary",   "Canary",          "plain",   "common",    ["#f2d04a"]],
+        ["sparrow",  "Sparrow",         "spots",   "common",    ["#a07850", "#5a4030"]],
+        ["budgie",   "Blue budgie",     "stripes", "common",    ["#6ab0e8", "#2f5f8a"]],
+        ["robin",    "Robin",           "belly",   "common",    ["#7a6a5a", "#e8743a"]],
+        ["greenbud", "Green budgie",    "stripes", "uncommon",  ["#8fd85a", "#3a6a2a"]],
+        ["cardinal", "Cardinal",        "plain",   "uncommon",  ["#d93a3a"]],
+        ["lovebird", "Lovebird",        "points",  "uncommon",  ["#3fae4a", "#f08a7a"]],
+        ["snowy",    "Snowy",           "plain",   "rare",      ["#f4f4f4"]],
+        ["twilight", "Twilight",        "stripes", "rare",      ["#6a4ab8", "#e89ad8"]],
+        ["phoenix",  "Phoenix",         "sparkle", "legendary", ["#e8743a", "#f7e05a"]],
+      ],
+    },
+    eyes: {
+      styles: ["round", "big", "sleepy", "happy", "sparkly", "wide"],
+      colors: ["#1d1d2b", "#5a3a22", "#2f7a3a", "#2f6fb0", "#c98a1a"],
+    },
+    names: ["Biscuit", "Mochi", "Pepper", "Luna", "Ziggy", "Noodle", "Peanut", "Kiwi", "Olive", "Bean",
+            "Sunny", "Pickles", "Coco", "Waffles", "Tofu", "Pixel", "Maple", "Juniper", "Clover", "Muffin",
+            "Nugget", "Ollie", "Pumpkin", "Sprout", "Taco", "Bubbles", "Remy", "Indie", "Poppy", "Scout"],
   },
 
   // FALLEN LEAVES in the yards. Click them to clean up.
@@ -483,4 +585,35 @@ function getRiskChance(healthState, baseChance, traitLevel) {
 // Finds a trait's info by its id, e.g. getTrait("recycling").icon -> "♻️"
 function getTrait(id) {
   return RULES.traits.find((trait) => trait.id === id);
+}
+
+// ---------------------------------------------------------
+// PET ADOPTION ODDS (pets.js uses these; later the SERVER rolls the dice)
+// ---------------------------------------------------------
+
+// The 10 coats of a species as objects: { id, name, pattern, rarity, colors }
+function getPetCoats(species) {
+  return RULES.pets.coats[species].map(([id, name, pattern, rarity, colors]) => ({ id, name, pattern, rarity, colors }));
+}
+
+// The chance of every coat, in %: [{ coat, chance }]
+//   wish -> a coat id: its weight is multiplied by wishBonus (1.25 = +25% of its chance)
+//   pity -> true: only Rare and Legendary coats can come out
+// Example (cats, no wish): Ginger tabby 17%, Calico 8%, Lilac 3.5%, Galaxy 1%...
+function getAdoptionOdds(species, wish, pity) {
+  const coats = getPetCoats(species).filter((c) => !pity || c.rarity === "rare" || c.rarity === "legendary");
+  const weights = coats.map((c) => RULES.pets.rarities[c.rarity].weight * (c.id === wish ? RULES.pets.wishBonus : 1));
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  return coats.map((coat, i) => ({ coat, chance: (weights[i] / total) * 100 }));
+}
+
+// Picks a coat from the odds. "roll" is a random number from 0 to 1.
+// Like a wheel: each coat gets a slice as big as its chance.
+function pickPetCoat(odds, roll) {
+  let left = roll * 100;
+  for (const { coat, chance } of odds) {
+    left -= chance;
+    if (left < 0) return coat;
+  }
+  return odds[odds.length - 1].coat;   // (only if roll was exactly 1)
 }

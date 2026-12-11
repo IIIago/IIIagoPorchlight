@@ -15,6 +15,7 @@ const PHONE_APPS = [
   { id: "looks",    name: "Appearance", icon: "👕", draw: drawAppearanceApp },
   { id: "garden",   name: "Garden",   icon: "🌷", draw: drawGardenApp },
   { id: "market",   name: "Market",   icon: "🛒", draw: drawMarketApp },
+  { id: "pets",     name: "Pets",     icon: "🐾", draw: drawPetsApp },
   { id: "friends",  name: "Friends",  icon: "👥", draw: drawFriendsApp },
   { id: "city",     name: "City",     icon: "🏙️", draw: drawCityApp },
   { id: "ranking",  name: "Ranking",  icon: "🏆", draw: drawRankingApp },
@@ -73,6 +74,7 @@ function setupPhone() {
     chatPhoneClick(event);                                                  // chat.js
     messagesClick(event);                                                   // messages.js
     friendsClick(event);                                                    // friends.js
+    petsClick(event);                                                       // pets.js
     const medicineButton = event.target.closest("[data-medicine]");
     if (medicineButton) {
       buyMedicine(medicineButton.dataset.medicine);                         // market.js

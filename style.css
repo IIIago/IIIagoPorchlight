@@ -26,7 +26,7 @@ button { font-family: inherit; }
   image-rendering: pixelated;  /* sharp pixels, no blur */
 }
 .px-icon.big { width: 40px; height: 40px; }
-#hud, #info, #phone, #phone-screen, #popup, .recipe, .trait-row, .shift,
+#hud, #info, #phone, #phone-screen, #popup, #shelter-popup, .recipe, .trait-row, .shift,
 .craft-button, .resource, .hud-chip, #phone-button, #edit-button, #view-button,
 #edit-colors, .look-style, .thumb, .look-preview {
   image-rendering: pixelated;  /* the frames' pixels stay sharp too */
@@ -312,7 +312,7 @@ button { font-family: inherit; }
   padding: 0 6px 4px;
   font-size: 13px;
 }
-#phone-close, #popup-close {
+#phone-close, #popup-close, #shelter-close {
   background: none;
   border: none;
   color: inherit;
@@ -470,7 +470,7 @@ button { font-family: inherit; }
    POPUP (the bus stop's "go out into the city" menu)
    Centered on the screen with "fixed" + translate(-50%, -50%).
    ========================================================= */
-#popup {
+#popup, #shelter-popup {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -1257,3 +1257,93 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 }
 .dm-stranger { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
 .dm-stranger .craft-button { width: auto; margin: 0; padding: 2px 6px; font-size: 11px; }
+
+/* =========================================================
+   PETS (pets.js): the Adoption Center, pets at home, the Pets app
+   ========================================================= */
+#shelter-popup { width: 380px; }
+#shelter-popup[hidden] { display: none; }
+#shelter-popup h3 { margin: 6px 0 2px; font-size: 16px; color: #9a6233; }
+
+/* The 10 coats of a pen, 5 per row. Tap one to wish for it. */
+.coat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.coat-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 1px;
+  background: #fbefd0;
+  border: 2px solid #d4b077;
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.coat-card:hover { background: #fff6dd; }
+.coat-card.wished { border-color: #e6a700; background: #fff1b8; box-shadow: 0 0 0 2px #ffd35a; }
+.coat-card img { height: 26px; image-rendering: pixelated; }
+.coat-card b { font-size: 10px; line-height: 1.1; min-height: 22px; display: flex; align-items: center; text-align: center; }
+.coat-card small { font-size: 10px; }
+.coat-card s { opacity: 0.55; }
+.rarity-dot { position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; }
+.rarity-chip { display: inline-block; padding: 0 4px; color: #fff; font-size: 10px; line-height: 15px; vertical-align: middle; }
+.adopt-button { margin-top: 6px; }
+.warn { color: #b0412e; }
+.craft-button.danger { filter: hue-rotate(-28deg) saturate(1.6); }
+.small-button { font-size: 12px; width: auto; }
+
+/* "Meet your pet!" and the shuffle before it */
+.pet-reveal { text-align: center; }
+.pet-big { height: 72px; image-rendering: pixelated; margin-top: 6px; }
+.pet-big.bird, .pet-big.fish { height: 48px; }
+.pet-big.shuffling { animation: pet-bounce 0.22s infinite alternate; }
+
+/* Pen signs and sample pets inside the Adoption Center */
+.shelter-sign {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff6e6;
+  font-weight: 600;
+  font-size: clamp(9px, 1.2vw, 16px);
+  pointer-events: none;
+  text-shadow: 0 1px 0 #6b2f20;
+}
+.shelter-pet { position: absolute; image-rendering: pixelated; pointer-events: none; }
+.shelter-pet.flip { transform: scaleX(-1); }
+.shelter-pet.fish { animation: fish-swim 3s ease-in-out infinite alternate; }
+
+/* Your pets at home. left/top = their feet; they walk with a 2 s glide. */
+.pet {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  transition: left 2s linear, top 2s linear;
+  cursor: pointer;
+}
+.pet img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.pet.left img { transform: scaleX(-1); }
+.pet.walking img { animation: pet-bounce 0.25s infinite alternate; }
+.pet.happy img { animation: pet-jump 0.4s 2; }
+.pet.bowl { background-size: 100% 100%; image-rendering: pixelated; }
+.pet.bowl .pet-fish {   /* the fish swims inside the bowl */
+  position: absolute;
+  width: 46%;
+  height: 32%;
+  left: 20%;
+  top: 46%;
+  animation: fish-swim 3s ease-in-out infinite alternate;
+}
+.pet-heart { position: absolute; left: 50%; top: -40%; translate: -50% 0; animation: heart-up 1.2s forwards; pointer-events: none; }
+.pet-heart .px-icon { width: 16px; height: 16px; }
+
+@keyframes pet-bounce { to { translate: 0 -8%; } }
+@keyframes pet-jump { 50% { translate: 0 -30%; } }
+@keyframes fish-swim { from { translate: -18% 0; } to { translate: 18% -10%; } }
+@keyframes heart-up { from { opacity: 1; translate: -50% 0; } to { opacity: 0; translate: -50% -120%; } }
+
+/* The Pets app */
+.pet-row { display: flex; gap: 8px; align-items: center; padding: 6px; margin-bottom: 6px; background: #fbefd0; border: 2px solid #d4b077; }
+.pet-portrait { width: 56px; image-rendering: pixelated; }
+.pet-portrait.bird, .pet-portrait.fish { width: 36px; }
+.pet-info { flex: 1; min-width: 0; }

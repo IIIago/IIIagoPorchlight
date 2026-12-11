@@ -6,6 +6,7 @@
 //   "neighborhood" your street seen from above (neighborhood.js)
 //   "visit"        a neighbor's yard
 //   "city"         the whole city seen from above (city-map.js)
+//   "shelter"      inside the Adoption Center (pets.js)
 // The character goes where you look (except the two maps).
 //
 // Each scene says:
@@ -44,6 +45,7 @@ const SCENES = {
     entrySpot: { x: 424, y: 148 },   // just inside the door
     exitSpot: { x: 424, y: 140 },    // the doormat
     doorSpot: { x: 424, y: 140 },
+    extras: (roomEl) => drawPetsAtHome(roomEl),   // your pets walk around (pets.js)
   },
   yard: {
     editable: true,
@@ -92,6 +94,24 @@ const SCENES = {
     exitSpot: { x: 320, y: 210 },
     doorSpot: { x: 320, y: 210 },
   },
+  shelter: {
+    info: () => "The Adoption Center. Click a pen to adopt a pet!",
+    picture: () => drawShelterPicture(),
+    objects: () => [],
+    colors: () => ({}),
+    // One clickable pen per species (sprites-pets.js draws them in the same boxes)
+    hotspots: Object.keys(RULES.pets.species).map((species, i) => ({
+      ...shelterPenBox(i),
+      title: "Adopt: " + RULES.pets.species[species].pen,
+      click: () => openShelter(species),
+    })),
+    extras: (roomEl) => drawShelterExtras(roomEl),   // signs and sample pets (pets.js)
+    walkArea: { x1: 20, x2: 620, y1: 290, y2: 392 },
+    wanderArea: { x1: 140, x2: 500, y1: 300, y2: 370 },
+    entrySpot: { x: 320, y: 392 },   // just inside the front door
+    exitSpot: { x: 320, y: 392 },
+    doorSpot: { x: 320, y: 392 },
+  },
   visit: {
     outdoor: true,
     info: () => "Visiting " + visitedHouse().name + "'s house",
@@ -139,6 +159,7 @@ function enterScene(name) {
 
   currentScene = name;
   closeOutside();
+  closeShelter();                          // pets.js: the adoption popup
   drawRoom();                              // room.js: draws the current scene
   startNeighbors(name === "yard" || name === "visit");   // yard.js: people walking by
   character.el.hidden = name === "neighborhood" || name === "city";   // the maps have no character

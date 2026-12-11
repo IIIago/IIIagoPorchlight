@@ -1,0 +1,520 @@
+// =========================================================
+// PETS
+// - The ADOPTION CENTER (a building in the city, the "shelter" scene):
+//   5 pens (dog, cat, fish, parrot, bird). Click one to adopt from it.
+//   You choose the SPECIES; the coat and the eyes are a surprise.
+//   A WISH makes one coat a bit more likely (never guaranteed).
+// - Your pets live in your ROOM: they walk around, the fish in a bowl.
+//   Click a pet to pet it (the only interaction for now).
+// - The PETS app: see your pets, or put one up for adoption (gone for good).
+//
+// SECURITY: right now the dice roll happens in the browser, so a player
+// could edit the save or refresh to try again. That's OK for testing.
+// Before pets can be traded, the SERVER must roll and keep the pets.
+// =========================================================
+
+// The pen you're adopting from (null = shelter popup closed)
+let shelterSpecies = null;
+// Your wish for each species, e.g. { cat: "calico" } (not saved: wish again next time)
+const petWishes = {};
+// The pet you just adopted (the "Meet your pet!" screen), and the shuffle animation
+let justAdopted = null;
+let shuffleTimer = null;
+
+// The Pets app's "are you sure?" screen: the pet you want to put up for adoption
+let releasingPetId = null;
+
+// Where each pet is in your room (not saved: they wander around)
+const petSpots = {};
+// Pets are drawn a bit bigger at home, so they look right next to the character
+const PET_HOME_SCALE = 1.5;
+
+// ---------------------------------------------------------
+// Looking things up
+// ---------------------------------------------------------
+
+function coatOfPet(pet) {
+  return getPetCoats(pet.species).find((c) => c.id === pet.coat);
+}
+
+function petImage(pet) {
+  return petPicture(pet.species, coatOfPet(pet), pet.eyes, pet.eyeColor);
+}
+
+function rarityChip(rarity) {
+  const info = RULES.pets.rarities[rarity];
+  return `<span class="rarity-chip" style="background:${info.color}">${info.name}</span>`;
+}
+
+// "Sparkly green eyes": a friendly name for the eyes
+const EYE_COLOR_NAMES = ["black", "brown", "green", "blue", "amber"];
+function eyesText(pet) {
+  const color = EYE_COLOR_NAMES[RULES.pets.eyes.colors.indexOf(pet.eyeColor)] || "";
+  const style = pet.eyes[0].toUpperCase() + pet.eyes.slice(1);
+  return style + " " + color + " eyes";
+}
+
+// Is the NEXT adoption guaranteed Rare or better? (the pity rule)
+function pityActive() {
+  return state.petLuck.sinceRare >= RULES.pets.pityAfter - 1;
+}
+
+const randomFrom = (list) => list[Math.floor(Math.random() * list.length)];
+
+// ---------------------------------------------------------
+// Adopting
+// ---------------------------------------------------------
+
+// Why you can't adopt right now (or null if you can)
+function whyCantAdopt(species, free = false) {
+  if (!Object.hasOwn(RULES.pets.species, species)) return "That pen doesn't exist.";
+  if (state.pets.length >= RULES.pets.max) {
+    return "Your home is full (" + RULES.pets.max + " pets). Put one up for adoption first (Pets app).";
+  }
+  if (!free && state.gold < RULES.pets.cost) return "You need " + RULES.pets.cost + " gold to adopt.";
+  return null;
+}
+
+// Adopts a random pet of this species. Returns the new pet, or null.
+// SECURITY: check everything again here, never trust the button.
+// "free" is only for the dev panel.
+function adoptPet(species, free = false) {
+  const problem = whyCantAdopt(species, free);
+  if (problem) {
+    showMessage(problem);
+    return null;
+  }
+
+  // 1. Roll the coat (with your wish and the pity rule)
+  const wish = petWishes[species];
+  const pity = pityActive();
+  const odds = getAdoptionOdds(species, wish, pity);
+  const roll = Math.random();
+  const coat = pickPetCoat(odds, roll);
+
+  // 2. Eyes and a name: picked at random too (names your pets don't have yet)
+  const usedNames = state.pets.map((p) => p.name);
+  const names = RULES.pets.names.filter((n) => !usedNames.includes(n));
+  const pet = {
+    id: "p" + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36),
+    species,
+    coat: coat.id,
+    eyes: randomFrom(RULES.pets.eyes.styles),
+    eyeColor: randomFrom(RULES.pets.eyes.colors),
+    name: randomFrom(names.length ? names : RULES.pets.names),
+    adoptedAt: Date.now(),
+  };
+
+  // 3. Pay, keep the pet, count for the pity rule, save: all at once,
+  //    BEFORE the reveal animation (closing the page can't undo it)
+  if (!free) addGold(-RULES.pets.cost);
+  state.pets.push(pet);
+  state.petLuck.adoptions++;
+  const lucky = coat.rarity === "rare" || coat.rarity === "legendary";
+  state.petLuck.sinceRare = lucky ? 0 : state.petLuck.sinceRare + 1;
+  saveState();
+  updateHud();
+  devLog("Adopt " + species + ": roll " + roll.toFixed(3) + (wish ? " (wish " + wish + ")" : "") +
+    (pity ? " (pity!)" : "") + " -> " + coat.name + " (" + coat.rarity + "), " + pet.eyes + " eyes");
+  return pet;
+}
+
+// Puts a pet up for adoption: it leaves for good.
+function releasePet(id) {
+  const pet = state.pets.find((p) => p.id === id);
+  if (!pet) return;
+  state.pets = state.pets.filter((p) => p.id !== id);
+  delete petSpots[id];
+  saveState();
+  if (currentScene === "room") drawRoom();
+  showMessage(pet.name + " went back to the Adoption Center. Goodbye, " + pet.name + "!");
+  devLog("Pet released: " + pet.name);
+}
+
+// ---------------------------------------------------------
+// The shelter popup (opens when you click a pen)
+// ---------------------------------------------------------
+
+function openShelter(species) {
+  if (!Object.hasOwn(RULES.pets.species, species)) return;
+  shelterSpecies = species;
+  justAdopted = null;
+  document.getElementById("shelter-popup").hidden = false;
+  drawShelterPopup();
+}
+
+function closeShelter() {
+  shelterSpecies = null;
+  justAdopted = null;
+  clearInterval(shuffleTimer);
+  const popup = document.getElementById("shelter-popup");
+  if (popup) popup.hidden = true;
+}
+
+function drawShelterPopup() {
+  const species = shelterSpecies;
+  if (!species) return;
+  const info = RULES.pets.species[species];
+  document.getElementById("shelter-title").textContent = info.pen;
+  const content = document.getElementById("shelter-content");
+
+  // After adopting: meet your new pet
+  if (justAdopted) {
+    const pet = justAdopted;
+    const coat = coatOfPet(pet);
+    content.innerHTML = `
+      <div class="pet-reveal">
+        <img class="pet-big ${pet.species}" src="${petImage(pet)}" alt="">
+        <h3>Meet ${pet.name}!</h3>
+        <div>${coat.name} · ${info.name} ${rarityChip(coat.rarity)}</div>
+        <div class="small">${eyesText(pet)}</div>
+        <p class="small">${pet.name} is waiting for you at home.</p>
+      </div>
+      <div class="friend-buttons">
+        <button class="craft-button" data-shelter-again>Adopt another</button>
+        <button class="craft-button" data-shelter-close>Close</button>
+      </div>`;
+    return;
+  }
+
+  // Choosing: every coat with its chance. Click one to wish for it.
+  const wish = petWishes[species];
+  const pity = pityActive();
+  const normal = getAdoptionOdds(species, null, false);
+  const chances = {};
+  for (const { coat, chance } of getAdoptionOdds(species, wish, pity)) chances[coat.id] = chance;
+
+  const cards = normal.map(({ coat, chance }) => {
+    const now = chances[coat.id] || 0;
+    const changed = Math.abs(now - chance) > 0.01;
+    return `
+      <button class="coat-card ${coat.id === wish ? "wished" : ""}" data-wish="${coat.id}" title="Wish for ${coat.name}">
+        <img src="${petPicture(species, coat)}" alt="">
+        <b>${coat.name}</b>
+        <span class="rarity-dot" style="background:${RULES.pets.rarities[coat.rarity].color}"></span>
+        <small>${changed ? `<s>${formatChance(chance)}</s> ` : ""}${formatChance(now)}</small>
+      </button>`;
+  }).join("");
+
+  const problem = whyCantAdopt(species);
+  const left = RULES.pets.pityAfter - state.petLuck.sinceRare;
+  content.innerHTML = `
+    <p class="small">The shelter picks the pet for you: its colors and eyes are a surprise!
+      Tap a coat to <b>wish</b> for it: its chance goes up by ${Math.round((RULES.pets.wishBonus - 1) * 100)}%. A wish never guarantees it.</p>
+    <div class="coat-grid">${cards}</div>
+    <p class="small">${wish ? "🌠 Wishing for: <b>" + getPetCoats(species).find((c) => c.id === wish).name + "</b>" : "No wish yet."}</p>
+    <p class="small">${pity ? "✨ This adoption is guaranteed <b>Rare or better</b>!" : "Rare or better guaranteed within <b>" + left + "</b> adoptions."}</p>
+    <p class="small">Pets at home: ${state.pets.length} / ${RULES.pets.max}</p>
+    <button class="craft-button adopt-button" data-adopt ${problem ? "disabled" : ""}>Adopt for ${pixelIcon("gold")} ${RULES.pets.cost}</button>
+    ${problem ? `<p class="small warn">${problem}</p>` : ""}`;
+}
+
+// 17 -> "17%", 3.5 -> "3.5%", 1.2468 -> "1.25%"
+function formatChance(n) {
+  return (Math.round(n * 100) / 100) + "%";
+}
+
+// Adopt: a short "shuffle" of pictures, then meet the pet.
+// (The pet was ALREADY rolled and saved: the shuffle is just for fun.)
+function adoptFromShelter() {
+  const species = shelterSpecies;
+  const pet = adoptPet(species);
+  if (!pet) return drawShelterPopup();
+
+  const content = document.getElementById("shelter-content");
+  content.innerHTML = `
+    <div class="pet-reveal">
+      <img class="pet-big ${species} shuffling" id="shuffle-img" alt="">
+      <h3>The shelter is choosing...</h3>
+    </div>`;
+  const coats = getPetCoats(species);
+  let frame = 0;
+  clearInterval(shuffleTimer);
+  shuffleTimer = setInterval(() => {
+    const img = document.getElementById("shuffle-img");
+    if (!img || frame++ >= 12) {
+      clearInterval(shuffleTimer);
+      if (shelterSpecies !== species) return;   // closed in the meantime
+      justAdopted = pet;
+      return drawShelterPopup();
+    }
+    img.src = petPicture(species, coats[frame % coats.length], randomFrom(RULES.pets.eyes.styles));
+  }, 110);
+}
+
+function shelterClick(event) {
+  const wishButton = event.target.closest("[data-wish]");
+  if (wishButton) {
+    const id = wishButton.dataset.wish;
+    // SECURITY: only real coats of this species can be wished for
+    if (!getPetCoats(shelterSpecies).some((c) => c.id === id)) return;
+    petWishes[shelterSpecies] = petWishes[shelterSpecies] === id ? null : id;   // tap again = no wish
+    return drawShelterPopup();
+  }
+  if (event.target.closest("[data-adopt]")) return adoptFromShelter();
+  if (event.target.closest("[data-shelter-again]")) {
+    justAdopted = null;
+    return drawShelterPopup();
+  }
+  if (event.target.closest("[data-shelter-close]")) closeShelter();
+}
+
+// The pen signs and a few sample pets in each pen (the shelter scene's extras)
+function drawShelterExtras(roomEl) {
+  Object.keys(RULES.pets.species).forEach((species, i) => {
+    const box = shelterPenBox(i);
+    const sign = document.createElement("div");
+    sign.className = "scene-extra shelter-sign";
+    sign.textContent = RULES.pets.species[species].pen;
+    sign.style.left = worldX(box.x - 4);
+    sign.style.top = worldY(box.y - 30);
+    sign.style.width = worldX(box.w + 8);
+    sign.style.height = worldY(24);
+    roomEl.appendChild(sign);
+
+    // Two sample pets per pen (always the same ones: hash, not Math.random)
+    const coats = getPetCoats(species);
+    for (let k = 0; k < 2; k++) {
+      const coat = coats[Math.floor(hash(i * 7 + k * 3 + 1) * 4)];   // common coats
+      const sprite = PET_SPRITES[species];
+      const scale = species === "dog" || species === "cat" ? 1.6 : 2;   // two must fit in a pen
+      const el = document.createElement("img");
+      el.className = "scene-extra shelter-pet " + species;
+      el.src = petPicture(species, coat, RULES.pets.eyes.styles[(i + k) % 6]);
+      const x = k === 0 ? box.x + 6 : box.x + box.w - 6 - sprite.w * scale;   // one on each side
+      const y = species === "parrot" || species === "bird" ? box.y + 70 - sprite.h * scale + k * 50
+        : species === "fish" ? box.y + 50 + k * 60 : box.y + box.h - 22 - sprite.h * scale;
+      el.style.left = worldX(x);
+      el.style.top = worldY(y);
+      el.style.width = worldX(sprite.w * scale);
+      el.style.height = worldY(sprite.h * scale);
+      if (k === 1) el.classList.add("flip");
+      roomEl.appendChild(el);
+    }
+  });
+}
+
+// ---------------------------------------------------------
+// Your pets at home (the room scene's extras)
+// ---------------------------------------------------------
+
+// A pet's spot in the room: fish stay in bowls against the wall, under the window,
+// the others start somewhere random on the floor.
+function petSpot(pet) {
+  if (!petSpots[pet.id]) {
+    // fish number 0, 1, 2... get bowls side by side, from the door to the left
+    const fishBefore = state.pets.slice(0, state.pets.indexOf(pet)).filter((p) => p.species === "fish").length;
+    const area = SCENES.room.wanderArea;
+    petSpots[pet.id] = pet.species === "fish"
+      ? { x: 350 - fishBefore * 48, y: 160, bowl: true }
+      : { x: area.x1 + Math.random() * (area.x2 - area.x1), y: area.y1 + Math.random() * (area.y2 - area.y1), left: false };
+  }
+  return petSpots[pet.id];
+}
+
+function drawPetsAtHome(roomEl) {
+  state.pets.forEach((pet) => {
+    const spot = petSpot(pet);
+    const sprite = PET_SPRITES[pet.species];
+    const el = document.createElement("div");
+    el.className = "scene-extra pet " + pet.species;
+    el.dataset.pet = pet.id;
+    el.title = pet.name;
+
+    if (spot.bowl) {
+      // The bowl, and the fish swimming inside it
+      el.classList.add("bowl");
+      el.style.width = worldX(FISHBOWL.w * PET_HOME_SCALE);
+      el.style.height = worldY(FISHBOWL.h * PET_HOME_SCALE);
+      el.style.backgroundImage = "url(" + fishbowlPicture() + ")";
+      el.innerHTML = `<img class="pet-fish" src="${petImage(pet)}" alt="">`;
+    } else {
+      el.style.width = worldX(sprite.w * PET_HOME_SCALE);
+      el.style.height = worldY(sprite.h * PET_HOME_SCALE);
+      el.innerHTML = `<img src="${petImage(pet)}" alt="">`;
+      el.classList.toggle("left", spot.left);
+    }
+    placePet(el, spot);
+    roomEl.appendChild(el);
+  });
+}
+
+// x, y = the pet's feet (bottom middle). Lower = in front.
+function placePet(el, spot) {
+  el.style.left = worldX(spot.x);
+  el.style.top = worldY(spot.y);
+  el.style.zIndex = Math.round(spot.y);
+}
+
+// Every second (main.js): now and then a pet walks somewhere else
+function petsTick() {
+  if (currentScene !== "room") return;
+  const area = SCENES.room.wanderArea;
+  for (const pet of state.pets) {
+    const spot = petSpots[pet.id];
+    const el = document.querySelector(`.pet[data-pet="${pet.id}"]`);
+    if (!spot || spot.bowl || !el || el.classList.contains("happy")) continue;
+    if (Math.random() > 0.25) continue;   // most seconds, stay put
+    const x = area.x1 + Math.random() * (area.x2 - area.x1);
+    const y = area.y1 + Math.random() * (area.y2 - area.y1);
+    spot.left = x < spot.x;
+    spot.x = x;
+    spot.y = y;
+    el.classList.toggle("left", spot.left);
+    el.classList.add("walking");
+    setTimeout(() => el.classList.remove("walking"), 2000);   // the walk takes 2 s (style.css)
+    placePet(el, spot);
+  }
+}
+
+// What each species does when you pet it
+const PET_REACTIONS = {
+  dog: "wags its tail",
+  cat: "purrs happily",
+  fish: "blows a bubble at you",
+  parrot: "says \"Hello!\"",
+  bird: "sings a little song",
+};
+
+// THE interaction (for now): click a pet to pet it
+function petClick(event) {
+  if (currentScene !== "room" || editingLayout) return;
+  const el = event.target.closest(".pet[data-pet]");
+  if (!el) return;
+  const pet = state.pets.find((p) => p.id === el.dataset.pet);
+  if (!pet) return;
+  showMessage("You pet " + pet.name + ". " + pet.name + " " + PET_REACTIONS[pet.species] + " 💕");
+
+  // A little jump and a heart (style.css animations)
+  el.classList.remove("happy");
+  void el.offsetWidth;   // restarts the animation if you click again quickly
+  el.classList.add("happy");
+  const heart = document.createElement("span");
+  heart.className = "pet-heart";
+  heart.innerHTML = pixelIcon("heart");
+  el.appendChild(heart);
+  setTimeout(() => {
+    el.classList.remove("happy");
+    heart.remove();
+  }, 1200);
+}
+
+// ---------------------------------------------------------
+// The Pets app (phone.js)
+// ---------------------------------------------------------
+
+function drawPetsApp() {
+  // "Are you sure?" before a pet leaves for good
+  const leaving = state.pets.find((p) => p.id === releasingPetId);
+  if (leaving) {
+    return `
+      <div class="pet-reveal">
+        <img class="pet-big ${leaving.species}" src="${petImage(leaving)}" alt="">
+        <h3>Put ${escapeHtml(leaving.name)} up for adoption?</h3>
+        <p class="warn">⚠️ ${escapeHtml(leaving.name)} will leave <b>for good</b>. You can't get ${escapeHtml(leaving.name)}
+          back, and you won't get your gold back either.</p>
+      </div>
+      <div class="friend-buttons">
+        <button class="craft-button" data-pet-keep>Keep ${escapeHtml(leaving.name)}</button>
+        <button class="craft-button danger" data-pet-release-yes="${leaving.id}">Yes, say goodbye</button>
+      </div>`;
+  }
+  releasingPetId = null;
+
+  if (!state.pets.length) {
+    return `
+      <p>No pets yet.</p>
+      <p class="small">Visit the <b>Adoption Center</b> in the city: pick a pen, make a wish, and a pet chooses you!</p>
+      <button class="craft-button" data-pet-go>Go to the Adoption Center</button>`;
+  }
+
+  const rows = state.pets.map((pet) => {
+    const coat = coatOfPet(pet);
+    const species = RULES.pets.species[pet.species].name;
+    return `
+      <div class="pet-row">
+        <img class="pet-portrait ${pet.species}" src="${petImage(pet)}" alt="">
+        <div class="pet-info">
+          <b>${escapeHtml(pet.name)}</b>
+          <div class="small">${coat.name} · ${species} ${rarityChip(coat.rarity)}</div>
+          <div class="small">${eyesText(pet)} · adopted ${new Date(pet.adoptedAt).toLocaleDateString()}</div>
+          <button class="craft-button small-button" data-pet-release="${pet.id}">Put up for adoption</button>
+        </div>
+      </div>`;
+  }).join("");
+
+  return `
+    <p class="small">Your pets live in your room. Click one there to pet it! (${state.pets.length} / ${RULES.pets.max})</p>
+    ${rows}`;
+}
+
+function petsClick(event) {
+  const release = event.target.closest("[data-pet-release]");
+  const yes = event.target.closest("[data-pet-release-yes]");
+  if (release && state.pets.some((p) => p.id === release.dataset.petRelease)) {
+    releasingPetId = release.dataset.petRelease;
+    refreshPhone();
+  }
+  if (yes) {
+    releasePet(yes.dataset.petReleaseYes);   // checks the id again
+    releasingPetId = null;
+    refreshPhone();
+  }
+  if (event.target.closest("[data-pet-keep]")) {
+    releasingPetId = null;
+    refreshPhone();
+  }
+  if (event.target.closest("[data-pet-go]")) {
+    togglePhone();
+    enterScene("shelter");
+  }
+}
+
+// ---------------------------------------------------------
+// Setup (main.js calls this once)
+// ---------------------------------------------------------
+
+// SECURITY: the save can be edited. Keep only real pets:
+// a known species, coat, eye style and color, a name from the list.
+function setupPets() {
+  const seen = new Set();
+  state.pets = state.pets.filter((pet) => {
+    if (!pet || typeof pet !== "object" || typeof pet.id !== "string" || seen.has(pet.id)) return false;
+    if (!Object.hasOwn(RULES.pets.species, pet.species)) return false;
+    if (!getPetCoats(pet.species).some((c) => c.id === pet.coat)) return false;
+    if (!RULES.pets.eyes.styles.includes(pet.eyes) || !RULES.pets.eyes.colors.includes(pet.eyeColor)) return false;
+    if (!RULES.pets.names.includes(pet.name)) return false;
+    if (!Number.isFinite(pet.adoptedAt)) pet.adoptedAt = Date.now();
+    seen.add(pet.id);
+    return true;
+  }).slice(0, RULES.pets.max);
+  for (const key of ["adoptions", "sinceRare"]) {
+    if (!Number.isInteger(state.petLuck[key]) || state.petLuck[key] < 0) state.petLuck[key] = 0;
+  }
+
+  document.getElementById("room").addEventListener("click", petClick);
+  document.getElementById("shelter-popup").addEventListener("click", shelterClick);
+  document.getElementById("shelter-close").addEventListener("click", closeShelter);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeShelter();
+  });
+}
+
+// Dev panel cheats
+function devAdoptFree(species) {
+  const pet = adoptPet(species, true);
+  if (pet && currentScene === "room") drawRoom();
+  if (pet) showMessage("Dev: adopted " + pet.name + " (" + coatOfPet(pet).name + ").");
+}
+function devNextIsRare() {
+  state.petLuck.sinceRare = RULES.pets.pityAfter - 1;
+  saveState();
+  showMessage("Dev: the next adoption is guaranteed Rare or better.");
+  if (shelterSpecies) drawShelterPopup();
+}
+function devRemovePets() {
+  state.pets = [];
+  saveState();
+  if (currentScene === "room") drawRoom();
+  showMessage("Dev: all pets removed.");
+}

@@ -71,6 +71,11 @@ function createNewState() {
     unread: {},
     welcomed: false,
 
+    // Pets (pets.js). Each pet: { id, species, coat, eyes, eyeColor, name, adoptedAt }
+    //   petLuck -> adoptions: how many in total, sinceRare: adoptions since the last Rare or better (pity)
+    pets: [],
+    petLuck: { adoptions: 0, sinceRare: 0 },
+
     // Elections (election.js). Only YOUR part is saved here:
     //   term       -> the mandate your candidacy and votes are for (null = none)
     //   applied    -> your candidacy: { role, message, at } (null = not running)
@@ -303,6 +308,9 @@ function loadState() {
       for (const field of ["messages", "unread"]) {
         if (!state[field] || typeof state[field] !== "object" || Array.isArray(state[field])) state[field] = {};
       }
+      // Pets (pets.js checks every pet again)
+      if (!Array.isArray(state.pets)) state.pets = [];
+      state.petLuck = { ...fresh.petLuck, ...state.petLuck };
       state.bio = state.bio.slice(0, RULES.bio.maxLength);
       state.election = { ...fresh.election, ...state.election };
       if (!state.election.votes || typeof state.election.votes !== "object") state.election.votes = {};

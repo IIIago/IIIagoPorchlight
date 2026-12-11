@@ -91,6 +91,8 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Friend requests (must be accepted, never instant), a Friends app (Friends + Requests tabs, Message and Visit
   buttons), Direct Messages with an Inbox (friends) and a quiet Requests folder (non-friends: no red number,
   no pop-up). The red number now only shows when something is really unread.
+- Adoption Center in the city (5 pens: dog, cat, fish, parrot, bird), random coats (10 per species) and eyes,
+  wish (+25%), pity, pets walking in your room (click to pet), Pets app (put up for adoption = gone for good).
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -258,23 +260,27 @@ they hate feeling pushed to pay to finish a set.
 - **Security:** in the browser prototype a player could refresh until they get a rare, or edit the save.
   OK for testing. Once rare things can be traded, **the dice roll must happen on the server** (step 9).
 
-### Pet adoption center (next feature)
-- A place in the city (from the bus stop): you visit the shelter and a random pet "chooses you".
-- Costs gold + an **adoption ticket** (earned from work, trips, helping neighbors later).
-- **Rarity comes from species and look, not power.** Draft list, to be tuned:
-  - Common (70%): cats and dogs in common colors (orange cat, black cat, brown dog...)
-  - Uncommon (25%): rabbit, hamster, parrot, rarer coats (calico cat, dalmatian)
-  - Rare (4.5%): husky, fox, turtle
-  - Legendary (0.5%): axolotl, red panda, or a special color of any pet
-  - Pity: a Rare or better guaranteed within 20 adoptions. Duplicates become shelter points.
-- **Pets live in your house and yard** and use furniture: sleep in the bean bag or on the bed, stare at the
-  fishbowl, play with the ball, live in the doghouse, follow the character around.
-  Neighbors walking by can see them.
-- **Light care** (fits "you are alive"): feed and play now and then. A happy pet does cute things more often.
-  A neglected pet never dies or leaves; it just looks sad until you care for it (cozy, not punishing).
-- Later: name your pet, pet beds and bowls as furniture, trading pets (server only), pets visiting friends.
-- Open questions: how many pets at once? Do pets need food made by Cooking? Do pets give any small
-  non-power bonus (e.g. a happy pet makes "Motivated" a bit more likely)?
+### Pet adoption center (built 2026-12-11)
+- **Adoption Center**: a building every city has from the start (the mayor can move it). Click it on the
+  city map to go inside: 5 pens: **dogs, cats, fish, parrots, little birds**.
+- You choose the **species** (the pen). Everything else is a surprise: the **coat** (10 per species: plain,
+  belly, points, stripes, spots, patches or sparkle, in different colors), the **eyes** (6 styles × 5 colors)
+  and a name. So your pet is very unlikely to look exactly like a friend's.
+- **Rarity comes from the coat**, never power. Each species: 4 Common (17% each), 3 Uncommon (8%),
+  2 Rare (3.5%), 1 Legendary (1%). The odds are shown in the shelter.
+- **Wish**: tap a coat to wish for it: its chance × 1.25 (+25% of its own chance: 17% -> ~20%, 1% -> ~1.25%).
+  Helps a bit, never guarantees. Decided 2026-12-11; tune `wishBonus` in game-rules.js.
+- **Pity**: a Rare or Legendary coat is guaranteed within 20 adoptions.
+- Costs 100 gold. Up to 3 pets at home.
+- **Pets live only in your room**: dogs, cats and birds walk around, fish swim in a bowl by the wall.
+  One interaction for now: **click a pet to pet it** (a jump, a heart and a reaction).
+- **Pets app**: your pets with coat, rarity and eyes. **Put up for adoption** = the pet is **gone for good**
+  (no gold back). We may change this later (e.g. it goes back to the shelter for someone else).
+- Later: adoption tickets (earned by playing) instead of only gold; name your pet; duplicates become
+  shelter points; pets in the yard; feed and play (light care, never dies); pets use furniture (bed, ball,
+  doghouse); more species (rabbit, hamster, turtle, fox...); pets on your profile; trading (server only).
+- **Security:** the dice roll is in the browser for now (refresh or edit the save to cheat). Before pets can be
+  traded or shown off on profiles, the **server rolls**, keeps the pets and checks the gold.
 
 ### Rare finds on city trips
 - Every gathering trip has a small chance to bring back a **rare collectible** along with the materials:
@@ -294,7 +300,7 @@ they hate feeling pushed to pay to finish a set.
 ## Phone (main menu)
 - The character's phone is the in-game hub.
 - Apps now: Work, Study, Craft, Appearance, Garden, Market (with a Pharmacy section), City, Ranking, Chat,
-  Direct Messages, Friends, Search, Elections, Profile. (Pharmacy is a Market section, not its own app: decided 2026-12-11.)
+  Pets, Direct Messages, Friends, Search, Elections, Profile. (Pharmacy is a Market section, not its own app: decided 2026-12-11.)
 - **Navigation:** every app page has a round back button at the top (an arrow + the icon of where it goes:
   the menu, or the app's first page). The top bar stays visible while scrolling.
   The phone's home button is round. The city popup has the same back button.
@@ -489,7 +495,8 @@ they hate feeling pushed to pay to finish a set.
    Then: appearance makeover: many more face, hair and clothes styles, arrows, face zoom (done).
    Then: appearance one part at a time, chat (4 channels), Messages app and friends (done).
    Then: friend requests + Friends app, Direct Messages Inbox/Requests folders, real unread red dot (done).
-   **Next:** pet adoption center + rare finds on city trips (see "Luck and collecting"). Browser prototype first,
+   Then: pet adoption center (5 species, random coats and eyes, wish, pity, Pets app) (done).
+   **Next:** rare finds on city trips (see "Luck and collecting"). Browser prototype first,
    rolls move to the server in step 9.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

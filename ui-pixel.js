@@ -415,6 +415,10 @@ const PIXEL_ICONS = {
     p.rect(1, 12, 14, 1, "#d4b077");
     // (no red stamp: red in a corner looks like an "unread" dot)
   },
+  pets(p) {        // a paw print
+    p.ellipse(8, 11, 4, 3, "#c0604a");
+    for (const [x, y] of [[2, 6], [5, 3], [9, 3], [12, 6]]) p.rect(x, y, 2, 3, "#c0604a");
+  },
   elections(p) {   // a ballot box with a paper going in
     p.rect(2, 7, 12, 8, "#3d7dd1");
     p.rect(2, 7, 12, 2, "#5b9be6");

@@ -41,7 +41,8 @@ function setupDevPanel() {
   const weatherOptions = makeOptions([["auto", "Auto (real)"]].concat(Object.entries(RULES.weather.types).map(([id, w]) => [id, w.name])));
   const disasterOptions = makeOptions(Object.entries(RULES.disasters).map(([id, d]) => [id, d.name]));
   const buildingOptions = makeOptions(Object.entries(RULES.cityBuildings)
-    .filter(([id]) => id !== "cityHall").map(([id, b]) => [id, b.name]));
+    .filter(([id, b]) => id !== "cityHall" && !b.starter).map(([id, b]) => [id, b.name]));
+  const petOptions = makeOptions(Object.entries(RULES.pets.species).map(([id, s]) => [id, s.name]));
   const healthOptions = makeOptions(Object.entries(RULES.health.states).map(([id, h]) => [id, h.icon + " " + h.name]));
   // Every furniture action (interactions.js), plus just walking around
   const actions = [...new Set(Object.values(FURNITURE_SPOTS).map((spot) => spot.action))];   // Set = no repeats
@@ -125,6 +126,16 @@ function setupDevPanel() {
       </div>
       <div class="dev-row">
         <button data-action="election-votes">+10 votes for me</button>
+      </div>
+
+      <h3>Pets</h3>
+      <div class="dev-row">
+        <select id="dev-pet">${petOptions}</select>
+        <button data-action="pet-free">Adopt free</button>
+      </div>
+      <div class="dev-row">
+        <button data-action="pet-rare">Next is Rare</button>
+        <button data-action="pet-clear">Remove all pets</button>
       </div>
 
       <h3>Health</h3>
@@ -213,6 +224,9 @@ function setupDevPanel() {
     }
     else if (data.action === "build") devBuild(document.getElementById("dev-building").value);   // city-map.js
     else if (data.action === "build-all") devBuildAll();
+    else if (data.action === "pet-free") devAdoptFree(document.getElementById("dev-pet").value);   // pets.js
+    else if (data.action === "pet-rare") devNextIsRare();
+    else if (data.action === "pet-clear") devRemovePets();
     else if (data.action === "unbuild") devRemoveBuildings();
     else if (data.action === "mayor") devToggleMayor();
     else if (data.action === "election-open") devOpenCampaign();   // election.js
