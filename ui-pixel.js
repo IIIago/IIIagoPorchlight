@@ -402,6 +402,19 @@ const PIXEL_ICONS = {
     p.rect(3, 7, 10, 8, "#e8a427");
     p.rect(7, 10, 2, 3, "#6d4320");
   },
+  chat(p) {        // two speech bubbles
+    roundRect(p, 1, 2, 10, 7, "#f4f1ea");
+    p.rect(3, 9, 2, 2, "#f4f1ea");
+    for (const x of [3, 5, 7]) p.px(x, 5, "#8d99ae");
+    roundRect(p, 6, 7, 9, 6, "#7ec8e3");
+    p.rect(12, 13, 2, 2, "#7ec8e3");
+  },
+  messages(p) {    // an envelope
+    p.rect(1, 4, 14, 9, "#f4f1ea");
+    for (let i = 0; i < 6; i++) { p.px(2 + i, 5 + i, "#c98b4f"); p.px(13 - i, 5 + i, "#c98b4f"); }
+    p.rect(1, 12, 14, 1, "#d4b077");
+    p.rect(11, 2, 4, 4, "#e63946");                  // a red stamp
+  },
   elections(p) {   // a ballot box with a paper going in
     p.rect(2, 7, 12, 8, "#3d7dd1");
     p.rect(2, 7, 12, 2, "#5b9be6");

@@ -611,13 +611,15 @@ button { font-family: inherit; }
   height: 120px;
   margin: 5px auto 0;
   image-rendering: pixelated;
-  transform-origin: 50% 23%;   /* the middle of the head */
+  transform-origin: 50% 0;     /* zooms grow from the top middle */
+  transition: transform 0.35s ease-out;   /* glides from one zoom to the next */
 }
-.look-preview.face { transform: translateY(33px) scale(2.2); }
-.look-preview.face.animate { animation: zoom-in 0.35s ease-out; }
-.look-preview.body.animate { animation: zoom-out 0.35s ease-out; }
-@keyframes zoom-in  { from { transform: none; } }
-@keyframes zoom-out { from { transform: translateY(33px) scale(2.2); } }
+/* The zooms: scale = how much bigger, translateY = moves the part to the
+   middle of the box. (1 pixel of the character = 2.5 screen pixels) */
+.look-preview.zoom-body  { transform: none; }
+.look-preview.zoom-head  { transform: translateY(-1px) scale(2.2); }
+.look-preview.zoom-eyes  { transform: translateY(-42px) scale(3.4); }
+.look-preview.zoom-mouth { transform: translateY(-76px) scale(3.4); }
 .look-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
 .look-style {
   padding: 2px 6px;
@@ -1076,3 +1078,153 @@ button { font-family: inherit; }
 .look-colors { margin: 4px 0; }
 .look-colors .look-row { margin: 2px 0 0; }
 .look-note { text-align: center; margin: 6px 0; }
+
+/* The part chips in the Appearance app: Skin, Shape, Eyes... */
+.look-chips { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0 6px; }
+.look-chip {
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 12px;
+  color: #4a2c17;
+  background: #fbefd0;
+  border: 2px solid #d4b077;
+  cursor: pointer;
+}
+.look-chip:hover { background: #ffe8a8; }
+.look-chip.chosen { background: #ffd35a; border-color: #c98b4f; }
+
+/* =========================================================
+   CHAT BOX (chat.js): bottom right. Closed = the last 3 lines only.
+   ========================================================= */
+#chat {
+  position: fixed;
+  right: max(2vw, 10px);
+  bottom: 14px;
+  width: 280px;
+  padding: 0 4px;
+  border: 12px solid transparent;
+  border-image: var(--px-panel) 5 fill / 12px;
+  color: #4a2c17;
+  font-size: 12px;
+  text-align: left;
+  image-rendering: pixelated;
+  z-index: 46;
+  cursor: pointer;                     /* closed: click it to open */
+  opacity: 0.92;
+}
+#chat.open { cursor: default; opacity: 1; }
+.chat-head { display: flex; align-items: center; gap: 4px; }
+.chat-head .px-icon { width: 16px; height: 16px; }
+.chat-toggle {
+  margin-left: auto;
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  font: inherit;
+  background: #f1d9a4;
+  border: 2px solid #c98b4f;
+  cursor: pointer;
+}
+.chat-toggle::after { content: "▲"; font-size: 9px; }   /* open */
+#chat.open .chat-toggle::after { content: "▼"; }        /* close */
+.chat-tabs, .chat-form { display: none; }               /* only when open */
+#chat.open .chat-tabs { display: flex; gap: 2px; margin: 4px 0; }
+#chat.open .chat-form { display: flex; gap: 4px; margin-top: 4px; }
+.chat-tabs button {
+  flex: 1;
+  padding: 1px 0;
+  font: inherit;
+  font-size: 10px;
+  color: #4a2c17;
+  background: #fbefd0;
+  border: 2px solid #d4b077;
+  cursor: pointer;
+}
+.chat-tabs button.chosen { background: #ffd35a; border-color: #c98b4f; }
+.chat-log { margin-top: 2px; overflow-y: auto; overflow-wrap: anywhere; }
+#chat.open .chat-log { height: 180px; background: #fff8e6; border: 2px solid #d4b077; padding: 2px 4px; }
+.chat-line { margin: 1px 0; line-height: 1.3; }
+.chat-line.mine { color: #2a6f97; }
+.chat-name {
+  padding: 0;
+  font: inherit;
+  font-weight: bold;
+  color: #9c3d3d;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other cities: no profile */
+.chat-line.mine .chat-name { color: #2a6f97; }
+.chat-input {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 5px;
+  font: inherit;
+  color: #4a2c17;
+  background: #fbefd0;
+  border: 2px solid #c98b4f;
+}
+.chat-form .craft-button { width: auto; margin: 0; padding: 2px 8px; font-size: 12px; }
+
+/* The Chat app in the phone */
+.phone-chat-log, .dm-log {
+  height: 240px;
+  text-align: left;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  margin-bottom: 6px;
+  padding: 4px;
+  font-size: 12px;
+  background: #fff8e6;
+  border: 2px solid #d4b077;
+}
+
+/* =========================================================
+   MESSAGES (messages.js)
+   ========================================================= */
+.dm-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 4px 0;
+  padding: 4px;
+  font: inherit;
+  text-align: left;
+  color: #4a2c17;
+  background: #fff8e6;
+  border: 2px solid #c9b48a;
+  cursor: pointer;
+}
+.dm-row:hover { background: #ffe8a8; }
+.dm-face { width: 32px; height: 48px; image-rendering: pixelated; }
+.dm-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dm-text .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bubble {
+  max-width: 80%;
+  margin: 4px 0;
+  padding: 3px 6px;
+  background: #f1d9a4;
+  border: 2px solid #c98b4f;
+}
+.bubble.mine { margin-left: auto; background: #cfe8f5; border-color: #5b9be6; }
+.bubble-time { display: block; font-size: 9px; opacity: 0.6; text-align: right; }
+.profile-actions { display: flex; gap: 4px; }
+.profile-actions .craft-button { flex: 1; }
+
+/* The red unread number (phone button, Messages icon, conversation rows) */
+.badge {
+  min-width: 16px;
+  padding: 0 3px;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  color: #fff;
+  background: #e63946;
+  border: 2px solid #8a1c24;
+  border-radius: 9px;
+}
+.badge[hidden] { display: none; }
+#phone-button .badge, .app-icon .badge { position: absolute; top: -6px; right: -6px; }
+.app-icon { position: relative; }

@@ -83,6 +83,11 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   (piercings, makeup, glasses...), 10 tops, 10 bottoms, plus the colors. Arrows (◀ ▶) instead of a button per
   style; a Face tab that zooms the preview in on the face and a Clothes tab that shows the whole body.
   Made-up players get random faces and decorations too.
+- Appearance: one part at a time (chips: Skin, Shape, Eyes, Nose, Mouth, Hair, Beard, Extras / Top, Bottom),
+  so you never scroll away from your face; the preview glides to the eyes, the mouth, the head or the body.
+- Chat box on the right (closed = last 3 lines, click to open) with Local (same house), Neighborhood, City and
+  Global channels; Chat app in the phone. Messages app: private conversations with anyone, "Message" and
+  "Add friend" on profiles, unread badges, a welcome message from a neighbor. Made-up players chat and reply.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -207,6 +212,8 @@ Everyone can see each player's **last login** (built). Then, step by step:
 - **Appearance (built 2026-12-11):** skin (6 colors), 10 face shapes, 10 eyes, 5 noses, 5 mouths, 10 hairs
   (6 colors), 5 facial hair, 10 decorations (earrings, hoops, nose and eyebrow piercing, eyeshadow, lipstick,
   freckles, beauty mark, glasses, sunglasses), 10 tops, 10 bottoms (8 clothes colors). One decoration at a time.
+- **One part at a time (2026-12-11):** chips pick the part (Eyes, Mouth...), and only its arrows and colors
+  show under the preview, so you never scroll away from your face. The zoom follows the part.
 - **Arrows, not lists:** each part shows ◀ name (3 / 10) ▶, so dozens of options still fit on the phone.
   The Face tab zooms the preview in on the face; the Clothes tab zooms out to the full body.
 - Later: eye colors, several decorations at once, shoes and hats, clothes you buy or craft (the server checks
@@ -283,8 +290,8 @@ they hate feeling pushed to pay to finish a set.
 
 ## Phone (main menu)
 - The character's phone is the in-game hub.
-- Apps now: Work, Study, Craft, Appearance, Garden, Market (with a Pharmacy section), City, Ranking, Search,
-  Elections, Profile. Coming: Friends. (Pharmacy is a Market section, not its own app: decided 2026-12-11.)
+- Apps now: Work, Study, Craft, Appearance, Garden, Market (with a Pharmacy section), City, Ranking, Chat,
+  Messages, Search, Elections, Profile. Coming: Friends (a full friends page; "Add friend" already exists). (Pharmacy is a Market section, not its own app: decided 2026-12-11.)
 - **Navigation:** every app page has a round back button at the top (an arrow + the icon of where it goes:
   the menu, or the app's first page). The top bar stays visible while scrolling.
   The phone's home button is round. The city popup has the same back button.
@@ -372,6 +379,18 @@ they hate feeling pushed to pay to finish a set.
 - More rankings later: city donors, best crafters, richest, most visited / most liked house
   (visits and likes are already counted).
 
+## Chat and messages (built 2026-12-11)
+- **Chat** in 4 channels: Local (people in the same house), Neighborhood, City, Global. A box on the right of the
+  screen: closed it shows the last 3 messages, click to open, switch channels and write. Also a Chat app.
+  Click a name to open that player's profile. Chat is not saved (like a chat room).
+- **Messages app:** private conversations with any player (from their profile or a name in the chat).
+  **Friends:** "Add friend" on profiles; friends come first in Messages. Unread messages show a red number on
+  the phone and the app. Conversations are saved (last 50 messages each).
+- Rules: 200 characters per chat message, 300 per private message, a short wait between messages (no spam).
+- For now made-up players talk and answer with canned lines (active players answer, away sometimes, inactive never).
+- **Security:** chat is player text, the riskiest input: always shown as text, never HTML. On the server:
+  bad-words filter, report and block/mute buttons, rate limits per account, and moderators.
+
 ## Neighborhood (social)
 - Visit friends, clean their yard, give gifts.
 - Weekly title like "Neighborhood Friend" for the most helpful neighbor.
@@ -458,6 +477,7 @@ they hate feeling pushed to pay to finish a set.
    Then: elections (Mayor, Community Leader), profile redesign with "About me", player profiles from Search,
    Pharmacy as a Market section (done).
    Then: appearance makeover: many more face, hair and clothes styles, arrows, face zoom (done).
+   Then: appearance one part at a time, chat (4 channels), Messages app and friends (done).
    **Next:** pet adoption center + rare finds on city trips (see "Luck and collecting"). Browser prototype first,
    rolls move to the server in step 9.
 9. Google sign-in, server, database, API. Move rules to the server.
