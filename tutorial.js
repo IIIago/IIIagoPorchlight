@@ -74,8 +74,10 @@ const TUTORIAL_STEPS = [
     target: tripTarget,
     done: () => state.activity && state.activity.type === "gather" },
   { id: "away",
-    text: () => "Off you go! The card at the bottom shows the time left. Your home keeps working while you're out.",
-    target: () => "#activity-card",
+    text: () => canPlayMinigame()
+      ? "Off you go! While you wait, click <b>Help out</b> for a quick game: good timing brings back more!"
+      : "The card at the bottom shows the time left. Your home keeps working while you're out.",
+    target: () => (canPlayMinigame() ? "#minigame-button" : "#activity-card"),
     done: () => !state.activity && reportsClosed() },
   { id: "craft",
     enter: () => {

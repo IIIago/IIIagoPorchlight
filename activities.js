@@ -65,6 +65,7 @@ function startActivity(activity) {
 
 // Called every second by main.js: is the current activity done?
 function checkActivity() {
+  if (minigameOpen()) return;   // minigame.js: playing? The trip waits until you're done
   if (state.activity && Date.now() >= state.activity.endsAt) {
     finishActivity();
   }
@@ -106,13 +107,15 @@ function finishActivity() {
 
   if (activity.type === "gather") {
     const trait = getTrait(activity.trait);
-    const haul = getHealthyHaul(activity.trait, activity.hours);
+    const haul = tripHaul(activity);            // minigame.js: your health + the mini-game bonus
     const xp = applyHealth(getGatherXp(activity.hours), "xp");
     for (const resource in haul) addResource(resource, haul[resource]);
     report.title = trait.icon + " Back from " + thePlace(activity.trait);   // blueprints.js
     report.xp = { amount: xp, trait: trait.name };
     message = trait.icon + " Back home with " + haulText(haul) + "! +" + xp + " " + trait.name + " XP.";
     levelUp(activity.trait, addTraitXp(activity.trait, xp));
+    const help = finishMinigame(activity);      // minigame.js: did you play? (a perfect run = a gift)
+    if (help) { report.notes.push({ text: help.text }); message += " " + help.text; }
     message += rollTripFinds(activity.trait, activity.hours, walkBonus(activity, "blueprintChance"));   // blueprints.js
     const pet = petById(activity.pet);
     const petText = finishPetWalk(activity);    // trip-events.js: the pet's help and +1 walk

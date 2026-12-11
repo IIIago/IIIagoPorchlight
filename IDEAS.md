@@ -169,6 +169,8 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Fun pass F2: a tutorial (your neighbor guides your first 10 minutes with a speech bubble and a ring on what
   to click; quick first trip and craft, a gift and a reward) and sound: code-made lo-fi music, sounds for
   everything, rain and wind, and a volume panel in the top bar.
+- Fun pass F3, trip mini-game: "Help out!" during a trip: a 5-round timing game with each place's words
+  (Reel!, Chop!...), up to +50% materials and +1 special material for a perfect run.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -662,6 +664,26 @@ they hate feeling pushed to pay to finish a set.
 - Browsers only allow sound after the first click, so the music starts then.
 - Later: different music for night, the city and events; a sound for each pet species.
 
+## Trip mini-game: "Help out!" (built 2026-12-11, fun pass F3)
+- While you're out on a trip, a **Help out!** button wiggles above the activity card (also in the trip window).
+  Playing is optional: skipping it gives exactly the normal trip. Once per trip.
+- **The game:** the place's animation on top, a bar below. A marker swings; click (or Space) when it's over the
+  gold zone. 5 rounds; the zone moves and the marker gets 15% faster each round.
+  Perfect (gold) = 2 points, good (green) = 1, miss = 0. ★ ● ✕ show your results.
+- **Every place has its own words:** Reel! (pier), Chop! (lumber yard), Grab! (scrapyard), Pick! (park),
+  Pull! (farm), Grab it! (thrift market), and its own "perfect" line ("What a catch!").
+- **Reward:** +5% materials per point (all perfect = +50%), and a PERFECT run gives +1 special material of the
+  place. You get it when the trip ends; the report says "Your help on the trip: +35% materials".
+- Starting uses the trip's try (closing keeps your points), so you can't quit and retry for a perfect run.
+  The trip waits for you if it ends while you're playing.
+- Juice: a flash or a shake on the bar, a popping "Perfect!", sounds for perfect / good / miss, a fanfare.
+- The tutorial points at "Help out!" while your first trip runs.
+- Rules: RULES.minigame (rounds, zones, speed, points, bonus). Dev panel: "Mini-game again".
+- Security: the score is decided in the browser (a cheater could fake +50%): capped and once per trip.
+  Later the server should check the click times.
+- Later: a different mini-game per place (fishing with a tug of war, sorting scrap...), harder versions for
+  higher trait levels, a best-score in the Profile.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -707,7 +729,7 @@ they hate feeling pushed to pay to finish a set.
    F2. First 10 minutes: a short tutorial (a neighbor guides you: first trip, first craft, first quest)
        + sound: soft music, click / craft / coin / level-up sounds, rain and wind (mute button) (done).
    F3. One trip mini-game (e.g. fishing at the pier): 30 seconds of play for a bonus, or skip and just wait.
-       The active play should feel good, not only a timer.
+       The active play should feel good, not only a timer (done: a timing game for every place).
    F4. Neighbors with personality: each made-up neighbor gets a character (cheerful, grumpy, shy...),
        lines they say, likes and dislikes, birthdays, gifts. Quests come from people you know.
    F5. Long-term goals: a collection catalog (furniture, finds, pets: "47/60") and a bigger house

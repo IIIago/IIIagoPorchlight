@@ -83,7 +83,9 @@ function drawOutsideMenu() {
       <p>${place.icon} At ${thePlace(trait.id)} (${trait.name}) for ${activity.hours}h...</p>
       ${tripSceneHtml()}
       ${drawTimer()}
-      <p>Bringing back <b>${haulText(getHealthyHaul(trait.id, activity.hours))}</b>,
+      ${canPlayMinigame() ? `<button class="craft-button" data-minigame>🎮 Help out: ${MINIGAME_PLACES[trait.id].verb.replace("!", "")} (up to +${Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100)}%)</button>` : ""}
+      ${activity.minigame ? `<p class="small">🎮 Your help: +${Math.round(getMinigameBonus(minigamePoints(activity)) * 100)}% materials.</p>` : ""}
+      <p>Bringing back <b>${haulText(tripHaul(activity))}</b>,
         <b>${specialOnTrip(trait.id, activity.hours)}</b> ${thingName(RULES.special.materials[trait.id].id)}
         and <b>${applyHealth(getGatherXp(activity.hours), "xp")} XP</b>. Maybe a blueprint too!</p>
       ${activity.pet && petById(activity.pet) ? `<p class="small">🐾 ${escapeHtml(petById(activity.pet).name)} is with you.</p>` : ""}`;
