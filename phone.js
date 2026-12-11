@@ -8,25 +8,29 @@
 // Apps without "draw" show a "coming soon" screen.
 // =========================================================
 
+// The DEFAULT order (players can arrange their own: phone-home.js).
+// Grouped in rows of 3, most used first:
+//   every day | earn and make | home and shopping | friends | then the city and the rest.
+// If you change this order, raise PHONE_LAYOUT_VERSION in phone-home.js.
 const PHONE_APPS = [
-  { id: "myhome",   name: "My Home",  icon: "🏠", draw: drawHomeApp },   // first: the heart of the game
+  { id: "myhome",   name: "My Home",  icon: "🏠", draw: drawHomeApp },   // the heart of the game
   { id: "quests",   name: "Quests",   icon: "📋", draw: drawQuestsApp },   // the daily board
   { id: "notifications", name: "Notifications", icon: "🔔", draw: drawNotificationsApp },   // last 50 events
   { id: "work",     name: "Work",     icon: "💼", draw: drawWorkApp },
   { id: "study",    name: "Study",    icon: "📚", draw: drawStudyApp },
   { id: "craft",    name: "Craft",    icon: "🔨", draw: drawCraftApp },
-  { id: "looks",    name: "Appearance", icon: "👕", draw: drawAppearanceApp },
   { id: "garden",   name: "Garden",   icon: "🌷", draw: drawGardenApp },
   { id: "market",   name: "Market",   icon: "🛒", draw: drawMarketApp },
   { id: "pets",     name: "Pets",     icon: "🐾", draw: drawPetsApp },
   { id: "friends",  name: "Friends",  icon: "👥", draw: drawFriendsApp },
-  { id: "city",     name: "City",     icon: "🏙️", draw: drawCityApp },
-  { id: "ranking",  name: "Ranking",  icon: "🏆", draw: drawRankingApp },
-  { id: "chat",     name: "Chat",     icon: "💬", draw: drawChatApp },
   { id: "messages", name: "Direct Messages", icon: "✉️", draw: drawMessagesApp },
-  { id: "search",   name: "Search",   icon: "🔍", draw: drawSearchApp },
-  { id: "elections", name: "Elections", icon: "🗳️", draw: drawElectionsApp },
+  { id: "chat",     name: "Chat",     icon: "💬", draw: drawChatApp },
+  { id: "looks",    name: "Appearance", icon: "👕", draw: drawAppearanceApp },
   { id: "profile",  name: "Profile",  icon: "👤", draw: drawProfileApp },
+  { id: "search",   name: "Search",   icon: "🔍", draw: drawSearchApp },
+  { id: "city",     name: "City",     icon: "🏙️", draw: drawCityApp },
+  { id: "elections", name: "Elections", icon: "🗳️", draw: drawElectionsApp },
+  { id: "ranking",  name: "Ranking",  icon: "🏆", draw: drawRankingApp },
 ];
 
 // Which app is open right now (null = home screen)
@@ -53,6 +57,7 @@ function setupPhone() {
   // The screen's content is replaced often, but this listener stays.
   // closest() finds the button even if you click the emoji inside it.
   document.getElementById("phone-screen").addEventListener("click", (event) => {
+    if (phoneHomeClick(event)) return;   // phone-home.js: page arrows, and edit mode (no app opens)
     const appButton = event.target.closest("[data-app]");
     const shiftButton = event.target.closest("[data-shift]");
     const traitButton = event.target.closest("[data-trait]");
@@ -81,7 +86,6 @@ function setupPhone() {
     homeClick(event);                                                       // home.js
     questsClick(event);                                                     // quests.js
     notificationsClick(event);                                              // notifications.js
-    phoneHomeClick(event);                                                  // phone-home.js: page arrows
     const medicineButton = event.target.closest("[data-medicine]");
     if (medicineButton) {
       buyMedicine(medicineButton.dataset.medicine);                         // market.js
@@ -131,7 +135,7 @@ function setupPhone() {
       refreshPhone();
     }
 
-    if (appButton && !justDraggedApp) {          // (not right after dragging it: phone-home.js)
+    if (appButton) {
       devLog("Phone: opened " + appButton.dataset.app);
       studyTraitId = null;                         // every app starts on its first page
       appSection = null;
@@ -172,6 +176,7 @@ function togglePhone() {
   const phone = document.getElementById("phone");
   phone.hidden = !phone.hidden;
   if (!phone.hidden) showHomeScreen();   // always open on the home screen
+  else stopArrangingApps();              // phone-home.js: closing ends edit mode
 }
 
 // The home screen: a grid with one button per app.
@@ -187,6 +192,7 @@ function showHomeScreen() {
 function openApp(appId) {
   const app = PHONE_APPS.find((a) => a.id === appId);
   openAppId = appId;
+  stopArrangingApps();   // phone-home.js: the edit buttons only show on the home screen
   updatePhoneClock();
 
   // If the app has a draw function, use it. Otherwise: "coming soon".

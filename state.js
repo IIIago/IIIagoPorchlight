@@ -89,6 +89,7 @@ function createNewState() {
 
     // Your phone's apps in YOUR order (phone-home.js fills it in)
     phoneApps: [],
+    phoneAppsVersion: 0,     // which default order it started from (phone-home.js)
 
     // Blueprints you found on trips (blueprints.js), e.g. ["piano", "tv"]
     //   blueprintLuck -> trips to each place without finding one (pity): { woodworking: 2 }

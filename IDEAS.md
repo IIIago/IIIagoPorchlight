@@ -154,6 +154,8 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   everything you got after trips, work, study, crafting and collecting the crate.
 - UX polish: hints as a short toast (no bottom message line), trip animations for all 6 places with your
   pet, the activity card, phone apps in pages (no scrolling) that you can drag to arrange.
+- Phone edit mode (pencil: wiggle, drag or click-to-swap, Reset) and a new default app order.
+  Crafting at home: you face a little stool and swing a hammer at the nail (sparks fly).
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -383,9 +385,14 @@ they hate feeling pushed to pay to finish a set.
 ## Phone (main menu)
 - The character's phone is the in-game hub.
 - **Home screen (decided 2026-12-11):** no scrolling. The apps come in pages (as many rows as fit), with
-  arrows and dots to change page. Drag an app onto another to swap places, or onto an arrow (wait a moment)
-  to move it to another page: it's YOUR phone. The order is saved; new apps appear at the end.
-- Apps now (default order): My Home (first: the heart of the game), Quests (the daily board), Notifications, Work, Study, Craft, Appearance, Garden, Market (with a Pharmacy section), City, Ranking, Chat,
+  arrows and dots to change page. **Edit mode** (pencil at the top of the phone): the apps wiggle and don't
+  open; drag an app onto another, or click two apps to swap them, or drag onto an arrow (wait a moment) to
+  move it to another page. Check button = done, "Reset" = default order. It's YOUR phone. The order is
+  saved; new apps appear at the end.
+- **Default order (decided 2026-12-11), rows of 3, most used first:** My Home, Quests, Notifications (every day) ·
+  Work, Study, Craft (earn and make) · Garden, Market, Pets (home and shopping) · Friends, Direct Messages, Chat
+  (friends) · then Appearance, Profile, Search, City, Elections, Ranking.
+- Apps now: My Home (first: the heart of the game), Quests (the daily board), Notifications, Work, Study, Craft, Appearance, Garden, Market (with a Pharmacy section), City, Ranking, Chat,
   Pets, Direct Messages, Friends, Search, Elections, Profile. (Pharmacy is a Market section, not its own app: decided 2026-12-11.)
 - **Navigation:** every app page has a round back button at the top (an arrow + the icon of where it goes:
   the menu, or the app's first page). The top bar stays visible while scrolling.
@@ -587,6 +594,7 @@ they hate feeling pushed to pay to finish a set.
    Then: trip events with choices + pet walks with bond levels (done).
    Then: Notifications app + "what you got" report popup (done).
    Then: UX polish: trip animations, activity card, toasts, phone pages + arrange apps (done).
+   Then: phone edit mode, default app order, hammer when crafting (done).
    **Next:** play and balance the numbers, then new places unlocked by level, or start multiplayer (step 9).
    **Then (before multiplayer):** balance the numbers by playing, playtest with a friend (GitHub Pages).
    **Next:** rare finds on city trips (see "Luck and collecting"). Browser prototype first,

@@ -828,3 +828,32 @@ function getCharacterPicture(dir, pose, eyesClosed, look = state.character.look,
     p.outline();   // the soft outline around the whole character
   });
 }
+
+// ---------------------------------------------------------
+// Crafting at home: the hammer in your hand and what you're building
+// (character.js shows them in the "crafting" state, style.css swings the hammer)
+// ---------------------------------------------------------
+function hammerPicture() {
+  return cachedPicture("craft-hammer", 10, 16, (p) => {
+    p.rect(4, 4, 2, 12, "#8a5a33");    // the handle
+    p.rect(4, 4, 1, 12, "#b07a45");
+    p.rect(1, 1, 8, 4, "#9aa3ad");     // the metal head
+    p.rect(1, 1, 8, 1, "#dfe5ea");
+    p.rect(1, 4, 8, 1, "#6d747b");
+    p.px(0, 2, "#6d747b");             // the claw at the back
+    p.outline();
+  });
+}
+
+function workPiecePicture() {
+  return cachedPicture("craft-piece", 18, 11, (p) => {
+    p.rect(1, 2, 16, 3, "#c99a5c");    // a plank on two legs: a little stool in the making
+    p.rect(1, 2, 16, 1, "#e0b878");
+    p.rect(2, 5, 2, 6, "#9a6233");
+    p.rect(14, 5, 2, 6, "#9a6233");
+    p.rect(4, 6, 10, 1, "#9a6233");
+    p.px(9, 1, "#9aa3ad");             // the nail you're hitting
+    p.px(9, 2, "#6d747b");
+    p.outline();
+  });
+}
