@@ -12,17 +12,51 @@
 // Where each crafted furniture first appears in the room (world pixels,
 // top-left corner of its picture), and the colors it's drawn with.
 // After that, you can move it with "Edit layout" (layout.js).
+// Small things (mug, cactus...) go on a free spot of a desk or table.
 const FURNITURE_LOOKS = {
-  ball:  { x: 360, y: 336, colors: { color: "#e63946" } },
-  chair: { x: 48, y: 280, colors: { wood: "#8d5a35", seat: "#e9c46a" } },
-  lamp:  { x: 92, y: 256, colors: { shade: "#f4a261", metal: "#4a4a4a" } },
-  sofa:  { x: 440, y: 296, colors: { fabric: "#6d597a" } },
-  tv:    { x: 132, y: 24, colors: { frame: "#2b2b2b", screen: "#2b2d42" } },
+  bed:          { x: 130, y: 88,  colors: { frame: "#7a4b2a", blanket: "#457b9d", pillow: "#ffffff" } },
+  chair:        { x: 48,  y: 280, colors: { wood: "#8d5a35", seat: "#e9c46a" } },
+  sofa:         { x: 440, y: 296, colors: { fabric: "#6d597a" } },
+  beanbag:      { x: 200, y: 300, colors: { fabric: "#e76f51" } },
+  desk:         { x: 464, y: 80,  colors: { wood: "#9c6b3f", computer: "#3a3f4b", screen: "#3a7bd5" } },
+  nightstand:   { x: 118, y: 120, colors: { wood: "#9c6b3f" } },
+  coffeeTable:  { x: 460, y: 250, colors: { wood: "#7a4b2a" } },
+  bookshelf:    { x: 580, y: 40,  colors: { wood: "#8d5a35" } },
+  wardrobe:     { x: 160, y: 32,  colors: { wood: "#a0522d" } },
+  fridge:       { x: 228, y: 64,  colors: { body: "#e8eef2" } },
+  mug:          { x: 300, y: 200, colors: { cup: "#e63946" } },
+  lamp:         { x: 92,  y: 256, colors: { shade: "#f4a261", metal: "#4a4a4a" } },
+  window:       { x: 40,  y: 16,  colors: { frame: "#f4f1ea", glass: "#8fd3ff", sun: "#ffd93d", curtain: "#e07a5f" } },
+  poster:       { x: 470, y: 24,  colors: { paper: "#264653", art: "#e9c46a" } },
+  clock:        { x: 372, y: 40,  colors: { frame: "#6d4c33" } },
+  painting:     { x: 520, y: 28,  colors: { frame: "#d4a017", sky: "#8fd0f2" } },
+  tv:           { x: 132, y: 24,  colors: { frame: "#2b2b2b", screen: "#2b2d42" } },
+  arcade:       { x: 596, y: 160, colors: { cabinet: "#6a4c93" } },
+  recordPlayer: { x: 320, y: 200, colors: { case: "#8a5d36" } },
+  guitar:       { x: 560, y: 300, colors: { body: "#d4823b" } },
+  piano:        { x: 160, y: 300, colors: { wood: "#2b2d42" } },
+  easel:        { x: 520, y: 180, colors: { wood: "#b5824f", canvas: "#f4f1ea" } },
+  weights:      { x: 60,  y: 350, colors: { metal: "#4a4a4a", plates: "#e63946" } },
+  yogaMat:      { x: 300, y: 340, colors: { mat: "#9b5de5" } },
+  ball:         { x: 360, y: 336, colors: { color: "#e63946" } },
+  plant:        { x: 590, y: 330, colors: { pot: "#e9e3d5", leaves: "#3f8f3a" } },
+  cactus:       { x: 340, y: 200, colors: { pot: "#c0663f", plant: "#4c9a4c" } },
+  fishbowl:     { x: 360, y: 200, colors: { water: "#7fd3f0", fish: "#ff9f1c" } },
+  carpet:       { x: 240, y: 224, colors: { rug: "#ff7eb6", dots: "#ffe066" } },
+  rug:          { x: 400, y: 300, colors: { color1: "#2a9d8f", color2: "#f4f1ea" } },
 };
 
-// Is this furniture already in the room? (one of each, for now)
-function ownsFurniture(recipeId) {
-  return state.room.objects.some((item) => item.type === recipeId);
+// The furniture you start with. They're never removed by the dev panel's "Remove all".
+const STARTING_FURNITURE = ["window1", "carpet1", "desk1", "bed1"];
+
+// Is the room full? (RULES.room.maxFurniture pieces, all kinds together)
+function roomIsFull() {
+  return state.room.objects.length >= RULES.room.maxFurniture;
+}
+
+// How many of this furniture are in the room
+function countFurniture(recipeId) {
+  return state.room.objects.filter((item) => item.type === recipeId).length;
 }
 
 // How much of something you have: "gold" or a resource name.
@@ -34,7 +68,7 @@ function amountOwned(thing) {
 function whyCantCraft(recipeId) {
   const recipe = RULES.crafting.recipes[recipeId];
 
-  if (ownsFurniture(recipeId)) return "✅ In your room";
+  if (roomIsFull()) return "Room is full";
   if (state.activity) return "Busy";
 
   if (recipe.trait && getLevel(state.traits[recipe.trait]) < recipe.level) {
@@ -50,8 +84,8 @@ function whyCantCraft(recipeId) {
 
 // Starts crafting: pay the cost, then start the timer.
 function startCraft(recipeId) {
+  if (!Object.hasOwn(RULES.crafting.recipes, recipeId)) return;   // only real recipes (see below)
   const recipe = RULES.crafting.recipes[recipeId];
-  if (!recipe) return;                     // only real recipes
   if (whyCantCraft(recipeId) !== "") return;
 
   // Pay. Negative numbers remove gold / resources.
@@ -66,7 +100,7 @@ function startCraft(recipeId) {
 
 // Puts a new furniture in the room (when crafting ends, or from the dev panel).
 function placeFurniture(recipeId) {
-  if (ownsFurniture(recipeId)) return;
+  if (!Object.hasOwn(RULES.crafting.recipes, recipeId) || roomIsFull()) return;
 
   state.room.objects.push(createFurnitureItem(recipeId));
   saveState();
@@ -76,19 +110,62 @@ function placeFurniture(recipeId) {
 // A new furniture item, in its default place, with its default colors.
 function createFurnitureItem(recipeId) {
   const looks = FURNITURE_LOOKS[recipeId];
+  const sprite = FURNITURE_SPRITES[recipeId];
+  const count = countFurniture(recipeId);
+
+  // Small things try to find a free spot on a desk or table first.
+  // Others go to their default place, a bit to the right for each copy.
+  let place = sprite.small ? findTableSpot(sprite) : null;
+  if (!place) {
+    const room = WORLD.width - 8 - sprite.w;
+    place = { x: 4 + ((looks.x - 4 + count * 40) % room), y: looks.y };
+  }
+
   return {
-    id: recipeId + "-" + Date.now(),   // unique, e.g. "chair-1765390000000"
+    id: recipeId + "-" + Date.now() + "-" + count,   // unique, e.g. "chair-1765390000000-0"
     name: RULES.crafting.recipes[recipeId].name,
     type: recipeId,
-    x: looks.x,
-    y: looks.y,
+    x: place.x,
+    y: place.y,
     colors: { ...looks.colors },
   };
 }
 
-// Removes all crafted furniture (dev panel, for testing).
+// Finds a free spot on top of a desk or table for a small thing, or null.
+function findTableSpot(sprite) {
+  for (const table of state.room.objects) {
+    const surface = FURNITURE_SPRITES[table.type].surface;
+    if (!surface) continue;
+    const tableW = FURNITURE_SPRITES[table.type].w;
+    const feetY = table.y + Math.round((surface.y1 + surface.y2) / 2);   // middle of the table top
+    for (let x = table.x + 4; x + sprite.w <= table.x + tableW - 4; x += 6) {
+      const taken = state.room.objects.some((other) =>
+        FURNITURE_SPRITES[other.type].small &&
+        Math.abs(other.x - x) < sprite.w + 2 &&
+        Math.abs(other.y + FURNITURE_SPRITES[other.type].h - feetY) < 6);
+      if (!taken) return { x: x, y: feetY - sprite.h };
+    }
+  }
+  return null;
+}
+
+// Is a small thing standing on a desk or table? Returns that table, or null.
+// (room.js uses it so the thing is drawn ON the table, not behind it)
+function tableUnder(item) {
+  const sprite = FURNITURE_SPRITES[item.type];
+  if (!sprite.small) return null;
+  const feetX = item.x + sprite.w / 2;
+  const feetY = item.y + sprite.h;
+  return sceneObjects().find((table) => {
+    const t = FURNITURE_SPRITES[table.type];
+    return t.surface && feetX > table.x && feetX < table.x + t.w &&
+      feetY >= table.y + t.surface.y1 && feetY <= table.y + t.surface.y2 + 2;
+  }) || null;
+}
+
+// Removes all crafted furniture (dev panel, for testing). The starting furniture stays.
 function removeCraftedFurniture() {
-  state.room.objects = state.room.objects.filter((item) => !RULES.crafting.recipes[item.type]);
+  state.room.objects = state.room.objects.filter((item) => STARTING_FURNITURE.includes(item.id));
   saveState();
   drawRoom();
 }

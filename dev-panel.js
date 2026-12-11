@@ -40,7 +40,7 @@ function setupDevPanel() {
   const decorOptions = makeOptions(Object.entries(RULES.decorations.items).map(([id, d]) => [id, d.icon + " " + d.name]));
   const healthOptions = makeOptions(Object.entries(RULES.health.states).map(([id, h]) => [id, h.icon + " " + h.name]));
   // Every furniture action (interactions.js), plus just walking around
-  const actions = Object.values(FURNITURE_SPOTS).map((spot) => spot.action);
+  const actions = [...new Set(Object.values(FURNITURE_SPOTS).map((spot) => spot.action))];   // Set = no repeats
   const activityOptions = makeOptions(actions.concat("wander").map((a) => [a, a]));
 
   // The panel's HTML. "data-..." attributes store what each button does.

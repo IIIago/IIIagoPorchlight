@@ -6,6 +6,9 @@
 //   w, h  -> size in world pixels
 //   flat  -> lies on the floor (always drawn under everything)
 //   wall  -> hangs on the wall (Edit layout only lets it move on the wall)
+//   surface -> a table top: small things can stand on it, { y1, y2 } = the
+//              rows of its top, measured from the top of the picture
+//   small -> a small thing (mug, cactus...) that can stand on a surface
 //   draw(p, c, variant) -> variant is "normal", or "on" (lamp),
 //                          "on1"/"on2" (TV frames), "roll" (ball)
 //
@@ -109,7 +112,7 @@ const FURNITURE_SPRITES = {
 
   // ---------- DESK with a computer (wood, computer, screen) ----------
   desk: {
-    w: 112, h: 88,
+    w: 112, h: 88, surface: { y1: 42, y2: 60 },
     draw(p, c) {
       const wood = c.wood;
       const top = shade(wood, 0.18);
@@ -139,18 +142,6 @@ const FURNITURE_SPRITES = {
       p.rect(76, 68, 8, 2, "#e9c46a");                   // handle
       p.rect(76, 69, 8, 1, "#b08d3a");
 
-      // A mug of coffee
-      roundRectF(p, 8, 45, 10, 11, "#e63946");
-      p.rect(8, 45, 2, 10, "#f07167");
-      p.rect(9, 45, 8, 2, "#4a2c1a");                    // coffee
-      p.rect(18, 48, 2, 5, "#b02a35");                   // handle
-      // A little plant in a pot
-      roundRectF(p, 93, 49, 12, 10, "#c0663f");
-      p.rect(92, 48, 14, 3, "#d9804f");
-      for (const [lx, ly, rx, ry] of [[99, 41, 5, 6], [94, 44, 4, 4], [104, 43, 4, 5], [99, 36, 3, 4]]) {
-        p.ellipse(lx, ly, rx, ry, "#4c9a4c");
-        p.px(lx - 1, ly - 2, "#7cc47c");
-      }
       // Keyboard, and a mouse on its pad
       p.rect(34, 49, 44, 9, "#b8bec7");
       p.rect(34, 49, 44, 1, "#dfe3e8");
@@ -182,7 +173,6 @@ const FURNITURE_SPRITES = {
       p.rect(44, 44, 24, 1, shade(pc, 0.3));
 
       p.outline();
-      for (const [x, y] of [[11, 42], [13, 40], [12, 38], [14, 36]]) p.px(x, y, "rgba(255,255,255,0.6)");   // steam
     },
   },
 
@@ -241,7 +231,7 @@ const FURNITURE_SPRITES = {
     },
   },
 
-  // ---------- SILLY CARPET with a face (rug, dots) ----------
+  // ---------- CARPET, oval (rug, dots) ----------
   carpet: {
     w: 160, h: 80,
     flat: true,
@@ -249,32 +239,24 @@ const FURNITURE_SPRITES = {
       p.ellipse(80, 40, 79, 39, shade(c.rug, -0.4));
       p.ellipse(80, 40, 77, 37, c.dots);
       p.ellipse(80, 40, 73, 34, c.rug);
-      p.ellipse(80, 40, 65, 29, shade(c.rug, 0.1));      // a lighter ring
+      p.ellipse(80, 40, 65, 29, shade(c.rug, 0.1));      // lighter rings
       p.ellipse(80, 40, 62, 27, c.rug);
+      p.ellipse(80, 40, 40, 16, shade(c.rug, 0.1));
+      p.ellipse(80, 40, 37, 14, c.rug);
 
-      // Polka dots, but not on the face
+      // Polka dots between the rings, and a flower in the middle
       for (let y = 10; y < 72; y += 10) {
         for (let x = 14 + (y % 20 === 0 ? 6 : 0); x < 148; x += 12) {
           const insideRug = ((x - 80) / 68) ** 2 + ((y - 40) / 30) ** 2 < 0.85;
-          const onFace = x > 50 && x < 110 && y > 20 && y < 58;
-          if (insideRug && !onFace) {
+          const middle = ((x - 80) / 44) ** 2 + ((y - 40) / 19) ** 2 < 1;
+          if (insideRug && !middle) {
             p.rect(x, y, 4, 3, c.dots);
             p.px(x, y, shade(c.dots, 0.4));
           }
         }
       }
-
-      // The face: big shiny eyes, a smile, rosy cheeks
-      for (const ex of [64, 92]) {
-        p.rect(ex, 25, 6, 10, OUTLINE);
-        p.rect(ex + 1, 26, 2, 3, "#ffffff");
-      }
-      for (let x = 68; x <= 91; x++) {
-        const y = 51 - Math.floor(((x - 80) * (x - 80)) / 36);   // a curve: the smile
-        p.rect(x, y, 1, 2, OUTLINE);
-      }
-      p.ellipse(56, 44, 5, 3, shade(c.rug, -0.2));
-      p.ellipse(104, 44, 5, 3, shade(c.rug, -0.2));
+      for (const [dx, dy] of [[0, -8], [0, 8], [-12, 0], [12, 0]]) p.ellipse(80 + dx, 40 + dy, 6, 4, c.dots);
+      p.ellipse(80, 40, 4, 3, shade(c.rug, -0.25));
 
       // Tassels on the sides
       for (let y = 28; y < 54; y += 3) {

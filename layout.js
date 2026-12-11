@@ -29,6 +29,7 @@ const FLOOR_TOP = 132;    // the floor starts here
 const SNAP = 2;           // positions jump 2 pixels at a time: neater, pixel-sharp
 const GRASS_TOP = 236;    // yard: below the house...
 const GRASS_BOTTOM = 324; // ...and above the sidewalk (feet of the decoration)
+const SMALL_TOP = 100;    // small things: their feet can go this high (on a desk top)
 
 // Connects the button and the dragging. main.js calls this once.
 function setupLayout() {
@@ -73,9 +74,9 @@ function toggleEditLayout() {
   document.getElementById("room").classList.toggle("editing", editingLayout);
   document.getElementById("edit-colors").hidden = !editingLayout;
   if (editingLayout) drawColorBar();
-  document.getElementById("edit-button").textContent = editingLayout ? "✅" : "✏️";
+  document.getElementById("edit-button").innerHTML = pixelIcon(editingLayout ? "check" : "pencil");
   document.getElementById("info").textContent = editingLayout
-    ? "Drag things to move them. Pick colors at the top. Click ✅ when you're done."
+    ? "Drag things to move them. Pick colors at the top. Click the check button when you're done."
     : "Layout saved!";
 
   if (editingLayout) {
@@ -130,6 +131,7 @@ function endDrag() {
   saveState();
   devLog("Moved " + drag.item.name + " to " + drag.item.x + ", " + drag.item.y);
   drag = null;
+  drawRoom();   // redraw: small things on tables need their depth fixed
 }
 
 // Takes where you WANT the furniture and returns where it's ALLOWED:
@@ -156,6 +158,10 @@ function keepInPlace(item, x, y) {
   } else if (sprite.flat) {
     // Rugs: fully on the floor
     y = snap(clamp(y, FLOOR_TOP, WORLD.height - 2 - sprite.h));
+  } else if (sprite.small) {
+    // Small things (mug, cactus...) can also stand on a desk or table,
+    // whose top can be higher up, over the wall
+    y = snap(clamp(y, SMALL_TOP - sprite.h, WORLD.height - 2 - sprite.h));
   } else {
     // Standing furniture: its FEET (bottom edge) must be on the floor.
     // Its top can cover the wall: that's how 3/4 view works.

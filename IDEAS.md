@@ -15,7 +15,8 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
   pier, community farm, thrift market). Later these become real places on the city map.
 
 ## Art direction (most important for the look)
-- **Pixel art everywhere:** room, furniture, character, and later the UI.
+- **Pixel art everywhere:** room, furniture, character AND the UI: wooden HUD bar, phone with a cream paper
+  screen, orange pixel buttons, 16 × 16 pixel icons for apps, resources and gold, and a pixel font (Pixelify Sans).
 - **3/4 top-down view:** back wall at the top, floor seen from above, furniture shows its top and front.
   The character walks anywhere on the floor and goes behind or in front of furniture (depth by height on screen).
 - World of **640 × 400 pixels** scaled up with sharp pixels (doubled from 320 × 200 for more clarity).
@@ -33,7 +34,7 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
   Later: clothes are bought or crafted, and you can only wear what you own (checked by the server).
 - **Edit layout:** the ✏️ button lets you drag furniture. Wall items (window, TV) only move on the wall and never over the door;
   everything else stays on the floor. Each furniture's "use spot" moves with it.
-- Next art steps: more hairstyles and clothes, accessories, facial features, pixel-art UI, walking around furniture (pathfinding).
+- Next art steps: more hairstyles and clothes, accessories, facial features, walking around furniture (pathfinding).
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -159,12 +160,23 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
   you can wear what you made or bought.
 - Crafting happens at home: the character builds it in the middle of the room.
 - Crafting gives XP to the recipe's trait (a second way to train crafting traits).
-- First recipes (prototype numbers): Ball, Chair, Lamp, Sofa, TV. One of each for now.
+- **The house is a reflection of the player:** furniture covers many styles and hobbies (gamer, musician,
+  artist, gym lover, bookworm, plant lover, cozy homebody...), each with its own interaction.
+- **30 recipes in sections** (Beds & seating, Tables & storage, Kitchen, Lights & walls, Tech & games,
+  Hobbies, Plants & pets, Rugs). The Craft app shows sections first, because there will be hundreds of items.
+- **Up to 100 furniture in the room**, and as many of each as you want (three chairs is fine).
+- **Small things** (mug, cactus, fishbowl, record player) go ON tables: desk, nightstand, coffee table.
 - Crafted furniture appears in a default place, then you move it with Edit layout. Rotating comes later.
+- **Garden: 15 decorations in sections** (Plants, Fun, Decor), up to 50 in the yard. Some have interactions
+  (sit on the bench, grill, feed the pond fish, pet the dog, watch birds).
 
 ## Specialization and cooperation
 - Trait levels grow slowly, so players pick a few traits to master and become known for them.
-- **Trading:** sell materials to other players in the Market app (prices in gold).
+- **Market app (now):** buy and sell materials in lots of 10, grouped in sections. Buying costs more than
+  selling gives back, so it's never free money. The browser checks everything for now, the server later.
+- **Trading (later):** sell materials to OTHER players in the Market app (prices in gold).
+- **Professions:** everyone starts as a Freelancer (shown in the HUD and the Profile). Your best trait is your
+  "specialty". City buildings will add more professions.
 - **Processing (later):** raw materials become better materials, e.g. wood → planks, cloth → fabric.
   Processing is one more specialty to be known for.
 - **Group bonus (later):** gathering at the same place as a friend at the same time gives more.

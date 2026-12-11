@@ -16,6 +16,18 @@ const DECORATION_LOOKS = {
   bush:    { x: 120, y: 248, colors: { leaves: "#4f9a3c" } },
   tree:    { x: 32,  y: 196, colors: { leaves: "#3f8f3a", trunk: "#7a4b2a" } },
   gnome:   { x: 400, y: 264, colors: { hat: "#e63946" } },
+  // (y = top of the picture; its feet must land on the grass: 236 to 324)
+  roses:      { x: 170, y: 270, colors: { roses: "#e63946" } },
+  sunflowers: { x: 260, y: 240, colors: { petals: "#ffd93d" } },
+  pineTree:   { x: 560, y: 196, colors: { leaves: "#2d6a4f" } },
+  bench:      { x: 440, y: 262, colors: { wood: "#a0673a" } },
+  grill:      { x: 520, y: 256, colors: { body: "#3d3d3d" } },
+  pond:       { x: 60,  y: 270, colors: { water: "#4ea8de" } },
+  birdbath:   { x: 360, y: 260, colors: { stone: "#b8b0a2" } },
+  doghouse:   { x: 470, y: 240, colors: { walls: "#c0392b", roof: "#6d4c33" } },
+  flamingo:   { x: 320, y: 262, colors: { pink: "#ff7eb6" } },
+  fence:      { x: 0,   y: 290, colors: { paint: "#f4f1ea" } },
+  lampPost:   { x: 280, y: 236, colors: { metal: "#3d3d3d" } },
 };
 
 // Flower beds get a random color, so a garden full of them looks alive
@@ -43,8 +55,8 @@ function whyCantBuy(decorId) {
 
 // Pays and puts the decoration in the yard.
 function buyDecoration(decorId) {
+  if (!Object.hasOwn(RULES.decorations.items, decorId)) return;   // only real decorations
   const decor = RULES.decorations.items[decorId];
-  if (!decor) return;                       // only real decorations
   if (whyCantBuy(decorId) !== "") return;
 
   for (const thing in decor.cost) {
@@ -87,27 +99,41 @@ function removeDecorations() {
   if (currentScene === "yard") drawRoom();
 }
 
-// GARDEN (phone app): every decoration with its price.
+// GARDEN (phone app): first the sections (Plants, Fun, Decor),
+// then the decorations of the section you picked (appSection: phone.js).
 function drawGardenApp() {
+  const items = RULES.decorations.items;
+  const sections = RULES.decorations.sections;
+  const inSection = (section) => Object.keys(items).filter((id) => items[id].section === section);
   let html = `
     <p class="small">Decorations: ${yardDecorations().length} / ${RULES.decorations.max}</p>
-    ${currentScene === "yard" ? "" : `<button class="back" data-scene="yard">🏡 See your yard</button>`}`;
+    ${currentScene === "yard" ? "" : `<button class="back" data-scene="yard">${pixelIcon("house")} See your yard</button>`}`;
 
-  for (const id in RULES.decorations.items) {
-    const decor = RULES.decorations.items[id];
-    const costs = [];
-    for (const thing in decor.cost) {
-      costs.push(thing === "gold" ? "🪙 " + decor.cost.gold : decor.cost[thing] + " " + thing);
+  // 1. No section picked: the list of sections
+  if (!appSection || !sections.includes(appSection)) {
+    for (const section of sections) {
+      const ids = inSection(section);
+      html += sectionButton(section, furnitureThumb(ids[0]), ids.length + " items");
     }
+    return html;
+  }
+
+  // 2. One section: its decorations
+  html += `<button class="back" data-back>← All sections</button><h3>${appSection}</h3>`;
+  for (const id of inSection(appSection)) {
+    const decor = items[id];
     const reason = whyCantBuy(id);
     html += `
       <div class="recipe">
-        <div class="recipe-top"><b>${decor.icon} ${decor.name}</b></div>
-        <div class="small">${costs.join(" · ")}</div>
+        <div class="recipe-top">
+          ${furnitureThumb(id)}
+          <div class="recipe-name"><b>${decor.name}</b></div>
+        </div>
+        <div class="small">${costHtml(decor.cost)}</div>
         <button class="craft-button" data-decor="${id}" ${reason ? "disabled" : ""}>${reason || "Buy"}</button>
       </div>`;
   }
-  return html + `<p class="small">Move them with ✏️ in the yard.</p>`;
+  return html + `<p class="small">Move them with the pencil button in the yard.</p>`;
 }
 
 // ---------------------------------------------------------

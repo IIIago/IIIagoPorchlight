@@ -33,6 +33,23 @@ const ACTIVITY_BUBBLES = {
   checkMail: "📬",
   waterPlants: "💧",
   sitUnderTree: "🍃",
+  drinkCoffee: "☕",
+  browseBooks: "📚",
+  changeClothes: "👕",
+  playGuitar: "🎸",
+  playPiano: "🎹",
+  paint: "🎨",
+  playArcade: "🕹️",
+  liftWeights: "🏋️",
+  doYoga: "🧘",
+  sitOnBeanbag: "😌",
+  feedFish: "🐟",
+  playMusic: "🎵",
+  grabSnack: "🥤",
+  sitOnBench: "☀️",
+  grillFood: "🍖",
+  watchBirds: "🐦",
+  petDog: "🐶",
 };
 
 // Bubbles at the computer during a timed activity (activities.js)
@@ -62,11 +79,28 @@ const STATE_LOOKS = {
   checkMail:   ["up", "stand"],
   waterPlants: ["side", "stand", 1],
   sitUnderTree: ["down", "sit"],
+  drinkCoffee: ["up", "stand"],
+  browseBooks: ["up", "stand"],
+  changeClothes: ["up", "stand"],
+  playGuitar:  ["side", "stand", -1],
+  playPiano:   ["up", "stand"],
+  paint:       ["side", "stand", -1],
+  playArcade:  ["up", "stand"],
+  liftWeights: ["down", "stand"],
+  doYoga:      ["down", "sit"],
+  sitOnBeanbag: ["down", "sit"],
+  feedFish:    ["up", "stand"],
+  playMusic:   ["up", "stand"],
+  grabSnack:   ["up", "stand"],
+  sitOnBench:  ["down", "sit"],
+  grillFood:   ["side", "stand", -1],
+  watchBirds:  ["side", "stand", -1],
+  petDog:      ["up", "stand"],
   away:        ["up", "stand"],
 };
 
 // States where the character is ON a furniture: drawn in front of it
-const ON_FURNITURE = ["readInBed", "readOnChair", "sitOnSofa"];
+const ON_FURNITURE = ["readInBed", "readOnChair", "sitOnSofa", "sitOnBeanbag", "doYoga", "sitOnBench"];
 
 // The character's current situation (not saved: it resets on refresh)
 const character = {

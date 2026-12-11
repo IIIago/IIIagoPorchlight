@@ -5,6 +5,7 @@
 // =========================================================
 
 loadState();      // state.js:     load the save, or start a new game
+setupPixelUi();   // ui-pixel.js:  draw the pixel-art frames and icons
 setupDevPanel();  // dev-panel.js: only does something with ?dev
 drawRoom();       // room.js:      draw the room and furniture
 updateHud();      // hud.js:       show gold and resources

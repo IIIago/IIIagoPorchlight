@@ -327,3 +327,201 @@ Object.assign(FURNITURE_SPRITES, {
     },
   },
 });
+
+// ---------------------------------------------------------
+// More garden things: plants, fun stuff and decor
+// ---------------------------------------------------------
+Object.assign(FURNITURE_SPRITES, {
+
+  roses: {
+    w: 40, h: 28,
+    draw(p, c) {
+      p.ellipse(20, 17, 19, 10, "#2d6a4f");
+      p.ellipse(16, 14, 12, 8, "#40916c");
+      p.ellipse(26, 13, 9, 7, "#52b788");
+      for (const [x, y] of [[8, 12], [15, 8], [22, 12], [29, 9], [33, 16], [12, 18], [24, 19]]) {
+        p.rect(x - 2, y - 1, 5, 4, c.roses);
+        p.rect(x - 1, y - 2, 3, 1, c.roses);
+        p.px(x - 1, y, shade(c.roses, 0.35));
+        p.px(x + 1, y + 1, shade(c.roses, -0.3));
+      }
+      p.outline();
+      p.ellipse(20, 26, 17, 2, "rgba(0,0,0,0.18)");
+    },
+  },
+
+  sunflowers: {
+    w: 24, h: 48,
+    draw(p, c) {
+      for (const [x, top] of [[6, 10], [13, 4], [19, 14]]) {
+        p.rect(x, top + 4, 2, 44 - top - 4, "#3f7d32");      // stem
+        p.ellipse(x - 2, top + 16, 3, 2, "#5ea04a");          // leaves
+        p.ellipse(x + 4, top + 22, 3, 2, "#5ea04a");
+        p.ellipse(x + 1, top + 2, 5, 5, c.petals);            // flower head
+        p.ellipse(x + 1, top + 2, 2, 2, "#6d4c33");
+        p.px(x - 2, top - 1, shade(c.petals, 0.35));
+      }
+      p.outline();
+      p.ellipse(12, 46, 9, 2, "rgba(0,0,0,0.18)");
+    },
+  },
+
+  pineTree: {
+    w: 56, h: 104,
+    draw(p, c) {
+      p.rect(24, 84, 8, 18, "#6d4c33");                       // trunk
+      p.rect(24, 84, 3, 18, "#8a6446");
+      // Four layers of branches, smaller toward the top
+      for (const [top, bottom, half] of [[60, 88, 27], [40, 68, 22], [22, 48, 17], [4, 30, 12]]) {
+        for (let y = top; y < bottom; y++) {
+          const w = Math.round(((y - top) / (bottom - top)) * half) + 2;
+          p.rect(28 - w, y, w * 2, 1, (y - top) % 6 === 5 ? shade(c.leaves, -0.25) : c.leaves);
+          p.rect(28 - w, y, Math.ceil(w / 2), 1, shade(c.leaves, 0.15));   // sunny side
+        }
+      }
+      p.outline();
+      p.ellipse(28, 102, 22, 3, "rgba(0,0,0,0.22)");
+    },
+  },
+
+  bench: {
+    w: 64, h: 36,
+    draw(p, c) {
+      p.rect(6, 22, 3, 14, "#3d3d3d");                        // iron legs
+      p.rect(55, 22, 3, 14, "#3d3d3d");
+      for (const y of [0, 6]) {                               // backrest slats
+        p.rect(4, y, 56, 4, c.wood);
+        p.rect(4, y, 56, 1, shade(c.wood, 0.25));
+      }
+      p.rect(8, 10, 3, 10, "#3d3d3d");
+      p.rect(53, 10, 3, 10, "#3d3d3d");
+      for (const y of [18, 22]) {                             // seat slats
+        p.rect(2, y, 60, 4, shade(c.wood, 0.1));
+        p.rect(2, y, 60, 1, shade(c.wood, 0.3));
+      }
+      p.rect(2, 26, 60, 2, shade(c.wood, -0.3));
+      p.outline();
+    },
+  },
+
+  grill: {
+    w: 32, h: 40,
+    draw(p, c, variant) {
+      p.rect(7, 22, 2, 16, "#3d3d3d");                        // legs
+      p.rect(23, 22, 2, 16, "#3d3d3d");
+      p.rect(15, 24, 2, 14, "#3d3d3d");
+      p.ellipse(16, 16, 13, 8, c.body);                       // bowl and lid
+      p.rect(3, 15, 26, 2, shade(c.body, -0.4));
+      p.ellipse(12, 12, 5, 3, shade(c.body, 0.3));
+      p.rect(14, 6, 4, 2, "#9a9a9a");                         // handle
+      p.ellipse(8, 37, 3, 3, "#2b2b2b");                      // wheel
+      p.outline();
+      if (variant === "on") {                                 // smoke while grilling
+        for (const [x, y] of [[13, 4], [16, 2], [14, 0], [19, 3]]) p.rect(x, y, 2, 2, "rgba(255,255,255,0.7)");
+      }
+    },
+  },
+
+  pond: {
+    w: 80, h: 40, flat: true,
+    draw(p, c) {
+      p.ellipse(40, 20, 39, 19, "#8e887d");                   // stones around it
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2;
+        p.ellipse(40 + Math.round(Math.cos(a) * 35), 20 + Math.round(Math.sin(a) * 16), 4, 3, i % 2 ? "#b8b2a7" : "#a39c8f");
+      }
+      p.ellipse(40, 20, 32, 14, c.water);
+      p.ellipse(36, 16, 18, 6, shade(c.water, 0.2));
+      p.rect(22, 22, 10, 1, shade(c.water, 0.35));            // ripples
+      p.rect(46, 14, 8, 1, shade(c.water, 0.35));
+      p.ellipse(56, 24, 5, 3, "#52b788");                     // lily pad
+      p.px(57, 23, "#ff7eb6");
+      p.rect(28, 18, 5, 2, "#ff9f1c");                        // a fish
+      p.px(33, 18, "#e07a00"); p.px(33, 19, "#e07a00");
+    },
+  },
+
+  birdbath: {
+    w: 28, h: 36,
+    draw(p, c) {
+      p.rect(10, 14, 8, 18, c.stone);                         // pillar
+      p.rect(10, 14, 2, 18, shade(c.stone, 0.2));
+      p.rect(6, 32, 16, 4, shade(c.stone, -0.15));            // base
+      p.ellipse(14, 12, 13, 4, c.stone);                      // basin with water
+      p.ellipse(14, 11, 10, 2, "#7fbfdc");
+      p.rect(19, 4, 5, 4, "#4ea8de");                         // a little bird
+      p.rect(23, 5, 2, 1, "#ff9f1c");
+      p.px(21, 5, OUTLINE);
+      p.rect(18, 6, 2, 2, "#3d7cc9");
+      p.outline();
+    },
+  },
+
+  doghouse: {
+    w: 48, h: 48,
+    draw(p, c) {
+      p.rect(4, 18, 40, 28, c.walls);
+      for (let y = 22; y < 46; y += 5) p.rect(4, y, 40, 1, shade(c.walls, -0.15));   // planks
+      for (let y = 2; y < 20; y++) {                          // pointy roof
+        const half = Math.round(((y - 2) / 18) * 24) + 2;
+        p.rect(24 - half, y, half * 2, 1, (y % 4 === 3) ? shade(c.roof, -0.2) : c.roof);
+      }
+      p.ellipse(24, 34, 9, 12, "#2b1d14");                    // the doorway (round top)
+      p.rect(15, 34, 18, 12, "#2b1d14");
+      p.rect(19, 34, 10, 8, "#c58b4e");                       // the dog, peeking out
+      p.rect(17, 33, 3, 6, "#8a5d36");                        // ears
+      p.rect(28, 33, 3, 6, "#8a5d36");
+      p.px(21, 36, OUTLINE); p.px(26, 36, OUTLINE);
+      p.rect(23, 38, 2, 2, OUTLINE);                          // nose
+      p.rect(14, 4, 20, 3, "#f4f1ea");                        // name sign
+      p.outline();
+      p.ellipse(24, 46, 20, 2, "rgba(0,0,0,0.2)");
+    },
+  },
+
+  flamingo: {
+    w: 16, h: 36,
+    draw(p, c) {
+      p.rect(7, 22, 1, 14, "#3d3d3d");                        // metal legs
+      p.rect(9, 22, 1, 14, "#3d3d3d");
+      p.ellipse(8, 18, 7, 5, c.pink);                         // body
+      p.ellipse(6, 17, 4, 2, shade(c.pink, 0.25));
+      p.rect(12, 6, 2, 10, c.pink);                           // neck
+      p.rect(10, 3, 4, 4, c.pink);                            // head
+      p.rect(7, 4, 3, 2, "#2b2b2b");                          // beak
+      p.px(12, 4, OUTLINE);
+      p.outline();
+    },
+  },
+
+  fence: {
+    w: 64, h: 24,
+    draw(p, c) {
+      p.rect(0, 8, 64, 3, shade(c.paint, -0.1));              // rails
+      p.rect(0, 16, 64, 3, shade(c.paint, -0.1));
+      for (let x = 2; x < 62; x += 10) {                      // pickets with pointy tops
+        p.rect(x, 3, 6, 21, c.paint);
+        p.rect(x + 1, 1, 4, 2, c.paint);
+        p.px(x + 2, 0, c.paint); p.px(x + 3, 0, c.paint);
+        p.rect(x + 5, 3, 1, 21, shade(c.paint, -0.18));
+      }
+      p.outline();
+    },
+  },
+
+  lampPost: {
+    w: 16, h: 72,
+    draw(p, c) {
+      p.rect(6, 16, 4, 52, c.metal);                          // post
+      p.rect(6, 16, 1, 52, shade(c.metal, 0.3));
+      p.rect(3, 66, 10, 6, shade(c.metal, -0.2));             // base
+      p.rect(2, 2, 12, 2, c.metal);                           // lantern
+      p.rect(3, 4, 10, 10, "#ffe29a");
+      p.rect(3, 4, 3, 10, "#fff3c4");
+      p.rect(7, 4, 1, 10, c.metal);
+      p.rect(2, 14, 12, 2, c.metal);
+      p.rect(6, 0, 4, 2, c.metal);
+      p.outline();
+    },
+  },
+});

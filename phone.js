@@ -14,7 +14,7 @@ const PHONE_APPS = [
   { id: "craft",    name: "Craft",    icon: "🔨", draw: drawCraftApp },
   { id: "looks",    name: "Appearance", icon: "👕", draw: drawAppearanceApp },
   { id: "garden",   name: "Garden",   icon: "🌷", draw: drawGardenApp },
-  { id: "market",   name: "Market",   icon: "🛒", comingInStep: 6 },
+  { id: "market",   name: "Market",   icon: "🛒", draw: drawMarketApp },
   { id: "friends",  name: "Friends",  icon: "👥", comingInStep: 11 },
   { id: "city",     name: "City",     icon: "🏙️", comingInStep: 13 },
   { id: "pharmacy", name: "Pharmacy", icon: "💊", comingInStep: 13 },
@@ -26,6 +26,10 @@ let openAppId = null;
 
 // The trait picked in the Study app (null = show the list of traits)
 let studyTraitId = null;
+
+// The SECTION open in the Craft, Garden or Market app
+// (null = show the list of sections). Long lists stay easy to browse.
+let appSection = null;
 
 // ---------------------------------------------------------
 // Opening, closing, navigating
@@ -50,6 +54,22 @@ function setupPhone() {
     const lookButton = event.target.closest("[data-look]");
     const decorButton = event.target.closest("[data-decor]");
     const sceneButton = event.target.closest("[data-scene]");
+    const sectionButton = event.target.closest("[data-section]");
+    const buyButton = event.target.closest("[data-buy]");
+    const sellButton = event.target.closest("[data-sell]");
+
+    if (sectionButton) {
+      appSection = sectionButton.dataset.section;  // open this section
+      refreshPhone();
+    }
+    if (buyButton) {
+      buyResource(buyButton.dataset.buy);          // market.js
+      refreshPhone();
+    }
+    if (sellButton) {
+      sellResource(sellButton.dataset.sell);
+      refreshPhone();
+    }
 
     if (decorButton) {
       buyDecoration(decorButton.dataset.decor);   // yard.js
@@ -72,6 +92,8 @@ function setupPhone() {
 
     if (appButton) {
       devLog("Phone: opened " + appButton.dataset.app);
+      studyTraitId = null;                         // every app starts on its first page
+      appSection = null;
       openApp(appButton.dataset.app);
     }
     if (shiftButton) {
@@ -88,6 +110,7 @@ function setupPhone() {
     }
     if (backButton) {
       studyTraitId = null;                         // back to the trait list
+      appSection = null;                           // back to the section list
       refreshPhone();
     }
   });
@@ -115,7 +138,7 @@ function showHomeScreen() {
   for (const app of PHONE_APPS) {
     icons += `
       <button class="app-icon" data-app="${app.id}">
-        <span class="emoji">${app.icon}</span>
+        <span class="emoji">${pixelIcon(app.id, "big")}</span>
         <span>${app.name}</span>
       </button>`;
   }
@@ -138,7 +161,7 @@ function openApp(appId) {
       <small>Roadmap step ${app.comingInStep}</small>
     </p>`;
 
-  const html = `<h2 class="app-title">${app.icon} ${app.name}</h2>${content}`;
+  const html = `<h2 class="app-title">${pixelIcon(app.id)} ${app.name}</h2>${content}`;
 
   // Only replace the screen if something changed. Replacing it destroys
   // the buttons, so a click at that exact moment would get lost.
@@ -168,6 +191,23 @@ function updatePhoneClock() {
 // ---------------------------------------------------------
 
 // Pieces shared by several apps ------------------------------
+
+// A cost as icons and numbers, e.g. { wood: 30, gold: 10 } -> [wood] 30 [coin] 10
+function costHtml(cost) {
+  const parts = [];
+  for (const thing in cost) {
+    parts.push(`<span class="cost" title="${thing}">${pixelIcon(thing)}${cost[thing]}</span>`);
+  }
+  return parts.join(" ");
+}
+
+// One button in a list of sections: a picture, the name, a small note.
+function sectionButton(name, picture, note) {
+  return `
+    <button class="trait-row section-row" data-section="${name}">
+      <span>${picture} ${name}</span> <span class="small">${note}</span>
+    </button>`;
+}
 
 // The running timer: a progress bar and the time left.
 function drawTimer() {
@@ -241,7 +281,7 @@ function drawWorkApp() {
         <span>🪙 +${applyHealth(getWorkReward(hours), "gold")} · ${formatTime(realSeconds)}</span>
       </button>`;
   }
-  return `<p>You're a freelancer. Pick a shift:</p>${buttons}`;
+  return `<p>You're a ${RULES.professions[state.profession].name.toLowerCase()}. Pick a shift:</p>${buttons}`;
 }
 
 // STUDY: pick a trait, then a session length. Or watch the current one.
@@ -292,33 +332,46 @@ function drawStudyApp() {
     ${buttons}`;
 }
 
-// CRAFT: every recipe with its cost, and a button to build it.
+// CRAFT: first the sections (Beds & seating, Kitchen...),
+// then the recipes of the section you picked.
 function drawCraftApp() {
   // Crafting right now: show the progress
   if (state.activity && state.activity.type === "craft") {
     const recipe = RULES.crafting.recipes[state.activity.recipe];
-    return `<p>Building a ${recipe.icon} ${recipe.name}...</p>${drawTimer()}`;
+    return `<p>Building a ${recipe.name}...</p>${furnitureThumb(state.activity.recipe)}${drawTimer()}`;
   }
 
-  let html = "";
-  for (const id in RULES.crafting.recipes) {
-    const recipe = RULES.crafting.recipes[id];
+  const recipes = RULES.crafting.recipes;
+  const inSection = (section) => Object.keys(recipes).filter((id) => recipes[id].section === section);
+  const roomCount = `<p class="small">Furniture in your room: ${state.room.objects.length} / ${RULES.room.maxFurniture}</p>`;
 
-    // The cost as text, e.g. "30 wood · 🪙 10"
-    const costs = [];
-    for (const thing in recipe.cost) {
-      costs.push(thing === "gold" ? "🪙 " + recipe.cost.gold : recipe.cost[thing] + " " + thing);
+  // 1. No section picked: the list of sections
+  if (!appSection || !RULES.crafting.sections.includes(appSection)) {
+    let html = roomCount;
+    for (const section of RULES.crafting.sections) {
+      const ids = inSection(section);
+      html += sectionButton(section, furnitureThumb(ids[0]), ids.length + " items");
     }
-    if (recipe.trait) costs.push(getTrait(recipe.trait).icon + " Lv " + recipe.level);
+    return html;
+  }
 
+  // 2. One section: its recipes
+  let html = `<button class="back" data-back>← All sections</button><h3>${appSection}</h3>${roomCount}`;
+  for (const id of inSection(appSection)) {
+    const recipe = recipes[id];
+    const level = recipe.trait ? ` · ${getTrait(recipe.trait).icon} Lv ${recipe.level}` : "";
+    const owned = countFurniture(id);
     const reason = whyCantCraft(id);   // "" when you can craft it
     html += `
       <div class="recipe">
         <div class="recipe-top">
-          <b>${recipe.icon} ${recipe.name}</b>
-          <span class="small">⏱ ${formatTime(recipe.hours * RULES.secondsPerGameHour)}</span>
+          ${furnitureThumb(id)}
+          <div class="recipe-name">
+            <b>${recipe.name}</b>
+            <span class="small">⏱ ${formatTime(recipe.hours * RULES.secondsPerGameHour)}${level}${owned ? " · Owned " + owned : ""}</span>
+          </div>
         </div>
-        <div class="small">${costs.join(" · ")}</div>
+        <div class="small">${costHtml(recipe.cost)}</div>
         <button class="craft-button" data-craft="${id}" ${reason ? "disabled" : ""}>
           ${reason || "Craft"}
         </button>
@@ -332,16 +385,30 @@ function drawCraftApp() {
 function drawProfileApp() {
   let resources = "";
   for (const name in state.resources) {
-    resources += `<li><span>${name}</span> <b>${state.resources[name]}</b></li>`;
+    resources += `<li><span>${pixelIcon(name)} ${name}</span> <b>${state.resources[name]}</b></li>`;
   }
+  const job = RULES.professions[state.profession];
+  const best = bestTrait();
 
   return `
     <ul class="profile-list">
+      <li><span>${pixelIcon("profession")} Profession</span> <b>${job.name}</b></li>
+      <li><span>⭐ Specialty</span> <b>${best ? best.icon + " " + best.name : "None yet"}</b></li>
       <li><span>${getHealth().icon} Health</span> <b>${getHealth().name}</b></li>
-      <li><span>🪙 Gold</span> <b>${state.gold}</b></li>
+      <li><span>${pixelIcon("gold")} Gold</span> <b>${state.gold}</b></li>
     </ul>
     <p class="small">Effects: ${healthEffectsText(state.health.status)}</p>
     <h3>Resources</h3>
     <ul class="profile-list">${resources}</ul>
     ${drawTraitList(false)}`;
+}
+
+// Your best trait (the one with the most XP), or null if you have no XP yet.
+// It's your "specialty": a freelancer who loves Carpentry, for example.
+function bestTrait() {
+  let best = null;
+  for (const trait of RULES.traits) {
+    if (state.traits[trait.id] > 0 && (!best || state.traits[trait.id] > state.traits[best.id])) best = trait;
+  }
+  return best;
 }

@@ -9,13 +9,19 @@ function updateHud() {
   document.getElementById("gold").textContent = state.gold;
   updateHealthChip();
 
-  // Build one small label per resource, e.g. "wood: 0"
+  // Your job, e.g. [laptop] Freelancer
+  const job = RULES.professions[state.profession];
+  document.getElementById("profession").innerHTML = pixelIcon("profession") + " " + job.name;
+
+  // One small chip per resource: its pixel icon and the amount.
+  // Hover a chip to see the name.
   const list = document.getElementById("resources");
   list.innerHTML = "";
   for (const name in state.resources) {
     const item = document.createElement("span");
     item.className = "resource";
-    item.textContent = name + ": " + state.resources[name];
+    item.title = name;
+    item.innerHTML = pixelIcon(name) + "<b>" + Number(state.resources[name]) + "</b>";
     list.appendChild(item);
   }
 }

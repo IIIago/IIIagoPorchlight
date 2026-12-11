@@ -35,10 +35,43 @@ const INTERACTIONS = {
     start: kickBall,
   },
 
+  // New room furniture
+  drinkCoffee:   { seconds: 4 },
+  browseBooks:   { },
+  changeClothes: { weight: 0.5, seconds: 3 },
+  playGuitar:    { weight: 1.5 },
+  playPiano:     { weight: 1.5 },
+  paint:         { },
+  playArcade: {
+    weight: 1.5,
+    start: (item) => setScreenOn(item, true),   // the screen blinks, like the TV
+    end: (item) => setScreenOn(item, false),
+  },
+  liftWeights:   { },
+  doYoga:        { },
+  sitOnBeanbag:  { weight: 1.5 },
+  feedFish:      { weight: 0.5, seconds: 3 },
+  playMusic: {
+    start: (item) => showFurnitureVariant(item, "on"),      // notes float out
+    end: (item) => showFurnitureVariant(item, "normal"),
+  },
+  grabSnack: {
+    seconds: 3,
+    start: (item) => showFurnitureVariant(item, "open"),    // the door opens
+    end: (item) => showFurnitureVariant(item, "normal"),
+  },
+
   // Yard
   checkMail: { weight: 0.5, seconds: 3 },
   waterPlants: { weight: 1.5, seconds: 4 },
   sitUnderTree: { weight: 1 },
+  sitOnBench: { },
+  grillFood: {
+    start: (item) => showFurnitureVariant(item, "on"),      // smoke!
+    end: (item) => showFurnitureVariant(item, "normal"),
+  },
+  watchBirds: { },
+  petDog: { weight: 1.5, seconds: 4 },
 };
 
 // Where the character's FEET go to use each kind of furniture, and what
@@ -58,6 +91,32 @@ const FURNITURE_SPOTS = {
   flowers: { dx: -10, dy: 22, action: "waterPlants" },  // just left of the flowers
   bush:    { dx: -10, dy: 32, action: "waterPlants" },  // just left of the bush
   tree:    { dx: 40, dy: 120, action: "sitUnderTree" }, // in front of the trunk
+
+  // New room furniture (small ones usually sit on a table: the
+  // character stands in front of the table, a bit lower)
+  mug:          { dx: 6,   dy: 40,  action: "drinkCoffee" },
+  cactus:       { dx: -10, dy: 34,  action: "waterPlants" },
+  plant:        { dx: -10, dy: 54,  action: "waterPlants" },
+  fishbowl:     { dx: 11,  dy: 40,  action: "feedFish" },
+  recordPlayer: { dx: 15,  dy: 40,  action: "playMusic" },
+  bookshelf:    { dx: 28,  dy: 112, action: "browseBooks" },
+  wardrobe:     { dx: 32,  dy: 124, action: "changeClothes" },
+  fridge:       { dx: 20,  dy: 90,  action: "grabSnack" },
+  guitar:       { dx: 36,  dy: 50,  action: "playGuitar" },   // to its right, facing it
+  piano:        { dx: 40,  dy: 76,  action: "playPiano" },
+  easel:        { dx: 50,  dy: 62,  action: "paint" },        // to its right, facing it
+  arcade:       { dx: 20,  dy: 94,  action: "playArcade" },
+  weights:      { dx: 24,  dy: 32,  action: "liftWeights" },  // just in front
+  yogaMat:      { dx: 36,  dy: 20,  action: "doYoga" },       // on the mat
+  beanbag:      { dx: 22,  dy: 28,  action: "sitOnBeanbag" },
+  // New garden things
+  roses:        { dx: -10, dy: 24,  action: "waterPlants" },
+  sunflowers:   { dx: -10, dy: 44,  action: "waterPlants" },
+  bench:        { dx: 32,  dy: 28,  action: "sitOnBench" },
+  grill:        { dx: 44,  dy: 38,  action: "grillFood" },
+  pond:         { dx: 40,  dy: 48,  action: "feedFish" },     // just below the water
+  birdbath:     { dx: 40,  dy: 34,  action: "watchBirds" },
+  doghouse:     { dx: 24,  dy: 62,  action: "petDog" },
 };
 
 // Where the character stands to use this furniture, or null.
@@ -76,12 +135,14 @@ function getSpot(item) {
 }
 
 // ---------------------------------------------------------
-// TV: on while watching. (Not saved: it's only on while in use.)
-// While on, it switches between two pictures: a tiny cartoon.
+// SCREENS (TV, arcade): on while in use. (Not saved.)
+// While on, they switch between two pictures: a tiny cartoon.
 // ---------------------------------------------------------
 let tvTimer = null;
 
-function setTvOn(item, on) {
+function setTvOn(item, on) { setScreenOn(item, on); }
+
+function setScreenOn(item, on) {
   clearInterval(tvTimer);
   if (!on) {
     showFurnitureVariant(item, "normal");

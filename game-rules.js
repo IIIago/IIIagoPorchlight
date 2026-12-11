@@ -75,15 +75,59 @@ const RULES = {
   //   trait / level -> the trait level you need (null = anyone can)
   //   hours  -> how long it takes, in game hours
   //   xp     -> XP for that trait when it's done
+  // The room: how many furniture pieces fit in it (all kinds together)
+  room: { maxFurniture: 100 },
+
+  // Crafting: spend gold and resources to build furniture, at home.
+  //   section -> which group it shows in, in the Craft app
+  //   cost    -> what you pay when you START ("gold" or any resource)
+  //   trait / level -> the trait level you need (null = anyone can)
+  //   hours   -> how long it takes, in game hours
+  //   xp      -> XP for that trait when it's done
+  // Good recipes MIX materials from different gathering traits,
+  // so specialists need each other (see IDEAS.md).
+  // You can build as many of each as you like (up to the room's max).
   crafting: {
-    // Good recipes MIX materials from different gathering traits,
-    // so specialists need each other (see IDEAS.md).
+    sections: ["Beds & seating", "Tables & storage", "Kitchen", "Lights & walls", "Tech & games", "Hobbies", "Plants & pets", "Rugs"],
     recipes: {
-      ball:  { name: "Ball",  icon: "⚽", cost: { cloth: 10, gold: 5 },               trait: null,          level: 0, hours: 1, xp: 0 },
-      chair: { name: "Chair", icon: "🪑", cost: { wood: 30, gold: 10 },               trait: "carpentry",   level: 1, hours: 1, xp: 50 },
-      lamp:  { name: "Lamp",  icon: "💡", cost: { metal: 10, parts: 5, gold: 20 },    trait: "engineering", level: 1, hours: 2, xp: 100 },
-      sofa:  { name: "Sofa",  icon: "🛋️", cost: { wood: 40, cloth: 20, gold: 30 },    trait: "carpentry",   level: 2, hours: 4, xp: 200 },
-      tv:    { name: "TV",    icon: "📺", cost: { metal: 20, parts: 15, gold: 50 },   trait: "engineering", level: 2, hours: 4, xp: 200 },
+      // Beds & seating
+      bed:     { section: "Beds & seating", name: "Bed",      icon: "🛏️", cost: { wood: 60, cloth: 30, gold: 40 },  trait: "carpentry",   level: 2, hours: 4, xp: 200 },
+      chair:   { section: "Beds & seating", name: "Chair",    icon: "🪑", cost: { wood: 30, gold: 10 },             trait: "carpentry",   level: 1, hours: 1, xp: 50 },
+      sofa:    { section: "Beds & seating", name: "Sofa",     icon: "🛋️", cost: { wood: 40, cloth: 20, gold: 30 },  trait: "carpentry",   level: 2, hours: 4, xp: 200 },
+      beanbag: { section: "Beds & seating", name: "Bean bag", icon: "🫘", cost: { cloth: 25, crops: 10, gold: 15 }, trait: "tailoring",   level: 1, hours: 2, xp: 100 },
+      // Tables & storage
+      desk:        { section: "Tables & storage", name: "Desk with Computer", icon: "🖥️", cost: { wood: 40, metal: 20, parts: 20, gold: 60 }, trait: "engineering", level: 2, hours: 4, xp: 200 },
+      nightstand:  { section: "Tables & storage", name: "Nightstand",  icon: "🗄️", cost: { wood: 20, gold: 10 },           trait: "carpentry", level: 1, hours: 1, xp: 50 },
+      coffeeTable: { section: "Tables & storage", name: "Coffee table", icon: "🪵", cost: { wood: 30, gold: 15 },          trait: "carpentry", level: 1, hours: 2, xp: 80 },
+      bookshelf:   { section: "Tables & storage", name: "Bookshelf",   icon: "📚", cost: { wood: 50, cloth: 10, gold: 25 }, trait: "carpentry", level: 2, hours: 3, xp: 150 },
+      wardrobe:    { section: "Tables & storage", name: "Wardrobe",    icon: "🚪", cost: { wood: 70, metal: 5, gold: 35 },  trait: "carpentry", level: 3, hours: 5, xp: 250 },
+      // Kitchen
+      fridge: { section: "Kitchen", name: "Mini fridge", icon: "🧊", cost: { metal: 30, parts: 15, gold: 50 }, trait: "engineering", level: 2, hours: 3, xp: 150 },
+      mug:    { section: "Kitchen", name: "Coffee mug",  icon: "☕", cost: { metal: 2, crops: 3, gold: 5 },    trait: null, level: 0, hours: 0.5, xp: 0 },
+      // Lights & walls
+      lamp:     { section: "Lights & walls", name: "Floor lamp",   icon: "💡", cost: { metal: 10, parts: 5, gold: 20 }, trait: "engineering", level: 1, hours: 2, xp: 100 },
+      window:   { section: "Lights & walls", name: "Window",       icon: "🪟", cost: { wood: 20, metal: 10, cloth: 10, gold: 20 }, trait: "carpentry", level: 1, hours: 2, xp: 80 },
+      poster:   { section: "Lights & walls", name: "Band poster",  icon: "🎸", cost: { cloth: 5, gold: 10 },             trait: null, level: 0, hours: 0.5, xp: 0 },
+      clock:    { section: "Lights & walls", name: "Wall clock",   icon: "🕐", cost: { metal: 5, parts: 3, gold: 10 },   trait: "engineering", level: 1, hours: 1, xp: 40 },
+      painting: { section: "Lights & walls", name: "Painting",     icon: "🖼️", cost: { wood: 10, cloth: 10, flowers: 5, gold: 20 }, trait: "tailoring", level: 1, hours: 2, xp: 80 },
+      // Tech & games
+      tv:           { section: "Tech & games", name: "TV",            icon: "📺", cost: { metal: 20, parts: 15, gold: 50 }, trait: "engineering", level: 2, hours: 4, xp: 200 },
+      arcade:       { section: "Tech & games", name: "Arcade machine", icon: "🕹️", cost: { wood: 30, metal: 20, parts: 30, gold: 80 }, trait: "engineering", level: 3, hours: 6, xp: 300 },
+      recordPlayer: { section: "Tech & games", name: "Record player", icon: "🎵", cost: { wood: 10, metal: 10, parts: 10, gold: 30 }, trait: "engineering", level: 1, hours: 2, xp: 100 },
+      // Hobbies
+      guitar:  { section: "Hobbies", name: "Guitar",     icon: "🎸", cost: { wood: 25, metal: 5, gold: 30 },  trait: "carpentry", level: 2, hours: 3, xp: 150 },
+      piano:   { section: "Hobbies", name: "Piano",      icon: "🎹", cost: { wood: 80, metal: 20, gold: 100 }, trait: "carpentry", level: 3, hours: 8, xp: 400 },
+      easel:   { section: "Hobbies", name: "Easel",      icon: "🎨", cost: { wood: 20, cloth: 10, flowers: 5, gold: 15 }, trait: "carpentry", level: 1, hours: 2, xp: 80 },
+      weights: { section: "Hobbies", name: "Dumbbells",  icon: "🏋️", cost: { metal: 30, gold: 20 },           trait: null, level: 0, hours: 1, xp: 0 },
+      yogaMat: { section: "Hobbies", name: "Yoga mat",   icon: "🧘", cost: { cloth: 15, gold: 10 },            trait: "tailoring", level: 1, hours: 1, xp: 50 },
+      ball:    { section: "Hobbies", name: "Ball",       icon: "⚽", cost: { cloth: 10, gold: 5 },             trait: null, level: 0, hours: 1, xp: 0 },
+      // Plants & pets
+      plant:    { section: "Plants & pets", name: "Big plant", icon: "🪴", cost: { herbs: 15, wood: 5, gold: 15 }, trait: null, level: 0, hours: 1, xp: 0 },
+      cactus:   { section: "Plants & pets", name: "Cactus",    icon: "🌵", cost: { herbs: 5, gold: 5 },            trait: null, level: 0, hours: 0.5, xp: 0 },
+      fishbowl: { section: "Plants & pets", name: "Fishbowl",  icon: "🐟", cost: { fish: 2, metal: 5, gold: 15 },  trait: null, level: 0, hours: 1, xp: 0 },
+      // Rugs
+      carpet: { section: "Rugs", name: "Carpet",       icon: "🟣", cost: { cloth: 30, flowers: 5, gold: 15 }, trait: "tailoring", level: 1, hours: 2, xp: 80 },
+      rug:    { section: "Rugs", name: "Striped rug",  icon: "🟫", cost: { cloth: 25, gold: 10 },             trait: "tailoring", level: 1, hours: 2, xp: 80 },
     },
   },
 
@@ -91,13 +135,50 @@ const RULES = {
   // You can have many of each, up to "max" in total.
   // Plants need materials from Gardening, so gardeners have customers.
   decorations: {
-    max: 20,
+    max: 50,
+    sections: ["Plants", "Fun", "Decor"],
     items: {
-      flowers: { name: "Flower bed", icon: "🌷", cost: { flowers: 8, gold: 10 } },
-      bush:    { name: "Bush",       icon: "🌿", cost: { herbs: 6, gold: 15 } },
-      tree:    { name: "Tree",       icon: "🌳", cost: { herbs: 10, wood: 10, gold: 60 } },
-      gnome:   { name: "Gnome",      icon: "🧙", cost: { metal: 5, gold: 40 } },
+      // Plants
+      flowers:    { section: "Plants", name: "Flower bed",  icon: "🌷", cost: { flowers: 8, gold: 10 } },
+      roses:      { section: "Plants", name: "Rose bush",   icon: "🌹", cost: { flowers: 12, herbs: 4, gold: 20 } },
+      sunflowers: { section: "Plants", name: "Sunflowers",  icon: "🌻", cost: { flowers: 10, crops: 5, gold: 15 } },
+      bush:       { section: "Plants", name: "Bush",        icon: "🌿", cost: { herbs: 6, gold: 15 } },
+      tree:       { section: "Plants", name: "Tree",        icon: "🌳", cost: { herbs: 10, wood: 10, gold: 60 } },
+      pineTree:   { section: "Plants", name: "Pine tree",   icon: "🌲", cost: { herbs: 12, wood: 12, gold: 70 } },
+      // Fun
+      bench:      { section: "Fun", name: "Bench",      icon: "🪑", cost: { wood: 25, metal: 5, gold: 30 } },
+      grill:      { section: "Fun", name: "BBQ grill",  icon: "🍖", cost: { metal: 25, gold: 50 } },
+      pond:       { section: "Fun", name: "Fish pond",  icon: "🐟", cost: { fish: 5, metal: 5, gold: 60 } },
+      birdbath:   { section: "Fun", name: "Bird bath",  icon: "🐦", cost: { metal: 15, gold: 25 } },
+      doghouse:   { section: "Fun", name: "Doghouse",   icon: "🐶", cost: { wood: 40, cloth: 5, gold: 40 } },
+      // Decor
+      gnome:      { section: "Decor", name: "Gnome",       icon: "🧙", cost: { metal: 5, gold: 40 } },
+      flamingo:   { section: "Decor", name: "Flamingo",    icon: "🦩", cost: { metal: 5, gold: 25 } },
+      fence:      { section: "Decor", name: "Fence",       icon: "🚧", cost: { wood: 15, gold: 5 } },
+      lampPost:   { section: "Decor", name: "Garden lamp", icon: "🏮", cost: { metal: 15, parts: 5, gold: 30 } },
     },
+  },
+
+  // Market: buy and sell materials for gold, in lots of "lot".
+  // Buying costs more than selling gives back (the market keeps the difference).
+  // Later, players will sell to EACH OTHER here (checked by the server).
+  market: {
+    lot: 10,
+    sections: {
+      "Building materials": ["wood", "metal", "parts", "cloth"],
+      "Nature": ["herbs", "flowers"],
+      "Food": ["fish", "crops"],
+    },
+    prices: {   // gold for ONE unit: [buy, sell]
+      wood: [3, 1], metal: [4, 2], parts: [6, 3], cloth: [4, 2],
+      herbs: [3, 1], flowers: [3, 1], fish: [5, 2], crops: [2, 1],
+    },
+  },
+
+  // Professions: your job. Everyone starts as a freelancer.
+  // City buildings will add more jobs later (see IDEAS.md).
+  professions: {
+    freelancer: { name: "Freelancer", icon: "💻" },
   },
 
   // Health: one state at a time. It lasts some game hours, then you're Healthy again.

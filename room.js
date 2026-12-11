@@ -32,6 +32,10 @@ function positionFurniture(el, item) {
   // DEPTH: things lower on the screen are drawn in front ("z-index").
   // We use the furniture's bottom edge. Flat things (the carpet) stay under all.
   el.style.zIndex = sprite.flat ? 1 : item.y + sprite.h;
+
+  // A small thing ON a desk or table is drawn just in front of that table
+  const table = tableUnder(item);   // crafting.js
+  if (table) el.style.zIndex = table.y + FURNITURE_SPRITES[table.type].h + 1;
 }
 
 // Builds ONE furniture element from its data and returns it.

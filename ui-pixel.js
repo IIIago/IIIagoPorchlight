@@ -1,0 +1,305 @@
+// =========================================================
+// PIXEL-ART UI
+// The HUD, the phone, buttons and popups are pixel art too.
+// Like the furniture, everything is drawn by code (pixel-art.js):
+//
+//   1. FRAMES: small square pictures (a wooden panel, a button...).
+//      CSS stretches only their MIDDLE and keeps the corners sharp,
+//      with "border-image" (this trick is called "9-slice").
+//   2. ICONS: 16 × 16 pictures for the apps, the resources and gold.
+//
+// setupPixelUi() gives the frames to style.css as CSS variables,
+// e.g. --px-panel: url(...). main.js calls it once.
+// =========================================================
+
+// The UI colors: warm wood and cream paper (cozy farm-game style)
+const UI_COLORS = {
+  ink: "#4a2c17",        // the darkest brown: outlines and text
+  woodLight: "#c98b4f",
+  wood: "#9a6233",
+  woodDark: "#6b3f1f",
+  paper: "#f8e7bd",
+  paperDark: "#e6c88e",
+};
+
+// ---------------------------------------------------------
+// Frames
+// ---------------------------------------------------------
+
+// Draws a square frame made of RINGS of color, from the outside in.
+// The last color fills the middle. Each ring cuts its corner pixel,
+// which gives the soft "rounded" pixel corners.
+function drawRings(p, size, rings) {
+  rings.forEach((color, i) => {
+    const s = size - i * 2;                  // each ring is 2 pixels smaller
+    p.rect(i + 1, i, s - 2, s, color);       // a tall rectangle...
+    p.rect(i, i + 1, s, s - 2, color);       // ...plus a wide one = a cut corner
+  });
+}
+
+// All the frames. size = the picture's size, slice = how many pixels
+// of the edge are the "border" (the rest is the stretchy middle).
+const UI_FRAMES = {
+  // The big wooden panels: HUD, popups
+  panel: { size: 16, slice: 5, draw(p) {
+    drawRings(p, 16, [UI_COLORS.ink, UI_COLORS.woodLight, UI_COLORS.wood, UI_COLORS.woodDark, UI_COLORS.paper]);
+  } },
+  // A dark wooden panel, for the HUD bar (light text on it)
+  bar: { size: 16, slice: 5, draw(p) {
+    drawRings(p, 16, [UI_COLORS.ink, UI_COLORS.woodLight, UI_COLORS.wood, UI_COLORS.woodDark, "#7a4a26"]);
+  } },
+  // The phone's body: dark plastic
+  phone: { size: 16, slice: 5, draw(p) {
+    drawRings(p, 16, ["#1b1c2e", "#6a7699", "#454e6b", "#2b3148", "#2b3148"]);
+  } },
+  // The phone's screen: cream paper with a dark edge
+  screen: { size: 8, slice: 3, draw(p) {
+    drawRings(p, 8, ["#1b1c2e", UI_COLORS.paperDark, UI_COLORS.paper]);
+  } },
+  // A sunken box on paper: list rows, recipe cards, chips
+  slot: { size: 8, slice: 3, draw(p) {
+    drawRings(p, 8, [UI_COLORS.woodLight, UI_COLORS.paperDark, "#f1d9a4"]);
+  } },
+  // Buttons: orange, a light top row and a dark bottom row (looks 3D)
+  button: { size: 10, slice: 4, draw(p) { drawButton(p, "#f0a33a"); } },
+  buttonHover: { size: 10, slice: 4, draw(p) { drawButton(p, "#ffbe55"); } },
+  buttonOff: { size: 10, slice: 4, draw(p) { drawButton(p, "#b9a88c"); } },
+  // Green buttons, for the city popup
+  buttonGreen: { size: 10, slice: 4, draw(p) { drawButton(p, "#6cbf4f"); } },
+};
+
+function drawButton(p, color) {
+  drawRings(p, 10, [UI_COLORS.ink, color]);
+  p.rect(2, 1, 6, 1, shade(color, 0.35));    // light top edge
+  p.rect(1, 7, 8, 1, shade(color, -0.25));   // dark bottom edge
+  p.rect(2, 8, 6, 1, shade(color, -0.25));
+}
+
+// Puts every frame in a CSS variable: --px-panel, --px-button...
+function setupPixelUi() {
+  const root = document.documentElement.style;
+  for (const name in UI_FRAMES) {
+    const frame = UI_FRAMES[name];
+    const picture = makePicture(frame.size, frame.size, frame.draw);
+    root.setProperty("--px-" + name, "url(" + picture + ")");
+  }
+
+  // The round buttons get pixel icons instead of emojis
+  document.getElementById("phone-button").innerHTML = pixelIcon("phone");
+  document.getElementById("edit-button").innerHTML = pixelIcon("pencil");
+  document.getElementById("view-button").innerHTML = pixelIcon("house");
+  document.getElementById("gold-icon").src = iconPicture("gold");
+  document.getElementById("popup-icon").innerHTML = pixelIcon("city");
+}
+
+// ---------------------------------------------------------
+// Icons (16 × 16)
+// Each one is a few rectangles and ovals, then a soft outline.
+// ---------------------------------------------------------
+const PIXEL_ICONS = {
+  // Money and resources
+  gold(p) {
+    p.ellipse(8, 8, 6, 6, "#e8a427");
+    p.ellipse(8, 8, 4, 4, "#ffd35a");
+    p.rect(7, 5, 2, 6, "#c98a1a");
+    p.px(5, 5, "#fff3b0");
+  },
+  wood(p) {
+    p.rect(2, 5, 10, 7, "#8b5a2b");
+    p.rect(2, 5, 10, 2, "#a8713c");
+    p.rect(4, 9, 5, 1, "#6d4320");
+    p.ellipse(12, 8, 3, 3, "#e0b07a");
+    p.px(12, 8, "#8b5a2b");
+  },
+  metal(p) {
+    p.rect(3, 7, 10, 5, "#8d99ae");
+    p.rect(4, 5, 8, 2, "#c5ced9");
+    p.rect(3, 11, 10, 1, "#5c6678");
+    p.px(5, 5, "#ffffff");
+  },
+  parts(p) {
+    const c = "#9aa3ad";
+    p.ellipse(8, 8, 5, 5, c);
+    p.rect(7, 1, 2, 14, c);
+    p.rect(1, 7, 14, 2, c);
+    for (const [x, y] of [[3, 3], [11, 3], [3, 11], [11, 11]]) p.rect(x, y, 2, 2, c);
+    p.ellipse(8, 8, 2, 2, "#4a5260");
+  },
+  cloth(p) {
+    p.rect(3, 4, 10, 8, "#5fa8d3");
+    p.rect(3, 6, 10, 1, "#f4f1ea");
+    p.rect(3, 9, 10, 1, "#f4f1ea");
+    p.rect(3, 11, 10, 1, "#3d7ea6");
+  },
+  herbs(p) {
+    p.rect(7, 6, 2, 8, "#3f7d32");
+    p.ellipse(5, 7, 3, 2, "#6cbf4f");
+    p.ellipse(11, 5, 3, 2, "#6cbf4f");
+    p.ellipse(5, 11, 3, 2, "#5ea04a");
+    p.ellipse(11, 10, 3, 2, "#5ea04a");
+    p.ellipse(8, 3, 2, 2, "#7ed957");
+  },
+  flowers(p) {
+    p.rect(7, 8, 2, 7, "#3f7d32");
+    p.ellipse(11, 12, 2, 1, "#5ea04a");
+    for (const [x, y] of [[8, 3], [5, 6], [11, 6], [8, 9]]) p.ellipse(x, y, 2, 2, "#ff7eb6");
+    p.ellipse(8, 6, 1, 1, "#ffd93d");
+  },
+  fish(p) {
+    p.ellipse(7, 8, 5, 3, "#4ea8de");
+    p.rect(12, 6, 1, 5, "#2f7fb8");
+    p.rect(13, 5, 2, 7, "#2f7fb8");
+    p.rect(4, 9, 6, 1, "#a9def9");
+    p.px(4, 7, "#1b1c2e");
+  },
+  crops(p) {   // a carrot
+    for (let y = 5; y < 15; y++) {
+      const half = Math.max(1, Math.round((3 * (15 - y)) / 10));
+      p.rect(8 - half, y, half * 2, 1, "#f08a24");
+    }
+    p.rect(6, 8, 2, 1, "#c96a12");
+    p.rect(8, 11, 2, 1, "#c96a12");
+    p.rect(6, 1, 1, 4, "#5ea04a");
+    p.rect(8, 0, 1, 5, "#6cbf4f");
+    p.rect(10, 1, 1, 4, "#5ea04a");
+  },
+
+  // Phone apps
+  work(p) {    // a briefcase
+    p.rect(2, 5, 12, 9, "#8b5a2b");
+    p.rect(2, 5, 12, 2, "#a8713c");
+    p.rect(6, 2, 4, 1, "#5b3a21");
+    p.rect(5, 3, 1, 2, "#5b3a21");
+    p.rect(10, 3, 1, 2, "#5b3a21");
+    p.rect(7, 8, 2, 2, "#ffd93d");
+  },
+  study(p) {   // a book
+    p.rect(3, 2, 10, 12, "#3d6fb6");
+    p.rect(3, 2, 2, 12, "#2a4f86");
+    p.rect(5, 13, 8, 1, "#f4f1ea");
+    p.rect(7, 5, 4, 2, "#ffd93d");
+  },
+  craft(p) {   // a hammer
+    p.rect(7, 6, 2, 9, "#a8713c");
+    p.rect(3, 2, 10, 4, "#8d99ae");
+    p.rect(3, 2, 10, 1, "#c5ced9");
+    p.rect(3, 5, 10, 1, "#5c6678");
+  },
+  looks(p) {   // a T-shirt
+    p.rect(4, 4, 8, 10, "#e76f51");
+    p.rect(1, 4, 3, 4, "#e76f51");
+    p.rect(12, 4, 3, 4, "#e76f51");
+    p.rect(6, 4, 4, 1, "#f4f1ea");
+    p.rect(7, 5, 2, 1, "#f4f1ea");
+    p.rect(4, 12, 8, 2, "#c4553a");
+  },
+  garden(p) {  // a tulip
+    p.rect(7, 8, 2, 7, "#3f7d32");
+    p.ellipse(5, 12, 2, 2, "#5ea04a");
+    p.ellipse(11, 11, 2, 2, "#5ea04a");
+    p.rect(5, 3, 6, 5, "#ff5d8f");
+    p.rect(5, 2, 1, 1, "#ff5d8f");
+    p.rect(7, 1, 2, 2, "#ff5d8f");
+    p.rect(10, 2, 1, 1, "#ff5d8f");
+    p.rect(6, 4, 1, 2, "#ffa3c2");
+  },
+  market(p) {  // a market stall with a striped roof
+    for (let x = 1; x < 15; x += 4) {
+      p.rect(x, 2, 2, 4, "#e63946");
+      p.rect(x + 2, 2, 2, 4, "#f4f1ea");
+    }
+    p.rect(2, 6, 12, 8, "#c08850");
+    p.rect(4, 8, 8, 3, "#6d4c33");
+    p.px(5, 9, "#f08a24");
+    p.px(7, 9, "#6cbf4f");
+    p.px(9, 9, "#ffd93d");
+  },
+  friends(p) { // two people
+    p.rect(2, 10, 6, 5, "#4ea8de");
+    p.ellipse(5, 6, 3, 3, "#f2c79b");
+    p.rect(8, 9, 6, 6, "#e76f51");
+    p.ellipse(11, 5, 3, 3, "#c68b59");
+  },
+  city(p) {    // buildings
+    p.rect(1, 6, 5, 9, "#6c757d");
+    p.rect(6, 2, 5, 13, "#8d99ae");
+    p.rect(11, 8, 4, 7, "#5c6678");
+    for (const [x, y] of [[2, 8], [2, 11], [7, 4], [9, 4], [7, 7], [9, 7], [7, 10], [9, 10], [12, 10]]) {
+      p.px(x, y, "#ffd93d");
+    }
+  },
+  pharmacy(p) { // a green cross
+    p.rect(6, 2, 4, 12, "#2a9d8f");
+    p.rect(2, 6, 12, 4, "#2a9d8f");
+    p.rect(6, 2, 4, 1, "#6fd3c4");
+    p.rect(2, 6, 4, 1, "#6fd3c4");
+  },
+  profile(p) { // a person
+    p.ellipse(8, 14, 5, 3, "#3d6fb6");
+    p.ellipse(8, 6, 3, 3, "#f2c79b");
+    p.rect(5, 2, 6, 2, "#6d4c33");
+  },
+
+  // Buttons
+  phone(p) {
+    p.rect(4, 1, 8, 14, "#2b2d42");
+    p.rect(5, 3, 6, 9, "#7ec8e3");
+    p.px(6, 4, "#d4f1ff");
+    p.rect(7, 13, 2, 1, "#8d99ae");
+  },
+  pencil(p) {
+    for (let i = 0; i < 8; i++) p.rect(4 + i, 9 - i, 3, 3, i % 2 ? "#f4a261" : "#f7b77a");
+    p.rect(12, 1, 3, 3, "#ff7eb6");
+    p.rect(2, 12, 2, 2, "#f2d0a4");
+    p.px(2, 13, "#3d3d3d");
+  },
+  house(p) {   // "go to the yard"
+    for (let y = 1; y < 7; y++) p.rect(8 - y - 1, y, (y + 1) * 2, 1, "#c0392b");
+    p.rect(3, 7, 10, 8, "#f4e1c1");
+    p.rect(7, 10, 2, 5, "#8b5a2b");
+    p.rect(4, 9, 2, 2, "#7ec8e3");
+    p.rect(10, 9, 2, 2, "#7ec8e3");
+  },
+  bed(p) {     // "go to the room"
+    p.rect(1, 4, 2, 11, "#8b5a2b");
+    p.rect(13, 8, 2, 7, "#8b5a2b");
+    p.rect(3, 9, 10, 4, "#5fa8d3");
+    p.rect(3, 7, 4, 2, "#f4f1ea");
+    p.rect(3, 13, 10, 1, "#6d4320");
+  },
+  check(p) {   // "done"
+    for (let i = 0; i < 4; i++) p.rect(2 + i, 7 + i, 3, 3, "#6cbf4f");
+    for (let i = 0; i < 7; i++) p.rect(5 + i, 10 - i, 3, 3, "#6cbf4f");
+  },
+  profession(p) {  // a laptop (freelancer)
+    p.rect(3, 3, 10, 7, "#3d3d3d");
+    p.rect(4, 4, 8, 5, "#7ec8e3");
+    p.rect(1, 10, 14, 3, "#8d99ae");
+    p.rect(1, 12, 14, 1, "#5c6678");
+  },
+};
+
+// The icon as a picture (data URL), drawn once and remembered.
+function iconPicture(name) {
+  return cachedPicture("icon|" + name, 16, 16, (p) => {
+    PIXEL_ICONS[name](p);
+    p.outline();
+  });
+}
+
+// The icon as HTML, ready to put in a page: <img class="px-icon" ...>
+// Unknown names fall back to nothing (so a typo never breaks a screen).
+function pixelIcon(name, extraClass = "") {
+  if (!PIXEL_ICONS[name]) return "";
+  return `<img class="px-icon ${extraClass}" src="${iconPicture(name)}" alt="${name}">`;
+}
+
+// A furniture's picture as a small thumbnail, for the Craft and Garden apps.
+// It uses the default colors from crafting.js / yard.js.
+function furnitureThumb(type) {
+  const looks = (typeof FURNITURE_LOOKS !== "undefined" && FURNITURE_LOOKS[type])
+    || (typeof DECORATION_LOOKS !== "undefined" && DECORATION_LOOKS[type]);
+  if (!looks || !FURNITURE_SPRITES[type]) return "";
+  const picture = furniturePicture({ type: type, colors: looks.colors });
+  return `<span class="thumb"><img src="${picture}" alt=""></span>`;
+}
