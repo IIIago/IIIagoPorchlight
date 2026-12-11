@@ -46,8 +46,8 @@ function currentWeather() {
 function updateWeatherChip() {
   const weather = currentWeather();
   const chip = document.getElementById("weather");
-  chip.innerHTML = pixelIcon(weather) + " " + RULES.weather.types[weather].name;
-  chip.title = "The weather changes every " + RULES.weather.hours + " game hours";
+  chip.innerHTML = pixelIcon(weather);   // just the icon: the name is in the tooltip
+  chip.title = RULES.weather.types[weather].name + ". The weather changes every " + RULES.weather.hours + " game hours";
 }
 
 // Called every second (main.js). Did the weather change?

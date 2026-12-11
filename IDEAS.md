@@ -154,6 +154,8 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   everything you got after trips, work, study, crafting and collecting the crate.
 - UX polish: hints as a short toast (no bottom message line), trip animations for all 6 places with your
   pet, the activity card, phone apps in pages (no scrolling) that you can drag to arrange.
+- Merged apps with tabs (Messages, Friends, City). New top bar: face, gold, hearts, comfort, health,
+  weather and the Bag (all materials in one panel), with floating "+6 wood" gains.
 - Phone edit mode (pencil: wiggle, drag or click-to-swap, Reset) and a new default app order.
   Crafting at home: you face a little stool and swing a hammer at the nail (sparks fly).
 
@@ -389,11 +391,16 @@ they hate feeling pushed to pay to finish a set.
   open; drag an app onto another, or click two apps to swap them, or drag onto an arrow (wait a moment) to
   move it to another page. Check button = done, "Reset" = default order. It's YOUR phone. The order is
   saved; new apps appear at the end.
-- **Default order (decided 2026-12-11), rows of 3, most used first:** My Home, Quests, Notifications (every day) ·
-  Work, Study, Craft (earn and make) · Garden, Market, Pets (home and shopping) · Friends, Direct Messages, Chat
-  (friends) · then Appearance, Profile, Search, City, Elections, Ranking.
-- Apps now: My Home (first: the heart of the game), Quests (the daily board), Notifications, Work, Study, Craft, Appearance, Garden, Market (with a Pharmacy section), City, Ranking, Chat,
-  Pets, Direct Messages, Friends, Search, Elections, Profile. (Pharmacy is a Market section, not its own app: decided 2026-12-11.)
+- **Fewer apps, with tabs (decided 2026-12-11):** small apps that belong together are ONE app with tabs:
+  **Messages** = Inbox · Requests · Chat; **Friends** = Friends · Requests · Find people (the old Search);
+  **City** = City · Elections · Ranking. Each app remembers the tab you used last. 18 apps -> 14.
+- **Default order, rows of 3, most used first:** My Home, Quests, Notifications (every day) ·
+  Work, Study, Craft (earn and make) · Garden, Market, Pets (home and shopping) · Friends, Messages, City ·
+  then Appearance, Profile.
+- Idea: move Work and Study to the computer in your room (12 apps = one page).
+- Apps now (14): My Home, Quests, Notifications, Work, Study, Craft, Garden, Market (with a Pharmacy section),
+  Pets, Friends (+ Find people), Messages (+ Chat), City (+ Elections, Ranking), Appearance, Profile.
+  (Pharmacy is a Market section, not its own app: decided 2026-12-11.)
 - **Navigation:** every app page has a round back button at the top (an arrow + the icon of where it goes:
   the menu, or the app's first page). The top bar stays visible while scrolling.
   The phone's home button is round. The city popup has the same back button.
@@ -405,7 +412,16 @@ they hate feeling pushed to pay to finish a set.
 - **Profile:** profession, specialty (your best trait), health, gold, resources, trait levels.
 
 ## Screen layout (HUD)
-- Gold, profession, health and resources (pixel icon + amount) always visible in a wooden bar at the top.
+- **Top bar (redesigned 2026-12-11): calm, few numbers.** Left = you: your **face** (opens your Profile; the
+  tooltip has your name and job), **gold**, **hearts** (opens the Neighborhood Friend ranking).
+  Right = your home and your day: **comfort**, **health** (with its countdown), **weather** (just the icon,
+  the name in the tooltip), and the **Bag**.
+- **The Bag:** one button instead of a long row of material chips. It opens a panel with everything you have,
+  in groups (Building materials, Nature, Food, Special). Resources show where you need them anyway
+  (crafting, quests, market), and the bar won't grow when new materials come. It also fits small screens.
+- **Floating gains:** when you get something, "+6 wood" drifts out of the Bag (or "+25" from gold, "+2" from
+  hearts), so income feels good without reading numbers. Spending gold shows in red; spending materials
+  doesn't float (crafting would be too many).
 - Bottom-left square buttons: phone, edit layout, room / yard.
 
 ## Traits (skills)
@@ -595,6 +611,8 @@ they hate feeling pushed to pay to finish a set.
    Then: Notifications app + "what you got" report popup (done).
    Then: UX polish: trip animations, activity card, toasts, phone pages + arrange apps (done).
    Then: phone edit mode, default app order, hammer when crafting (done).
+   Then: merged apps with tabs: Messages, Friends, City (done).
+   Then: new top bar: face, gold, hearts / comfort, health, weather, Bag + floating gains (done).
    **Next:** play and balance the numbers, then new places unlocked by level, or start multiplayer (step 9).
    **Then (before multiplayer):** balance the numbers by playing, playtest with a friend (GitHub Pages).
    **Next:** rare finds on city trips (see "Luck and collecting"). Browser prototype first,

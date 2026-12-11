@@ -22,16 +22,60 @@ const PHONE_APPS = [
   { id: "garden",   name: "Garden",   icon: "🌷", draw: drawGardenApp },
   { id: "market",   name: "Market",   icon: "🛒", draw: drawMarketApp },
   { id: "pets",     name: "Pets",     icon: "🐾", draw: drawPetsApp },
-  { id: "friends",  name: "Friends",  icon: "👥", draw: drawFriendsApp },
-  { id: "messages", name: "Direct Messages", icon: "✉️", draw: drawMessagesApp },
-  { id: "chat",     name: "Chat",     icon: "💬", draw: drawChatApp },
+  // Apps with TABS: several small apps in one (decided 2026-12-11, fewer icons)
+  { id: "friends",  name: "Friends",  icon: "👥", tabs: [
+    { id: "list",     name: "Friends",     draw: drawFriendList },                     // friends.js
+    { id: "requests", name: "Requests",    draw: drawFriendRequests, badge: () => redBadge(pendingRequests()) },
+    { id: "search",   name: "Find people", draw: drawSearchApp },                      // search.js
+  ] },
+  { id: "messages", name: "Messages", icon: "✉️", tabs: [
+    { id: "Inbox",    name: "Inbox",    draw: () => drawMessagesApp("Inbox"),          // messages.js
+      badge: () => redBadge(unreadIn("Inbox")) },
+    { id: "Requests", name: "Requests", draw: () => drawMessagesApp("Requests"),
+      badge: () => quietCount(unreadIn("Requests")) },                                // grey: never pushy
+    { id: "chat",     name: "Chat",     draw: drawChatApp },                           // chat.js
+  ] },
+  { id: "city",     name: "City",     icon: "🏙️", tabs: [
+    { id: "city",      name: "City",      draw: drawCityApp },                         // city.js
+    { id: "elections", name: "Elections", draw: drawElectionsApp },                    // election.js
+    { id: "ranking",   name: "Ranking",   draw: drawRankingApp },                      // ranking.js
+  ] },
   { id: "looks",    name: "Appearance", icon: "👕", draw: drawAppearanceApp },
   { id: "profile",  name: "Profile",  icon: "👤", draw: drawProfileApp },
-  { id: "search",   name: "Search",   icon: "🔍", draw: drawSearchApp },
-  { id: "city",     name: "City",     icon: "🏙️", draw: drawCityApp },
-  { id: "elections", name: "Elections", icon: "🗳️", draw: drawElectionsApp },
-  { id: "ranking",  name: "Ranking",  icon: "🏆", draw: drawRankingApp },
 ];
+
+// The tab open in each app with tabs, e.g. { city: "ranking" }.
+// Remembered while you play: an app opens on the tab you used last.
+const appTabs = {};
+
+// The open tab of an app (the first one if none yet)
+function currentTab(app) {
+  const tab = app.tabs.find((t) => t.id === appTabs[app.id]) || app.tabs[0];
+  appTabs[app.id] = tab.id;
+  return tab;
+}
+
+// The row of tab buttons under the app's top bar
+function drawAppTabs(app, open) {
+  const buttons = app.tabs.map((tab) => `
+    <button class="look-tab ${tab === open ? "chosen" : ""}" data-app-tab="${tab.id}">
+      ${tab.name}${tab.badge ? tab.badge() : ""}
+    </button>`).join("");
+  return `<div class="look-tabs app-tabs">${buttons}</div>`;
+}
+
+// Opens an app on one of its tabs, e.g. openAppTab("friends", "search").
+// section: a page inside it (like "player:n3"), or null for the tab's first page.
+function openAppTab(appId, tabId, section = null) {
+  if (document.getElementById("phone").hidden) togglePhone();
+  appTabs[appId] = tabId;
+  appSection = section;
+  openApp(appId);
+}
+
+// Small numbers for the tabs
+const redBadge = (n) => (n ? ` <span class="badge">${n}</span>` : "");
+const quietCount = (n) => (n ? ` <span class="quiet-count">${n}</span>` : "");
 
 // Which app is open right now (null = home screen)
 let openAppId = null;
@@ -92,8 +136,11 @@ function setupPhone() {
       refreshPhone();
     }
     const profileButton = event.target.closest("[data-profile]");
-    if (profileButton) {
-      appSection = "player:" + profileButton.dataset.profile;               // search.js shows it
+    if (profileButton) openPlayerProfile(profileButton.dataset.profile);    // chat.js: Friends > Find people shows it
+    const tabButton = event.target.closest("[data-app-tab]");
+    if (tabButton && openAppId) {
+      appTabs[openAppId] = tabButton.dataset.appTab;   // currentTab() checks it's a real tab
+      appSection = null;                               // each tab starts on its first page
       refreshPhone();
     }
     if (event.target.closest("[data-search]")) runSearch();                 // search.js
@@ -195,8 +242,10 @@ function openApp(appId) {
   stopArrangingApps();   // phone-home.js: the edit buttons only show on the home screen
   updatePhoneClock();
 
-  // If the app has a draw function, use it. Otherwise: "coming soon".
-  const content = app.draw ? app.draw() : `
+  // An app with tabs: the tabs (not on an inner page, which has its back button) + the open tab.
+  // Otherwise the app's draw function, or "coming soon".
+  const tab = app.tabs ? currentTab(app) : null;
+  const content = tab ? (onInnerPage() ? "" : drawAppTabs(app, tab)) + tab.draw() : app.draw ? app.draw() : `
     <p class="coming-soon">
       Coming soon!<br>
       <small>Roadmap step ${app.comingInStep}</small>
@@ -498,7 +547,7 @@ function drawProfileApp() {
     <textarea id="bio-input" maxlength="${RULES.bio.maxLength}" rows="4"
       placeholder="Tell other players about you (up to ${RULES.bio.maxLength} characters)">${escapeHtml(state.bio)}</textarea>
     <button class="craft-button" data-save-bio>Save</button>
-    <p class="small">Anyone who finds you with the Search app can read this.</p>`;
+    <p class="small">Anyone who finds you (Friends > Find people) can read this.</p>`;
 }
 
 // A profile's top part: the character on the left, facts on the right.

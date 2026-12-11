@@ -133,14 +133,6 @@ function specialOnTrip(placeId, hours) {
   return `${pixelIcon(material.id)}~${Math.round(expected * 10) / 10}`;
 }
 
-// The ✨ chip in the HUD: how many special materials you have (hover: the list)
-function specialChipHtml() {
-  const materials = Object.values(RULES.special.materials);
-  const total = materials.reduce((sum, m) => sum + state.resources[m.id], 0);
-  const title = materials.map((m) => m.name + ": " + state.resources[m.id]).join(", ");
-  return `<span class="resource special-chip" title="Special materials (only from trips): ${title}">${pixelIcon("special")}<b>${total}</b></span>`;
-}
-
 // ---------------------------------------------------------
 // Setup (main.js calls this once)
 // ---------------------------------------------------------

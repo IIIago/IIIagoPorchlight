@@ -27,7 +27,7 @@ button { font-family: inherit; }
 }
 .px-icon.big { width: 40px; height: 40px; }
 #hud, #info, #activity-card, #phone, #phone-screen, #popup, #shelter-popup, #event-popup, #report-popup, .recipe, .trait-row, .shift,
-.craft-button, .resource, .hud-chip, #phone-button, #edit-button, #view-button,
+.craft-button, .hud-chip, #phone-button, #edit-button, #view-button,
 #edit-colors, .look-style, .thumb, .look-preview {
   image-rendering: pixelated;  /* the frames' pixels stay sharp too */
 }
@@ -41,7 +41,7 @@ button { font-family: inherit; }
   top: 6px;
   left: 50%;
   transform: translateX(-50%);   /* center it horizontally */
-  width: min(1080px, 98vw);     /* wide enough for all the chips on one line */
+  width: min(820px, 98vw);      /* the materials live in the Bag now, so it can be smaller */
   box-sizing: border-box;
   display: flex;               /* put children side by side */
   justify-content: space-between;
@@ -55,9 +55,9 @@ button { font-family: inherit; }
   z-index: 40;
 }
 #hud .gold { font-size: 1.4em; font-weight: 600; color: #ffd93d; white-space: nowrap; }
-#resources { display: flex; flex-wrap: wrap; gap: 3px; justify-content: flex-end; }
-/* Resource chips and the profession chip: a sunken paper box */
-.resource, .hud-chip {
+.hud-right { display: flex; align-items: center; gap: 6px; }
+/* The HUD chips: a sunken paper box */
+.hud-chip {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -1411,7 +1411,6 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .blueprint-line.found { color: #2f6fb0; }
 .blueprint-line .px-icon { width: 12px; height: 12px; }
 .place-finds { margin: 6px 0; padding: 6px; background: #e8f1fb; border: 2px solid #9fc0e6; }
-.special-chip { cursor: help; }
 .trait-row b { white-space: nowrap; }   /* "Lv 3" never splits in two lines */
 
 /* =========================================================
@@ -1558,3 +1557,62 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
   100%     { rotate: -45deg; }
 }
 @keyframes spark { 0%, 58% { opacity: 0; } 62%, 72% { opacity: 1; } 76%, 100% { opacity: 0; } }
+
+/* =========================================================
+   HUD: face, hearts, the Bag, floating gains (hud.js)
+   ========================================================= */
+#hud button.hud-chip { font-family: inherit; cursor: pointer; }
+#hud button.hud-chip:hover { filter: brightness(1.1); }
+#hearts { font-weight: 600; }
+/* Your face: the character picture, big, inside a small box that only shows the head */
+#face-button { width: 40px; height: 34px; padding: 0; overflow: hidden; justify-content: center; align-items: flex-start; }
+#face-img { width: 40px; height: 60px; margin-top: -1px; image-rendering: pixelated; flex-shrink: 0; }
+#weather { padding: 0 1px; cursor: help; }
+
+#bag-panel {
+  position: fixed;
+  top: 64px;
+  right: max(1vw, calc(50% - 410px));   /* under the Bag button, at the HUD's right edge */
+  width: 300px;
+  max-height: 70vh;
+  overflow-y: auto;
+  border: 15px solid transparent;
+  border-image: var(--px-panel) 5 fill / 15px;
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
+  color: #4a2c17;
+  z-index: 55;
+  image-rendering: pixelated;
+}
+#bag-panel[hidden] { display: none; }
+#bag-panel h4 { margin: 6px 0 3px; font-size: 13px; color: #9a6233; }
+.bag-items { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.bag-item { display: flex; align-items: center; gap: 4px; padding: 2px 4px; background: #fff6dd; border: 2px solid #e6d1a3; font-size: 12px; }
+.bag-item .bag-name { flex: 1; text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bag-item b { font-size: 13px; }
+
+/* "+6 wood": appears under a chip and drifts down while fading away */
+.float-gain {
+  position: fixed;
+  z-index: 90;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px;
+  background: #fff6dd;
+  border: 2px solid #6fae4a;
+  color: #3f7a2f;
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: float-gain 1.6s ease-out both;
+}
+.float-gain.down { border-color: #c0604a; color: #a0402a; }
+.float-gain .px-icon { width: 16px; height: 16px; }
+@keyframes float-gain {
+  0%   { opacity: 0; translate: 0 -6px; }
+  15%  { opacity: 1; translate: 0 0; }
+  75%  { opacity: 1; }
+  100% { opacity: 0; translate: 0 22px; }
+}

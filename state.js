@@ -115,7 +115,7 @@ function createNewState() {
 
     // Your name, shown over your house in the neighborhood (change it in Profile)
     name: "Player",
-    // Your player number, to find you with the Search app. Later the
+    // Your player number, to find you with Friends > Find people. Later the
     // SERVER gives each player a unique id; for now it's random.
     playerId: 10000 + Math.floor(Math.random() * 90000),
 

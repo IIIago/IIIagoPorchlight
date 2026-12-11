@@ -9,7 +9,8 @@ recordLogin();    // state.js:     write down this login (last login, Profile)
 setupPixelUi();   // ui-pixel.js:  draw the pixel-art frames and icons
 setupDevPanel();  // dev-panel.js: only does something with ?dev
 drawRoom();       // room.js:      draw the room and furniture
-updateHud();      // hud.js:       show gold and resources
+setupHud();       // hud.js:       the face, hearts and Bag buttons
+updateHud();      // hud.js:       show gold, hearts, comfort...
 setupPhone();     // phone.js:     connect the phone buttons
 setupPhoneHome(); // phone-home.js: your app order, pages, dragging apps
 setupOutside();   // outside.js:   connect the bus stop menu

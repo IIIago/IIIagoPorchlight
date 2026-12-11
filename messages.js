@@ -1,7 +1,7 @@
 // =========================================================
-// DIRECT MESSAGES (phone app "Direct Messages")
+// DIRECT MESSAGES (phone app "Messages", tabs Inbox and Requests)
 // Private conversations with any player. Open someone's profile
-// (Search app, Friends app, or click a name in the chat) and press "Message".
+// (Friends app, or click a name in the chat) and press "Message".
 //
 // Two folders, so famous players aren't flooded:
 //   Inbox    -> conversations with your FRIENDS: red number + pop-up
@@ -138,18 +138,12 @@ function updateMessageBadges() {
 // ---------------------------------------------------------
 // The app
 // ---------------------------------------------------------
-function drawMessagesApp() {
+function drawMessagesApp(folder) {
+  dmFolder = folder;   // the tab: "Inbox" or "Requests" (phone.js)
   if (appSection && appSection.startsWith("dm:")) {
     const player = messagePlayer(appSection.slice(3));
     if (player) return drawConversation(player);
   }
-
-  // The two folders. Requests shows its number in grey, never red.
-  const tabs = DM_FOLDERS.map((folder) => {
-    const n = unreadIn(folder);
-    const count = n ? (folder === "Inbox" ? ` <span class="badge">${n}</span>` : ` <span class="quiet-count">${n}</span>`) : "";
-    return `<button class="look-tab ${folder === dmFolder ? "chosen" : ""}" data-dm-folder="${folder}">${folder}${count}</button>`;
-  }).join("");
 
   // This folder's conversations, newest first
   const last = (id) => { const list = conversation(id); return list.length ? list[list.length - 1].at : 0; };
@@ -161,11 +155,11 @@ function drawMessagesApp() {
     : `<p class="small">Messages from people who aren't your friends. No pop-ups, no red numbers:
         read them when you want.</p>`;
   if (!ids.length) {
-    return `<div class="look-tabs">${tabs}</div>${note}<p class="small">${dmFolder === "Inbox"
+    return `${note}<p class="small">${dmFolder === "Inbox"
       ? "No messages yet. Open a friend in the Friends app and press \"Message\"."
       : "Nothing here."}</p>`;
   }
-  return `<div class="look-tabs">${tabs}</div>${note}` + ids.map((id) => {
+  return note + ids.map((id) => {
     const player = messagePlayer(id);
     const list = conversation(id);
     const msg = list[list.length - 1];
@@ -214,9 +208,7 @@ function drawConversation(player) {
 // Opens a conversation (from a "Message" button)
 function openConversation(id) {
   if (!messagePlayer(id)) return;
-  dmFolder = folderOf(id);                                  // so "back" lands in the right folder
-  appSection = "dm:" + id;
-  openApp("messages");
+  openAppTab("messages", folderOf(id), "dm:" + id);         // phone.js: so "back" lands in the right folder
 }
 
 function sendMessageFromPhone(id) {
@@ -233,11 +225,9 @@ function messagesClick(event) {
   const row = event.target.closest("[data-dm]");
   const send = event.target.closest("[data-dm-send]");
   const open = event.target.closest("[data-dm-open]");
-  const folder = event.target.closest("[data-dm-folder]");
   if (row && messagePlayer(row.dataset.dm)) { appSection = "dm:" + row.dataset.dm; refreshPhone(); }
   if (send) sendMessageFromPhone(send.dataset.dmSend);
   if (open) openConversation(open.dataset.dmOpen);
-  if (folder && DM_FOLDERS.includes(folder.dataset.dmFolder)) { dmFolder = folder.dataset.dmFolder; refreshPhone(); }
 }
 
 // main.js calls this once (after setupFriends)

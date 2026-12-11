@@ -144,17 +144,7 @@ function friendButton(id) {
 // ---------------------------------------------------------
 // The Friends app: your friends, and the requests
 // ---------------------------------------------------------
-const FRIEND_SECTIONS = ["Friends", "Requests"];
-
-function drawFriendsApp() {
-  const section = FRIEND_SECTIONS.includes(appSection) ? appSection : "Friends";
-  const pending = pendingRequests();
-  const tabs = FRIEND_SECTIONS.map((name) => `
-    <button class="look-tab ${name === section ? "chosen" : ""}" data-friend-tab="${name}">
-      ${name}${name === "Requests" && pending ? ` <span class="badge">${pending}</span>` : ""}
-    </button>`).join("");
-  return `<div class="look-tabs">${tabs}</div>` + (section === "Requests" ? drawFriendRequests() : drawFriendList());
-}
+// Its tabs (Friends, Requests, Find people) are listed in phone.js PHONE_APPS.
 
 // One row: face, name, status, and some buttons
 function friendRow(player, buttons, note = "") {
@@ -175,8 +165,8 @@ function drawFriendList() {
   const friends = state.friends.map(messagePlayer).filter(Boolean)
     .sort((a, b) => b.lastLogin - a.lastLogin);                    // who played most recently first
   if (!friends.length) {
-    return `<p class="small">No friends yet. Open someone's profile (Search app, or click a name in the chat)
-      and press "Add friend". They must accept.</p>`;
+    return `<p class="small">No friends yet. Look someone up in "Find people" (or click a name in the chat),
+      open their profile and press "Add friend". They must accept.</p>`;
   }
   return `<p class="small">${friends.length} / ${RULES.friends.max} friends</p>` + friends.map((p) => friendRow(p, `
     <button class="craft-button" data-dm-open="${p.id}">Message</button>
@@ -211,11 +201,6 @@ function friendsClick(event) {
       action(button.dataset["friend" + name[0].toUpperCase() + name.slice(1)]);
       if (name !== "profile") refreshPhone();
     }
-  }
-  const tab = event.target.closest("[data-friend-tab]");
-  if (tab && FRIEND_SECTIONS.includes(tab.dataset.friendTab)) {
-    appSection = tab.dataset.friendTab;
-    refreshPhone();
   }
 }
 

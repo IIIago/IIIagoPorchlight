@@ -87,6 +87,7 @@ function setLook(field, value) {
   if (!isAllowedLook(field, value)) return;
   state.character.look[field] = value;
   saveState();
+  updateFaceButton();   // hud.js: your face in the HUD changes too
   devLog("Look: " + field + " = " + value);
 }
 
