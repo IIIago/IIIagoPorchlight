@@ -12,8 +12,12 @@
 // (step 9): if it stayed in the browser, anyone could edit it.
 // =========================================================
 
-// The made-up city, until there are real cities and elections (step 13)
-const CITY = { name: "Maple Bay", mayor: "Rosa" };
+// The made-up city, until there are real cities (step 13).
+// "get mayor()" is a getter: CITY.mayor asks the elections who won (election.js).
+const CITY = {
+  name: "Maple Bay",
+  get mayor() { return currentMayorName(); },
+};
 
 // ---------------------------------------------------------
 // Donations
@@ -78,7 +82,7 @@ function checkTaxes() {
 const CITY_SECTIONS = ["City storage", "Taxes"];
 
 function drawCityApp() {
-  const top = `<p class="small">${CITY.name} · Mayor ${CITY.mayor}</p>`;
+  const top = `<p class="small">${CITY.name} · Mayor ${escapeHtml(CITY.mayor)}</p>`;
 
   // 1. No section picked: the list
   if (!CITY_SECTIONS.includes(appSection)) {
@@ -140,6 +144,6 @@ function drawTaxes() {
       <li><span>Total you paid</span> <b>${pixelIcon("gold")} ${city.taxPaid}</b></li>
       <li><span>You owe</span> <b class="${city.taxDebt ? "debt" : ""}">${pixelIcon("gold")} ${city.taxDebt}</b></li>
     </ul>
-    <p class="small">Mayor ${CITY.mayor} chose this amount. Taxes are paid automatically, only in gold,
+    <p class="small">Mayor ${escapeHtml(CITY.mayor)} chose this amount. Taxes are paid automatically, only in gold,
       and go to the city storage, to build things for everyone.</p>`;
 }

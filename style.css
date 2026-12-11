@@ -967,3 +967,57 @@ button { font-family: inherit; }
 .city-car.vertical.up { animation-name: drive-up; }
 @keyframes drive-down { from { top: -4%; } to { top: 104%; } }
 @keyframes drive-up   { from { top: 104%; } to { top: -4%; } }
+
+/* =========================================================
+   PROFILE (phone.js, search.js): character on the left, facts on the right
+   ========================================================= */
+.profile-card { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; }
+.profile-portrait {
+  width: 72px;
+  height: 108px;
+  flex-shrink: 0;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: #fbefd0;
+  border: 2px solid #c98b4f;
+}
+.profile-card .profile-list { flex: 1; min-width: 0; font-size: 12px; }
+.profile-card .profile-list li { gap: 4px; }
+.profile-card .profile-list b { text-align: right; }
+.about-me { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+
+/* Big text boxes: "About me" and campaign messages */
+#phone-screen textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 13px;
+  color: #4a2c17;
+  background: #fbefd0;
+  border: 2px solid #c98b4f;
+  resize: vertical;
+}
+
+/* In Search: click the character to open the profile */
+.portrait-button { padding: 0; background: none; border: none; cursor: pointer; }
+.portrait-button:hover { filter: brightness(1.1); translate: 0 -2px; }
+
+/* =========================================================
+   ELECTIONS (election.js)
+   ========================================================= */
+.election-status { margin: 4px 0; padding: 4px 6px; background: #fbefd0; border: 2px solid #c98b4f; }
+.election-status.open { background: #d9f2c9; border-color: #6cbf4f; }
+.candidate {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 6px 0;
+  padding: 4px;
+  border: 2px solid #c9b48a;
+  background: #fff8e6;
+}
+.candidate.mine { background: #fff1b8; border-color: #e8a427; }
+.campaign-message { margin: 2px 0; font-size: 12px; font-style: italic; overflow-wrap: anywhere; }
+.candidate .craft-button { margin: 2px 0 0; font-size: 12px; }
+.profile-card .profile-list li > span { white-space: nowrap; }

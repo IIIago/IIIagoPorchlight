@@ -71,6 +71,14 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   to their neighborhood, where their house blinks. Visit counts and likes (one per house) on every house.
   Profile shows your #id, house visits and likes. Taxes lowered to 1 gold a day.
   Dev: build one or all buildings, remove all buildings, "Be the mayor" toggle.
+- Elections app: run for Mayor or Community Leader (one role only) with a message (up to 256 characters),
+  vote once per role, results when the mandate starts. Winning makes the role your profession (+30% / +15% work
+  pay). The mayor shown everywhere is the election winner. Made-up candidates and voters (more hearts = more votes).
+- Profile redesign: character on the left, facts on the right, resources removed, traits below, "About me"
+  (up to 256 characters) at the bottom. Search: click a character to open their public profile (no gold or health).
+  Every made-up player has their own "About me" and specialty, like their unique house and yard.
+- Pharmacy moved from a phone app to a Market section: medicine, energy drink and bandage cure a health state
+  at once, only if the city has built a Pharmacy. Dev: open election, end election (count votes), +10 votes.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -201,7 +209,8 @@ Everyone can see each player's **last login** (built). Then, step by step:
 - **Injured:** from recycling (cuts from scrap metal).
 - Activities outside home carry higher risk.
 - Higher trait level lowers the risk. Example: good recyclers get hurt less.
-- Recover with medicine, bought at a pharmacy (if the city has one).
+- Recover with medicine, bought at a pharmacy (if the city has one). Built: the Market's Pharmacy section,
+  open only when the city has a Pharmacy building.
 - Detailed buffs and states to be designed later.
 - **Prototype rules (step 8):**
   - One state at a time. Each lasts some game hours, then back to Healthy (medicine later).
@@ -263,7 +272,8 @@ they hate feeling pushed to pay to finish a set.
 
 ## Phone (main menu)
 - The character's phone is the in-game hub.
-- Apps now: Work, Study, Craft, Appearance, Garden, Market, Profile. Coming: Friends, City, Pharmacy.
+- Apps now: Work, Study, Craft, Appearance, Garden, Market (with a Pharmacy section), City, Ranking, Search,
+  Elections, Profile. Coming: Friends. (Pharmacy is a Market section, not its own app: decided 2026-12-11.)
 - **Navigation:** every app page has a round back button at the top (an arrow + the icon of where it goes:
   the menu, or the app's first page). The top bar stays visible while scrolling.
   The phone's home button is round. The city popup has the same back button.
@@ -354,12 +364,25 @@ they hate feeling pushed to pay to finish a set.
 ## Neighborhood (social)
 - Visit friends, clean their yard, give gifts.
 - Weekly title like "Neighborhood Friend" for the most helpful neighbor.
-- That person can request resources from the mayor, split among neighbors.
+- **Community Leader (elected, built 2026-12-11):** each neighborhood elects one. They speak for the
+  neighborhood: request funds, buffs or things from the mayor (requests come later).
 - Neighborhood owner can remove someone (they stay in the city).
 - **Craft help:** invite a friend with a high craft level to speed up your craft. Their character appears in your house working on it.
 
+## Elections (built 2026-12-11)
+- Two elected roles: **Mayor** (the whole city votes) and **Community Leader** (only the neighborhood votes).
+- A player can run for **only one** role. Winning makes it your **profession** (no longer a Freelancer).
+  You still work from home and earn a bit more per hour (Mayor +30%, Leader +15%; careers come later).
+- **Mandates last 14 game days.** The election (candidacy and voting) opens **3 days before** each mandate.
+- Each candidate writes a message (up to 256 characters) on why they should be elected.
+- **Each player votes once per role.** Most votes wins (for now). **Tie: whoever applied first wins.**
+- The calendar comes from the clock, the same for everybody (like the weather).
+- For now the other candidates and voters are made-up players. Helpful players (more hearts) get a bit more
+  votes. **Security:** the server must count votes, allow one vote per account and own the clock.
+- Later: campaign posters on the map, debates, "X is running!" news, rules against vote buying.
+
 ## City and Mayor
-- Mayor is a player elected by majority vote. Term around 2 weeks.
+- Mayor is a player elected by majority vote (see "Elections"). Term 14 game days.
 - If the mayor doesn't log in for 3 days, the second most voted player takes over.
 - Mayor receives a small contribution from each neighborhood to construct buildings.
 - **City view (built, visual only):** a screen like the neighborhood map, showing the whole city on a 6 × 4 grid
@@ -421,6 +444,8 @@ they hate feeling pushed to pay to finish a set.
    Then: neighborhood screen, visiting, player name, weather, natural disasters and repairs, fallen leaves (done).
    Then: city storage, taxes, hearts, ranking, last login (done).
    Then: city view with buildings (visual), 5 neighborhoods, free lots, Search app, visits and likes (done).
+   Then: elections (Mayor, Community Leader), profile redesign with "About me", player profiles from Search,
+   Pharmacy as a Market section (done).
    **Next:** pet adoption center + rare finds on city trips (see "Luck and collecting"). Browser prototype first,
    rolls move to the server in step 9.
 9. Google sign-in, server, database, API. Move rules to the server.

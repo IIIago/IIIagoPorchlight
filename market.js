@@ -50,12 +50,16 @@ function sellResource(resource) {
 function drawMarketApp() {
   const sections = RULES.market.sections;
 
+  // The Pharmacy is a special section: medicine, not materials
+  if (appSection === "Pharmacy") return drawPharmacy();
+
   // 1. No section picked: the list of sections
-  if (!appSection || !sections[appSection]) {
+  if (!appSection || !Object.hasOwn(sections, appSection)) {
     let html = `<p class="small">Buy and sell in lots of ${RULES.market.lot}.</p>`;
     for (const name in sections) {
       html += sectionButton(name, pixelIcon(sections[name][0]), sections[name].length + " items");
     }
+    html += sectionButton("Pharmacy", pixelIcon("pharmacy"), "Medicine");
     return html;
   }
 
@@ -78,6 +82,47 @@ function drawMarketApp() {
           <button class="craft-button" data-sell="${resource}" ${cantSell ? "disabled" : ""}
             >${cantSell || `Sell ${lot} ${pixelIcon("gold")} ${sell * lot}`}</button>
         </div>
+      </div>`;
+  }
+  return html;
+}
+
+// ---------------------------------------------------------
+// PHARMACY: medicine cures a health state at once.
+// Only open if the city has built a Pharmacy (the mayor builds it).
+// ---------------------------------------------------------
+function whyCantBuyMedicine(id) {
+  if (!Object.hasOwn(RULES.pharmacy, id)) return "Not sold here";
+  if (!Object.hasOwn(state.city.buildings, "pharmacy")) return "No pharmacy in the city";
+  const medicine = RULES.pharmacy[id];
+  if (state.health.status !== medicine.cures) return "You're not " + RULES.health.states[medicine.cures].name.toLowerCase();
+  if (state.gold < medicine.price) return "Need 🪙 " + medicine.price;
+  return "";
+}
+
+function buyMedicine(id) {
+  if (whyCantBuyMedicine(id) !== "") return;   // check again: never trust the click
+  const medicine = RULES.pharmacy[id];
+  addGold(-medicine.price);
+  setHealth("healthy");                        // health.js
+  showMessage("You took the " + medicine.name.toLowerCase() + ". You feel healthy again!");
+}
+
+function drawPharmacy() {
+  const open = Object.hasOwn(state.city.buildings, "pharmacy");
+  let html = `<h3>Pharmacy</h3>
+    <p class="small">${open ? "Medicine cures you at once." : "The city has no Pharmacy yet. The mayor can build one with the city storage."}</p>`;
+  for (const [id, medicine] of Object.entries(RULES.pharmacy)) {
+    const cures = RULES.health.states[medicine.cures];
+    const reason = whyCantBuyMedicine(id);
+    html += `
+      <div class="recipe">
+        <div class="recipe-top">
+          <b>${pixelIcon("pharmacy")} ${medicine.name}</b>
+          <span class="small">Cures ${cures.icon} ${cures.name}</span>
+        </div>
+        <button class="craft-button" data-medicine="${id}" ${reason ? "disabled" : ""}
+          >${reason || `Buy and use ${pixelIcon("gold")} ${medicine.price}`}</button>
       </div>`;
   }
   return html;

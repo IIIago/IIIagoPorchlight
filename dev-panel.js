@@ -118,6 +118,15 @@ function setupDevPanel() {
         <button data-action="mayor">Be the mayor (on/off)</button>
       </div>
 
+      <h3>Elections</h3>
+      <div class="dev-row">
+        <button data-action="election-open">Open election now</button>
+        <button data-action="election-end">End election (count votes)</button>
+      </div>
+      <div class="dev-row">
+        <button data-action="election-votes">+10 votes for me</button>
+      </div>
+
       <h3>Health</h3>
       <div class="dev-row">
         <select id="dev-health">${healthOptions}</select>
@@ -206,6 +215,9 @@ function setupDevPanel() {
     else if (data.action === "build-all") devBuildAll();
     else if (data.action === "unbuild") devRemoveBuildings();
     else if (data.action === "mayor") devToggleMayor();
+    else if (data.action === "election-open") devOpenCampaign();   // election.js
+    else if (data.action === "election-end") devEndCampaign();
+    else if (data.action === "election-votes") devAddVotes();
     else if (data.action === "health") {
       setHealth(document.getElementById("dev-health").value);
     }

@@ -57,6 +57,25 @@ function lookFromSeed(seed) {
   return look;
 }
 
+// Made-up "About me" texts, so every player has their own personality
+const PLAYER_BIOS = [
+  "Coffee first, crafting second. Ask me about chairs!",
+  "I fish every morning at the pier. Best spot in the city, don't tell anyone.",
+  "New here! Looking for friends to help with leaves and storms.",
+  "My garden is my pride. Visit and leave a like :)",
+  "Saving gold for the biggest sofa in Maple Bay.",
+  "Thrift store hunter. One day I'll find something legendary.",
+  "I help everyone in my neighborhood. Hearts > gold.",
+  "Night owl. If my lights are on, come say hi.",
+  "Future mayor? Maybe. First I need a better desk.",
+  "Recycling is life. I turn scrap into treasure.",
+  "Quiet neighbor, loud music. Sorry!",
+  "I collect flowers of every color. Still missing purple.",
+  "Working from home and loving it.",
+  "Back after a long break! Did I miss anything?",
+  "Farmer at heart. Fresh crops every week.",
+];
+
 // Makes one made-up player and their house.
 //   i = a number that makes everything about them different (and always the same)
 function makePlayer(i, id, name, neighborhood, lot, hoursAway) {
@@ -90,6 +109,8 @@ function makePlayer(i, id, name, neighborhood, lot, hoursAway) {
     lot: lot,
     lastLogin: PAGE_OPENED - hoursAway * 3600000,
     look: lookFromSeed(i),
+    bio: PLAYER_BIOS[Math.floor(hash(i * 3.3 + 7) * PLAYER_BIOS.length)],
+    specialty: RULES.traits[Math.floor(hash(i * 6.1 + 4) * RULES.traits.length)].id,   // their best trait
     hearts: 4 + Math.floor(hash(i * 5.1 + 2) * 60),
     baseVisits: 3 + Math.floor(hash(i * 2.2 + 1) * 80),   // visits from other (made-up) players
     baseLikes: Math.floor(hash(i * 4.4 + 3) * 30),
@@ -133,6 +154,8 @@ function myPlayer() {
     lot: MY_LOT,
     lastLogin: state.loginLog[0] || Date.now(),
     look: state.character.look,
+    bio: state.bio,
+    specialty: bestTrait() ? bestTrait().id : null,      // phone.js
     hearts: state.friendship,
     baseVisits: 0,
     baseLikes: 0,
@@ -506,7 +529,9 @@ function drawNeighborhoodPanel(panel) {
   panel.innerHTML = `
     <b>${pixelIcon("map")} ${neighborhoodName(currentNeighborhood)}</b>
     <div class="small">${houses} houses · ${free} free lot${free === 1 ? "" : "s"}</div>
-    <div class="small">${currentNeighborhood === MY_NEIGHBORHOOD ? "Your neighborhood" : "Click a house to visit"}</div>`;
+    <div class="small">${currentNeighborhood === MY_NEIGHBORHOOD
+      ? "Your neighborhood · Leader: " + escapeHtml(currentLeaderName())   // election.js
+      : "Click a house to visit"}</div>`;
 }
 
 // Connects the panel's buttons and the map button. main.js calls this once.

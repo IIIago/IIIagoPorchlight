@@ -402,6 +402,15 @@ const PIXEL_ICONS = {
     p.rect(3, 7, 10, 8, "#e8a427");
     p.rect(7, 10, 2, 3, "#6d4320");
   },
+  elections(p) {   // a ballot box with a paper going in
+    p.rect(2, 7, 12, 8, "#3d7dd1");
+    p.rect(2, 7, 12, 2, "#5b9be6");
+    p.rect(5, 7, 6, 1, "#1d3f73");             // the slot
+    p.rect(6, 1, 5, 7, "#f4f1ea");             // the paper
+    p.rect(7, 3, 3, 1, "#8d99ae");
+    p.rect(7, 5, 2, 1, "#e63946");             // a red check mark
+    p.rect(5, 11, 6, 2, "#f4f1ea");            // the label
+  },
   visits(p) {  // an eye: how many times people looked at a house
     p.ellipse(8, 8, 7, 4, "#f4f1ea");
     p.ellipse(8, 8, 3, 3, "#3d7dd1");
