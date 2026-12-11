@@ -14,6 +14,7 @@ let studyTraitId = null;    // the trait picked in Study (null = the list of tra
 // Opens the computer, on a tab ("work" or "study") or the last one used
 function openComputer(tab) {
   if (Object.hasOwn(COMPUTER_TABS, tab)) computerTab = tab;
+  if (!isUnlocked(computerTab)) computerTab = "work";   // unlocks.js: Study opens at level 2
   document.getElementById("computer-popup").hidden = false;
   devLog("Computer: opened " + computerTab);
   refreshComputer();
@@ -34,8 +35,11 @@ function refreshComputer() {
     : "";
   if (back.innerHTML !== backHtml) back.innerHTML = backHtml;
 
-  const tabs = Object.entries(COMPUTER_TABS).map(([id, name]) =>
-    `<button class="look-tab ${id === computerTab ? "chosen" : ""}" data-computer-tab="${id}">${name}</button>`).join("");
+  // A locked tab (Study before level 2) shows a lock; clicking it says the level (unlocks.js)
+  const tabs = Object.entries(COMPUTER_TABS).map(([id, name]) => isUnlocked(id)
+    ? `<button class="look-tab ${id === computerTab ? "chosen" : ""}" data-computer-tab="${id}">${name}${isNewUnlock(id) ? ` <span class="new-tag">NEW</span>` : ""}</button>`
+    : `<button class="look-tab locked" data-computer-locked="${id}" title="${lockedText(id)}">🔒 ${name}</button>`).join("");
+  markUnlockSeen(computerTab);
   const html = `<div class="look-tabs">${tabs}</div>` + (computerTab === "study" ? drawStudyApp() : drawWorkApp());
 
   const content = document.getElementById("computer-content");
@@ -130,7 +134,9 @@ function setupComputer() {
     const trait = event.target.closest("[data-trait]");
     const study = event.target.closest("[data-study]");
 
-    if (tab && Object.hasOwn(COMPUTER_TABS, tab.dataset.computerTab)) {
+    const locked = event.target.closest("[data-computer-locked]");
+    if (locked) showMessage(lockedText(locked.dataset.computerLocked));
+    if (tab && Object.hasOwn(COMPUTER_TABS, tab.dataset.computerTab) && isUnlocked(tab.dataset.computerTab)) {
       computerTab = tab.dataset.computerTab;
       studyTraitId = null;
     }

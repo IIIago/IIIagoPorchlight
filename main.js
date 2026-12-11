@@ -6,6 +6,7 @@
 
 loadState();      // state.js:     load the save, or start a new game
 recordLogin();    // state.js:     write down this login (last login, Profile)
+setupUnlocks();   // unlocks.js:   your player level and what's open (others ask isUnlocked)
 setupPixelUi();   // ui-pixel.js:  draw the pixel-art frames and icons
 setupDevPanel();  // dev-panel.js: only does something with ?dev
 drawRoom();       // room.js:      draw the room and furniture
@@ -32,11 +33,13 @@ setupTripScenes(); // trip-scenes.js: the trip animation and the activity card
 setupHome();      // home.js:      the storage crate (catch up on time away), comfort chip
 setupCharacter(); // character.js: create the character and start it
 updateHealthLook(); // health.js:  show the health state on the character
+applyUnlocks();   // unlocks.js:   hide the buttons that aren't open yet (map, city, chat)
 
 // The game "tick": runs every second (1000 milliseconds).
 function gameTick() {
   checkActivity();  // activities.js: is a timer done? (also right after loading,
                     //                 for timers that ended while the page was closed)
+  checkPlayerLevel(); // unlocks.js:  a new level? celebrate it, open new things
   refreshPhone();   // phone.js:      keep the open app's numbers up to date
   refreshOutside(); // outside.js:    same for the window menu
   refreshComputer(); // computer.js:  same for the computer (the timers)

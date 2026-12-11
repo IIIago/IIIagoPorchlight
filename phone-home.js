@@ -9,6 +9,8 @@
 //     * drag an app onto an arrow and wait a moment to take it to another page.
 //   The check button (or closing the phone) ends edit mode. "Reset" = default order.
 // The order is saved in state.phoneApps (just app ids, checked on load).
+// Apps you haven't unlocked yet are hidden (unlocks.js). While there's a free
+// row, the level bar shows under the apps: your level and what opens next.
 // =========================================================
 
 const APP_ROW_HEIGHT = 88;   // one row of icons (icon + 2 lines of name + gap), in pixels
@@ -34,12 +36,24 @@ function appsPerPage() {
 }
 
 // Draws the current page of apps (phone.js showHomeScreen calls this)
+// The apps you can see: the open ones, in your order
+function visibleApps() {
+  return state.phoneApps.filter((id) => isUnlocked(PHONE_APPS.find((a) => a.id === id).unlock));
+}
+
+// Does the app (or one of its tabs) have a "NEW" tag? (unlocks.js)
+function appIsNew(app) {
+  const ids = [app.unlock, ...(app.tabs || []).map((tab) => tab.unlock)];
+  return ids.some((id) => id && isNewUnlock(id) && isUnlocked(id));
+}
+
 function drawAppPages() {
   const perPage = appsPerPage();
-  const pages = Math.max(1, Math.ceil(state.phoneApps.length / perPage));
+  const apps = visibleApps();
+  const pages = Math.max(1, Math.ceil(apps.length / perPage));
   phonePage = Math.min(Math.max(phonePage, 0), pages - 1);
 
-  const icons = state.phoneApps.slice(phonePage * perPage, (phonePage + 1) * perPage).map((id) => {
+  const icons = apps.slice(phonePage * perPage, (phonePage + 1) * perPage).map((id) => {
     const app = PHONE_APPS.find((a) => a.id === id);
     const classes = [
       appDrag && appDrag.moving && appDrag.id === id ? "dragging" : "",
@@ -49,6 +63,7 @@ function drawAppPages() {
       <button class="app-icon ${classes}" data-app="${id}">
         <span class="emoji">${pixelIcon(id, "big")}</span>
         ${APPS_WITH_BADGE.includes(id) ? `<span class="badge" hidden></span>` : ""}
+        ${appIsNew(app) ? `<span class="new-tag">NEW</span>` : ""}
         <span class="app-name">${app.name}</span>
       </button>`;
   }).join("");
@@ -61,7 +76,7 @@ function drawAppPages() {
     `<button class="page-arrow" data-page-step="${step}" ${off ? "disabled" : ""} title="${step < 0 ? "Previous" : "Next"} page">${pixelIcon("arrow", flip)}</button>`;
 
   document.getElementById("phone-screen").innerHTML = `
-    <div class="app-grid ${arrangingApps ? "arranging" : ""}">${icons}</div>
+    <div class="app-grid ${arrangingApps ? "arranging" : ""}">${icons}${levelBarFits(apps.length, perPage) ? drawLevelBar() : ""}</div>
     <div class="app-pages" ${pages === 1 ? 'style="visibility: hidden"' : ""}>
       ${arrow(-1, "", phonePage === 0)}
       <span class="page-dots">${dots}</span>
@@ -77,6 +92,12 @@ function drawAppPages() {
   updateMessageBadges();      // messages.js: the unread numbers
   updateQuestBadge();         // quests.js: requests you can deliver now
   updateNotificationBadge();  // notifications.js: ones you haven't seen
+}
+
+// The level bar (unlocks.js) takes one row: only on a single page with a free row,
+// and only while something is still locked (then it's also in the Profile)
+function levelBarFits(appCount, perPage) {
+  return nextUnlock() !== null && Math.ceil(appCount / 3) * 3 + 3 <= perPage;
 }
 
 // The pencil / check button
