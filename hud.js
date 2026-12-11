@@ -1,39 +1,122 @@
 // =========================================================
 // HUD ("heads-up display")
-// The bar at the top of the screen that is always visible:
-// gold, health and resources.
+// The bar at the top of the screen that is always visible.
+//   left:  your face (opens your Profile), gold, hearts
+//   right: comfort, health, weather, and the Bag
+// The Bag holds all your materials: one button instead of a long row
+// of numbers (decided 2026-12-11). When you get something, a small
+// "+6 wood" floats up from the bag (or from your gold / hearts).
 // Call updateHud() every time gold or resources change.
 // =========================================================
+
+// What the HUD showed last time, to see what changed: { gold: 80, hearts: 3, wood: 5, ... }
+let hudShown = null;
 
 function updateHud() {
   document.getElementById("gold").textContent = state.gold;
   updateHealthChip();
+  updateFaceButton();
 
-  // Your name (textContent: a name is player text, never HTML)
-  const nameChip = document.getElementById("player-name");
-  nameChip.innerHTML = pixelIcon("profile") + " ";
-  nameChip.append(state.name);   // append(text) adds it as plain text
-  nameChip.title = state.friendship + " hearts · #" + myFriendRank() + " Neighborhood Friend";
+  // Hearts: your friendship points (ranking.js), and your place in the ranking
+  const hearts = document.getElementById("hearts");
+  hearts.innerHTML = pixelIcon("heart") + " " + Number(state.friendship);
+  hearts.title = state.friendship + " hearts · #" + myFriendRank() + " Neighborhood Friend (click for the ranking)";
 
-  // Your job, e.g. [laptop] Freelancer
-  const job = RULES.professions[state.profession];
-  document.getElementById("profession").innerHTML = pixelIcon("profession") + " " + job.name;
+  document.getElementById("bag-button").innerHTML = pixelIcon("bag") + " Bag";
+  if (!document.getElementById("bag-panel").hidden) drawBag();   // open? keep its numbers right
 
-  // One small chip per resource: its pixel icon and the amount.
-  // Hover a chip to see the name.
-  const list = document.getElementById("resources");
-  list.innerHTML = "";
-  for (const name in state.resources) {
-    if (isSpecial(name)) continue;   // special materials share one chip (below)
-    const item = document.createElement("span");
-    item.className = "resource";
-    item.title = name;
-    item.innerHTML = pixelIcon(name) + "<b>" + Number(state.resources[name]) + "</b>";
-    list.appendChild(item);
-  }
-  list.insertAdjacentHTML("beforeend", specialChipHtml());   // blueprints.js: ✨ special materials
+  floatChanges();
 }
 
+// Your face: the top of your character, with today's look and health.
+// The tooltip says your name and job. textContent-safe: the name is in a title.
+function updateFaceButton() {
+  const img = document.getElementById("face-img");
+  const picture = getCharacterPicture("down", "stand", false);   // sprites-character.js (cached)
+  if (img.src !== picture) img.src = picture;
+  document.getElementById("face-button").title =
+    state.name + " · " + RULES.professions[state.profession].name + " (click for your profile)";
+}
+
+// ---------------------------------------------------------
+// The Bag
+// ---------------------------------------------------------
+
+// The groups in the bag: the Market's sections, then the special materials.
+// Anything new that isn't in a group yet goes to "Other".
+function bagGroups() {
+  const groups = Object.entries(RULES.market.sections).map(([name, things]) => [name, things]);
+  const specials = Object.values(RULES.special.materials).map((m) => m.id);
+  groups.push(["✨ Special (only from trips)", specials]);
+  const listed = groups.flatMap(([, things]) => things);
+  const other = Object.keys(state.resources).filter((thing) => !listed.includes(thing));
+  if (other.length) groups.push(["Other", other]);
+  return groups;
+}
+
+function drawBag() {
+  const html = bagGroups().map(([name, things]) => `
+    <h4>${name}</h4>
+    <div class="bag-items">
+      ${things.map((thing) => {
+        // SECURITY: names come from the save (it can be edited): escape them, never raw HTML
+        const name = escapeHtml(thingName(thing));
+        return `
+        <span class="bag-item" title="${name}">
+          ${pixelIcon(thing)} <span class="bag-name">${name}</span> <b>${Number(state.resources[thing]) || 0}</b>
+        </span>`;
+      }).join("")}
+    </div>`).join("");
+  const panel = document.getElementById("bag-panel");
+  if (panel.dataset.lastHtml !== html) {   // only redraw if something changed
+    panel.innerHTML = `<div class="popup-top"><b class="popup-title">${pixelIcon("bag")} Your bag</b></div>` + html;
+    panel.dataset.lastHtml = html;
+  }
+}
+
+function toggleBag() {
+  const panel = document.getElementById("bag-panel");
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) drawBag();
+}
+
+// ---------------------------------------------------------
+// Floating "+6 wood" when you get something
+// ---------------------------------------------------------
+function floatChanges() {
+  const now = { gold: state.gold, hearts: state.friendship, ...state.resources };
+  const before = hudShown;
+  hudShown = now;
+  if (!before) return;   // the first time: nothing "changed"
+
+  let resourceFloats = 0;
+  for (const thing of Object.keys(now)) {
+    const change = now[thing] - (before[thing] || 0);
+    if (!change) continue;
+    // Gold and hearts float from their own chip (up AND down, so you see what you spend).
+    // Materials float from the Bag, only when you GET them (crafting would be too many).
+    if (thing === "gold") floatText(change, "gold", "gold-box", 0);
+    else if (thing === "hearts") floatText(change, "heart", "hearts", 0);
+    else if (change > 0 && resourceFloats < 5) floatText(change, thing, "bag-button", resourceFloats++);
+  }
+}
+
+// One floating number: "+6 [wood icon]" rising from the element with this id
+function floatText(change, icon, fromId, i) {
+  const from = document.getElementById(fromId).getBoundingClientRect();
+  const el = document.createElement("span");
+  el.className = "float-gain " + (change > 0 ? "up" : "down");
+  el.innerHTML = (change > 0 ? "+" : "") + change + " " + pixelIcon(icon);
+  el.style.left = from.left + from.width / 2 + "px";
+  el.style.top = from.bottom + 4 + "px";
+  el.style.animationDelay = i * 0.25 + "s";   // several things: one after the other
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1800 + i * 250);
+}
+
+// ---------------------------------------------------------
+// Health chip
+// ---------------------------------------------------------
 // The health chip, e.g. "🤒 Sick 0:45". main.js also calls this every
 // second, so the time left counts down. Hover it to see the effects.
 function updateHealthChip() {
@@ -45,4 +128,24 @@ function updateHealthChip() {
   chip.textContent = info.icon + " " + info.name + timeLeft;
   chip.title = healthEffectsText(state.health.status);   // tooltip on hover
   chip.className = "health-chip " + state.health.status;  // colors in style.css
+}
+
+// ---------------------------------------------------------
+// Setup (main.js calls this once, before the first updateHud)
+// ---------------------------------------------------------
+function setupHud() {
+  document.getElementById("face-button").addEventListener("click", () => openAppTab("profile"));   // phone.js
+  document.getElementById("hearts").addEventListener("click", () => openAppTab("city", "ranking", "Neighborhood Friend"));
+  document.getElementById("bag-button").addEventListener("click", (event) => {
+    event.stopPropagation();   // don't let the "click outside" below close it right away
+    toggleBag();
+  });
+  // Click anywhere else, or Escape: close the bag
+  document.addEventListener("click", (event) => {
+    const panel = document.getElementById("bag-panel");
+    if (!panel.hidden && !panel.contains(event.target)) panel.hidden = true;
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") document.getElementById("bag-panel").hidden = true;
+  });
 }

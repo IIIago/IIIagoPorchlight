@@ -365,6 +365,16 @@ const PIXEL_ICONS = {
     p.rect(2, 13, 6, 2, "#8592a0");
   },
   // City and ranking (city.js, ranking.js)
+  bag(p) {         // a brown backpack with a pocket
+    p.rect(5, 1, 6, 2, "#6b3f1f");     // the handle
+    p.rect(6, 2, 4, 1, "#f8e7bd");
+    p.rect(3, 3, 10, 12, "#9a6233");   // the bag
+    p.rect(3, 3, 10, 2, "#b07a45");    // the top flap
+    p.rect(5, 8, 6, 5, "#c98b4f");     // the pocket
+    p.rect(5, 8, 6, 1, "#6b3f1f");
+    p.px(8, 9, "#ffd35a");             // a buckle
+    p.rect(3, 14, 10, 1, "#6b3f1f");
+  },
   heart(p) {
     p.ellipse(5, 6, 3, 3, "#e63946");
     p.ellipse(11, 6, 3, 3, "#e63946");

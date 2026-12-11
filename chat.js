@@ -7,7 +7,7 @@
 //
 // The chat box sits on the right of the screen. Closed, it shows only
 // the last 3 messages; click it to open it and write. The phone has a
-// Chat app too, with the same messages.
+// Messages app too (its Chat tab), with the same messages.
 //
 // For now the other players are made up: they say random things from the
 // lists below, and sometimes answer you. Messages are not saved (like a
@@ -216,7 +216,7 @@ function drawChatBox() {
   if (!shown.length) log.textContent = chatChannel === "local" && !chatPlace()
     ? "Local chat works inside a house." : "No messages yet. Say hi!";
   log.scrollTop = log.scrollHeight;                         // newest at the bottom
-  if (openAppId === "chat") refreshPhone();
+  if (openAppId === "messages") refreshPhone();   // the Chat tab is in the Messages app
 }
 
 function setChatChannel(channel) {
@@ -225,11 +225,9 @@ function setChatChannel(channel) {
   drawChatBox();
 }
 
-// Opens someone's profile in the phone (Search app)
+// Opens someone's profile in the phone (Friends app, "Find people" tab)
 function openPlayerProfile(id) {
-  if (document.getElementById("phone").hidden) togglePhone();
-  appSection = "player:" + id;                              // search.js checks the id
-  openApp("search");
+  openAppTab("friends", "search", "player:" + id);          // phone.js (search.js checks the id)
 }
 
 // Builds the box once. main.js calls this.
@@ -269,7 +267,7 @@ function setupChat() {
 }
 
 // ---------------------------------------------------------
-// The Chat app in the phone (same messages, bigger)
+// The Chat tab of the Messages app (same messages, bigger)
 // ---------------------------------------------------------
 function drawChatApp() {
   const chips = Object.entries(CHAT_CHANNELS).map(([id, c]) =>
