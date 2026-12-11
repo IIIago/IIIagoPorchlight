@@ -16,12 +16,14 @@ let gatherTraitId = null;
 function setupOutside() {
   document.getElementById("popup-close").addEventListener("click", closeOutside);
 
-  // One listener for everything inside the popup (event delegation)
-  document.getElementById("popup-content").addEventListener("click", (event) => {
+  // One listener for everything inside the popup (event delegation),
+  // including the back button in its top bar
+  document.getElementById("popup").addEventListener("click", (event) => {
     const traitButton = event.target.closest("[data-gather]");
     const tripButton = event.target.closest("[data-trip]");
     const backButton = event.target.closest("[data-back]");
 
+    if (!traitButton && !tripButton && !backButton) return;   // a click on nothing special
     if (traitButton) gatherTraitId = traitButton.dataset.gather;
     if (tripButton) startGather(gatherTraitId, Number(tripButton.dataset.trip));
     if (backButton) gatherTraitId = null;
@@ -47,6 +49,14 @@ function closeOutside() {
 // Draws the popup's content (main.js also calls this every second).
 function refreshOutside() {
   if (document.getElementById("popup").hidden) return;   // closed: nothing to do
+
+  // The back button shows only on a place's page (back to the list of places)
+  const placePage = gatherTraitId && !state.activity;
+  const back = document.getElementById("popup-back");
+  const backHtml = placePage
+    ? `<button class="round-back" data-back title="Back to all places">${pixelIcon("arrow")}${pixelIcon("city")}</button>`
+    : "";
+  if (back.innerHTML !== backHtml) back.innerHTML = backHtml;
 
   const html = drawOutsideMenu();
   const content = document.getElementById("popup-content");
@@ -104,7 +114,6 @@ function drawOutsideMenu() {
   }
 
   return `
-    <button class="back" data-back>← All places</button>
     <h3>${place.icon} ${place.place} · ${trait.icon} ${trait.name} Lv ${level}</h3>
     <p class="small">Each level brings +${RULES.gathering.bonusPerLevel * 100}% materials.
       Short trips give more per hour!</p>

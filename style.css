@@ -330,16 +330,19 @@ button { font-family: inherit; }
   scrollbar-color: #9a6233 transparent;
 }
 
-/* The home button under the screen: a small square */
+/* The ROUND home button under the screen (a pixel-art circle) */
 #phone-home {
-  width: 30px;
-  height: 18px;
+  width: 28px;
+  height: 28px;
   margin: 6px auto 0;
-  background: #454e6b;
-  border: 3px solid #1b1c2e;
+  padding: 0;
+  border: none;
+  background: var(--px-homeButton) center / 100% 100%;
+  image-rendering: pixelated;
   cursor: pointer;
 }
-#phone-home:hover { background: #6a7699; }
+#phone-home:hover { background-image: var(--px-homeButtonHover); }
+#phone-home:active { translate: 0 1px; }
 
 /* Home screen: 3 app icons per row */
 .app-grid {
@@ -371,8 +374,37 @@ button { font-family: inherit; }
 }
 .app-icon:hover .emoji { border-image-source: var(--px-buttonHover); }
 
-/* Inside an app */
-.app-title { margin: 2px 0 8px; font-size: 18px; color: #6b3f1f; }
+/* Inside an app: the top bar with the back button and the app's name.
+   "sticky" keeps it at the top of the screen while you scroll. */
+.app-bar {
+  position: sticky;
+  top: -2px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 -4px 6px;
+  padding: 2px 4px 4px;
+  background: #f8e7bd;
+  border-bottom: 2px dotted #d4b077;
+}
+.app-title { margin: 0; font-size: 18px; color: #6b3f1f; }
+
+/* The back button: a round orange "pill" with an arrow and an icon */
+.round-back {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 0 2px;
+  border: 10px solid transparent;
+  border-image: var(--px-round) 5 fill / 10px;
+  background: none;
+  cursor: pointer;
+  image-rendering: pixelated;
+}
+.round-back .px-icon { width: 16px; height: 16px; margin: -6px 0; }
+.round-back:hover { border-image-source: var(--px-roundHover); }
+.round-back:active { translate: 0 1px; }
 #phone-screen h3 { margin: 8px 0 4px; font-size: 14px; color: #9a6233; }
 .coming-soon { margin-top: 40px; text-align: center; opacity: 0.8; }
 .profile-list { margin: 0; padding: 0; list-style: none; }
@@ -451,7 +483,8 @@ button { font-family: inherit; }
   text-align: left;
   z-index: 60;
 }
-.popup-top { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 17px; color: #6b3f1f; }
+.popup-top { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 17px; color: #6b3f1f; }
+.popup-title { flex: 1; }
 #popup h3 { margin: 8px 0 4px; font-size: 14px; color: #9a6233; }
 #popup .shift span { font-size: 12px; }
 #popup .shift:hover { border-image-source: var(--px-buttonGreen); }

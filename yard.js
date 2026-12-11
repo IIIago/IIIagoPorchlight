@@ -119,7 +119,7 @@ function drawGardenApp() {
   }
 
   // 2. One section: its decorations
-  html += `<button class="back" data-back>← All sections</button><h3>${appSection}</h3>`;
+  html += `<h3>${appSection}</h3>`;
   for (const id of inSection(appSection)) {
     const decor = items[id];
     const reason = whyCantBuy(id);

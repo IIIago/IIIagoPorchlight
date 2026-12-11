@@ -2,7 +2,7 @@
 
 ## About me
 - I'm a beginner learning game development, Git and web security.
-- Explain what you change and why, in simple words.
+- Explain what you change and why.
 - Keep code small, readable and commented.
 
 ## The game

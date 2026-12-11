@@ -108,11 +108,7 @@ function setupPhone() {
       startStudy(studyTraitId, Number(studyButton.dataset.study));
       refreshPhone();
     }
-    if (backButton) {
-      studyTraitId = null;                         // back to the trait list
-      appSection = null;                           // back to the section list
-      refreshPhone();
-    }
+    if (backButton) goBack();
   });
 
   // The Escape key closes the phone too
@@ -161,7 +157,14 @@ function openApp(appId) {
       <small>Roadmap step ${app.comingInStep}</small>
     </p>`;
 
-  const html = `<h2 class="app-title">${pixelIcon(app.id)} ${app.name}</h2>${content}`;
+  // The top bar: a back button and the app's name. It stays at the top
+  // even when you scroll down (position: sticky in style.css).
+  const html = `
+    <div class="app-bar">
+      ${drawBackButton(app)}
+      <h2 class="app-title">${pixelIcon(app.id)} ${app.name}</h2>
+    </div>
+    ${content}`;
 
   // Only replace the screen if something changed. Replacing it destroys
   // the buttons, so a click at that exact moment would get lost.
@@ -169,6 +172,35 @@ function openApp(appId) {
   if (screen.dataset.lastHtml !== html) {
     screen.innerHTML = html;
     screen.dataset.lastHtml = html;
+  }
+}
+
+// Is the app showing a page INSIDE it (a section, a trait)?
+function onInnerPage() {
+  return appSection !== null || studyTraitId !== null;
+}
+
+// The back button: an arrow plus the icon of WHERE it takes you.
+//   inside a section -> the app's icon (back to the app's first page)
+//   on the first page -> the menu icon (back to the home screen)
+function drawBackButton(app) {
+  const where = onInnerPage() ? app.name : "menu";
+  const icon = onInnerPage() ? app.id : "home";
+  return `
+    <button class="round-back" data-back title="Back to ${where}">
+      ${pixelIcon("arrow")}${pixelIcon(icon)}
+    </button>`;
+}
+
+// One step back: from a section to the app's first page,
+// or from the app's first page to the home screen.
+function goBack() {
+  if (onInnerPage()) {
+    studyTraitId = null;
+    appSection = null;
+    refreshPhone();
+  } else {
+    showHomeScreen();
   }
 }
 
@@ -325,7 +357,6 @@ function drawStudyApp() {
   }
 
   return `
-    <button class="back" data-back>← All traits</button>
     <h3>${trait.icon} ${trait.name} · Level ${level}</h3>
     <div class="progress"><div style="width: ${percent}%"></div></div>
     <p class="small">${xp} / ${levelEnd} XP to level ${level + 1}</p>
@@ -356,7 +387,7 @@ function drawCraftApp() {
   }
 
   // 2. One section: its recipes
-  let html = `<button class="back" data-back>← All sections</button><h3>${appSection}</h3>${roomCount}`;
+  let html = `<h3>${appSection}</h3>${roomCount}`;
   for (const id of inSection(appSection)) {
     const recipe = recipes[id];
     const level = recipe.trait ? ` · ${getTrait(recipe.trait).icon} Lv ${recipe.level}` : "";
