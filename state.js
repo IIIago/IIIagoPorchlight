@@ -60,11 +60,13 @@ function createNewState() {
     bio: "",
 
     // Friends and private messages (messages.js)
-    //   friends  -> player ids, e.g. ["n0", "h2-4"]
+    //   friends  -> player ids, e.g. ["n0", "h2-4"] (both accepted)
+    //   friendRequests -> waiting requests: { sent: { n3: time }, received: { h1-2: time } }
     //   messages -> one conversation per player: { n0: [{ from: "me" | "them", text, at }] }
     //   unread   -> how many new messages from each player: { n0: 2 }
     //   welcomed -> a neighbor already sent you the welcome message
     friends: [],
+    friendRequests: { sent: {}, received: {} },
     messages: {},
     unread: {},
     welcomed: false,
@@ -293,6 +295,11 @@ function loadState() {
       if (typeof state.bio !== "string") state.bio = "";
       // Friends and messages (messages.js checks the ids again)
       if (!Array.isArray(state.friends)) state.friends = [];
+      if (!state.friendRequests || typeof state.friendRequests !== "object") state.friendRequests = { sent: {}, received: {} };
+      for (const box of ["sent", "received"]) {
+        const value = state.friendRequests[box];
+        if (!value || typeof value !== "object" || Array.isArray(value)) state.friendRequests[box] = {};
+      }
       for (const field of ["messages", "unread"]) {
         if (!state[field] || typeof state[field] !== "object" || Array.isArray(state[field])) state[field] = {};
       }

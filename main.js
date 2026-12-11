@@ -18,6 +18,7 @@ setupNeighborhood(); // neighborhood.js: the map button and repairs
 setupCityMap();   // city-map.js:  the city button and clicks on the city
 checkElections(); // election.js:  count the votes if a new mandate started while you were away
 setupChat();      // chat.js:      the chat box on the right
+setupFriends();   // friends.js:   check saved friends and requests
 setupMessages();  // messages.js:  check saved messages, a welcome from a neighbor
 setupCharacter(); // character.js: create the character and start it
 updateHealthLook(); // health.js:  show the health state on the character
@@ -35,6 +36,7 @@ function gameTick() {
   checkTaxes();     // city.js:       time to pay city taxes?
   checkElections(); // election.js:   a new mandate? count the votes
   chatTick();       // chat.js:       made-up players talk
+  friendsTick();    // friends.js:    now and then someone sends you a friend request
   drawScenePanel(); // neighborhood.js: keep the repair button up to date
 }
 gameTick();                     // once right now

@@ -88,6 +88,9 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Chat box on the right (closed = last 3 lines, click to open) with Local (same house), Neighborhood, City and
   Global channels; Chat app in the phone. Messages app: private conversations with anyone, "Message" and
   "Add friend" on profiles, unread badges, a welcome message from a neighbor. Made-up players chat and reply.
+- Friend requests (must be accepted, never instant), a Friends app (Friends + Requests tabs, Message and Visit
+  buttons), Direct Messages with an Inbox (friends) and a quiet Requests folder (non-friends: no red number,
+  no pop-up). The red number now only shows when something is really unread.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -291,7 +294,7 @@ they hate feeling pushed to pay to finish a set.
 ## Phone (main menu)
 - The character's phone is the in-game hub.
 - Apps now: Work, Study, Craft, Appearance, Garden, Market (with a Pharmacy section), City, Ranking, Chat,
-  Messages, Search, Elections, Profile. Coming: Friends (a full friends page; "Add friend" already exists). (Pharmacy is a Market section, not its own app: decided 2026-12-11.)
+  Direct Messages, Friends, Search, Elections, Profile. (Pharmacy is a Market section, not its own app: decided 2026-12-11.)
 - **Navigation:** every app page has a round back button at the top (an arrow + the icon of where it goes:
   the menu, or the app's first page). The top bar stays visible while scrolling.
   The phone's home button is round. The city popup has the same back button.
@@ -383,9 +386,16 @@ they hate feeling pushed to pay to finish a set.
 - **Chat** in 4 channels: Local (people in the same house), Neighborhood, City, Global. A box on the right of the
   screen: closed it shows the last 3 messages, click to open, switch channels and write. Also a Chat app.
   Click a name to open that player's profile. Chat is not saved (like a chat room).
-- **Messages app:** private conversations with any player (from their profile or a name in the chat).
-  **Friends:** "Add friend" on profiles; friends come first in Messages. Unread messages show a red number on
-  the phone and the app. Conversations are saved (last 50 messages each).
+- **Direct Messages app:** private conversations with any player (from their profile or a name in the chat).
+  Conversations are saved (last 50 messages each).
+- **Friends (decided 2026-12-11):** "Add friend" sends a **request**; the other player must accept (never
+  instant). You can cancel a sent request; declining is silent. Friends app: your friends (Message, Visit) and
+  a Requests tab (received + sent). Up to 100 friends, up to 20 requests waiting at once.
+- **Anti-spam for famous players (decided 2026-12-11):** Direct Messages has two folders. **Inbox** = friends:
+  red number and a pop-up. **Requests** = everyone else: a small grey count, no red number, no pop-up, read
+  when you want. Becoming friends moves the conversation to the Inbox.
+- Later anti-spam options (not chosen yet): a stranger can send only 3 messages until you reply; a
+  "who can message me" setting (everyone / friends / nobody); daily message limits per account; block.
 - Rules: 200 characters per chat message, 300 per private message, a short wait between messages (no spam).
 - For now made-up players talk and answer with canned lines (active players answer, away sometimes, inactive never).
 - **Security:** chat is player text, the riskiest input: always shown as text, never HTML. On the server:
@@ -478,6 +488,7 @@ they hate feeling pushed to pay to finish a set.
    Pharmacy as a Market section (done).
    Then: appearance makeover: many more face, hair and clothes styles, arrows, face zoom (done).
    Then: appearance one part at a time, chat (4 channels), Messages app and friends (done).
+   Then: friend requests + Friends app, Direct Messages Inbox/Requests folders, real unread red dot (done).
    **Next:** pet adoption center + rare finds on city trips (see "Luck and collecting"). Browser prototype first,
    rolls move to the server in step 9.
 9. Google sign-in, server, database, API. Move rules to the server.
