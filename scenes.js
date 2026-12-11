@@ -5,7 +5,8 @@
 //   "yard"         your house seen from the street
 //   "neighborhood" your street seen from above (neighborhood.js)
 //   "visit"        a neighbor's yard
-// The character goes where you look (except the neighborhood map).
+//   "city"         the whole city seen from above (city-map.js)
+// The character goes where you look (except the two maps).
 //
 // Each scene says:
 //   picture()   -> its background (wall/floor, or house/street)
@@ -77,6 +78,20 @@ const SCENES = {
     exitSpot: { x: 320, y: 210 },
     doorSpot: { x: 320, y: 210 },
   },
+  city: {
+    outdoor: true,
+    info: () => "The city of " + CITY.name + ". Click a neighborhood or a building.",
+    picture: () => drawCityPicture(currentWeather()),
+    objects: () => [],
+    colors: () => ({}),
+    hotspots: [],
+    extras: (roomEl) => drawCityExtras(roomEl),   // buildings, neighborhoods, cars
+    walkArea: { x1: 0, x2: 640, y1: 0, y2: 400 },
+    wanderArea: { x1: 300, x2: 340, y1: 200, y2: 220 },
+    entrySpot: { x: 320, y: 210 },
+    exitSpot: { x: 320, y: 210 },
+    doorSpot: { x: 320, y: 210 },
+  },
   visit: {
     outdoor: true,
     info: () => "Visiting " + visitedHouse().name + "'s house",
@@ -119,13 +134,14 @@ function enterScene(name) {
   if (!Object.hasOwn(SCENES, name) || name === currentScene) return;
   if (name === "visit" && !visitedHouse()) return;   // visiting nobody
   if (editingLayout) toggleEditLayout();   // finish editing first (layout.js)
+  if (cityEditing) toggleCityEdit();       // the mayor's edit mode too (city-map.js)
   if (name !== "visit") visitingId = null;
 
   currentScene = name;
   closeOutside();
   drawRoom();                              // room.js: draws the current scene
   startNeighbors(name === "yard" || name === "visit");   // yard.js: people walking by
-  character.el.hidden = name === "neighborhood";          // the map has no character
+  character.el.hidden = name === "neighborhood" || name === "city";   // the maps have no character
 
   // Where the character appears: out in the city, busy inside, or at the door
   const scene = SCENES[name];

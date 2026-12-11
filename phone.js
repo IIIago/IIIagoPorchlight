@@ -18,6 +18,7 @@ const PHONE_APPS = [
   { id: "friends",  name: "Friends",  icon: "👥", comingInStep: 11 },
   { id: "city",     name: "City",     icon: "🏙️", draw: drawCityApp },
   { id: "ranking",  name: "Ranking",  icon: "🏆", draw: drawRankingApp },
+  { id: "search",   name: "Search",   icon: "🔍", draw: drawSearchApp },
   { id: "pharmacy", name: "Pharmacy", icon: "💊", comingInStep: 13 },
   { id: "profile",  name: "Profile",  icon: "👤", draw: drawProfileApp },
 ];
@@ -64,6 +65,9 @@ function setupPhone() {
     }
 
     if (renameButton) renameFromProfile();
+    if (event.target.closest("[data-search]")) runSearch();                 // search.js
+    const visitButton = event.target.closest("[data-visit-nh]");
+    if (visitButton) visitFromSearch(visitButton.dataset.visitNh, visitButton.dataset.visitHouse);
     const sectionButton = event.target.closest("[data-section]");
     const buyButton = event.target.closest("[data-buy]");
     const sellButton = event.target.closest("[data-sell]");
@@ -124,6 +128,7 @@ function setupPhone() {
   // Enter in the name box = the Save button
   document.getElementById("phone-screen").addEventListener("keydown", (event) => {
     if (event.key === "Enter" && event.target.id === "name-input") renameFromProfile();
+    if (event.key === "Enter" && event.target.id === "search-input") runSearch();
   });
 
   // The Escape key closes the phone too
@@ -450,11 +455,19 @@ function drawProfileApp() {
       <li><span>⭐ Specialty</span> <b>${best ? best.icon + " " + best.name : "None yet"}</b></li>
       <li><span>${getHealth().icon} Health</span> <b>${getHealth().name}</b></li>
       <li><span>${pixelIcon("gold")} Gold</span> <b>${state.gold}</b></li>
+      <li><span>${pixelIcon("profile")} Player id</span> <b>#${state.playerId}</b></li>
+      <li><span>${pixelIcon("visits")} House visits</span> <b>${findHouse("me").visits}</b></li>
+      <li><span>${pixelIcon("like")} House likes</span> <b>${findHouse("me").likes}</b></li>
       <li><span>${pixelIcon("heart")} Hearts</span> <b>${state.friendship} · #${myFriendRank()} Neighborhood Friend</b></li>
     </ul>
     <p class="small">Effects: ${healthEffectsText(state.health.status)}</p>
     <h3>Resources</h3>
     <ul class="profile-list">${resources}</ul>
+    <h3>Login history</h3>
+    <p class="small">Other players can see your last login.</p>
+    <ul class="profile-list login-log">${state.loginLog
+      .map((time, i) => `<li><span>${new Date(time).toLocaleString()}</span> <b>${i === 0 ? "now" : timeAgo(time)}</b></li>`)
+      .join("")}</ul>
     ${drawTraitList(false)}`;
 }
 

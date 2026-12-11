@@ -121,10 +121,15 @@ function showFloatingReward(x, y, got) {
   setTimeout(() => el.remove(), 1400);   // the animation (style.css) lasts 1.4 s
 }
 
-// Every second (main.js): leaves fall in every yard. Redraw the ones on screen.
+// Every second (main.js): leaves fall in the yards of your neighborhood, the
+// neighborhood on the map, and the yard you're visiting. Redraw the ones on screen.
+// (Other neighborhoods catch up when you look at them: growLeaves counts the time.)
 function tickLeaves() {
+  const ids = new Set(housesIn(MY_NEIGHBORHOOD).map((h) => h.id));
+  if (currentScene === "neighborhood") housesIn(currentNeighborhood).forEach((h) => ids.add(h.id));
+  if (visitingId) ids.add(visitingId);
   const changed = [];
-  for (const house of ["me", ...NEIGHBORS.map((n) => n.id)]) {
+  for (const house of ids) {
     if (growLeaves(house)) changed.push(house);
   }
   const shown = shownYardId();
