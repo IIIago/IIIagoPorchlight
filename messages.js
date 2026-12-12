@@ -57,10 +57,13 @@ function unreadIn(folder) {
 }
 
 // Adds one message to a conversation (and forgets the oldest ones)
-function addMessage(id, from, text) {
+// open: a button under the message (only Ana's, ana-chat.js), or nothing
+function addMessage(id, from, text, open = null) {
   if (!Object.hasOwn(state.messages, id)) state.messages[id] = [];
   const list = state.messages[id];
-  list.push({ from: from, text: text, at: Date.now() });
+  const message = { from: from, text: text, at: Date.now() };
+  if (open && Object.hasOwn(ANA_LINKS, open)) message.open = open;
+  list.push(message);
   if (list.length > RULES.messages.keep) list.shift();
 }
 
@@ -86,6 +89,7 @@ function sendMessage(id, rawText) {
 // A made-up player answers (or not, if they're away or gone).
 // Strangers see your message in THEIR requests folder, so they answer less often.
 function scheduleReply(id, yourText) {
+  if (isAna(id)) return scheduleAnaReply(yourText);   // ana-chat.js: your guide always answers
   const player = messagePlayer(id);
   const status = activityStatus(player.lastLogin);
   if (isMovedOut(player) || status === "inactive") return;   // they don't play anymore
@@ -101,10 +105,10 @@ function scheduleReply(id, yourText) {
 
 // A message arrives: save it, count it as unread (unless you're reading
 // that conversation right now). Only FRIENDS get a pop-up and a red number.
-function receiveMessage(id, text) {
+function receiveMessage(id, text, open = null) {
   const player = messagePlayer(id);
   if (!player) return;
-  addMessage(id, "them", text);
+  addMessage(id, "them", text, open);
   const reading = openAppId === "messages" && appSection === "dm:" + id && !document.getElementById("phone").hidden;
   if (!reading) {
     state.unread[id] = unreadFrom(id) + 1;
@@ -187,6 +191,7 @@ function drawConversation(player) {
   }
   const bubbles = conversation(player.id).map((m) => `
     <div class="bubble ${m.from === "me" ? "mine" : ""}">${escapeHtml(m.text)}
+      ${m.open && Object.hasOwn(ANA_LINKS, m.open) ? `<button class="craft-button ana-link" data-ana-open="${m.open}">${ANA_LINKS[m.open].label}</button>` : ""}
       <span class="bubble-time">${new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
     </div>`).join("");
   setTimeout(() => {                                        // newest at the bottom
@@ -230,6 +235,9 @@ function messagesClick(event) {
   if (row && messagePlayer(row.dataset.dm)) { appSection = "dm:" + row.dataset.dm; refreshPhone(); }
   if (send) sendMessageFromPhone(send.dataset.dmSend);
   if (open) openConversation(open.dataset.dmOpen);
+  // A button under Ana's answer (ana-chat.js). SECURITY: only the keys in ANA_LINKS run.
+  const link = event.target.closest("[data-ana-open]");
+  if (link && Object.hasOwn(ANA_LINKS, link.dataset.anaOpen)) ANA_LINKS[link.dataset.anaOpen].go();
 }
 
 // main.js calls this once (after setupFriends)
@@ -242,7 +250,8 @@ function setupMessages() {
     if (!Array.isArray(state.messages[id])) state.messages[id] = [];
     state.messages[id] = state.messages[id]
       .filter((m) => m && (m.from === "me" || m.from === "them") && typeof m.text === "string")
-      .map((m) => ({ from: m.from, text: m.text.slice(0, RULES.messages.maxLength), at: Number(m.at) || 0 }));
+      .map((m) => ({ from: m.from, text: m.text.slice(0, RULES.messages.maxLength), at: Number(m.at) || 0,
+        ...(typeof m.open === "string" && Object.hasOwn(ANA_LINKS, m.open) ? { open: m.open } : {}) }));
   }
 
   sendWelcome();
@@ -250,13 +259,14 @@ function setupMessages() {
   updateMessageBadges();
 }
 
-// A neighbor welcomes you: a message and a friend request. Only once,
-// when the neighbors open (level 5, unlocks.js calls this too).
+// Ana (tutorial.js) welcomes you: a message and a friend request. Only once.
+// The tutorial does it in its "friend" step; this is for players who skipped it
+// (tutorial.js calls it then) or older saves.
 function sendWelcome() {
-  if (state.welcomed || !isUnlocked("social")) return;
+  if (state.welcomed || !state.tutorial || tutorialActive()) return;   // a brand-new save: Ana does it in the tutorial
   state.welcomed = true;
   saveState();
-  const neighbor = myNeighbors().find((n) => activityStatus(n.lastLogin) === "active");
+  const neighbor = tutorialGuide();
   if (neighbor) setTimeout(() => {
     receiveMessage(neighbor.id, "Hi " + state.name + "! Welcome to " + neighborhoodName(MY_NEIGHBORHOOD)
       + ". I sent you a friend request :)");

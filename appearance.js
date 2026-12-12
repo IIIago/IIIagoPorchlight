@@ -134,16 +134,20 @@ function drawStepRow(title, field) {
   const looking = tryOn && tryOn.field === field ? tryOn.value : state.character.look[field];
   const current = Object.hasOwn(options, looking) ? looking : ids[0];
   const locked = lookLocked(field, current);
+  const fresh = isNewLook(field + ":" + current);   // unlocks.js: just opened? say it once, then it's seen
+  if (fresh) seeLater(field + ":" + current);
+  // Looking at a style you CAN wear (e.g. the chip jumped to a new hat): a button to put it on
+  const wear = tryOn && tryOn.field === field && !locked ? `<button class="craft-button" data-look-wear="${field}">👕 Wear it</button>` : "";
   return `
     <div class="look-step">
       <button class="step-arrow" data-look-step="${field}" data-step="-1" title="Previous">${pixelIcon("arrow")}</button>
       <div class="step-label">
         <span class="small">${title}</span>
-        <b>${locked ? "🔒 " : ""}${options[current]}</b>
+        <b>${locked ? "🔒 " : ""}${options[current]}${fresh ? ` <span class="new-tag">NEW</span>` : ""}</b>
         <span class="small">${locked ? "Needs: " + locked : ids.indexOf(current) + 1 + " / " + ids.length}</span>
       </div>
       <button class="step-arrow" data-look-step="${field}" data-step="1" title="Next">${pixelIcon("arrow", "flip")}</button>
-    </div>`;
+    </div>${wear}`;
 }
 
 // One little colored square per color
@@ -156,6 +160,10 @@ function drawColorRow(title, field) {
   }
   return `<div class="look-colors"><span class="small">${title}</span><div class="look-row">${swatches}</div></div>`;
 }
+
+// "NEW" tags (unlocks.js): does a tab have a part with a new style?
+const newTag = (yes) => (yes ? ` <span class="new-tag">NEW</span>` : "");
+const partsWithNew = (parts) => Object.values(parts).some((p) => p.style && hasNewLook(p.style + ":"));
 
 function drawAppearanceApp() {
   const parts = LOOK_PARTS[lookTab];
@@ -177,9 +185,9 @@ function drawAppearanceApp() {
   const preview = getCharacterPicture("down", "stand", false, previewLook());   // a locked style you try on shows too
 
   const tabs = Object.keys(LOOK_PARTS).map((tab) =>
-    `<button class="look-tab ${tab === lookTab ? "chosen" : ""}" data-look-tab="${tab}">${tab}</button>`).join("");
+    `<button class="look-tab ${tab === lookTab ? "chosen" : ""}" data-look-tab="${tab}">${tab}${newTag(partsWithNew(LOOK_PARTS[tab]))}</button>`).join("");
   const chips = Object.entries(parts).map(([id, p]) =>
-    `<button class="look-chip ${id === partId ? "chosen" : ""}" data-look-part="${id}">${p.name}</button>`).join("");
+    `<button class="look-chip ${id === partId ? "chosen" : ""}" data-look-part="${id}">${p.name}${newTag(p.style && hasNewLook(p.style + ":"))}</button>`).join("");
 
   // The open part: its arrows and/or its colors
   const wearsDress = TOPS[state.character.look.top] && TOPS[state.character.look.top].skirt;
@@ -220,7 +228,19 @@ function appearanceClick(event) {
   const chip = event.target.closest("[data-look-part]");
   if (step) stepLook(step.dataset.lookStep, Number(step.dataset.step));
   if (tab || chip) tryOn = null;   // another part: stop trying on
+  const wear = event.target.closest("[data-look-wear]");
   if (tab && Object.hasOwn(LOOK_PARTS, tab.dataset.lookTab)) lookTab = tab.dataset.lookTab;
-  if (chip && Object.hasOwn(LOOK_PARTS[lookTab], chip.dataset.lookPart)) lookPart[lookTab] = chip.dataset.lookPart;
-  if (step || tab || chip) refreshPhone();
+  if (chip && Object.hasOwn(LOOK_PARTS[lookTab], chip.dataset.lookPart)) {
+    lookPart[lookTab] = chip.dataset.lookPart;
+    // A part with a NEW style: show it on you right away (you still pick "Wear it")
+    const field = LOOK_PARTS[lookTab][lookPart[lookTab]].style;
+    const fresh = field && state.newLooks.find((key) => key.startsWith(field + ":"));
+    if (fresh) tryOn = { field, value: fresh.slice(field.length + 1) };
+  }
+  if (wear && tryOn && tryOn.field === wear.dataset.lookWear) {   // setLook checks it's allowed
+    setLook(tryOn.field, tryOn.value);
+    tryOn = null;
+    playSound("pop");
+  }
+  if (step || tab || chip || wear) refreshPhone();
 }

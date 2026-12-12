@@ -39,12 +39,12 @@ const PHONE_APPS = [
   ] },
   { id: "pets",     name: "Pets",     icon: "🐾", draw: drawPetsApp, unlock: "pets" },
   // Apps with TABS: several small apps in one (decided 2026-12-11, fewer icons)
-  { id: "friends",  name: "Friends",  icon: "👥", unlock: "social", tabs: [
+  { id: "friends",  name: "Friends",  icon: "👥", tabs: [   // open from level 1: a social game (2026-12-12)
     { id: "list",     name: "Friends",     draw: drawFriendList },                     // friends.js
     { id: "requests", name: "Requests",    draw: drawFriendRequests, badge: () => redBadge(pendingRequests()) },
     { id: "search",   name: "Find people", draw: drawSearchApp },                      // search.js
   ] },
-  { id: "messages", name: "Messages", icon: "✉️", unlock: "social", tabs: [
+  { id: "messages", name: "Messages", icon: "✉️", tabs: [
     { id: "Inbox",    name: "Inbox",    draw: () => drawMessagesApp("Inbox"),          // messages.js
       badge: () => redBadge(unreadIn("Inbox")) },
     { id: "Requests", name: "Requests", draw: () => drawMessagesApp("Requests"),
@@ -113,6 +113,7 @@ const quietCount = (n) => (n ? ` <span class="quiet-count">${n}</span>` : "");
 
 // Which app is open right now (null = home screen)
 let openAppId = null;
+let lastPhonePage = "";   // the page drawn last (for the NEW tags, unlocks.js)
 
 
 // The SECTION open in the Craft or Market app
@@ -251,12 +252,18 @@ function togglePhone() {
   phone.hidden = !phone.hidden;
   playSound(phone.hidden ? "close" : "open");   // sound.js
   if (!phone.hidden) showHomeScreen();   // always open on the home screen
-  else stopArrangingApps();              // phone-home.js: closing ends edit mode
+  else {
+    stopArrangingApps();                 // phone-home.js: closing ends edit mode
+    flushSeen();                         // unlocks.js: the NEW things you looked at are seen
+    lastPhonePage = "";
+  }
 }
 
 // The home screen: a grid with one button per app.
 function showHomeScreen() {
   openAppId = null;
+  flushSeen();            // unlocks.js: back home, the NEW things you looked at are seen
+  lastPhonePage = "";
   updatePhoneClock();
 
   document.getElementById("phone-screen").dataset.lastHtml = "";   // forget the last app screen
@@ -274,6 +281,10 @@ function openApp(appId) {
   // An app with tabs: the tabs (not on an inner page, which has its back button) + the open tab.
   // Otherwise the app's draw function, or "coming soon".
   const tab = app.tabs ? currentTab(app) : null;
+  // Another page than last time? The NEW things you saw there are seen now (unlocks.js)
+  const page = [appId, tab && tab.id, appSection, lookTab, lookPart[lookTab]].join("|");
+  if (page !== lastPhonePage) flushSeen();
+  lastPhonePage = page;
   markUnlockSeen(app.unlock);              // unlocks.js: you tried it, no more "NEW"
   if (tab) markUnlockSeen(tab.unlock);
   const content = tab ? (onInnerPage() ? "" : drawAppTabs(app, tab)) + tab.draw() : app.draw ? app.draw() : `
@@ -465,7 +476,8 @@ function drawCraftApp() {
     for (const section of RULES.crafting.sections) {
       const ids = inSection(section);
       const ready = ids.filter((id) => whyCantCraft(id) === "").length;   // how many you could make now
-      html += sectionButton(section, furnitureThumb(ids[0]), ids.length + " items" + (ready ? ` · <b>✅ ${ready}</b>` : ""));
+      const fresh = ids.some((id) => isNewLook("recipe:" + id)) ? ` <span class="new-tag">NEW</span>` : "";   // unlocks.js
+      html += sectionButton(section, furnitureThumb(ids[0]), ids.length + " items" + (ready ? ` · <b>✅ ${ready}</b>` : "") + fresh);
     }
     return html;
   }
@@ -476,6 +488,8 @@ function drawCraftApp() {
   const shown = inSection(appSection).filter((id) => CRAFT_FILTERS[craftFilter].keep(id));
   let html = `<h3>${appSection}</h3>${drawHireStatus()}${roomCount}${beginnerSpeedTag()}<div class="look-chips">${chips}</div>`;
   if (!shown.length) html += `<p class="small">Nothing here with this filter. Try "All".</p>`;
+  // You saw the new furniture of this section: no more "NEW" next time (unlocks.js)
+  shown.forEach((id) => seeLater("recipe:" + id));
   for (const id of shown) {
     const recipe = recipes[id];
     const level = recipe.trait ? ` · ${getTrait(recipe.trait).icon} Lv ${recipe.level}` : "";
@@ -486,7 +500,7 @@ function drawCraftApp() {
         <div class="recipe-top">
           ${furnitureThumb(id)}
           <div class="recipe-name">
-            <b>${recipe.name}</b>
+            <b>${recipe.name}${isNewLook("recipe:" + id) ? ` <span class="new-tag">NEW</span>` : ""}</b>
             <span class="small">⏱ ${formatTime(Math.round(activitySeconds(craftHours(id))))}${level}${owned ? " · Owned " + owned : ""}</span>
           </div>
         </div>

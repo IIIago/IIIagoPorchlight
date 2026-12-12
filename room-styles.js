@@ -60,7 +60,7 @@ function roomStyleRows() {
       const locked = whyLocked(style.need);
       const swatch = field === "palette" ? `<i style="background: ${style.frame}"></i><i style="background: ${style.curtain}"></i>` : "";
       return `<button class="style-chip ${look[field] === id ? "chosen" : ""} ${locked ? "locked" : ""}"
-        data-style="${field}" data-id="${id}" title="${locked ? "🔒 Needs: " + locked : style.name}" ${locked ? "disabled" : ""}>${swatch}${locked ? "🔒 " : ""}${style.name}</button>`;
+        data-style="${field}" data-id="${id}" title="${locked ? "🔒 Needs: " + locked : style.name}" ${locked ? "disabled" : ""}>${swatch}${locked ? "🔒 " : ""}${style.name}${isNewLook("style:" + field + ":" + id) ? ` <span class="new-tag">NEW</span>` : ""}</button>`;
     }).join("");
     return `<div class="color-row style-row"><span>${title}</span>${chips}</div>`;
   }).join("");

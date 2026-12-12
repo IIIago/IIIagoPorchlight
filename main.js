@@ -49,6 +49,7 @@ checkLook();      // appearance.js: a locked look in the save? Back to the defau
 setupHome();      // home.js:      the storage crate (catch up on time away), comfort chip
 setupCharacter(); // character.js: create the character and start it
 updateHealthLook(); // health.js:  show the health state on the character
+setupNewLooks();  // unlocks.js:   "NEW" tags for looks and room styles that opened
 applyUnlocks();   // unlocks.js:   hide the buttons that aren't open yet (map, city, chat)
 setupTutorial();  // tutorial.js:  a neighbor shows new players around
 
@@ -56,6 +57,7 @@ setupTutorial();  // tutorial.js:  a neighbor shows new players around
 function gameTick() {
   checkActivity();  // activities.js: is a timer done? (also right after loading,
                     //                 for timers that ended while the page was closed)
+  checkNewLooks();    // unlocks.js:  a hat or a room style just opened? tag it NEW
   checkPlayerLevel(); // unlocks.js:  a new level? celebrate it, open new things
   refreshPhone();   // phone.js:      keep the open app's numbers up to date
   refreshOutside(); // outside.js:    same for the window menu

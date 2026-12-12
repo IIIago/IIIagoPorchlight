@@ -200,7 +200,7 @@ function chooseTripEvent(i) {
 // ---------------------------------------------------------
 function petPickerHtml() {
   const pets = walkablePets();
-  if (!pets.length) return `<p class="small">🐾 Adopt a dog, cat, parrot or bird to bring it on walks!</p>`;
+  if (!pets.length) return "";   // no pet to bring: nothing to choose (less to read on the trip screen)
   if (!validWalkPet(walkPetId)) walkPetId = "";
   const chip = (id, inner, title) =>
     `<button class="walk-pet ${walkPetId === id ? "chosen" : ""}" data-walk-pet="${id}" title="${title}">${inner}</button>`;

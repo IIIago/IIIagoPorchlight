@@ -85,6 +85,9 @@ function toggleEditLayout() {
   document.getElementById("edit-colors").hidden = !editingLayout;
   if (editingLayout) drawColorBar();
   document.getElementById("edit-button").innerHTML = pixelIcon(editingLayout ? "check" : "pencil");
+  // Done editing: you saw the new room styles, no more "NEW" (unlocks.js)
+  if (!editingLayout && currentScene === "room") state.newLooks = state.newLooks.filter((key) => !key.startsWith("style:"));
+  updateNewDots();
   showMessage(editingLayout
     ? "Drag things to move them. Pick colors at the top. Click the check button when you're done."
     : "Layout saved!");

@@ -99,6 +99,7 @@ function deliverQuest(slot) {
   addFriendship(quest.hearts);   // ranking.js: helping = hearts
   state.quests.done[slot] = true;
   noteRequestDone();   // first-steps.js: "help a neighbor" counts it
+  state.tutorial.quest = true;   // tutorial.js: Ana's gift for your first request (ana-tips.js)
   const name = neighborName(quest.from);
   const thanks = questDeliveredTo(quest.from);   // neighbors.js: their way of saying thanks (+ friendship)
   let message = "🤝 " + name + ": \"" + thanks + "\" +" + gold + " gold" + (gold > quest.gold ? " (friend bonus!)" : "") + ", +" + quest.hearts + " hearts.";

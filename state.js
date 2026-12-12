@@ -110,6 +110,9 @@ function createNewState() {
     // The tutorial (tutorial.js): { step: "door" }, "done" = finished or skipped.
     // null = decide on load (players who already played skip it)
     tutorial: null,
+    // "NEW" tags for looks and room styles that opened (unlocks.js). null = set up on load.
+    openedLooks: null,
+    newLooks: [],
 
     // Gradual unlocks (unlocks.js). Your player LEVEL comes from your trait XP.
     //   unlocked   -> parts of the game already opened, e.g. ["quests", "study"]

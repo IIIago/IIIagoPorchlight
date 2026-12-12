@@ -213,6 +213,9 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   (more hearts); each shows on the map, the park or your yard.
 - Neighbors who play (2026-12-12, S5): neighbors level up over the days, post requests through the day, send
   gifts to friends, offer trades on the Board, and deliver what you ask the street for.
+- New-player notes (2026-12-12): Ana asks your name, one 1-minute first trip, rings on every step (the crate,
+  her friend request, Messages), Ana's tips for each new feature, Ana answers questions in Messages
+  (scripted), chat and messages from level 1, a cleaner trip screen, "NEW" tags for every unlock.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -591,6 +594,13 @@ they hate feeling pushed to pay to finish a set.
 - Higher trait level brings more resources (+10% per level).
 - Trips of 2h, 4h, 8h, 12h. **Short trips give more per hour** (rewards active players),
   long trips still allow AFK. Example: 4 × 2h trips beat one 8h trip.
+- **The trip screen (cleaned up 2026-12-12, "progressive disclosure", the standard UX answer to "too much
+  text"):** the bus stop always opens on the list of places (not the last one you picked). A place's page shows
+  only what you need to choose: the place, your level, a short risk chip (⚠️ 3% 😩, hover for details), the pet
+  picker (only if you have a pet) and the trips (real time + what you bring back). The rest (level bonus,
+  full risks, special material and blueprints) is behind "ⓘ Level bonus, risks and blueprints", one tap,
+  never deeper. Sources: Nielsen Norman Group (show the few most important options first; at most 2 levels),
+  Apple's game design talk (the main action must dominate; teach in context).
 
 ## Work and gold
 - Everyone starts as a **Freelancer** (shown in the face tooltip and the Profile). Your best trait is your "specialty".
@@ -781,6 +791,16 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
   "who can message me" setting (everyone / friends / nobody); daily message limits per account; block.
 - Rules: 200 characters per chat message, 300 per private message, a short wait between messages (no spam).
 - For now made-up players talk and answer with canned lines (active players answer, away sometimes, inactive never).
+- **Open from level 1 (decided 2026-12-12):** the chat, Messages, Friends and the neighborhood map are there
+  from the start. "This is a social game": a level 1 player with a question can ask the chat, and anyone
+  can help. (They used to open at level 5.)
+- **Ana, your guide in Messages (decided 2026-12-12):** message Ana (the tutorial neighbor) any question
+  about the game and she answers right away, often with a button that opens the right menu ("🚌 Go to the
+  bus stop"). Her limits: only the game (menus, features, how things work); nothing about code; nothing
+  about other players (only generic answers: "visit their profile"); always kind. **Scripted now, AI later:**
+  for now she matches keywords against a cozy FAQ (ana-chat.js, ANA_FAQ). A real AI comes only with the
+  server: an AI API key must never be in the browser (anyone could copy it and spend money), and it needs
+  limits per player. Security: her buttons are saved in messages, so only the keys in ANA_LINKS ever run.
 - **Security:** chat is player text, the riskiest input: always shown as text, never HTML. On the server:
   bad-words filter, report and block/mute buttons, rate limits per account, and moderators.
 
@@ -854,10 +874,10 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
   Level L needs 50 × L × (L - 1) XP: level 2 = 100 (about one 2h trip), 3 = 300, 4 = 600, 5 = 1000, 6 = 1500, 8 = 2800.
 - **A new player sees only the basics:** the room, trips, crafting (Room tab), work on the computer, My Home,
   Notifications, Appearance and Profile. Fewer buttons = easy to learn; every level is a small surprise.
-- **What opens when (spread out 2026-12-12, at most 3 per level):** 2 = Quests + Study · 3 = Collection +
-  Kitchen + Craft's Yard tab · 4 = Events + Market + Pets · 5 = the merchant + Neighbors (map, Friends, Messages,
-  chat, the welcome message, friend requests, storms can hit your house) · 6 = City (city map, City app, ranking,
-  taxes) · 8 = Elections. Rules in game-rules.js: RULES.playerLevel and RULES.unlocks (sorted by level).
+- **What opens when (spread out 2026-12-12, at most 3 per level):** 1 = the social side too (map, Friends,
+  Messages, chat: decided 2026-12-12) · 2 = Quests + Study · 3 = Collection + Kitchen + Craft's Yard tab ·
+  4 = Events + Market + Pets · 5 = the merchant + Street projects (and storms can hit your house) · 6 = City
+  (city map, City app, ranking, taxes) · 8 = Elections. Rules in game-rules.js: RULES.playerLevel and RULES.unlocks (sorted by level).
   Why: level 2 used to open 4 things at once and then nothing for a while; now every early level is a small gift.
 - **Beginner speed (2026-12-12):** while you're new, every timer (trips, work, study, crafting) is faster:
   ×10 at levels 1-2, ×5 at level 3, ×2.5 at level 4, normal from level 5 (about the end of day one / day two
@@ -869,7 +889,14 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
 - Locked apps are hidden; locked tabs show a 🔒 (clicking says the level). Opening a locked thing from elsewhere
   (e.g. the hearts button) shows "🔒 City opens at level 6".
 - **Level up:** one popup with everything new and the next unlock (it waits for the trip report), a notification,
-  and a "NEW" tag on each new app or tab until you open it.
+  and a "NEW" tag on each new app or tab until you open it. A new pet slot tags the Pets app.
+- **"NEW" on everything that opens (2026-12-12, from a playtest: the welcome week's Party hat had no tag):**
+  a hat or top that opens (level, collection, dishes, welcome week) tags the Appearance app, its tab, the part
+  and the style itself; clicking the part shows the new style on you with a "Wear it" button. A room style
+  that opens puts a "NEW" on the ✏️ Edit button and on its chip. Furniture a new skill level opens tags the
+  Craft app, the section and the recipe. Each one also gets a notification ("✨ New: Party hat! Find it in
+  Appearance."). A tag goes away when you LEAVE the page where you saw it (not while you read it).
+  Code: unlocks.js (needThings, checkNewLooks). Saved: state.openedLooks, state.newLooks.
 - Your level shows on your face in the top bar, in the Profile (with an XP bar) and on the phone's home screen
   while there's a free row ("Next: Collection at level 3").
 - Once open, a thing stays open (even if XP goes down). A pet from a trip story opens Pets early.
@@ -881,9 +908,29 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
 - Your next-door neighbor (always the first neighbor on your street, with their own face) shows you around
   in a speech bubble (bottom right). A pulsing ring shows WHERE to click; it follows you through the screens
   (door -> yard -> bus stop -> Thrift market -> 2h trip; phone -> Craft -> section -> the poster).
-- Steps: hello (a plant) -> go out -> first trip (Thrift market) -> wait (the activity card) -> first craft (a
-  Band poster; the neighbor gives you 10 cloth) -> study Tailoring 2h -> craft a Yoga mat (15 more cloth) ->
-  comfort -> My Home (the crate) -> Quests -> bye (+50 gold).
+- Steps: hello (Ana asks your name) -> welcome (a plant) -> go out -> first trip (Thrift market) -> wait (the
+  activity card) -> first craft (a Band poster; the neighbor gives you 10 cloth) -> study Tailoring 2h -> craft a
+  Yoga mat (15 more cloth) -> comfort -> My Home -> collect the crate -> Ana's friend request (accept it) ->
+  Messages (ask Ana anything) -> Appearance (a mention) -> Quests ("finish a request for a gift") -> bye (+50 gold).
+- **New-player notes (2026-12-12):** the first thing Ana does is ask "How should I call you?" (a name box in
+  the bubble, checked like the Profile rename). The first trip is ONE button, "First trip · 1 minute" (it used
+  to be the normal list with 2h = 2 seconds: too short to read Ana or play the mini-game, and why pick 2h?).
+  Every step has a ring, including the study (the phone closes by itself so the computer is clickable) and
+  the crate. Ana's friend request is part of the tutorial: she explains it, the ring leads to Accept, then to
+  her conversation, where you can ask her anything (see "Chat and messages").
+- **Ana's tips (2026-12-12): Ana keeps helping after day one.** When something opens, she shows the way in the
+  same bubble, with the ring, in a few cozy words: Quests, Study, Collection, Kitchen, Yard, Events, Market,
+  Pets (she walks you to the Adoption Center, a pen, and explains wishes), the merchant, Street projects, City,
+  a new pet slot, Elections. Each tip shows once, never locks anything, "Skip tip" any time.
+  **Your first request:** Ana gives you a **Lava lamp**, which completes your first set (Teen room: the
+  tutorial's poster + the room's carpet + the lamp; the set now gives +5% XP), she leads you to My Home › Sets
+  and explains sets; then she gives you a **blueprint** (Striped rug), explains blueprints (rare plans for
+  exclusive furniture, only from trips, used up when you craft) and shows where they are (ⓘ at the bus stop,
+  the 📘 count in Craft, the recipe). Design note: the user asked for the lava lamp's MATERIALS, but the lamp
+  needs Engineering 2 and a blueprint, so a new player couldn't craft it: Ana gives the lamp itself.
+  Code: ana-tips.js (ANA_CHAPTERS), run by tutorial.js. Saved: state.tutorial.tip / seen / quest / tips.
+  Older saves: tips for things already open count as seen (no flood). Dev panel: show all again, on/off,
+  "pretend 1st request done".
 - Most steps finish by themselves when you do the thing; explaining steps have a button. "Skip tutorial" any time.
 - **The first day (2026-12-12): gifts, not walls.** The tutorial now gives 3 pieces of furniture and a trait
   level in a few minutes: a housewarming **plant** from your neighbor at "hello", the **Band poster** (your first
@@ -895,8 +942,9 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
   the **Hygge corner** set: the gifts point to a goal (craft the armchair and the blanket ladder to finish it). A report shows the 7 days and tomorrow's gift. A missed
   day never resets anything: the next gift waits. Rules: RULES.welcomeWeek. Code: welcome-week.js.
   Security: the day comes from the device clock (small gifts); later the server decides.
-- The first trip and the first craft take at most 20 real seconds (RULES.tutorial), even when an hour is real:
-  the first reward comes fast (Hay Day does this too). The first trip also gives level 2 = Quests open.
+- The first craft and the first lesson take at most 20 real seconds, the first trip exactly 1 minute
+  (RULES.tutorial), even when an hour is real: the first reward comes fast (Hay Day does this too). The first
+  trip also gives level 2 = Quests open.
 - **First steps (2026-12-12):** after the tutorial, the player must always know what to do next. Quests ›
   🌱 Goals has 8 goals, each with a reward you claim with a button: trips to 3 places (30 gold), 10 furniture
   (wood + cloth), finish a request on the Board (40 gold), any skill to level 2 (3 special materials), complete
@@ -908,8 +956,7 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
   Rules: RULES.firstSteps. Code: first-steps.js. Security: claim checks the goal again; later the server.
 - The bubble hides while a report or a trip story is open (one thing at a time).
 - Saves from before the tutorial: players who already have XP skip it. Dev panel: restart, next step, skip.
-- Later: a second, short tutorial when each new thing unlocks (e.g. "This is the Market..."), voice-like blips
-  per neighbor personality (F4).
+- Done 2026-12-12: a short tutorial when each new thing unlocks (Ana's tips, above).
 
 ## Sound and music (built 2026-12-11, fun pass F2)
 - **Everything is made by code** (Web Audio API): no sound files, nothing copied. sound.js.
@@ -1204,6 +1251,9 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
        Done 2026-12-12 (all but holiday decorations).
    S5. NPCs behave like players: quests become requests on the board, NPCs send gifts and trade offers,
        NPCs level up over time. Done 2026-12-12 (see "Neighbors who play").
+   New-player notes (2026-12-12, from the user's playtest): name on arrival, 1-minute first trip, cleaner
+       trip screen, rings everywhere, Ana's tips + first-request gift (set + blueprint), Ana in Messages,
+       chat at level 1, NEW tags for every unlock. Done 2026-12-12.
    S6. Simplify: the game's story is "my home and my street". Hide elections, taxes and the city until
        multiplayer (parked, not deleted). Fewer progress meters; food buffs that do different things.
    S7. Playtest with friends (F7 part 2). Then the graphics pass. Then multiplayer (F8).
