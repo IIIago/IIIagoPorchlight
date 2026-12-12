@@ -1344,7 +1344,13 @@ rest, so the street never feels empty.
       glows like a lamp. A card: email + password, Sign in / Create account, or "Play as a guest".
       Signed in already: "Welcome back" + Play. A reload goes straight to the game.
   M2. Real neighbors: each player publishes a read-only snapshot (house, yard, room, look, level, specialty);
-      friends appear on your street and you can visit them.
+      friends appear on your street and you can visit them. **Done 2026-12-12** (real-neighbors.js,
+      supabase/02-streets.sql): make a STREET in the Online panel and share its 6-letter code (up to 9
+      players); each friend takes the lot of a made-up neighbor (the least active first, never Ana), and
+      that neighbor "moves out", so the made-up systems (chat, requests, birthdays) never speak for a real
+      friend. Friends have mint name tags on the map; visit their yard and tour their real rooms.
+      Security: friends' snapshots are rebuilt from scratch (real types, real colors, numbers in range, new
+      ids); only street mates can read a profile; all writes go through database functions.
   M3. Likes (one per friend per day) and gifts in the mailbox (limits checked by the database).
   M4. The shared request board: fill a friend's request (specialists really need each other).
   M5. "Online now" dots, an invite link for the street, deploy, launch checklist.

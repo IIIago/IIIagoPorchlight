@@ -18,6 +18,7 @@ let tourRoomId = "bedroom";   // the room you're looking at on the tour
 // The rooms of a player's house, in order (their house level, + upstairs for some mansions)
 function tourRoomIds(player) {
   const ids = Object.keys(RULES.house.rooms);
+  if (player.rooms) return ids.filter((id) => player.rooms[id]);   // a real friend: their real rooms
   const downstairs = ids.filter((id) => !RULES.house.rooms[id].floor).slice(0, player.houseLevel || 1);
   const upstairs = player.secondFloor ? ids.filter((id) => RULES.house.rooms[id].floor === 2) : [];
   return downstairs.concat(upstairs);
@@ -37,6 +38,7 @@ const TOUR_FAVORITES = {
 // A neighbor's room, made from their id (always the same). Cached: made once per room.
 const tourCache = {};
 function tourRoom(player, roomId) {
+  if (player.rooms) return player.rooms[roomId] || player.rooms.bedroom;   // a real friend (cleaned: real-neighbors.js)
   const key = player.id + "|" + roomId;
   if (tourCache[key]) return tourCache[key];
   const seed = player.playerId * 13.7 + Object.keys(RULES.house.rooms).indexOf(roomId) * 3.1;

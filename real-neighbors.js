@@ -1,0 +1,276 @@
+// =========================================================
+// REAL NEIGHBORS (multiplayer M2, 2026-12-12)
+// Friends move onto your street: make a STREET (you get an invite
+// code like "K7QM2P"), friends type the code, and their real houses
+// appear on your map. Click one to visit their yard, knock for a
+// house tour of their real rooms.
+//
+// How a friend gets a house: each friend takes the lot of a made-up
+// neighbor (the least active ones first). That neighbor "moves out"
+// (isMovedOut in neighborhood.js), so the made-up neighbor systems
+// (chat, requests, birthdays) never put fake words in a friend's mouth.
+// Ana stays: she's the guide.
+//
+// Each player publishes a SNAPSHOT (makeSnapshot): name, look, house,
+// yard, rooms. Never the email, the gold or the bag.
+//
+// SECURITY: a friend's snapshot is written in THEIR browser, so it
+// could be anything. cleanFriend() rebuilds it from scratch: only real
+// furniture types, colors that are really colors, numbers in range,
+// names that pass checkName, and NEW ids (a piece's id becomes an HTML
+// id, so a friend could otherwise break our page). Text is shown with
+// textContent / escapeHtml, as always.
+// =========================================================
+
+// Who gives their lot to a friend, in order: the least active first. Never Ana (n0).
+const REPLACE_ORDER = ["n7", "n6", "n4", "n2", "n5", "n1", "n8", "n3"];
+const STREET_REFRESH_SECONDS = 60;    // look for friends' changes this often (technical, not a game rule)
+const PROFILE_REFRESH_MINUTES = 5;    // publish at least this often, so "last seen" stays true
+
+let street = {
+  code: null,           // your street's invite code, or null
+  friends: [],          // real players on it (in the same shape as made-up players)
+  lastPublished: "",    // the snapshot text sent last
+  lastPublishAt: 0,
+  signature: "",        // to redraw only when something changed
+};
+
+// ---------------------------------------------------------
+// Your snapshot: what friends see of you
+// ---------------------------------------------------------
+function makeSnapshot() {
+  const piece = (o) => ({ type: o.type, x: o.x, y: o.y, colors: o.colors, on: !!o.on });
+  const rooms = {};
+  for (const id of builtRooms()) {                        // house.js
+    const room = roomData(id);
+    rooms[id] = { colors: room.colors, look: roomLook(room), objects: room.objects.map(piece) };
+  }
+  const best = bestTrait();                               // phone.js
+  return {
+    v: 1,
+    name: state.name,
+    playerId: state.playerId,
+    look: state.character.look,
+    bio: state.bio,
+    specialty: best ? best.id : null,
+    skill: best ? getLevel(state.traits[best.id]) : 0,
+    hearts: state.friendship,
+    house: { level: houseLevel(), style: state.yard.style, colors: state.yard.colors, secondFloor: hasSecondFloor(), building: !!state.house.building },
+    yard: state.yard.objects.map(piece),
+    rooms,
+  };
+}
+
+// Sends your snapshot (with the cloud save, online.js), if it changed or it's been a while
+async function publishProfile() {
+  if (!online.user) return;
+  const snapshot = makeSnapshot();
+  const text = JSON.stringify(snapshot);
+  const old = Date.now() - street.lastPublishAt > PROFILE_REFRESH_MINUTES * 60000;
+  if (text === street.lastPublished && !old) return;
+  await online.backend.saveProfile(snapshot);
+  street.lastPublished = text;
+  street.lastPublishAt = Date.now();
+}
+
+// ---------------------------------------------------------
+// Cleaning a friend's snapshot (never trust it: see SECURITY above)
+// ---------------------------------------------------------
+const HEX_COLOR = /^#[0-9a-fA-F]{3,8}$/;
+const clampNumber = (value, min, max, fallback) => (Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback);
+const isObject = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+
+// Colors: the piece's default colors, replaced by the friend's only if they're real colors
+function cleanColors(raw, defaults) {
+  const colors = { ...defaults };
+  if (!isObject(raw)) return colors;
+  for (const key of Object.keys(raw).slice(0, 12)) {
+    if (/^[a-zA-Z]{1,20}$/.test(key) && typeof raw[key] === "string" && HEX_COLOR.test(raw[key])) colors[key] = raw[key];
+  }
+  return colors;
+}
+
+// The name of a kind of furniture, from OUR rules (not from the friend)
+function pieceName(type) {
+  if (Object.hasOwn(RULES.crafting.recipes, type)) return RULES.crafting.recipes[type].name;
+  if (Object.hasOwn(RULES.decorations.items, type)) return RULES.decorations.items[type].name;
+  return type.charAt(0).toUpperCase() + type.slice(1);
+}
+
+// A list of furniture: real types only, inside the world, with new ids
+function cleanPieces(list, max, idPrefix) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, max)
+    .filter((o) => isObject(o) && typeof o.type === "string" && Object.hasOwn(FURNITURE_SPRITES, o.type))
+    .map((o, n) => {
+      const sprite = FURNITURE_SPRITES[o.type];
+      // Every color a picture needs starts from a default (a missing one would break the drawing).
+      // The mailbox is the only piece without a "looks" entry: it uses the starting yard's.
+      const looks = (Object.hasOwn(FURNITURE_LOOKS, o.type) && FURNITURE_LOOKS[o.type])
+        || (Object.hasOwn(DECORATION_LOOKS, o.type) && DECORATION_LOOKS[o.type])
+        || createStartingYard().objects.find((start) => start.type === o.type) || { colors: {} };
+      return {
+        id: idPrefix + n,                                   // OUR id, never theirs
+        name: pieceName(o.type),
+        type: o.type,
+        x: clampNumber(o.x, 0, WORLD.width - sprite.w, 0),
+        y: clampNumber(o.y, 0, WORLD.height - sprite.h, 0),
+        colors: cleanColors(o.colors, looks.colors),
+        on: o.on === true,
+      };
+    });
+}
+
+// A look: each part must be a real option
+function cleanLook(raw) {
+  const look = {};
+  for (const [field, options] of Object.entries(LOOK_OPTIONS)) {   // appearance.js
+    const list = Array.isArray(options) ? options : Object.keys(options);
+    look[field] = isObject(raw) && list.includes(raw[field]) ? raw[field] : list[0];
+  }
+  return look;
+}
+
+// One row from the database -> a player, like the made-up ones (neighborhood.js makePlayer)
+//   slot = which made-up neighbor's lot they take (0 = REPLACE_ORDER[0])
+function cleanFriend(row, slot) {
+  if (!isObject(row) || typeof row.user_id !== "string" || !/^[0-9a-f-]{36}$/.test(row.user_id)) return null;
+  const s = isObject(row.snapshot) ? row.snapshot : {};
+  const replaces = REPLACE_ORDER[slot];
+  const npc = PLAYERS.find((p) => p.id === replaces);
+  const house = isObject(s.house) ? s.house : {};
+  const prefix = "fr" + slot + "-";
+  const level = clampNumber(house.level, 1, 5, 1);
+
+  const rooms = {};
+  if (isObject(s.rooms)) {
+    for (const id of Object.keys(RULES.house.rooms)) {
+      const room = s.rooms[id];
+      if (!isObject(room)) continue;
+      const look = roomLook(room);                          // room-styles.js: only real styles
+      const objects = cleanPieces(room.objects, RULES.room.maxFurniture, prefix + id + "-");
+      objects.filter((o) => o.type === "window").forEach((w) => applyWindowLook(w, look));
+      rooms[id] = { colors: cleanColors(room.colors, { wall: "#9fc5c8", floor: "#b07a4f" }), look, objects };
+    }
+  }
+  if (!rooms.bedroom) rooms.bedroom = { colors: { wall: "#9fc5c8", floor: "#b07a4f" }, look: roomLook(null), objects: [] };
+
+  return {
+    id: "u-" + row.user_id,
+    real: true,                                             // a real player (neighbor systems skip them)
+    replaces,
+    playerId: clampNumber(s.playerId, 0, 99999999, 0),
+    name: typeof s.name === "string" && checkName(s.name) === "" ? s.name : "Neighbor",
+    neighborhood: MY_NEIGHBORHOOD,
+    lot: npc.lot,
+    lastLogin: Date.parse(row.updated_at) - online.clockOffset || Date.now(),   // in this device's clock
+    look: cleanLook(s.look),
+    bio: typeof s.bio === "string" ? s.bio.slice(0, RULES.bio.maxLength) : "",
+    specialty: RULES.traits.some((t) => t.id === s.specialty) ? s.specialty : null,
+    skillLevel: clampNumber(s.skill, 0, maxTraitLevel(), 0),
+    hearts: clampNumber(s.hearts, 0, 99999, 0),
+    baseVisits: 0,
+    baseLikes: 0,
+    houseLevel: level,
+    houseStyle: cleanHouseStyle(house.style),               // house-look.js
+    secondFloor: house.secondFloor === true && level >= 5,
+    building: house.building === true,
+    colors: cleanColors(house.colors, createStartingYard().colors),
+    decorations: cleanPieces(s.yard, 60, prefix + "yard-"),
+    rooms,
+  };
+}
+
+// Is this made-up neighbor's lot taken by a friend? (neighborhood.js isMovedOut)
+function isReplacedByFriend(player) {
+  return street.friends.some((f) => f.replaces === player.id);
+}
+
+function findFriend(id) {
+  return street.friends.find((f) => f.id === id);
+}
+
+// ---------------------------------------------------------
+// Loading the street
+// ---------------------------------------------------------
+async function refreshStreet() {
+  if (!online.user) return setFriends([]);
+  try {
+    street.code = await online.backend.myStreet(online.user.id);
+    const rows = street.code ? await online.backend.loadStreet(street.code) : [];
+    const others = rows.filter((row) => row.user_id !== online.user.id).slice(0, REPLACE_ORDER.length);
+    setFriends(others.map(cleanFriend).filter(Boolean));
+  } catch (error) {
+    // No internet for a moment: keep the friends we had
+  }
+}
+
+// Puts the friends on the street and redraws what's on screen, only if something changed
+function setFriends(friends) {
+  street.friends = friends;
+  const signature = street.code + "|" + friends.map((f) => f.id + f.lastLogin + f.houseLevel + f.name).join(",");
+  if (signature === street.signature) return;
+  street.signature = signature;
+  // Visiting a friend who left the street? Back home.
+  if ((currentScene === "visit" || currentScene === "tour") && visitingId && visitingId.startsWith("u-") && !findFriend(visitingId)) {
+    enterScene("yard");
+  } else if (currentScene === "neighborhood") {
+    showNeighborhood(currentNeighborhood);                  // redraw the map with the new houses
+  }
+  if (!document.getElementById("account-panel").hidden) drawAccountPanel();
+}
+
+async function makeStreet() {
+  online.status = "Making your street...";
+  drawAccountPanel();
+  try {
+    street.code = await online.backend.createStreet();
+    online.status = "Your street is ready! Send the code to your friends.";
+  } catch (error) { online.status = String(error.message || error); }
+  await refreshStreet();
+  drawAccountPanel();
+}
+
+async function joinStreet(code) {
+  const clean = String(code).trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(clean)) { online.status = "A street code has 6 letters and numbers."; return drawAccountPanel(); }
+  online.status = "Moving in...";
+  drawAccountPanel();
+  try {
+    street.code = await online.backend.joinStreet(clean);
+    online.status = "Welcome to the street! Open the map to see your neighbors.";
+  } catch (error) { online.status = String(error.message || error); }
+  await publishProfile().catch(() => {});
+  await refreshStreet();
+  drawAccountPanel();
+}
+
+// The street part of the account panel (online.js drawAccountPanel)
+function drawStreetBox(box) {
+  if (street.code) {
+    const n = street.friends.length;
+    box.innerHTML = `
+      <p><b>Your street</b> · code <b class="street-code"></b> <button type="button" data-account="copycode">Copy</button></p>
+      <p class="small">${n ? n + " friend" + (n === 1 ? "" : "s") + " live here. Open the map to visit!" : "No friends here yet: send them the code."}</p>`;
+    box.querySelector(".street-code").textContent = street.code;
+  } else {
+    box.innerHTML = `
+      <p><b>Play with friends</b></p>
+      <p class="small">Make a street and send its code to your friends, or type a friend's code to move onto theirs.</p>
+      <button type="button" data-account="makestreet">Make a street</button>
+      <form class="street-form">
+        <input name="code" placeholder="Code (like K7QM2P)" maxlength="6" autocomplete="off" required>
+        <button type="submit">Join</button>
+      </form>`;
+  }
+}
+
+function copyStreetCode() {
+  const done = () => { online.status = "Code copied: paste it to your friends."; drawAccountPanel(); };
+  if (navigator.clipboard) navigator.clipboard.writeText(street.code).then(done, () => { online.status = "Your code: " + street.code; drawAccountPanel(); });
+}
+
+// main.js: check for friends' changes now and then
+function setupRealNeighbors() {
+  setInterval(refreshStreet, STREET_REFRESH_SECONDS * 1000);
+}
