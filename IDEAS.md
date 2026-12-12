@@ -1375,7 +1375,16 @@ rest, so the street never feels empty.
       and each friend with Visit / Like / Gift. Its icon badge counts requests you can fill now.
       To keep the phone on ONE page, Appearance + Profile became one "Me" app (tabs Looks / Profile; the
       face button opens Profile). App tabs never cut a name with "..." anymore: they wrap to a 2nd row.
-  M5. "Online now" dots, an invite link for the street, deploy, launch checklist.
+  M5. "Together": "Online now" dots, an invite link for the street, deploy, launch checklist.
+      **Done 2026-12-12** (live.js, supabase/05-live.sql, LAUNCH.md): each street has a PRIVATE live channel
+      (Supabase Realtime; only that street's players get in). Friends playing right now get a glowing green
+      dot (map + Porch app: "Online now, in Maya's yard"). Someone comes over: "Maya is visiting your yard!"
+      (a knock, once per 5 minutes). Two friends in the SAME place (a yard, a room) see each other's
+      characters walking there, with name tags, and can send emotes (👋 ❤️ 😄 🎉 😮 👍, a fixed list: no
+      free text). Moves are sent only while a friend is with you, twice a second at most (the free plan
+      counts messages). Live messages are only for show: never gold or items. Invite link: Porch >
+      "Copy invite" = the game's address + ?street=CODE; opening it shows "A friend invited you" on the
+      title screen and moves you onto that street after you sign in. LAUNCH.md = the steps to go live.
   Not in F8: live chat, elections, taxes, the Market (they stay with made-up neighbors for this test).
 - **Security:** the game's key is public by design; the secret key and database password never go in the code
   (online.js refuses a secret key). Each player can only touch their own rows. Player text is shown as text.

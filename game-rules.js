@@ -58,6 +58,11 @@ const RULES = {
     fillHearts: 2,
     giftNotes: ["A little something for you!", "Thank you!", "For your next build!",
       "Happy holidays!", "You're the best neighbor!", "Welcome to the street!"],
+    // M5 "Together" (live.js): only for SHOW, so the browser can keep them
+    emotes: ["👋", "❤️", "😄", "🎉", "😮", "👍"],   // a fixed list: no free text
+    emoteCooldownSeconds: 2,   // one emote every 2 seconds at most
+    liveSendMs: 500,           // send our position at most twice a second (only while a friend is with you)
+    knockMinutes: 5,           // "Maya is visiting your yard!" at most once per 5 minutes per friend
   },
 
   // How many REAL seconds one GAME hour lasts.

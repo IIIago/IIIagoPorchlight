@@ -360,7 +360,8 @@ function fillHouseLabel(label, house) {
   label.textContent = house.name + (house.mine ? " (you)" : "");
   if (house.damage) label.insertAdjacentHTML("afterbegin", pixelIcon(house.damage));   // a fixed icon, not player text
   // A colored dot: green = active, yellow = away, grey = inactive (state.js)
-  const status = activityStatus(house.lastLogin);
+  // (a real friend playing RIGHT NOW: a bright "online" dot, live.js)
+  const status = house.real && isOnlineNow(house.id) ? "online" : activityStatus(house.lastLogin);
   label.insertAdjacentHTML("afterbegin", `<span class="status-dot ${status}"></span>`);
   label.classList.toggle("inactive", status === "inactive");
 }

@@ -48,7 +48,8 @@ function drawPorchFriends() {
         <div class="quest-top">
           <img class="dm-face" src="${getCharacterPicture("down", "stand", false, f.look, "healthy")}" alt="">
           <div><b>${escapeHtml(f.name)}</b>
-            <div class="small">Played ${timeAgo(f.lastLogin)} · ${pixelIcon("heart")} ${likes.likes || 0} likes</div></div>
+            <div class="small">${isOnlineNow(f.id) ? `<span class="status-dot online"></span> <b>Online now</b>, ${placeText(live.others[userIdOf(f.id)].place)}` : "Played " + timeAgo(f.lastLogin)}
+              · ${pixelIcon("heart")} ${likes.likes || 0} likes</div></div>
         </div>
         <div class="porch-buttons">
           <button class="craft-button" data-porch-visit="${f.id}">🏠 Visit</button>
@@ -59,7 +60,7 @@ function drawPorchFriends() {
   }).join("");
   return `
     <p class="small">Your street's code: <b>${escapeHtml(street.code)}</b>
-      <button class="link-button" data-porch="copy">Copy</button></p>
+      <button class="link-button" data-porch="copy">Copy invite</button></p>
     ${rows || `<p class="small">Nobody else lives here yet. Send the code to a friend: they type it in the ☁️ cloud menu.</p>`}`;
 }
 
@@ -91,7 +92,7 @@ function porchClick(event) {
   if (button.dataset.porch === "board") openQuestBoard();             // quests.js
   if (button.dataset.porch === "copy") {
     copyStreetCode();                                                  // real-neighbors.js
-    showMessage("Code " + street.code + " copied: send it to your friends!");
+    showMessage((inviteLink() === street.code ? "Code " + street.code : "Invite link") + " copied: send it to your friends!");
   }
   if (button.dataset.porch === "account") {
     togglePhone();
