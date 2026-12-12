@@ -133,7 +133,7 @@ function drawOutsideMenu() {
 
   let trips = "";
   for (const trip of RULES.gathering.trips) {
-    const realSeconds = activitySeconds(trip.hours);   // activities.js: faster while you're new
+    const realSeconds = tripSeconds(trip.hours);   // street.js: faster while you're new, and with the bus stop upgrade
     trips += `
       <button class="shift" data-trip="${trip.hours}">
         <b>${trip.hours}h</b>

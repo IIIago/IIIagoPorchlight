@@ -208,6 +208,9 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - The park (2026-12-12, S3): the junk lot at the bottom of the street becomes a park in 5 stages; neighbors
   give up to 60%, you give the rest and build (or ask a specialist); the map and a park scene change each
   stage; daily visit with neighbors; the City app became the Street app (Park, Plaque, City...).
+- More street projects (2026-12-12, S4): after the park the street votes; street lamps (safer trips), storm
+  safety (fewer storms), community garden (free things daily), bus stop upgrade (faster trips), clock tower
+  (more hearts); each shows on the map, the park or your yard.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -718,7 +721,22 @@ they hate feeling pushed to pay to finish a set.
   🌳 Park (stages, materials, build) and 🏆 Plaque (who built each stage, who gave the most), then the
   City, Elections and Ranking tabs (they still open at levels 6 and 8). Rules: RULES.streetProjects.
   Code: park.js, sprites-park.js.
-- When one is done, **the street votes for the next one**: a small election that really matters.
+- **Built 2026-12-12 (S4, more projects + the vote):** street.js now runs any project (park.js became it).
+  After the park, the street **votes** for the next project (12 game hours; each neighbor votes, your vote
+  counts and breaks a tie), and every project has 3 stages and a real effect for the whole street:
+  - 💡 **Street lamps**: posts, wiring (Engineering 3), lights (Engineering 4). Lit lamps along both
+    streets on the map and one in your yard. Effect: 30% fewer bad surprises on trips.
+  - 🌊 **Storm safety**: drains on the roads, windbreak trees (Carpentry 3), flower beds. Effect: storms
+    damage houses half as often.
+  - 🥕 **Community garden**: raised beds in the park, planting (Carpentry 2), a water barrel. Effect: pick
+    8 herbs, flowers and crops once a day (Street app or the park's panel).
+  - 🚏 **Bus stop upgrade**: a timetable sign, a bench (Carpentry 3), a roof (Engineering 4), at the bus
+    stop in your yard. Effect: trips are 10% shorter.
+  - 🕰️ **Clock tower**: the base, the tower (Engineering 5), the plaque (Carpentry 5), in the park and on
+    the map. Effect: +1 more heart from each park visit.
+  The Street app's first tab is now 🏗️ Projects (the vote, the project, what's built and its effects);
+  the plaque covers every project and always shows your own rank. Skipped for now: holiday decorations
+  (later, with the seasonal events). Rules: RULES.streetProjects.projects. Code: street.js, sprites-street.js.
 - Everyone on the street gets the effect; contributors get personal rewards and their name on the plaque.
   Nobody is punished for not helping.
 
@@ -1165,6 +1183,7 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
    S3. Street projects, part 1: the park (stages on the map, a scene to visit, the Street tab, the plaque).
        Done 2026-12-12 (the City app became the Street app).
    S4. More projects + the street vote: lamps, drains, garden, bus stop, monument, holiday decorations.
+       Done 2026-12-12 (all but holiday decorations).
    S5. NPCs behave like players: quests become requests on the board, NPCs send gifts and trade offers,
        NPCs level up over time.
    S6. Simplify: the game's story is "my home and my street". Hide elections, taxes and the city until

@@ -84,7 +84,9 @@ function rollHealth(activity) {
     // You only get Motivated when you're Healthy (it can't cure Sick)
     if (status === "motivated" && state.health.status !== "healthy") continue;
 
-    const chance = getRiskChance(status, baseChance, level);
+    // Street lamps (street.js): fewer bad surprises on trips
+    const safer = activity.type === "gather" && status !== "motivated" ? 1 - streetEffect("safeTrips") : 1;
+    const chance = getRiskChance(status, baseChance, level) * safer;
     const roll = Math.random();
     const happened = roll < chance;
     devLog("🎲 " + status + ": rolled " + roll.toFixed(2) + " vs " + (chance * 100).toFixed(1) + "% → " + (happened ? "YES" : "no"));

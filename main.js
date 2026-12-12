@@ -40,10 +40,10 @@ setupMinigame();  // minigame.js:  the "Help out!" game during trips
 setupMerchant();  // merchant.js:  is the wandering merchant still here? (checks the save)
 setupFood();      // food.js:      your dishes, and the one you ate
 setupWelcomeWeek();   // welcome-week.js: a gift for each of your first 7 days
-setupFirstSteps();
-setupHelpJobs();
-setupHiring();
-setupPark();          // park.js:         the street builds a park together        // hire.js:         hire a specialist to build for you      // help-jobs.js:    neighbors hire you as a specialist    // first-steps.js:  goals with rewards for your first day
+setupFirstSteps();    // first-steps.js:  goals with rewards for your first day
+setupHelpJobs();      // help-jobs.js:    neighbors hire you as a specialist
+setupHiring();        // hire.js:         hire a specialist to build for you
+setupStreet();        // street.js:       the street builds projects together (park, lamps...)
 checkLook();      // appearance.js: a locked look in the save? Back to the default
 setupHome();      // home.js:      the storage crate (catch up on time away), comfort chip
 setupCharacter(); // character.js: create the character and start it
@@ -66,8 +66,8 @@ function gameTick() {
   updateFoodChip();   // food.js:     the dish you ate (hours left)
   checkWelcomeWeek(); // welcome-week.js: a new day = a gift (the first 7 days)
   checkFirstSteps();  // first-steps.js:  a goal done? Say so (once)
-  hireTick();
-  parkTick();         // park.js:         a neighbor finishes building, the neighbors' share         // hire.js:         someone takes your job, the work goes on
+  hireTick();         // hire.js:         someone takes your job, the work goes on
+  streetTick();       // street.js:       the neighbors' share, a neighbor's build, the vote
   checkWeather();   // weather.js:    new weather? (maybe a storm)
   seasonsTick();    // seasons.js:    a new season or holiday? (redraws, the Quests app's badge)
   soundTick();      // sound.js:      rain and wind sounds follow the weather

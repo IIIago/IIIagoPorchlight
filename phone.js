@@ -54,7 +54,7 @@ const PHONE_APPS = [
   // The Street app (decided 2026-12-12: was "City"; the id stays "city" so old saves match, and
   // the phone stays on one page). Street projects first; the city's tabs open later.
   { id: "city",     name: "Street",   icon: "🌳", pixelIcon: "street", unlock: "street", tabs: [
-    { id: "park",      name: "🌳 Park",   draw: drawParkTab },                         // park.js: street projects
+    { id: "park",      name: "🏗️ Projects", draw: drawStreetTab },                     // street.js: street projects
     { id: "plaque",    name: "🏆 Plaque", draw: drawPlaqueTab },
     { id: "city",      name: "City",      draw: drawCityApp, unlock: "city" },         // city.js
     { id: "elections", name: "Elections", draw: drawElectionsApp, unlock: "elections" },                  // election.js

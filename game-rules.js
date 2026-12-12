@@ -602,8 +602,8 @@ const RULES = {
     hearts: 3,
   },
 
-  // STREET PROJECTS: the street builds something together (park.js, social core step S3)
-  // The first one is the park, on the empty lot at the bottom of your street's map.
+  // STREET PROJECTS: the street builds something together (street.js, social core steps S3-S4)
+  // One project at a time. The park comes first; after each project, the street VOTES for the next.
   // Each stage needs materials from different traits. Your neighbors chip in over time, but
   // only up to "npcShare" of each material: the rest needs YOU (helping always matters).
   // Stages with "build" also need a specialist: you (if you have the level), or a neighbor.
@@ -613,7 +613,11 @@ const RULES = {
   //                   the material costs in the Market), so giving costs you something, but not all
   //   heartsPer    -> +1 heart for every this many points you gave (at most maxHearts)
   //   buildPoints / buildXpPerHour -> building a stage yourself
+  //   voteHours    -> how long the street votes for the next project
   //   visit        -> once a day in the park: +friendship with each neighbor there, +hearts
+  //   effect       -> what a finished project does for everyone on the street:
+  //     safeTrips: bad health risks on trips × (1 - x) · fewerStorms: disaster chance × (1 - x)
+  //     garden: free things once a day · fasterTrips: trip time × (1 - x) · visitHearts: + on park visits
   streetProjects: {
     npcShare: 0.6,
     npcFillHours: 72,
@@ -623,21 +627,79 @@ const RULES = {
     maxHearts: 10,
     buildPoints: 150,
     buildXpPerHour: 50,
+    voteHours: 12,
     visit: { friendship: 1, hearts: 1 },
-    park: {
-      name: "The park",
-      stages: [
-        { id: "clean",      name: "Clean the lot",     icon: "🧹", needs: { metal: 40, parts: 20 },
-          text: "Haul away the old tires and junk. Everyone can help!" },
-        { id: "paths",      name: "Paths and benches", icon: "🪑", needs: { wood: 120, metal: 30, herbs: 30 },
-          build: { trait: "carpentry", level: 3, hours: 4 }, text: "Stone paths, grass and benches to sit with neighbors." },
-        { id: "playground", name: "Playground",        icon: "🛝", needs: { wood: 80, metal: 80, parts: 60 },
-          build: { trait: "engineering", level: 4, hours: 6 }, text: "A slide and swings. The street gets louder (in a good way)." },
-        { id: "pond",       name: "Pond and fountain", icon: "⛲", needs: { metal: 60, parts: 80, flowers: 60, fish: 30 },
-          build: { trait: "engineering", level: 5, hours: 8 }, text: "A pond with fish and a fountain in the middle." },
-        { id: "dogpark",    name: "Dog park",          icon: "🐕", needs: { wood: 150, crops: 60, cloth: 40 },
-          build: { trait: "carpentry", level: 5, hours: 8 }, text: "A fenced corner where pets play together." },
-      ],
+    first: "park",
+    projects: {
+      park: {
+        name: "The park", icon: "🌳", text: "Turn the junk lot at the bottom of the street into a park.",
+        effect: {}, effectText: "A park to meet your neighbors every day (+friendship, +hearts).",
+        stages: [
+          { id: "clean",      name: "Clean the lot",     icon: "🧹", needs: { metal: 40, parts: 20 },
+            text: "Haul away the old tires and junk. Everyone can help!" },
+          { id: "paths",      name: "Paths and benches", icon: "🪑", needs: { wood: 120, metal: 30, herbs: 30 },
+            build: { trait: "carpentry", level: 3, hours: 4 }, text: "Stone paths, grass and benches to sit with neighbors." },
+          { id: "playground", name: "Playground",        icon: "🛝", needs: { wood: 80, metal: 80, parts: 60 },
+            build: { trait: "engineering", level: 4, hours: 6 }, text: "A slide and swings. The street gets louder (in a good way)." },
+          { id: "pond",       name: "Pond and fountain", icon: "⛲", needs: { metal: 60, parts: 80, flowers: 60, fish: 30 },
+            build: { trait: "engineering", level: 5, hours: 8 }, text: "A pond with fish and a fountain in the middle." },
+          { id: "dogpark",    name: "Dog park",          icon: "🐕", needs: { wood: 150, crops: 60, cloth: 40 },
+            build: { trait: "carpentry", level: 5, hours: 8 }, text: "A fenced corner where pets play together." },
+        ],
+      },
+      lamps: {
+        name: "Street lamps", icon: "💡", text: "Lamps along both streets, and one in front of every yard.",
+        effect: { safeTrips: 0.3 }, effectText: "Safer trips: 30% fewer bad surprises (sick, hurt, tired).",
+        stages: [
+          { id: "poles",  name: "Lamp posts", icon: "🏗️", needs: { metal: 60, wood: 20 }, text: "Dig the holes and put up the posts." },
+          { id: "wires",  name: "Wiring",     icon: "🔌", needs: { parts: 60, metal: 30 },
+            build: { trait: "engineering", level: 3, hours: 4 }, text: "Cables under the sidewalk. Careful!" },
+          { id: "lights", name: "Lights on!", icon: "💡", needs: { parts: 40, cloth: 20 },
+            build: { trait: "engineering", level: 4, hours: 4 }, text: "Bulbs and covers. Then the big moment: switch on!" },
+        ],
+      },
+      drains: {
+        name: "Storm safety", icon: "🌊", text: "Drains on the street and a row of windbreak trees.",
+        effect: { fewerStorms: 0.5 }, effectText: "Storms damage houses half as often.",
+        stages: [
+          { id: "drains", name: "Drains",           icon: "🕳️", needs: { metal: 50, parts: 30 }, text: "Grates on the road so the rain goes away." },
+          { id: "trees",  name: "Windbreak trees",  icon: "🌲", needs: { wood: 60, herbs: 40 },
+            build: { trait: "carpentry", level: 3, hours: 4 }, text: "A row of young trees, with stakes to hold them." },
+          { id: "beds",   name: "Flower beds",      icon: "🌷", needs: { herbs: 40, flowers: 40, crops: 20 }, text: "Roots hold the soil when it rains." },
+        ],
+      },
+      garden: {
+        name: "Community garden", icon: "🥕", text: "Garden beds in the park that everyone can pick from.",
+        effect: { garden: { herbs: 8, flowers: 8, crops: 8 } }, effectText: "Pick free herbs, flowers and crops once a day.",
+        stages: [
+          { id: "beds",   name: "Raised beds", icon: "🪵", needs: { wood: 40, crops: 20 }, text: "Wooden boxes full of good soil." },
+          { id: "plant",  name: "Planting",    icon: "🌱", needs: { herbs: 40, flowers: 30 },
+            build: { trait: "carpentry", level: 2, hours: 3 }, text: "Seeds in rows, a little fence against the dogs." },
+          { id: "water",  name: "Water barrel", icon: "🛢️", needs: { metal: 30, fish: 20 }, text: "Rain water, and fish scraps for the soil." },
+        ],
+      },
+      busStop: {
+        name: "Bus stop upgrade", icon: "🚏", text: "A sign, a bench and a roof for the street's bus stop.",
+        effect: { fasterTrips: 0.1 }, effectText: "A timetable and a comfy wait: trips are 10% shorter.",
+        stages: [
+          { id: "sign",  name: "Timetable sign", icon: "🪧", needs: { metal: 40, wood: 30 }, text: "Know when the bus comes." },
+          { id: "bench", name: "A bench",        icon: "🪑", needs: { wood: 40, cloth: 30 },
+            build: { trait: "carpentry", level: 3, hours: 4 }, text: "A comfy bench with cushions." },
+          { id: "roof",  name: "A roof",         icon: "🏠", needs: { parts: 40, metal: 20 },
+            build: { trait: "engineering", level: 4, hours: 4 }, text: "No more waiting in the rain." },
+        ],
+      },
+      monument: {
+        name: "Clock tower", icon: "🕰️", text: "A clock tower in the park: the pride of the street.",
+        effect: { visitHearts: 1 }, effectText: "Your names on it, and +1 more heart from each park visit.",
+        stages: [
+          { id: "base",  name: "The base",   icon: "🧱", needs: { metal: 80, wood: 40 }, text: "A strong base of stone and metal." },
+          { id: "tower", name: "The tower",  icon: "🗼", needs: { parts: 80, metal: 40 },
+            build: { trait: "engineering", level: 5, hours: 6 }, text: "Gears, a bell and the clock itself." },
+          { id: "plaque", name: "The plaque", icon: "🏆", needs: { wood: 60, flowers: 40, cloth: 30 },
+            build: { trait: "carpentry", level: 5, hours: 6 }, text: "The names of everyone who built the street." },
+        ],
+      },
     },
   },
 
