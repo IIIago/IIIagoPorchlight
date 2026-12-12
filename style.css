@@ -2097,4 +2097,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 /* Help wanted (help-jobs.js) */
 .help-need { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 12px; }
 .help-need img { max-height: 32px; image-rendering: pixelated; }
-.job-build { pointer-events: none; transition: opacity 1s; }
+.job-build, .hire-build { position: absolute; background-size: 100% 100%; image-rendering: pixelated; pointer-events: none; transition: opacity 1s; }
+
+/* Hire a helper (hire.js) */
+.hire-helper { animation: bob 0.6s steps(2) infinite; }

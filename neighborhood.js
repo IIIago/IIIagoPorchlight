@@ -40,6 +40,12 @@ const MY_STREET = [
   ["Ana", 0.05], ["Bruno", 5], ["Carla", 30], ["Diego", 1], ["Elena", 90],
   ["Felipe", 12], ["Gabi", 400], ["Hugo", 800], ["Iris", 2],
 ];
+// Your street's specialists: [trait, level]. Fixed (not random), so your street always has
+// someone who can build anything up to level 6 for you (hire.js). Same order as MY_STREET.
+const STREET_SKILLS = [
+  ["gardening", 4], ["carpentry", 7], ["tailoring", 7], ["engineering", 6], ["engineering", 8],
+  ["cooking", 6], ["tailoring", 5], ["fishing", 3], ["farming", 5],
+];
 const OTHER_NAMES = ["Lucas", "Sofia", "Mateus", "Julia", "Rafael", "Bia", "Theo", "Laura", "Pedro",
   "Nina", "Leo", "Clara", "Davi", "Lia", "Enzo", "Maya", "Caio", "Alice", "Noah", "Vitoria", "Omar",
   "Yuki", "Priya", "Kofi", "Zara", "Mei", "Sam", "Ivy", "Max", "Luna", "Kai", "Tomas", "Ines", "Ravi"];
@@ -80,6 +86,7 @@ const PLAYER_BIOS = [
 // Makes one made-up player and their house.
 //   i = a number that makes everything about them different (and always the same)
 function makePlayer(i, id, name, neighborhood, lot, hoursAway) {
+  const street = id.startsWith("n");   // one of your 9 street neighbors
   const pick = (list, salt) => list[Math.floor(hash(i * 13.7 + salt) * list.length)];
   const choices = SCENE_COLOR_CHOICES.yard;   // the same colors players can pick (scenes.js)
   const types = Object.keys(DECORATION_LOOKS);
@@ -111,7 +118,9 @@ function makePlayer(i, id, name, neighborhood, lot, hoursAway) {
     lastLogin: PAGE_OPENED - hoursAway * 3600000,
     look: lookFromSeed(i),
     bio: PLAYER_BIOS[Math.floor(hash(i * 3.3 + 7) * PLAYER_BIOS.length)],
-    specialty: RULES.traits[Math.floor(hash(i * 6.1 + 4) * RULES.traits.length)].id,   // their best trait
+    // Their best trait and their level in it (hire.js). Your street: fixed; the rest of the city: random.
+    specialty: street ? STREET_SKILLS[i][0] : RULES.traits[Math.floor(hash(i * 6.1 + 4) * RULES.traits.length)].id,
+    skillLevel: street ? STREET_SKILLS[i][1] : RULES.hiring.npcLevels[0] + Math.floor(hash(i * 8.3 + 5) * (RULES.hiring.npcLevels[1] - RULES.hiring.npcLevels[0] + 1)),
     hearts: 4 + Math.floor(hash(i * 5.1 + 2) * 60),
     baseVisits: 3 + Math.floor(hash(i * 2.2 + 1) * 80),   // visits from other (made-up) players
     baseLikes: Math.floor(hash(i * 4.4 + 3) * 30),

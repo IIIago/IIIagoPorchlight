@@ -107,6 +107,9 @@ function selectFurniture(item) {
     return;
   }
 
+  // Built by a helper? Say who (hire.js)
+  if (builtByText(item)) showMessage(builtByText(item));
+
   // If the furniture can be used, send the character to use it (character.js)
   // (not while it's busy with a timed activity, like work or study)
   if (getSpot(item) && state.activity) {

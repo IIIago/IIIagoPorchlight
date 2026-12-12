@@ -602,6 +602,28 @@ const RULES = {
     hearts: 3,
   },
 
+  // HIRE A HELPER: you hire a specialist to build what you can't (hire.js, S2 part 2)
+  // You pay the materials + a tip when you post (held, never lost: refunded if nobody comes).
+  //   tipSteps     -> the tips you can offer: the minimum (helpJobs.minTipPerHour) × these
+  //   waitHours    -> [min, max] game hours until someone on the street accepts
+  //   inviteWaitHours -> a direct invite to one specialist: they come faster
+  //   expireHours  -> nobody came? Everything back after this long
+  //   togetherFaster -> while you're at home with the helper: 20% faster
+  //   togetherShare / togetherHearts -> home for at least 25% of the job: +2 hearts and friendship
+  //   helperFriendship -> a helper likes being hired (friendship with them)
+  //   npcLevels    -> [min, max]: a made-up neighbor's level in their specialty
+  hiring: {
+    tipSteps: [1, 1.25, 1.5, 2],
+    waitHours: [1, 3],
+    inviteWaitHours: 0.5,
+    expireHours: 24,
+    togetherFaster: 0.2,
+    togetherShare: 0.25,
+    togetherHearts: 2,
+    helperFriendship: 2,
+    npcLevels: [2, 8],
+  },
+
   // THE CITY (city.js)
   //   tax      -> the cost of living: gold paid every "hours" game hours.
   //               The MAYOR chooses it (fixed here until elections exist).

@@ -213,6 +213,11 @@ function setupDevPanel() {
         <button data-action="steps-reset">Restart first steps</button>
         <button data-action="steps-request">+1 request done</button>
       </div>
+      <h3>Hire a helper</h3>
+      <div class="dev-row">
+        <button data-action="hire-accept">Someone takes my job now</button>
+        <button data-action="hire-finish">Finish the helper's work now</button>
+      </div>
 
       <h3>Food</h3>
       <div class="dev-row">
@@ -306,6 +311,8 @@ function setupDevPanel() {
     }
     else if (data.action === "welcome-next") { state.welcome.lastDay = questDay() - 1; checkWelcomeWeek(); devLog("Welcome week: next gift"); }
     else if (data.action === "steps-reset") { state.firstSteps = { claimed: [], told: [], requests: 0, finished: false }; saveState(); devLog("First steps restarted"); }
+    else if (data.action === "hire-accept" && state.hire && !state.hire.helper) { state.hire.acceptAt = Date.now(); devLog("Hire: accepting now"); }
+    else if (data.action === "hire-finish" && state.hire && state.hire.helper) { state.hire.endsAt = Date.now(); devLog("Hire: finishing now"); }
     else if (data.action === "steps-request") { noteRequestDone(); saveState(); devLog("First steps: +1 request"); }
     else if (data.action === "welcome-reset") { state.welcome = { claimed: 0, lastDay: questDay() }; saveState(); devLog("Welcome week restarted"); }
     else if (data.action === "food-all") { for (const id in RULES.food.dishes) state.food.have[id] = dishCount(id) + 1; saveState(); devLog("Food: +1 of every dish"); }

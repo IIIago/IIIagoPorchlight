@@ -446,6 +446,9 @@ function drawCraftApp() {
     return `<p>Building a ${recipe.name}...</p>${furnitureThumb(state.activity.recipe)}${drawTimer()}`;
   }
 
+  // The "Find a helper" form for one recipe (hire.js)
+  if (appSection && appSection.startsWith("hire:")) return drawHireForm(appSection.slice(5));
+
   const recipes = RULES.crafting.recipes;
   const inSection = (section) => Object.keys(recipes).filter((id) => recipes[id].section === section);
   const blueprints = blueprintCount();   // blueprints.js
@@ -454,7 +457,7 @@ function drawCraftApp() {
 
   // 1. No section picked: the list of sections
   if (!appSection || !RULES.crafting.sections.includes(appSection)) {
-    let html = roomCount;
+    let html = drawHireStatus() + roomCount;   // hire.js: your job post, if you have one
     for (const section of RULES.crafting.sections) {
       const ids = inSection(section);
       const ready = ids.filter((id) => whyCantCraft(id) === "").length;   // how many you could make now
@@ -467,7 +470,7 @@ function drawCraftApp() {
   const chips = Object.entries(CRAFT_FILTERS).map(([id, f]) =>
     `<button class="look-chip ${id === craftFilter ? "chosen" : ""}" data-craft-filter="${id}">${f.name}</button>`).join("");
   const shown = inSection(appSection).filter((id) => CRAFT_FILTERS[craftFilter].keep(id));
-  let html = `<h3>${appSection}</h3>${roomCount}${beginnerSpeedTag()}<div class="look-chips">${chips}</div>`;
+  let html = `<h3>${appSection}</h3>${drawHireStatus()}${roomCount}${beginnerSpeedTag()}<div class="look-chips">${chips}</div>`;
   if (!shown.length) html += `<p class="small">Nothing here with this filter. Try "All".</p>`;
   for (const id of shown) {
     const recipe = recipes[id];
@@ -489,6 +492,7 @@ function drawCraftApp() {
         <button class="craft-button" data-craft="${id}" ${reason ? "disabled" : ""}>
           ${reason || "Craft"}
         </button>
+        ${hireButtonHtml(id)}
       </div>`;
   }
   return html;
