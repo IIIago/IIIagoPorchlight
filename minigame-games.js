@@ -1,7 +1,7 @@
 // =========================================================
-// MORE TRIP MINI-GAMES (2026-12-12)
-// minigame.js opens the window, offers 3 games and shows the result.
-// This file has 3 of the games. Each one:
+// MORE TRIP MINI-GAMES (2026-12-12): one game per place
+// minigame.js opens the window, starts the place's game and shows the result.
+// This file has 5 of the 6 games (the pier's timing game is in minigame.js). Each one:
 //   - fills #minigame-content
 //   - adds its own things to "minigame" (frame = runs every frame, key / keyUp = keys)
 //   - calls saveMinigamePoints(points) when the points change (0..10, saved right away)
@@ -24,7 +24,7 @@ function mgIcon(name) {
   return mgIcons[name];
 }
 
-// The trip's materials, e.g. the scrapyard -> ["metal", "parts"]
+// The trip's materials, e.g. the scrapyard -> ["metal", "parts"]  (wider than a place: also used for tiles)
 function placeMaterials(place) {
   return Object.keys(RULES.gathering.places[place].gives);
 }
@@ -54,7 +54,7 @@ function drawMgBackground(ctx) {
 }
 
 // =========================================================
-// GAME 2: Sort the haul (match 3)
+// THE FARM: Sort the harvest (match 3)
 // Click a tile, then one next to it: they swap. 3 or more of the same in a row
 // (across or down) are cleared, the tiles above fall, new ones drop in, and that can
 // clear more (a "combo"). A swap that clears nothing swaps back and costs no move.
@@ -69,7 +69,7 @@ function startMatchGame() {
     moves: rules.moves, cleared: 0, busy: false });
   newMatchBoard();
   document.getElementById("minigame-content").innerHTML = `
-    <p class="small">Click a tile, then a tile next to it, to swap them. Line up <b>3 or more</b> of the same!</p>
+    <p class="small">${MINIGAME_GAMES.match.tip}</p>
     <div class="mg-info"><span class="mg-moves"></span><span class="mg-count"></span></div>
     <div class="mg-match" style="grid-template-columns: repeat(${rules.size}, 1fr)"></div>
     <p class="mg-feedback">&nbsp;</p>`;
@@ -227,100 +227,7 @@ function drawMatchBoard(flash = null, dropped = false) {
 }
 
 // =========================================================
-// GAME 3: Bird's-eye help (a one-button flyer)
-// A little bird flies past wooden posts. Click (or Space) to flap up; it falls slowly.
-// A material floats in every gap: grab it! Bumping a post drops one (no game over).
-// Points: what you grabbed (max 10).
-// =========================================================
-function startFlyGame() {
-  Object.assign(minigame, { time: 0, y: 40, vy: 0, posts: [], spawned: 0, grabbed: 0, safeUntil: 0,
-    frame: flyFrame, key: (e) => { if (e.key === " " || e.key === "Enter" || e.key === "ArrowUp") flap(); } });
-  document.getElementById("minigame-content").innerHTML = actionGameHtml("Click, tap or press <b>Space</b> to flap. Grab the materials, mind the posts!", "Flap!");
-  const canvas = document.querySelector("#minigame-content .mg-canvas");
-  canvas.addEventListener("pointerdown", flap);
-  document.querySelector("#minigame-content [data-mg-action]").addEventListener("pointerdown", flap);
-  flyFrame(0);
-}
-
-function flap() {
-  if (!minigame || minigame.game !== "fly" || minigame.over) return;
-  minigame.vy = -95;   // pixels per second, upwards
-  playSound("click");
-}
-
-// The bird and the posts (sizes in canvas pixels)
-const FLY = { birdX: 40, gravity: 260, speed: 55, postW: 12, gap: 38, ground: 86 };
-
-function flyFrame(seconds) {
-  const rules = RULES.minigame.fly;
-  const g = minigame;
-  g.time += seconds;
-  // A new post (with a material in its gap). The last one still reaches the bird in time.
-  const every = (rules.seconds - 4) / rules.items;
-  if (g.spawned < rules.items && g.time >= 0.6 + g.spawned * every) {
-    const material = pickRandom(placeMaterials(g.place));   // character.js
-    g.posts.push({ x: MG_W + 4, gapY: 24 + Math.random() * 44, material, got: false });
-    g.spawned++;
-  }
-  // The bird falls, flaps up, and rests on the grass (cozy: the ground doesn't hurt)
-  g.vy = Math.min(g.vy + FLY.gravity * seconds, 120);
-  g.y = Math.max(4, Math.min(FLY.ground - 4, g.y + g.vy * seconds));
-  if (g.y === FLY.ground - 4) g.vy = 0;
-  for (const post of g.posts) {
-    post.x -= FLY.speed * seconds;
-    const middle = post.x + FLY.postW / 2;
-    // Grab the material
-    if (!post.got && Math.abs(middle - FLY.birdX) < 9 && Math.abs(post.gapY - g.y) < 10) {
-      post.got = true;
-      g.grabbed++;
-      saveMinigamePoints(g.grabbed);
-      playSound("good");
-    }
-    // Bump a post: drop one (then 1 second safe)
-    const inPost = Math.abs(middle - FLY.birdX) < FLY.postW / 2 + 3;
-    const inGap = Math.abs(g.y - post.gapY) < FLY.gap / 2 - 3;
-    if (inPost && !inGap && g.time > g.safeUntil) {
-      g.safeUntil = g.time + 1;
-      g.grabbed = Math.max(0, g.grabbed - 1);
-      saveMinigamePoints(g.grabbed);
-      playSound("locked");
-    }
-  }
-  g.posts = g.posts.filter((post) => post.x > -FLY.postW);
-  drawFly();
-  drawActionInfo(rules.seconds - g.time, "Grabbed: " + g.grabbed + " / " + rules.items);
-  if (g.time >= rules.seconds) showMinigameResult("You grabbed " + g.grabbed + " of " + rules.items + ".");
-}
-
-function drawFly() {
-  const canvas = document.querySelector("#minigame-content .mg-canvas");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  ctx.imageSmoothingEnabled = false;
-  drawMgBackground(ctx);
-  const g = minigame;
-  for (const post of g.posts) {
-    const top = post.gapY - FLY.gap / 2;
-    const bottom = post.gapY + FLY.gap / 2;
-    ctx.fillStyle = "#8a5a33";
-    ctx.fillRect(post.x, 0, FLY.postW, top);
-    ctx.fillRect(post.x, bottom, FLY.postW, FLY.ground - bottom);
-    ctx.fillStyle = "#6b3f1f";   // darker caps at the ends
-    ctx.fillRect(post.x - 1, top - 3, FLY.postW + 2, 3);
-    ctx.fillRect(post.x - 1, bottom, FLY.postW + 2, 3);
-    if (!post.got) ctx.drawImage(mgIcon(post.material), Math.round(post.x + FLY.postW / 2 - 6), Math.round(post.gapY - 6), 12, 12);
-  }
-  // The bird blinks while it's safe after a bump
-  if (g.time < g.safeUntil && Math.floor(g.time * 10) % 2) return;
-  const x = FLY.birdX - 5, y = Math.round(g.y) - 4;
-  ctx.fillStyle = "#ffd35a"; ctx.fillRect(x, y, 10, 8);                         // body
-  ctx.fillStyle = "#f0a33a"; ctx.fillRect(x + 10, y + 3, 3, 2);                 // beak
-  ctx.fillStyle = "#2b2d42"; ctx.fillRect(x + 7, y + 2, 2, 2);                  // eye
-  ctx.fillStyle = "#e8a427"; ctx.fillRect(x + 1, y + (g.vy < 0 ? 0 : 4), 5, 3); // the wing flaps
-}
-
-// =========================================================
-// GAME 4: Catch it! (a basket at the bottom)
+// THE SCRAPYARD: Catch it! (a basket at the bottom)
 // Materials fall from the sky. Move the basket with the mouse, a finger or ← →.
 // Catching junk (a grey rock) makes you drop one. Things fall faster near the end.
 // Points: caught / perPoint (max 10).
@@ -330,7 +237,7 @@ function startCatchGame() {
     frame: catchFrame,
     key: (e) => { if (e.key === "ArrowLeft") minigame.left = true; if (e.key === "ArrowRight") minigame.right = true; },
     keyUp: (e) => { if (e.key === "ArrowLeft") minigame.left = false; if (e.key === "ArrowRight") minigame.right = false; } });
-  document.getElementById("minigame-content").innerHTML = actionGameHtml("Move the mouse over the picture (or use <b>← →</b>) to catch what falls. Not the grey rocks!");
+  document.getElementById("minigame-content").innerHTML = actionGameHtml(MINIGAME_GAMES.catch.tip);
   const canvas = document.querySelector("#minigame-content .mg-canvas");
   // The mouse (or a finger) moves the basket. The canvas is shown twice as big: scale back.
   canvas.addEventListener("pointermove", (event) => {
@@ -392,4 +299,229 @@ function drawCatch() {
   ctx.fillStyle = "#b07a45"; ctx.fillRect(bx, by, CATCH.basketW, 8);
   ctx.fillStyle = "#8a5a33"; ctx.fillRect(bx, by, CATCH.basketW, 2); ctx.fillRect(bx + 2, by + 4, CATCH.basketW - 4, 1);
   ctx.fillStyle = "#6b3f1f"; ctx.fillRect(bx + 4, by - 5, 2, 5); ctx.fillRect(bx + CATCH.basketW - 6, by - 5, 2, 5); ctx.fillRect(bx + 4, by - 6, CATCH.basketW - 8, 2);
+}
+
+// =========================================================
+// THE LUMBER YARD: Timber! (chop the trunk, dodge the branches)
+// A tall trunk made of pieces. Click the left or right side (or ← →): you stand on that
+// side and chop the bottom piece; the trunk slides down. A branch on YOUR side at the
+// bottom bonks you: you drop some logs and wait a moment (no game over).
+// Points: logs / logsPerPoint (max 10).
+// =========================================================
+const CHOP = { pieces: 7, pieceH: 11, trunkX: 88, trunkW: 16, ground: 86 };
+
+function startChopGame() {
+  Object.assign(minigame, { time: 0, side: "left", logs: 0, stunUntil: 0, swing: 0, trunk: [],
+    frame: chopFrame,
+    key: (e) => { if (e.key === "ArrowLeft") chop("left"); if (e.key === "ArrowRight") chop("right"); } });
+  // The first pieces have no branches near the bottom (an easy start)
+  for (let i = 0; i < CHOP.pieces; i++) minigame.trunk.push(i < 2 ? null : newBranch(minigame.trunk[i - 1]));
+  document.getElementById("minigame-content").innerHTML = actionGameHtml(MINIGAME_GAMES.chop.tip) + `
+    <div class="mg-two-buttons">
+      <button class="craft-button mg-hit" data-chop="left">◀ Chop</button>
+      <button class="craft-button mg-hit" data-chop="right">Chop ▶</button>
+    </div>`;
+  const content = document.getElementById("minigame-content");
+  content.querySelectorAll("[data-chop]").forEach((b) => b.addEventListener("pointerdown", () => chop(b.dataset.chop)));
+  // Clicking the picture: its left half = chop from the left, its right half = from the right
+  const canvas = content.querySelector(".mg-canvas");
+  canvas.addEventListener("pointerdown", (event) => {
+    const box = canvas.getBoundingClientRect();
+    chop(event.clientX - box.left < box.width / 2 ? "left" : "right");
+  });
+  chopFrame(0);
+}
+
+// A new piece at the top: a branch left, right, or none (never right after one on the
+// other side, so there's always a safe way)
+function newBranch(below) {
+  const roll = Math.random();
+  if (below) return roll < 0.5 ? null : below;   // after a branch: none, or the same side
+  return roll < 0.3 ? "left" : roll < 0.6 ? "right" : null;
+}
+
+function chop(side) {
+  const g = minigame;
+  if (!g || g.game !== "chop" || g.over || g.time < g.stunUntil) return;
+  g.side = side;
+  g.swing = g.time + 0.12;   // the axe flashes
+  if (g.trunk[0] === side) return bonk();   // walked into a branch
+  g.trunk.shift();                            // the bottom piece is chopped: everything slides down
+  g.trunk.push(newBranch(g.trunk[g.trunk.length - 1]));
+  g.logs++;
+  playSound("pop");
+  if (g.trunk[0] === side) bonk();          // a branch came down on you
+  saveMinigamePoints(g.logs / RULES.minigame.chop.logsPerPoint);
+  drawChop();
+}
+
+function bonk() {
+  const g = minigame;
+  g.logs = Math.max(0, g.logs - RULES.minigame.chop.bonkLoses);
+  g.stunUntil = g.time + 0.6;
+  g.trunk[0] = null;   // the branch breaks off (so you're not stuck)
+  saveMinigamePoints(g.logs / RULES.minigame.chop.logsPerPoint);
+  playSound("locked");
+}
+
+function chopFrame(seconds) {
+  const rules = RULES.minigame.chop;
+  minigame.time += seconds;
+  drawChop();
+  drawActionInfo(rules.seconds - minigame.time, "Logs: " + minigame.logs + " (+" + Math.round(getMinigameBonus(minigame.points) * 100) + "%)");
+  if (minigame.time >= rules.seconds) showMinigameResult("You chopped " + minigame.logs + " logs.");
+}
+
+function drawChop() {
+  const canvas = document.querySelector("#minigame-content .mg-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const g = minigame;
+  drawMgBackground(ctx);
+  // The trunk, from the ground up, and its branches
+  g.trunk.forEach((branch, i) => {
+    const y = CHOP.ground - (i + 1) * CHOP.pieceH;
+    ctx.fillStyle = i % 2 ? "#8a5a33" : "#7a4e2b"; ctx.fillRect(CHOP.trunkX, y, CHOP.trunkW, CHOP.pieceH);
+    ctx.fillStyle = "#6b3f1f"; ctx.fillRect(CHOP.trunkX + 3, y + 3, 2, 5);   // bark lines
+    if (!branch) return;
+    const bx = branch === "left" ? CHOP.trunkX - 22 : CHOP.trunkX + CHOP.trunkW;
+    ctx.fillStyle = "#6b3f1f"; ctx.fillRect(bx, y + 4, 22, 3);
+    ctx.fillStyle = "#4f8f3a"; ctx.fillRect(branch === "left" ? bx - 4 : bx + 18, y, 8, 7);   // leaves at the tip
+  });
+  // You: next to the trunk, on your side (blinking while bonked)
+  if (g.time < g.stunUntil && Math.floor(g.time * 10) % 2) return;
+  const px = g.side === "left" ? CHOP.trunkX - 14 : CHOP.trunkX + CHOP.trunkW + 6;
+  ctx.fillStyle = "#e76f51"; ctx.fillRect(px, CHOP.ground - 12, 8, 7);    // shirt
+  ctx.fillStyle = "#f2c9a0"; ctx.fillRect(px + 1, CHOP.ground - 17, 6, 5); // head
+  ctx.fillStyle = "#3d405b"; ctx.fillRect(px + 1, CHOP.ground - 5, 6, 5);  // trousers
+  // The axe: up, or hitting the trunk for a moment after a chop
+  const hitting = g.time < g.swing;
+  ctx.fillStyle = "#cfd2d6";
+  if (g.side === "left") ctx.fillRect(hitting ? px + 8 : px + 6, hitting ? CHOP.ground - 10 : CHOP.ground - 20, 5, 3);
+  else ctx.fillRect(hitting ? px - 5 : px - 3, hitting ? CHOP.ground - 10 : CHOP.ground - 20, 5, 3);
+}
+
+// =========================================================
+// THE PARK: Shoo the pests! (click them before they hide)
+// 9 flower beds. Bugs (and snails) pop up for a moment: click them. Bees help the flowers:
+// clicking a bee costs one. Near the end they hide faster.
+// Points: shooed / perPoint (max 10).
+// =========================================================
+const WHACK_PESTS = ["🐛", "🐌", "🐞"];
+
+function startWhackGame() {
+  Object.assign(minigame, { time: 0, nextPest: 0.4, shooed: 0, beds: Array(9).fill(null), frame: whackFrame });
+  document.getElementById("minigame-content").innerHTML = `
+    <p class="small">${MINIGAME_GAMES.whack.tip}</p>
+    <div class="mg-info"><span class="mg-time"></span><span class="mg-count"></span></div>
+    <div class="mg-beds">${minigame.beds.map((_, i) => `<button class="mg-bed" data-bed="${i}"><span></span></button>`).join("")}</div>`;
+  document.querySelector("#minigame-content .mg-beds").addEventListener("pointerdown", (event) => {
+    const bed = event.target.closest("[data-bed]");
+    if (bed) whackBed(Number(bed.dataset.bed));
+  });
+  whackFrame(0);
+}
+
+function whackBed(i) {
+  const g = minigame;
+  if (!g || g.game !== "whack" || g.over || !g.beds[i]) return;
+  const bee = g.beds[i].bee;
+  g.shooed = bee ? Math.max(0, g.shooed - 1) : g.shooed + 1;
+  g.beds[i] = null;
+  saveMinigamePoints(g.shooed / RULES.minigame.whack.perPoint);
+  playSound(bee ? "locked" : "good");
+  const el = document.querySelector(`#minigame-content [data-bed="${i}"]`);
+  el.classList.remove("hit", "oops"); void el.offsetWidth; el.classList.add(bee ? "oops" : "hit");   // a little flash
+  drawWhack();
+}
+
+function whackFrame(seconds) {
+  const rules = RULES.minigame.whack;
+  const g = minigame;
+  g.time += seconds;
+  // Pests hide when their time is up
+  g.beds = g.beds.map((b) => (b && g.time >= b.until ? null : b));
+  // A new one in a free bed (not in the last second)
+  const free = g.beds.map((b, i) => (b ? -1 : i)).filter((i) => i >= 0);
+  if (g.time >= g.nextPest && g.time < rules.seconds - 1 && free.length) {
+    g.nextPest += rules.every;
+    const bee = Math.random() < rules.beeChance;
+    const stay = rules.stay * (1 - 0.35 * (g.time / rules.seconds));   // faster near the end
+    g.beds[pickRandom(free)] = { bee, icon: bee ? "🐝" : pickRandom(WHACK_PESTS), until: g.time + stay };
+  }
+  drawWhack();
+  drawActionInfo(rules.seconds - g.time, "Shooed: " + g.shooed + " (+" + Math.round(getMinigameBonus(g.points) * 100) + "%)");
+  if (g.time >= rules.seconds) showMinigameResult("You shooed " + g.shooed + " pests.");
+}
+
+function drawWhack() {
+  document.querySelectorAll("#minigame-content [data-bed]").forEach((el, i) => {
+    const bed = minigame.beds[i];
+    const icon = bed ? bed.icon : "";
+    if (el.firstChild.textContent !== icon) el.firstChild.textContent = icon;   // only when it changed
+    el.classList.toggle("busy", !!bed);
+  });
+}
+
+// =========================================================
+// THE THRIFT MARKET: Bargain pairs (memory)
+// 16 price tags face down, 8 pairs of materials. Flip two: the same = a pair (they stay up),
+// different = they flip back. Find them all before the time runs out.
+// Points: pairs × 10 / 8 (all pairs = 10).
+// =========================================================
+function startMemoryGame() {
+  const rules = RULES.minigame.memory;
+  // The 8 materials (cloth first: it's the thrift market), each twice, shuffled
+  const kinds = ["cloth"].concat(Object.keys(RULES.market.prices).filter((t) => t !== "cloth")).slice(0, rules.pairs);
+  const cards = kinds.concat(kinds).sort(() => Math.random() - 0.5);
+  Object.assign(minigame, { time: 0, cards, found: [], open: [], pairs: 0, frame: memoryFrame });
+  document.getElementById("minigame-content").innerHTML = `
+    <p class="small">${MINIGAME_GAMES.memory.tip}</p>
+    <div class="mg-info"><span class="mg-time"></span><span class="mg-count"></span></div>
+    <div class="mg-cards">${cards.map((_, i) => `<button class="mg-card" data-card="${i}"></button>`).join("")}</div>`;
+  document.querySelector("#minigame-content .mg-cards").addEventListener("click", (event) => {
+    const card = event.target.closest("[data-card]");
+    if (card) flipCard(Number(card.dataset.card));
+  });
+  memoryFrame(0);
+}
+
+function flipCard(i) {
+  const g = minigame;
+  if (!g || g.game !== "memory" || g.over || g.open.length >= 2 || g.open.includes(i) || g.found.includes(i)) return;
+  g.open.push(i);
+  playSound("click");
+  drawMemory();
+  if (g.open.length < 2) return;
+  const [a, b] = g.open;
+  if (g.cards[a] === g.cards[b]) {   // a pair!
+    g.found.push(a, b);
+    g.open = [];
+    g.pairs++;
+    saveMinigamePoints((g.pairs * 10) / RULES.minigame.memory.pairs);
+    playSound("good");
+    drawMemory();
+    if (g.pairs === RULES.minigame.memory.pairs) setTimeout(() => minigame === g && showMinigameResult("All " + g.pairs + " pairs found!"), 500);
+  } else {
+    setTimeout(() => { if (minigame === g) { g.open = []; drawMemory(); } }, 700);   // a moment to remember them
+  }
+}
+
+function memoryFrame(seconds) {
+  const rules = RULES.minigame.memory;
+  const g = minigame;
+  g.time += seconds;
+  drawActionInfo(rules.seconds - g.time, "Pairs: " + g.pairs + " / " + rules.pairs);
+  if (g.time >= rules.seconds) showMinigameResult("You found " + g.pairs + " of " + rules.pairs + " pairs.");
+  else if (seconds === 0) drawMemory();
+}
+
+function drawMemory() {
+  document.querySelectorAll("#minigame-content [data-card]").forEach((el, i) => {
+    const up = minigame.found.includes(i) || minigame.open.includes(i);
+    const html = up ? pixelIcon(minigame.cards[i]) : "🏷️";
+    if (el.dataset.shown !== html) { el.innerHTML = html; el.dataset.shown = html; }
+    el.classList.toggle("up", up);
+    el.classList.toggle("found", minigame.found.includes(i));
+  });
 }

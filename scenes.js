@@ -35,7 +35,7 @@ const SCENES = {
     editable: true,
     info: () => "Your " + RULES.house.rooms[currentRoomId].name.toLowerCase(),
     // The room you're in (house.js): your bedroom, or a room you built
-    picture: () => drawRoomPicture(homeRoom().colors),
+    picture: () => drawRoomPicture(homeRoom().colors, roomLook(homeRoom())),   // + the wallpaper and floor (room-styles.js)
     objects: () => homeRoom().objects,
     colors: () => homeRoom().colors,
     hotspots: [
@@ -64,7 +64,8 @@ const SCENES = {
     entrySpot: { x: 320, y: 240 },   // on the front step
     exitSpot: { x: 596, y: 344 },    // the bus stop
     doorSpot: { x: 320, y: 234 },    // going back inside (busy at home)
-    extras: (roomEl) => { drawHomeCrate(roomEl); drawVisitor(roomEl); },   // the storage crate (home.js), a visiting neighbor (neighbors.js)
+    // the storage crate (home.js), a visiting neighbor (neighbors.js), the wandering merchant (merchant.js)
+    extras: (roomEl) => { drawHomeCrate(roomEl); drawVisitor(roomEl); drawMerchantInYard(roomEl); },
   },
   neighborhood: {
     outdoor: true,

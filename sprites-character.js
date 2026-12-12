@@ -292,6 +292,67 @@ const TOPS = {
   crop:     { name: "Crop top",     sleeves: "short", crop: true },
   polo:     { name: "Polo",         sleeves: "short", collar: true, buttons: true },
   sundress: { name: "Sundress",     straps: true, skirt: 8 },
+  // Locked ones (2026-12-12, RULES.lockedLooks): they need a level or dishes cooked
+  cardigan:   { name: "Cardigan",    sleeves: "long", open: true, buttons: true },
+  trenchCoat: { name: "Trench coat", sleeves: "long", collar: true, buttons: true, skirt: 6 },   // the coat's tail covers the legs a bit
+  chefJacket: { name: "Chef jacket", sleeves: "long", collar: true, buttons: true },
+};
+
+// ---------------------------------------------------------
+// HATS (2026-12-12): drawn on top of the hair. Fixed colors (no color picker).
+// The head is about x 6-26, y 1-20 (facing you); x 7-24 from the side.
+// Some need something (RULES.lockedLooks.hat): straw hat, headphones, flower crown...
+// ---------------------------------------------------------
+const HATS = {
+  none: { name: "None" },
+  beanie: { name: "Beanie", draw(p, dir) {
+    const red = "#d64545", light = "#e86a6a";
+    roundRect(p, 6, 0, 20, 8, red);
+    p.rect(6, 6, 20, 3, light);                                        // the folded edge
+    for (let x = 8; x < 25; x += 3) p.rect(x, 1, 1, 5, shade(red, -0.2));   // knit lines
+    p.rect(14, 0, 4, 1, "#f1faee");                                    // the pompom
+  } },
+  cap: { name: "Cap", draw(p, dir) {
+    const blue = "#3d5a80";
+    roundRect(p, 6, 0, 20, 8, blue);
+    p.rect(15, 1, 2, 1, shade(blue, 0.3));                             // the button on top
+    if (dir === "side") p.rect(20, 6, 9, 2, shade(blue, -0.25));       // the visor sticks out in front
+    else if (dir === "down") p.rect(7, 7, 18, 2, shade(blue, -0.25));
+  } },
+  strawHat: { name: "Straw hat", draw(p, dir) {
+    const straw = "#e9c46a";
+    p.rect(1, 6, 30, 3, straw); p.rect(1, 8, 30, 1, shade(straw, -0.25));   // the wide brim
+    roundRect(p, 8, 0, 16, 7, straw);
+    p.rect(8, 4, 16, 2, "#c0392b");                                    // the red band
+    for (let x = 3; x < 30; x += 4) p.px(x, 7, shade(straw, -0.15));   // woven
+  } },
+  headphones: { name: "Headphones", draw(p, dir) {
+    const dark = "#2b2d42", pad = "#e76f51";
+    p.rect(8, 0, 16, 2, dark); p.rect(6, 1, 2, 4, dark); p.rect(24, 1, 2, 4, dark);   // the band
+    if (dir === "side") { p.rect(12, 8, 5, 7, dark); p.rect(13, 9, 3, 5, pad); }
+    else { p.rect(3, 8, 4, 8, dark); p.rect(25, 8, 4, 8, dark); p.rect(4, 9, 2, 6, pad); p.rect(26, 9, 2, 6, pad); }
+  } },
+  flowerCrown: { name: "Flower crown", draw(p, dir) {
+    p.rect(6, 3, 20, 2, "#6a994e");                                    // the green ring
+    const flowers = ["#ef476f", "#ffd166", "#f1faee", "#9b5de5", "#ef476f", "#ffd166"];
+    flowers.forEach((color, i) => {
+      const x = 7 + i * 3;
+      p.rect(x, 2, 2, 2, color); p.px(x, 1, color);
+    });
+  } },
+  chefHat: { name: "Chef hat", draw(p, dir) {
+    const white = "#fbfbf8", grey = "#d9d9d2";
+    p.ellipse(11, 3, 5, 3, white); p.ellipse(21, 3, 5, 3, white); p.ellipse(16, 2, 5, 3, white);   // the puffy top
+    p.rect(8, 4, 16, 4, white);
+    p.rect(8, 7, 16, 2, grey);                                         // the band
+    p.px(12, 3, grey); p.px(19, 2, grey);
+  } },
+  crown: { name: "Crown", draw(p, dir) {
+    const gold = "#e9c46a", dark = "#b8860b";
+    p.rect(9, 3, 14, 4, gold); p.rect(9, 6, 14, 1, dark);
+    for (const x of [9, 15, 21]) p.rect(x, 0, 2, 3, gold);             // the points
+    p.px(12, 4, "#ef476f"); p.px(16, 4, "#3d5a80"); p.px(19, 4, "#2a9d8f");   // jewels
+  } },
 };
 
 // ---------------------------------------------------------
@@ -779,6 +840,7 @@ function getCharacterPicture(dir, pose, eyesClosed, look = state.character.look,
     mouth: styleOf(MOUTHS, look.mouth, "smile"),
     beard: styleOf(BEARDS, look.beard, "none"),
     accessory: styleOf(ACCESSORIES, look.accessory, "none"),
+    hat: styleOf(HATS, look.hat, "none"),
     top: styleOf(TOPS, look.top, "tshirt"),
     bottom: styleOf(BOTTOMS, look.bottom, "pants"),
   };
@@ -822,6 +884,7 @@ function getCharacterPicture(dir, pose, eyesClosed, look = state.character.look,
     if (dir !== "up" && BEARDS[ids.beard].draw) BEARDS[ids.beard].draw(p, b);
     HAIR_DRAW[ids.hair](p, dir, c);
     if (ACCESSORIES[ids.accessory].draw) ACCESSORIES[ids.accessory].draw(p, dir, c);
+    if (HATS[ids.hat].draw) HATS[ids.hat].draw(p, dir, c);   // a hat goes on top of the hair
     if (health === "injured") drawBandage(p, dir);
     if (health === "motivated") drawBlush(p, dir);
 

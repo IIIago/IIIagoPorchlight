@@ -47,7 +47,7 @@ function createNewState() {
     character: {
       look: {
         hairStyle: "short", beard: "none", top: "tshirt", bottom: "pants",
-        face: "round", eyes: "normal", nose: "dot", mouth: "smile", accessory: "none",
+        face: "round", eyes: "normal", nose: "dot", mouth: "smile", accessory: "none", hat: "none",
         skin: "#f1c27d", hair: "#4a2c1a", shirt: "#e9c46a", pants: "#3d5a80",
       },
     },
@@ -130,6 +130,7 @@ function createNewState() {
     blueprints: [],
     blueprintCopies: undefined,   // copies you have now (used up when you craft): { piano: 2 }.
                                   // Left undefined: setupBlueprints sees "an old save" and fills it in.
+    food: null,              // food.js: { have: { pancakes: 2 }, cooked, eaten: { dish, until } }
     merchant: null,          // merchant.js: the wandering merchant at your door: { until, deals, line }
     merchantRolledHour: null, // merchant.js: the last game hour we rolled for a visit
     leafHelp: null,          // leaves.js: neighbors' leaves that paid today: { day, count }

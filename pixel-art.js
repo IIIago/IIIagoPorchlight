@@ -42,6 +42,7 @@ function shade(hex, amount) {
 // Creates a w × h picture. "draw" receives a painter "p" with tools:
 //   p.px(x, y, color)            one pixel
 //   p.rect(x, y, w, h, color)    a filled rectangle
+//   p.clear(x, y, w, h)          see-through again
 //   p.ellipse(cx, cy, rx, ry, color)  a filled oval
 //   p.grid(rows, colors, x, y)   a picture from text (see below)
 //   p.outline()                  a soft outline around everything drawn
@@ -60,6 +61,10 @@ function makePicture(w, h, draw) {
     rect(x, y, rw, rh, color) {
       ctx.fillStyle = color;
       ctx.fillRect(x, y, rw, rh);
+    },
+    // Makes pixels see-through again (e.g. the corners of a round window)
+    clear(x, y, rw, rh) {
+      ctx.clearRect(x, y, rw, rh);
     },
     // An oval, filled row by row so the edges stay pixel-sharp
     ellipse(cx, cy, rx, ry, color) {

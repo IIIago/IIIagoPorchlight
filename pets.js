@@ -409,7 +409,7 @@ const PET_REACTIONS = {
   dog: "wags its tail",
   cat: "purrs happily",
   fish: "blows a bubble at you",
-  parrot: "says \"Hello!\"",
+  parrot: "says \"Ah ah! Hello!\"",
   bird: "sings a little song",
 };
 
@@ -421,6 +421,7 @@ function petClick(event) {
   const pet = state.pets.find((p) => p.id === el.dataset.pet);
   if (!pet) return;
   showMessage("You pet " + pet.name + ". " + pet.name + " " + PET_REACTIONS[pet.species] + " 💕");
+  playSound(PET_SOUNDS[pet.species]);   // sound.js: woof, meow, "ah ah!", bubbles, tweet
 
   // A little jump and a heart (style.css animations)
   el.classList.remove("happy");

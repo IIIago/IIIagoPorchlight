@@ -9,6 +9,7 @@ recordLogin();    // state.js:     write down this login (last login, Profile)
 setupUnlocks();   // unlocks.js:   your player level and what's open (others ask isUnlocked)
 setupSound();     // sound.js:     music and sounds start on the first click
 setupHouse();     // house.js:     your rooms (before the room is drawn)
+setupRoomStyles(); // room-styles.js: each room's wallpaper, floor and windows
 setupPixelUi();   // ui-pixel.js:  draw the pixel-art frames and icons
 setupDevPanel();  // dev-panel.js: only does something with ?dev
 drawRoom();       // room.js:      draw the room and furniture
@@ -37,6 +38,8 @@ setupTripEvents(); // trip-events.js: a story waiting for your choice?
 setupTripScenes(); // trip-scenes.js: the trip animation and the activity card
 setupMinigame();  // minigame.js:  the "Help out!" game during trips
 setupMerchant();  // merchant.js:  is the wandering merchant still here? (checks the save)
+setupFood();      // food.js:      your dishes, and the one you ate
+checkLook();      // appearance.js: a locked look in the save? Back to the default
 setupHome();      // home.js:      the storage crate (catch up on time away), comfort chip
 setupCharacter(); // character.js: create the character and start it
 updateHealthLook(); // health.js:  show the health state on the character
@@ -55,6 +58,7 @@ function gameTick() {
   updateMinigameButton(); // minigame.js: "Help out!" while you're on a trip
   checkHealth();    // health.js:     has the health state run out?
   updateHealthChip(); // hud.js:      count down the time left
+  updateFoodChip();   // food.js:     the dish you ate (hours left)
   checkWeather();   // weather.js:    new weather? (maybe a storm)
   seasonsTick();    // seasons.js:    a new season or holiday? (redraws, the Quests app's badge)
   soundTick();      // sound.js:      rain and wind sounds follow the weather

@@ -84,7 +84,9 @@ function tripRiskHtml(traitId, level) {
 // " · ❄️ Winter +25%" on the season's place (seasons.js), or nothing
 function seasonTag(traitId) {
   const season = RULES.seasons.list[currentSeason()];
-  return seasonBonus(traitId) ? ` <b class="season-tag">${season.icon} ${season.name} +${Math.round(seasonBonus(traitId) * 100)}%</b>` : "";
+  const dish = dishForTrip(traitId) && RULES.food.dishes[dishForTrip(traitId)];   // food.js: the dish you ate helps here
+  const food = dish ? ` <b class="season-tag">${dish.icon} +${Math.round(RULES.food.bonus * 100)}%</b>` : "";
+  return (seasonBonus(traitId) ? ` <b class="season-tag">${season.icon} ${season.name} +${Math.round(seasonBonus(traitId) * 100)}%</b>` : "") + food;
 }
 
 function drawOutsideMenu() {
@@ -98,7 +100,7 @@ function drawOutsideMenu() {
       <p>${place.icon} At ${thePlace(trait.id)} (${trait.name}) for ${activity.hours}h...</p>
       ${tripSceneHtml()}
       ${drawTimer()}
-      ${canPlayMinigame() ? `<button class="craft-button" data-minigame>🎮 Help out: ${MINIGAME_PLACES[trait.id].verb.replace("!", "")} (up to +${Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100)}%)</button>` : ""}
+      ${canPlayMinigame() ? `<button class="craft-button" data-minigame>🎮 Help out: ${MINIGAME_GAMES[placeGame(trait.id)].title} (up to +${Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100)}%)</button>` : ""}
       ${activity.minigame ? `<p class="small">🎮 Your help: +${Math.round(getMinigameBonus(minigamePoints(activity)) * 100)}% materials.</p>` : ""}
       <p>Bringing back <b>${haulText(tripHaul(activity))}</b>,
         <b>${specialOnTrip(trait.id, activity.hours)}</b> ${thingName(RULES.special.materials[trait.id].id)}

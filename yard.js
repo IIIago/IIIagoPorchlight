@@ -169,6 +169,7 @@ function randomLook() {
   }
   if (Math.random() < 0.6) look.beard = "none";   // beards are less common
   if (Math.random() < 0.5) look.accessory = "none";   // decorations too
+  if (Math.random() < 0.7) look.hat = "none";         // and hats
   return look;
 }
 

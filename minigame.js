@@ -1,15 +1,16 @@
 // =========================================================
-// TRIP MINI-GAMES (fun pass F3, 2026-12-11; more games 2026-12-12)
-// While you're out on a trip, you can HELP once. The window offers
-// 3 games at random (rolled once per trip, so closing doesn't re-roll):
-//   timing -> a marker swings along a bar; click when it's on the gold zone (this file)
-//   match  -> swap tiles to line up 3 of a kind          (minigame-games.js)
-//   fly    -> flap between the posts and grab materials   (minigame-games.js)
-//   catch  -> move a basket to catch falling materials    (minigame-games.js)
+// TRIP MINI-GAMES (fun pass F3, 2026-12-11; one game per place 2026-12-12)
+// While you're out on a trip, you can HELP once with a quick game.
+// Every place has ITS OWN game (RULES.minigame.placeGames):
+//   the pier         -> Reel it in! (timing: click when the fish is on the gold mark) (this file)
+//   the lumber yard  -> Timber! (chop the trunk, dodge the branches)   (minigame-games.js)
+//   the scrapyard    -> Catch it! (a basket for the good parts)         (minigame-games.js)
+//   the farm         -> Sort the harvest (match 3)                      (minigame-games.js)
+//   the park         -> Shoo the pests! (click them before they hide)   (minigame-games.js)
+//   the thrift market -> Bargain pairs (memory: find the matching tags) (minigame-games.js)
 // Every game ends with 0-10 points:
 //   each point = +5% materials on this trip (10 points = +50%)
 //   10 points = +1 special material too (a "perfect run")
-// Every place has its own words: Reel! at the pier, Chop! at the lumber yard...
 // Playing is optional (skip it and the trip is exactly as before).
 // Once you start, this trip's try is used: closing keeps your points
 // (the timing game can be continued, the others end when you close them),
@@ -21,24 +22,23 @@
 // trip. Later the server should check the game.
 // =========================================================
 
-// Each place's words: the title, the button, the tip, and what a perfect hit says
-const MINIGAME_PLACES = {
-  woodworking: { title: "Chop the logs!",       verb: "Chop!",  tip: "Swing when the axe is over the gold mark.",     perfect: "Clean cut!" },
-  recycling:   { title: "Grab the good parts!", verb: "Grab!",  tip: "Grab when the magnet is over the gold mark.",   perfect: "Shiny one!" },
-  gardening:   { title: "Pick the herbs!",      verb: "Pick!",  tip: "Pick when your hand is over the gold mark.",    perfect: "Fresh leaves!" },
-  fishing:     { title: "Reel it in!",          verb: "Reel!",  tip: "Reel when the fish is over the gold mark.",     perfect: "What a catch!" },
-  farming:     { title: "Pull the carrots!",    verb: "Pull!",  tip: "Pull when the carrot is over the gold mark.",   perfect: "Big carrot!" },
-  thrifting:   { title: "Find a bargain!",      verb: "Grab it!", tip: "Grab it when the tag is over the gold mark.", perfect: "A real find!" },
+// The games: their title, the "how to play" tip, and the function that starts them.
+// (The start functions of the other games are in minigame-games.js.)
+const MINIGAME_GAMES = {
+  timing: { title: "Reel it in!", tip: "A fish swims along the line: click (or <b>Space</b>) when it's on the gold mark. 5 tries, each a bit faster.",
+            verb: "Reel!", perfect: "What a catch!", start: () => startTimingGame() },
+  chop:   { title: "Timber!", tip: "Click the <b>left or right</b> side of the trunk (or <b>← →</b>) to chop from that side. Dodge the branches!", start: () => startChopGame() },
+  catch:  { title: "Catch it!", tip: "Move the mouse over the picture (or <b>← →</b>) to catch the good parts. Not the grey rocks!", start: () => startCatchGame() },
+  match:  { title: "Sort the harvest", tip: "Click a tile, then a tile next to it, to swap them. Line up <b>3 or more</b> of the same!", start: () => startMatchGame() },
+  whack:  { title: "Shoo the pests!", tip: "Bugs pop up in the flower beds: click them before they hide. <b>Not the bees</b>, they help the flowers!", start: () => startWhackGame() },
+  memory: { title: "Bargain pairs", tip: "Flip two price tags at a time. Find all <b>the matching pairs</b> before the time runs out!", start: () => startMemoryGame() },
 };
 
-// The games: their card in the "pick a game" screen, and the function that starts them.
-// (The start functions of match, fly and catch are in minigame-games.js.)
-const MINIGAME_GAMES = {
-  timing: { icon: "🎯", name: "Good timing", text: "Click when the marker is on the gold mark. 5 tries.", start: () => startTimingGame() },
-  match:  { icon: "🧩", name: "Sort the haul", text: "Swap two tiles to line up 3 of the same.", start: () => startMatchGame() },
-  fly:    { icon: "🐦", name: "Bird's-eye help", text: "Click to flap. Grab the materials, mind the posts!", start: () => startFlyGame() },
-  catch:  { icon: "🧺", name: "Catch it!", text: "Move the basket to catch what falls. Not the junk!", start: () => startCatchGame() },
-};
+// The game of a place, e.g. "fishing" -> "timing" (null: no game there)
+function placeGame(place) {
+  const id = RULES.minigame.placeGames[place];
+  return Object.hasOwn(MINIGAME_GAMES, id) ? id : null;
+}
 
 // The game being played (null = no game). Not saved: only the result is.
 //   game  -> "timing", "match"...   place -> the trip's place
@@ -46,24 +46,9 @@ const MINIGAME_GAMES = {
 let minigame = null;
 
 // ---------------------------------------------------------
-// What's saved on the trip (state.activity)
-//   minigame        -> { game, points, played, results } once you started a game
-//   minigameChoices -> the 3 games this trip offers
+// What's saved on the trip (state.activity.minigame):
+//   { game, points, played, results } once you started the game
 // ---------------------------------------------------------
-
-// The games this trip offers (rolled once and saved; a bad save gets new ones)
-function minigameChoices(activity) {
-  const all = RULES.minigame.games.filter((id) => Object.hasOwn(MINIGAME_GAMES, id));
-  const saved = activity.minigameChoices;
-  const valid = Array.isArray(saved) && saved.length === Math.min(RULES.minigame.choices, all.length)
-    && saved.every((id, i) => all.includes(id) && saved.indexOf(id) === i);
-  if (!valid) {
-    const shuffled = [...all].sort(() => Math.random() - 0.5);
-    activity.minigameChoices = shuffled.slice(0, RULES.minigame.choices);
-    saveState();
-  }
-  return activity.minigameChoices;
-}
 
 // Which game you started on this trip ("timing" for old saves, before there were more games)
 function minigameGame(activity) {
@@ -88,7 +73,8 @@ function minigamePoints(activity) {
 
 // A trip's materials, with your health AND the mini-game bonus
 function tripHaul(activity) {
-  return applyMinigameBonus(getHealthyHaul(activity.trait, activity.hours), minigamePoints(activity));   // game-rules.js
+  const haul = applyMinigameBonus(getHealthyHaul(activity.trait, activity.hours), minigamePoints(activity));   // game-rules.js
+  return applyTripFood(haul, activity);   // food.js: + the dish you ate before the trip
 }
 
 // Can you play now? Only on a trip, once per trip
@@ -96,7 +82,7 @@ function canPlayMinigame() {
   const activity = state.activity;
   // F7: you can CONTINUE a timing game you closed early (the rounds you played stay, so closing
   // never re-rolls a bad score, but closing before the end doesn't lose the rest)
-  return !!activity && activity.type === "gather" && minigamePlayed(activity) < RULES.minigame.rounds && Object.hasOwn(MINIGAME_PLACES, activity.trait);
+  return !!activity && activity.type === "gather" && minigamePlayed(activity) < RULES.minigame.rounds && !!placeGame(activity.trait);
 }
 
 // Is the game window open? (activities.js waits for it before ending the trip)
@@ -112,37 +98,36 @@ function saveMinigamePoints(points) {
 }
 
 // ---------------------------------------------------------
-// Opening: continue a timing game, or pick one of the 3 games
+// Opening: continue a timing game, or show the place's game with a Start button
+// (the action games have a timer, so they only start when you're ready)
 // ---------------------------------------------------------
 function openMinigame() {
   if (!canPlayMinigame() || minigameOpen()) return;
   closeOutside();   // outside.js: one window at a time
   const place = state.activity.trait;
-  document.getElementById("minigame-title").textContent = RULES.gathering.places[place].icon + " Help out!";
+  const gameId = placeGame(place);
+  const game = MINIGAME_GAMES[gameId];
+  document.getElementById("minigame-title").textContent = RULES.gathering.places[place].icon + " " + game.title;
   document.getElementById("minigame-popup").hidden = false;
-  if (state.activity.minigame) return startGame("timing");   // a timing game you closed early: go on
+  if (state.activity.minigame) return startGame(gameId);   // a timing game you closed early: go on
 
-  // The 3 games of this trip, as cards
   const bonus = Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100);
   document.getElementById("minigame-content").innerHTML = `
-    <p class="small">Pick a game. Play well for up to <b>+${bonus}%</b> materials on this trip
-      (a perfect game: +${RULES.minigame.perfectRunSpecial} special material too). One game per trip!</p>
-    <div class="mg-choices">
-      ${minigameChoices(state.activity).map((id) => {
-        const g = MINIGAME_GAMES[id];
-        return `<button class="mg-choice" data-minigame-pick="${id}"><span class="mg-choice-icon">${g.icon}</span>
-          <b>${g.name}</b><span class="small">${g.text}</span></button>`;
-      }).join("")}
+    <div class="mg-intro">
+      <p>${game.tip}</p>
+      <p class="small">Play well for up to <b>+${bonus}%</b> materials on this trip (a perfect game:
+        +${RULES.minigame.perfectRunSpecial} ${thingName(RULES.special.materials[place].id)} too). One game per trip!</p>
+      <button class="craft-button mg-hit" data-minigame-start>▶ Start!</button>
     </div>`;
   minigame = null;
   updateMinigameButton();
 }
 
-// Starts the game you picked (it must be one of this trip's games)
+// Starts the place's game
 function startGame(gameId) {
   if (!state.activity || state.activity.type !== "gather") return;
   const continuing = !!state.activity.minigame;
-  if (!continuing && !minigameChoices(state.activity).includes(gameId)) return;   // SECURITY: only the offered games
+  if (gameId !== placeGame(state.activity.trait)) return;   // SECURITY: only this place's game
   if (!continuing) {
     // Saved right away: from now on this trip's try is used.
     // Not the timing game? It counts as fully played (closing ends it, no retry).
@@ -151,7 +136,6 @@ function startGame(gameId) {
   }
   minigame = { game: gameId, place: state.activity.trait, points: minigamePoints(state.activity), lastFrame: performance.now() };
   const g = MINIGAME_GAMES[gameId];
-  document.getElementById("minigame-title").textContent = RULES.gathering.places[minigame.place].icon + " " + (gameId === "timing" ? MINIGAME_PLACES[minigame.place].title : g.name);
   devLog("Mini-game: " + gameId + " at " + minigame.place);
   g.start();
   requestAnimationFrame(minigameFrame);
@@ -175,7 +159,6 @@ function minigameFrame(now) {
 //   zoneAt -> the middle of the gold zone (0..1)   at -> the marker (0..1)
 //   dir -> 1 or -1   speed -> bar-widths per second   pauseUntil -> showing a result
 function startTimingGame() {
-  const place = minigame.place;
   const played = minigamePlayed(state.activity);
   const saved = state.activity.minigame.results;
   const earlier = (Array.isArray(saved) ? saved : []).filter((r) => ["perfect", "good", "miss"].includes(r)).slice(0, played);
@@ -183,9 +166,9 @@ function startTimingGame() {
   saveState();
   Object.assign(minigame, { round: played, results: earlier, at: 0, dir: 1, zoneAt: 0.5, speed: 0, pauseUntil: 0,
     frame: timingFrame, key: timingKey });
-  const words = MINIGAME_PLACES[place];
+  const words = MINIGAME_GAMES.timing;
   document.getElementById("minigame-content").innerHTML = `
-    <p class="small">${words.tip} Click the button or press <b>Space</b>.</p>
+    <p class="small">${words.tip}</p>
     ${tripSceneHtml()}
     <div class="mg-info"><span class="mg-round"></span><span class="mg-results"></span></div>
     <div class="mg-bar" data-minigame-hit>
@@ -253,7 +236,7 @@ function minigameHit() {
   saveState();
 
   const feedback = document.querySelector("#minigame-content .mg-feedback");
-  feedback.textContent = result === "perfect" ? "★ " + MINIGAME_PLACES[minigame.place].perfect : result === "good" ? "Good!" : "Missed...";
+  feedback.textContent = result === "perfect" ? "★ " + MINIGAME_GAMES.timing.perfect : result === "good" ? "Good!" : "Missed...";
   feedback.className = "mg-feedback show mg-" + result;
   void feedback.offsetWidth;   // restart the pop animation (style.css)
   playSound(result === "perfect" ? "perfect" : result === "good" ? "good" : "locked");   // sound.js
@@ -340,8 +323,7 @@ function setupMinigame() {
   document.getElementById("minigame-button").addEventListener("click", openMinigame);
   document.getElementById("minigame-close").addEventListener("click", closeMinigame);
   document.getElementById("minigame-popup").addEventListener("click", (event) => {
-    const pick = event.target.closest("[data-minigame-pick]");
-    if (pick) return startGame(pick.dataset.minigamePick);
+    if (event.target.closest("[data-minigame-start]")) return startGame(placeGame(state.activity.trait));
     if (event.target.closest("[data-minigame-hit]")) minigameHit();
     if (event.target.closest("[data-minigame-close]")) closeMinigame();
   });
@@ -356,6 +338,7 @@ function setupMinigame() {
     if (event.key === " " || event.key.startsWith("Arrow")) event.preventDefault();   // no page scroll
     if (minigame && !minigame.over) { if (minigame.key) minigame.key(event); }
     else if (minigame && (event.key === " " || event.key === "Enter")) closeMinigame();
+    else if (!minigame && (event.key === " " || event.key === "Enter") && state.activity) startGame(placeGame(state.activity.trait));   // the Start button
   });
   document.addEventListener("keyup", (event) => {
     if (minigameOpen() && minigame && !minigame.over && minigame.keyUp) minigame.keyUp(event);

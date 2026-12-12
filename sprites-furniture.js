@@ -102,20 +102,42 @@ const FURNITURE_SPRITES = {
         p.px(38, 49, "#e07a2e");
       }
 
-      // Frame around the glass, and the cross bars
+      // Frame around the glass, and the bars. c.shape = the window's shape (room-styles.js):
+      //   classic (4 panes), cottage (6 small panes), arched (a round top), round (a big circle)
+      const shape = ["cottage", "arched", "round"].includes(c.shape) ? c.shape : "classic";
       const frameDark = shade(c.frame, -0.22);
       p.rect(14, 8, 68, 4, c.frame);
       p.rect(14, 64, 68, 4, frameDark);
       p.rect(14, 8, 4, 60, c.frame);
       p.rect(78, 8, 4, 60, frameDark);
       p.rect(14, 8, 68, 1, shade(c.frame, 0.3));
-      p.rect(46, 12, 4, 52, c.frame);
-      p.rect(49, 12, 1, 52, frameDark);
+      const bars = shape === "cottage" ? [36, 56] : [46];   // the up-and-down bars
+      for (const x of bars) { p.rect(x, 12, 4, 52, c.frame); p.rect(x + 3, 12, 1, 52, frameDark); }
       p.rect(18, 36, 60, 4, c.frame);
       p.rect(18, 39, 60, 1, frameDark);
       // A shine on the glass
       for (let i = 0; i < 6; i++) p.px(22 + i, 22 - i, "rgba(255,255,255,0.7)");
       for (let i = 0; i < 4; i++) p.px(22 + i, 26 - i, "rgba(255,255,255,0.5)");
+      // Arched and round: cut away what's outside the shape, and frame its edge (4 pixels)
+      if (shape === "arched" || shape === "round") {
+        for (let x = 12; x < 84; x++) {
+          for (let y = 4; y < 68; y++) {
+            let outside, edge;
+            if (shape === "arched") {   // a half oval on top of the window
+              const t = (x + 0.5 - 48) / 34;
+              const top = 8 + 16 * (1 - Math.sqrt(Math.max(0, 1 - t * t)));
+              outside = x < 14 || x >= 82 || y < top;
+              edge = !outside && y < top + 4;
+            } else {                    // a circle
+              const d = Math.hypot(x + 0.5 - 48, y + 0.5 - 38);
+              outside = d > 30;
+              edge = !outside && d > 26;
+            }
+            if (outside) p.clear(x, y, 1, 1);
+            else if (edge) p.px(x, y, y < 38 ? c.frame : frameDark);
+          }
+        }
+      }
 
       // Sill: light top, dark front
       p.rect(10, 67, 76, 2, shade(c.frame, 0.2));
@@ -467,16 +489,12 @@ const FURNITURE_SPRITES = {
 };
 
 // ---------------------------------------------------------
-// THE ROOM itself: wallpaper, floor planks and the door.
-// One big 640 × 400 picture behind everything.
+// WALLPAPERS and FLOORS (room-styles.js lets you pick them, 2026-12-12)
+// Each one draws on the wall (y 10-100) or the floor (y 128-399), in the color you chose.
 // ---------------------------------------------------------
-function drawRoomPicture(colors) {
-  const wall = colors.wall;
-  const floor = colors.floor;
-
-  return cachedPicture("room|" + wall + "|" + floor, WORLD.width, WORLD.height, (p) => {
-    // ---------- WALL (y 0-115): striped wallpaper with little diamonds ----------
-    p.rect(0, 0, 640, 116, wall);
+const WALLPAPERS = {
+  // Thin stripes and little diamonds (the first wallpaper)
+  stripes(p, wall) {
     for (let x = 8; x < 640; x += 32) {
       p.rect(x, 10, 4, 96, shade(wall, -0.05));
       p.rect(x + 6, 10, 1, 96, shade(wall, 0.06));
@@ -490,23 +508,70 @@ function drawRoomPicture(colors) {
         p.px(x, y + 2, shade(wall, 0.2));
       }
     }
-    // Crown molding at the ceiling
-    p.rect(0, 0, 640, 4, shade(wall, -0.35));
-    p.rect(0, 4, 640, 2, shade(wall, 0.25));
-    p.rect(0, 6, 640, 3, shade(wall, -0.12));
-    p.rect(0, 9, 640, 1, shade(wall, -0.3));
-    // The wall gets darker near the floor
-    p.rect(0, 100, 640, 8, shade(wall, -0.06));
-    p.rect(0, 108, 640, 8, shade(wall, -0.11));
+  },
+  // Plain paint, with a soft brush texture
+  plain(p, wall) {
+    for (let i = 0; i < 500; i++) p.px(Math.floor(hash(i * 1.7) * 640), 10 + Math.floor(hash(i * 2.3) * 90), shade(wall, (hash(i) - 0.5) * 0.08));
+  },
+  // Polka dots
+  dots(p, wall) {
+    for (let y = 18; y < 100; y += 16) {
+      for (let x = 8 + ((y / 16) % 2) * 12; x < 640; x += 24) {
+        p.rect(x - 1, y - 2, 3, 5, shade(wall, 0.18));
+        p.rect(x - 2, y - 1, 5, 3, shade(wall, 0.18));
+      }
+    }
+  },
+  // Bricks in rows, each a bit different, with light mortar
+  brick(p, wall) {
+    const brick = shade(wall, -0.18);
+    for (let row = 0; row < 12; row++) {
+      const y = 10 + row * 8;
+      p.rect(0, y + 7, 640, 1, shade(wall, 0.25));                  // mortar
+      for (let k = -1; k < 28; k++) {
+        const x = k * 24 + (row % 2) * 12;
+        p.rect(x, y, 23, 7, shade(brick, (hash(row * 41 + k) - 0.5) * 0.14));
+        p.rect(x, y, 23, 1, shade(brick, 0.12));
+        p.rect(x + 23, y, 1, 7, shade(wall, 0.25));
+      }
+    }
+  },
+  // Wood panels from the floor to the middle, and plain paint above
+  panels(p, wall) {
+    const wood = "#a8743f";
+    p.rect(0, 56, 640, 4, shade(wood, 0.25));                       // the rail on top
+    for (let x = 0; x < 640; x += 20) {
+      p.rect(x, 60, 20, 56, shade(wood, (hash(x) - 0.5) * 0.1));
+      p.rect(x, 60, 1, 56, shade(wood, -0.3));
+      p.rect(x + 1, 60, 1, 56, shade(wood, 0.15));
+    }
+  },
+  // Little flowers (petals a bit lighter, a yellow middle)
+  flowers(p, wall) {
+    for (let y = 20; y < 100; y += 20) {
+      for (let x = 10 + ((y / 20) % 2) * 16; x < 640; x += 32) {
+        const petal = shade(wall, 0.22);
+        p.rect(x - 1, y - 3, 3, 2, petal); p.rect(x - 1, y + 2, 3, 2, petal);
+        p.rect(x - 3, y - 1, 2, 3, petal); p.rect(x + 2, y - 1, 2, 3, petal);
+        p.rect(x, y, 1, 1, "#f2c14e");
+        p.px(x + 4, y + 4, shade(wall, -0.12));                       // a tiny leaf
+      }
+    }
+  },
+  // A night sky: the wall a bit darker, with gold stars
+  stars(p, wall) {
+    p.rect(0, 10, 640, 90, shade(wall, -0.35));
+    for (let i = 0; i < 90; i++) {
+      const x = Math.floor(hash(i * 3.1) * 636), y = 12 + Math.floor(hash(i * 5.7) * 84);
+      if (hash(i * 1.3) > 0.7) { p.rect(x - 1, y, 3, 1, "#ffe29a"); p.rect(x, y - 1, 1, 3, "#ffe29a"); }
+      else p.px(x, y, "#fff4c2");
+    }
+  },
+};
 
-    // ---------- BASEBOARD (y 116-127) ----------
-    p.rect(0, 116, 640, 1, "#a89580");
-    p.rect(0, 117, 640, 2, "#fbf4e8");
-    p.rect(0, 119, 640, 6, "#efe6d8");
-    p.rect(0, 125, 640, 2, "#d8ccb8");
-    p.rect(0, 127, 640, 1, "#b8a892");
-
-    // ---------- FLOOR (y 128-399): wooden planks, 16 pixels tall ----------
+const FLOORS = {
+  // Wooden planks, 16 pixels tall (the first floor)
+  planks(p, floor) {
     for (let row = 0; row < 17; row++) {
       const y = 128 + row * 16;
       const offset = (row * 37) % 96;
@@ -529,6 +594,102 @@ function drawRoomPicture(colors) {
       }
       p.rect(0, y + 15, 640, 1, shade(floor, -0.32));                    // gap between rows
     }
+  },
+  // Checker tiles: your color and a light one
+  tiles(p, floor) {
+    for (let row = 0; row < 9; row++) {
+      for (let col = 0; col < 20; col++) {
+        const x = col * 32, y = 128 + row * 32;
+        const color = (row + col) % 2 ? floor : shade(floor, 0.55);
+        p.rect(x, y, 32, 32, color);
+        p.rect(x, y, 32, 1, shade(color, 0.15));
+        p.rect(x, y + 31, 32, 1, shade(color, -0.2));
+      }
+    }
+  },
+  // A soft carpet: fuzzy dots and a border near the wall
+  carpet(p, floor) {
+    p.rect(0, 128, 640, 272, floor);
+    for (let i = 0; i < 2600; i++) p.px(Math.floor(hash(i * 1.9) * 640), 128 + Math.floor(hash(i * 2.9) * 272), shade(floor, (hash(i * 4.1) - 0.5) * 0.2));
+    p.rect(0, 136, 640, 2, shade(floor, -0.2));
+  },
+  // Big stone flags, grey with a hint of your color
+  stone(p, floor) {
+    const stone = shade("#9a9a94", 0);
+    p.rect(0, 128, 640, 272, shade(stone, -0.35));                     // the gaps
+    for (let row = 0; row < 9; row++) {
+      for (let k = -1; k < 14; k++) {
+        const w = 44 + Math.floor(hash(row * 5 + k) * 12);
+        const x = k * 50 + (row % 2) * 24, y = 128 + row * 32;
+        const tinted = hash(row * 23 + k * 7) > 0.7;                    // some stones in your color
+        const color = shade(tinted ? floor : stone, (hash(row * 17 + k * 3) - 0.5) * 0.2);
+        p.rect(x + 1, y + 1, w - 2, 30, color);
+        p.rect(x + 1, y + 1, w - 2, 2, shade(color, 0.15));
+      }
+    }
+  },
+  // Parquet: blocks of 4 short strips, turning a quarter each time
+  parquet(p, floor) {
+    for (let row = 0; row < 9; row++) {
+      for (let col = 0; col < 20; col++) {
+        const x = col * 32, y = 128 + row * 32;
+        const across = (row + col) % 2 === 0;
+        for (let i = 0; i < 4; i++) {
+          const color = shade(floor, (hash(row * 7 + col * 3 + i) - 0.5) * 0.16);
+          if (across) { p.rect(x, y + i * 8, 32, 8, color); p.rect(x, y + i * 8 + 7, 32, 1, shade(floor, -0.3)); }
+          else { p.rect(x + i * 8, y, 8, 32, color); p.rect(x + i * 8 + 7, y, 1, 32, shade(floor, -0.3)); }
+        }
+      }
+    }
+  },
+  // Marble: big light tiles with thin grey veins
+  marble(p, floor) {
+    const light = shade(floor, 0.75);
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 10; col++) {
+        const x = col * 64, y = 128 + row * 64;
+        p.rect(x, y, 64, 64, shade(light, (hash(row * 9 + col) - 0.5) * 0.06));
+        p.rect(x, y, 64, 1, shade(light, -0.25)); p.rect(x, y, 1, 64, shade(light, -0.25));
+        let vx = x + Math.floor(hash(row + col * 3) * 40), vy = y + 4;   // a vein wanders down
+        for (let i = 0; i < 40; i++) { p.px(vx, vy, shade(light, -0.18)); vx += hash(i + row * 31 + col) > 0.5 ? 1 : -1; vy += 1.4; if (vy > y + 62) break; }
+      }
+    }
+  },
+};
+
+// ---------------------------------------------------------
+// THE ROOM itself: wallpaper, floor planks and the door.
+// One big 640 × 400 picture behind everything.
+// ---------------------------------------------------------
+function drawRoomPicture(colors, look = {}) {
+  const wall = colors.wall;
+  const floor = colors.floor;
+  // look = the room's styles (room-styles.js): { wallpaper, floorType }. Unknown -> the first one.
+  const wallpaper = Object.hasOwn(WALLPAPERS, look.wallpaper) ? look.wallpaper : "stripes";
+  const floorType = Object.hasOwn(FLOORS, look.floorType) ? look.floorType : "planks";
+
+  return cachedPicture("room|" + wall + "|" + floor + "|" + wallpaper + "|" + floorType, WORLD.width, WORLD.height, (p) => {
+    // ---------- WALL (y 0-115): the wallpaper's pattern ----------
+    p.rect(0, 0, 640, 116, wall);
+    WALLPAPERS[wallpaper](p, wall);
+    // Crown molding at the ceiling
+    p.rect(0, 0, 640, 4, shade(wall, -0.35));
+    p.rect(0, 4, 640, 2, shade(wall, 0.25));
+    p.rect(0, 6, 640, 3, shade(wall, -0.12));
+    p.rect(0, 9, 640, 1, shade(wall, -0.3));
+    // The wall gets darker near the floor
+    p.rect(0, 100, 640, 8, shade(wall, -0.06));
+    p.rect(0, 108, 640, 8, shade(wall, -0.11));
+
+    // ---------- BASEBOARD (y 116-127) ----------
+    p.rect(0, 116, 640, 1, "#a89580");
+    p.rect(0, 117, 640, 2, "#fbf4e8");
+    p.rect(0, 119, 640, 6, "#efe6d8");
+    p.rect(0, 125, 640, 2, "#d8ccb8");
+    p.rect(0, 127, 640, 1, "#b8a892");
+
+    // ---------- FLOOR (y 128-399): the floor's material ----------
+    FLOORS[floorType](p, floor);
     // Soft shadows: where the floor meets the wall, and at the sides
     for (let i = 0; i < 6; i++) p.rect(0, 128 + i, 640, 1, `rgba(0,0,0,${0.22 - i * 0.035})`);
     for (let i = 0; i < 6; i++) {
