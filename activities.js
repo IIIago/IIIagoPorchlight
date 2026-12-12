@@ -71,9 +71,10 @@ function startActivity(activity) {
   }
   // Faster while you're new; trips are faster with the bus stop upgrade (street.js)
   activity.endsAt = now + (activity.type === "gather" ? tripSeconds(activity.hours) : activitySeconds(activity.hours)) * 1000;
-  // The tutorial's first trip and first craft are quick (tutorial.js)
+  // The tutorial's first craft and lesson are quick, its first trip takes exactly 1 minute (tutorial.js)
   const cap = tutorialTimeCap(activity);
   if (cap) activity.endsAt = Math.min(activity.endsAt, now + cap * 1000);
+  if (tutorialFirstTrip() && activity.type === "gather") activity.endsAt = now + RULES.tutorial.firstTrip.seconds * 1000;
 
   state.activity = activity;
   saveState();

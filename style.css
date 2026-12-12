@@ -1712,7 +1712,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 #tutorial {
   position: fixed;
   right: max(2vw, 10px);
-  bottom: 14px;
+  bottom: 84px;   /* above the chat box (open from level 1 since 2026-12-12) */
   width: min(340px, 92vw);
   display: flex;
   gap: 8px;
@@ -2123,3 +2123,23 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 
 /* Neighbors who play (npcs.js) */
 .quest-card.waiting { opacity: 0.7; border-style: dashed; }
+
+/* "NEW" on the Edit button: a room style just opened (unlocks.js) */
+#edit-button .new-dot {
+  position: absolute; top: -6px; right: -10px;
+  font-size: 9px; line-height: 12px; padding: 0 3px;
+  color: #fff; background: #2a9d8f; border: 1px solid #1d6b62; border-radius: 4px;
+}
+
+/* The trip screen (outside.js): details behind "ⓘ", a short risk chip, the tutorial's one trip */
+.trip-info { margin-top: 8px; }
+.trip-info summary { cursor: pointer; font-size: 12px; color: #6b5a4a; padding: 4px 0; }
+.risk-chip { font-size: 11px; font-weight: normal; background: #fff3d6; border: 1px solid #e0b25a; border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+.place-row small { display: block; color: #6b5a4a; }
+.shift.first-trip { width: 100%; }
+
+/* A button under Ana's answer in Messages (ana-chat.js) */
+.bubble .ana-link { display: block; margin-top: 6px; font-size: 12px; }
+/* The name box in Ana's first bubble (tutorial.js) */
+#tutorial .name-row { margin: 6px 0; }
+#tutorial .name-row input { flex: 1; min-width: 0; }

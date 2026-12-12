@@ -11,6 +11,8 @@
 
 // The gathering trait picked in the menu (null = show the list)
 let gatherTraitId = null;
+// Is the "ⓘ" details box open? (kept while the popup redraws)
+let tripInfoOpen = false;
 
 // Connects the popup's buttons. main.js calls this once.
 function setupOutside() {
@@ -32,6 +34,11 @@ function setupOutside() {
     refreshOutside();
   });
 
+  // Remember if the "ⓘ" details are open (the popup redraws when something changes)
+  document.getElementById("popup").addEventListener("toggle", (event) => {
+    if (event.target.classList.contains("trip-info")) tripInfoOpen = event.target.open;
+  }, true);   // "toggle" doesn't bubble: listen on the way down
+
   // Escape closes it, like the phone
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeOutside();
@@ -40,6 +47,7 @@ function setupOutside() {
 
 function openOutside() {
   document.getElementById("popup").hidden = false;
+  gatherTraitId = null;   // always start on the list of places (not the last trip you picked)
   devLog("Bus stop: opened the city menu");
   refreshOutside();
 }
@@ -109,45 +117,63 @@ function drawOutsideMenu() {
   }
   if (activity) return drawBusy();   // working or studying: can't go out
 
-  // 2. Nothing picked: one button per place in the city
+  // 2. Nothing picked: one button per place in the city (its name, level and what it gives)
   if (!gatherTraitId) {
     let buttons = "";
     for (const traitId in RULES.gathering.places) {
       const trait = getTrait(traitId);
       const place = RULES.gathering.places[traitId];
-      const gives = Object.keys(place.gives).join(", ");   // e.g. "metal, parts"
-      const special = RULES.special.materials[traitId];    // blueprints.js: only from trips
+      const gives = Object.keys(place.gives).map(thingName).join(", ");   // e.g. "metal, parts"
+      const special = RULES.special.materials[traitId];                   // blueprints.js: only from trips
       buttons += `
-        <button class="trait-row" data-gather="${traitId}">
-          <span>${place.icon} ${place.place} <small>· ${trait.icon} ${trait.name} → ${gives} + ${pixelIcon(special.id)}${special.name.toLowerCase()}${seasonTag(traitId)}</small></span>
-          <b>Lv ${getLevel(state.traits[traitId])}</b>
+        <button class="trait-row place-row" data-gather="${traitId}">
+          <span>${place.icon} <b>${place.place}</b>${seasonTag(traitId)}
+            <small>${gives} · ${pixelIcon(special.id)}${special.name.toLowerCase()}</small></span>
+          <b>${trait.icon} Lv ${getLevel(state.traits[traitId])}</b>
         </button>`;
     }
     return `<p>Where do you want to go?</p>${buttons}`;
   }
 
-  // 3. A place is picked: one button per trip length
+  // 3. A place is picked. UX (2026-12-12, "progressive disclosure"): the trips are the
+  // main action, so they come first and stand out. The details (level bonus, risks,
+  // blueprints...) wait behind "ⓘ" (one tap, never deeper).
   const trait = getTrait(gatherTraitId);
   const place = RULES.gathering.places[trait.id];
   const level = getLevel(state.traits[trait.id]);
+  // The health risk stays visible as a short chip (the playtest got Exhausted with no warning)
+  const risks = (RULES.health.risks.gather[trait.id] || []).map(([status, chance]) =>
+    `<span class="risk-chip" title="Chance to come back ${RULES.health.states[status].name}. Higher levels are safer.">⚠️ ${Math.round(getRiskChance(status, chance, level) * 100)}% ${RULES.health.states[status].icon}</span>`).join(" ");
+  const header = `<h3>${place.icon} ${place.place} <span class="small">${trait.icon} ${trait.name} Lv ${level}</span> ${risks}</h3>`;
+
+  // The tutorial's first trip: one button, one minute (tutorial.js), nothing else to read
+  if (tutorialFirstTrip()) {
+    return `${header}
+      <button class="shift first-trip" data-trip="${RULES.tutorial.firstTrip.hours}">
+        <b>First trip</b><span>${formatTime(RULES.tutorial.firstTrip.seconds)} · cloth and a surprise or two</span>
+      </button>`;
+  }
 
   let trips = "";
   for (const trip of RULES.gathering.trips) {
     const realSeconds = tripSeconds(trip.hours);   // street.js: faster while you're new, and with the bus stop upgrade
     trips += `
       <button class="shift" data-trip="${trip.hours}">
-        <b>${trip.hours}h</b>
-        <span>+${haulText(getHealthyHaul(trait.id, trip.hours))} + ${specialOnTrip(trait.id, trip.hours)} · +${applyHealth(getGatherXp(trip.hours), "xp")} XP · ${formatTime(realSeconds)}</span>
+        <b>${formatTime(realSeconds)}</b>
+        <span>+${haulText(getHealthyHaul(trait.id, trip.hours))} + ${specialOnTrip(trait.id, trip.hours)} · ${applyHealth(getGatherXp(trip.hours), "xp")} XP</span>
       </button>`;
   }
 
   return `
-    <h3>${place.icon} ${place.place} · ${trait.icon} ${trait.name} Lv ${level}</h3>
-    <p class="small">Your level ${level}: ×${getLevelBonus(level).toFixed(2)} materials${level < maxTraitLevel() ? ` (level ${level + 1}: ×${getLevelBonus(level + 1).toFixed(2)})` : " (the max level!)"}.
-      Short trips give a bit more per hour.${seasonTag(trait.id)}</p>
-    ${tripRiskHtml(trait.id, level)}
-    ${placeFindsHtml(trait.id)}
+    ${header}
     ${petPickerHtml()}
+    ${trips}
     ${beginnerSpeedTag()}
-    ${trips}`;
+    <details class="trip-info" ${tripInfoOpen ? "open" : ""}>
+      <summary>ⓘ Level bonus, risks and blueprints</summary>
+      <p class="small">Your level ${level}: ×${getLevelBonus(level).toFixed(2)} materials${level < maxTraitLevel() ? ` (level ${level + 1}: ×${getLevelBonus(level + 1).toFixed(2)})` : " (the max level!)"}.
+        Short trips give a bit more per hour.</p>
+      ${tripRiskHtml(trait.id, level)}
+      ${placeFindsHtml(trait.id)}
+    </details>`;
 }

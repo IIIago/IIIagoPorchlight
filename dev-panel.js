@@ -119,6 +119,11 @@ function setupDevPanel() {
         <button data-action="tutorial-next">Next step</button>
         <button data-action="tutorial-skip">Skip</button>
       </div>
+      <div class="dev-row">
+        <button data-action="tips-reset">Ana's tips: show all again</button>
+        <button data-action="tips-toggle">Ana's tips on/off</button>
+        <button data-action="tips-quest">Pretend 1st request done</button>
+      </div>
 
       <h3>Traits</h3>
       <div class="dev-row">
@@ -430,6 +435,8 @@ function setupDevPanel() {
     }
     else if (data.action === "tutorial-restart") {
       state.tutorial.step = "hello";
+      state.tutorial.named = false;   // Ana asks your name again
+      state.tutorial.tip = null;
       saveState();
       drawTutorial();
       devLog("Tutorial restarted");
@@ -439,6 +446,23 @@ function setupDevPanel() {
     }
     else if (data.action === "tutorial-skip") {
       if (tutorialActive()) endTutorial(false);
+    }
+    // Ana's tips (ana-tips.js): forget the ones told, turn them off, or start the first-request one
+    else if (data.action === "tips-reset") {
+      state.tutorial.seen = [];
+      state.tutorial.tip = null;
+      saveState();
+      devLog("Ana's tips: all of them can show again");
+    }
+    else if (data.action === "tips-toggle") {
+      state.tutorial.tips = !state.tutorial.tips;
+      saveState();
+      devLog("Ana's tips " + (state.tutorial.tips ? "ON" : "OFF"));
+    }
+    else if (data.action === "tips-quest") {
+      state.tutorial.quest = true;
+      saveState();
+      devLog("Ana's tips: first request done");
     }
     else if (data.action === "player-level") {
       // The XP missing to the next player level goes to the trait picked under "Traits"

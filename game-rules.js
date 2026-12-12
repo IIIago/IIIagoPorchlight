@@ -478,6 +478,7 @@ const RULES = {
     cooldownSeconds: 1,
     keep: 50,
     replySeconds: [3, 8],
+    anaReplySeconds: 1.5,   // Ana (ana-chat.js), your guide, answers right away
   },
 
   // FRIENDS (friends.js). A friend request must be ACCEPTED by the other player.
@@ -909,7 +910,8 @@ const RULES = {
       dressing:    { name: "Dressing room",    where: "room", needs: { dresser: 1, mirror: 1, wardrobe: 1 }, comfort: 8, effects: {} },
       memories:    { name: "Memory lane",      where: "room", needs: { photoFrames: 1, cuckooClock: 1, toyChest: 1 }, comfort: 8, effects: {} },
       windowSeat:  { name: "Window seat",      where: "room", needs: { window: 1, floorCushion: 1, hangingPlant: 1 }, comfort: 6, effects: {} },
-      teenRoom:    { name: "Teen room",        where: "room", needs: { poster: 1, carpet: 1, lavaLamp: 1 }, comfort: 6, effects: {} },
+      // Teen room: the tutorial's first set (Ana's lava lamp), so it shows a real bonus
+      teenRoom:    { name: "Teen room",        where: "room", needs: { poster: 1, carpet: 1, lavaLamp: 1 }, comfort: 6, effects: { xp: 0.05 } },
       // in your yard
       orchard:     { name: "Little orchard",   where: "yard", needs: { appleTree: 1, cherryTree: 1, vegetablePatch: 1 }, comfort: 10, effects: { production: { crops: 0.3 } } },
       campfire:    { name: "Campfire night",   where: "yard", needs: { firePit: 1, hammock: 1, stringLights: 1 }, comfort: 12, effects: {} },
@@ -1422,8 +1424,13 @@ const RULES = {
   //   gift      -> cloth for the first craft, the Band poster (piece #2)
   //   study     -> the trait and the session (game hours) you study: 2h = 100 XP = level 1
   //   gift2     -> cloth for the second craft (piece #3), a recipe the new level opens
-  tutorial: { maxSeconds: 20, houseGift: "plant", gift: { cloth: 10 }, study: { trait: "tailoring", hours: 2 },
-              gift2: { cloth: 15 }, secondCraft: "yogaMat", reward: { gold: 50 } },
+  // firstTrip: ONE button at the bus stop (new-player notes 2026-12-12): long enough to read
+  // and play the mini-game, short enough to stay fun. crateGold: so the first Collect has something.
+  // questGift: Ana's gift for your first daily request: it completes the Teen room set
+  // (poster + carpet + lava lamp). blueprintGift: a blueprint you can use at Tailoring level 1.
+  tutorial: { maxSeconds: 20, firstTrip: { hours: 2, seconds: 60 }, houseGift: "plant", gift: { cloth: 10 },
+              study: { trait: "tailoring", hours: 2 }, gift2: { cloth: 15 }, secondCraft: "yogaMat", crateGold: 5,
+              reward: { gold: 50 }, questGift: "lavaLamp", questSet: "teenRoom", blueprintGift: "rug" },
 
   // YOUR PLAYER LEVEL (decided 2026-12-11, the "fun pass"): ALL your trait XP added up.
   // Level L needs xpStep × L × (L - 1) XP in total:
@@ -1431,8 +1438,10 @@ const RULES = {
   playerLevel: { xpStep: 50, max: 99 },
 
   // GRADUAL UNLOCKS: a new player only sees the basics (room, trips, crafting,
-  // work, My Home). Each level opens something new, so the first minutes are
-  // simple and every level brings a surprise. Once open, a thing stays open.
+  // work, My Home, and the social side: friends, messages, chat, the map; decided
+  // 2026-12-12: "this is a social game", a level 1 player with a question asks the chat).
+  // Each level opens something new, so the first minutes are simple and every level
+  // brings a surprise. Once open, a thing stays open.
   //   id    -> what code checks with isUnlocked(id) (unlocks.js)
   //   level -> the player level that opens it
   //   icon  -> a pixel icon (ui-pixel.js), name + text -> the "New!" popup
@@ -1446,7 +1455,6 @@ const RULES = {
     { id: "market",    level: 4, icon: "market",  name: "Market",          text: "Buy and sell materials. Rich? Buy ready-made furniture." },
     { id: "pets",      level: 4, icon: "pets",    name: "Pets",            text: "Adopt a pet. Pets help at home and on trips." },
     { id: "merchant",  level: 5, icon: "market",  name: "Wandering merchant", text: "Now and then a merchant stops at your door with deals: trade what you have too much of!" },
-    { id: "social",    level: 5, icon: "friends", name: "Neighbors",       text: "The neighborhood map, friends, messages and the chat." },
     { id: "street",    level: 5, icon: "street",  name: "Street projects", text: "Build a park with your neighbors, stage by stage. Watch it grow on the map!" },
     { id: "city",      level: 6, icon: "city",    name: "City",            text: "The city map, city storage, taxes and the ranking." },
     // More room for pets (F7): goals after level 10 too (keep this list in level order)

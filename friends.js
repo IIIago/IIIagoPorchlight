@@ -121,7 +121,7 @@ function receiveFriendRequest(id) {
 
 // main.js calls this every second
 function friendsTick() {
-  if (!isUnlocked("social")) return;   // unlocks.js: no strangers before you meet the neighbors
+  if (tutorialActive()) return;   // tutorial.js: Ana's request comes first, strangers wait
   const now = Date.now();
   if (nextNpcFriendRequest === null) nextNpcFriendRequest = now + RULES.friends.npcRequestSeconds * 1000 * 0.5;
   if (now < nextNpcFriendRequest) return;

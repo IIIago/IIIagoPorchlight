@@ -84,10 +84,11 @@ function checkPlayerLevel() {
   state.levelSeen = level;
   for (const unlock of opened) {
     state.unlocked.push(unlock.id);
-    if (!/^(pet\d|merchant)$/.test(unlock.id)) state.newUnlocks.push(unlock.id);   // a pet slot or the merchant has no app to tag "NEW"
+    // A pet slot tags the Pets app "NEW" (room for one more!); the merchant has no app to tag
+    const tag = /^pet\d$/.test(unlock.id) ? "pets" : unlock.id;
+    if (tag !== "merchant" && !state.newUnlocks.includes(tag)) state.newUnlocks.push(tag);
   }
   saveState();
-  if (opened.some((unlock) => unlock.id === "social")) sendWelcome();   // messages.js: a neighbor says hi
   applyUnlocks();
 
   // The popup (notifications.js): what opened, and what's next
@@ -109,8 +110,6 @@ function checkPlayerLevel() {
 // Shows or hides the buttons outside the phone, and redraws the phone's home screen
 function applyUnlocks() {
   const show = (element, open) => { if (element) element.style.display = open ? "" : "none"; };
-  show(document.getElementById("map-button"), isUnlocked("social"));
-  show(document.getElementById("chat"), isUnlocked("social"));
   show(document.getElementById("city-button"), isUnlocked("city"));
   updateFaceButton();   // hud.js: the level number on your face
   if (!document.getElementById("phone").hidden && openAppId === null) drawAppPages();
@@ -152,4 +151,103 @@ function setupUnlocks() {
   }
   if (typeof state.devUnlockAll !== "boolean") state.devUnlockAll = false;
   saveState();
+}
+
+// ---------------------------------------------------------
+// NEW LOOKS AND ROOM STYLES (2026-12-12): every time something opens,
+// a "NEW" tag shows the way to it (the Appearance app, its tab and part,
+// the Edit button for room styles, the Craft app for new furniture).
+// Things that open with a "need" (RULES.lockedLooks, RULES.roomStyles) or a
+// skill level (furniture recipes) are checked every second.
+//   state.openedLooks -> keys already open: "hat:partyHat", "style:wall:brick", "recipe:carpet"
+//   state.newLooks    -> open but not looked at yet ("NEW")
+// ---------------------------------------------------------
+
+// Every thing that opens later: [{ key, open(), name, where }]
+function needThings() {
+  const list = [];
+  for (const [field, looks] of Object.entries(RULES.lockedLooks)) {
+    for (const [id, need] of Object.entries(looks)) {
+      list.push({ key: field + ":" + id, open: () => !whyLocked(need), name: LOOK_OPTIONS[field][id], where: "Appearance" });   // appearance.js
+    }
+  }
+  for (const field of Object.keys(ROOM_STYLE_FIELDS)) {   // room-styles.js
+    for (const [id, style] of Object.entries(RULES.roomStyles[field])) {
+      if (style.need) list.push({ key: "style:" + field + ":" + id, open: () => !whyLocked(style.need), name: style.name, where: "Edit layout ✏️" });
+    }
+  }
+  // Furniture that needs a skill level (crafting.js): open when your level is high enough
+  for (const [id, recipe] of Object.entries(RULES.crafting.recipes)) {
+    if (recipe.trait && recipe.level > 0) {
+      list.push({ key: "recipe:" + id, open: () => getLevel(state.traits[recipe.trait]) >= recipe.level, name: recipe.name, where: "Craft" });
+    }
+  }
+  return list;
+}
+
+function isNewLook(key) {
+  return state.newLooks.includes(key);
+}
+// Shown on screen: the "NEW" goes away when you LEAVE this page (so it doesn't
+// vanish while you read it). phone.js calls flushSeen() when the page changes.
+const seenThisPage = new Set();
+function seeLater(key) {
+  if (isNewLook(key)) seenThisPage.add(key);
+}
+function flushSeen() {
+  if (!seenThisPage.size) return;
+  state.newLooks = state.newLooks.filter((key) => !seenThisPage.has(key));
+  seenThisPage.clear();
+  saveState();
+  updateNewDots();
+}
+
+// Any NEW key starting with this ("hat:", "style:")?
+function hasNewLook(prefix) {
+  return state.newLooks.some((key) => key.startsWith(prefix));
+}
+
+// main.js calls this every second: did something just open?
+function checkNewLooks() {
+  if (DEV_MODE && state.devUnlockAll) return;   // "Unlock everything" would tag it all
+  const opened = needThings().filter((thing) => !state.openedLooks.includes(thing.key) && thing.open());
+  if (!opened.length) return;
+  for (const thing of opened) {
+    state.openedLooks.push(thing.key);
+    state.newLooks.push(thing.key);
+    if (!thing.key.startsWith("recipe:")) notify("✨ New: " + thing.name + "! Find it in " + thing.where + ".");
+  }
+  // New furniture comes in groups (a skill level opens several): one message for all
+  const recipes = opened.filter((thing) => thing.key.startsWith("recipe:"));
+  if (recipes.length) notify("✨ New furniture to craft: " + recipes.map((thing) => thing.name).join(", ") + "!");
+  saveState();
+  updateNewDots();
+  if (!document.getElementById("phone").hidden && openAppId === null) drawAppPages();
+}
+
+// The little "NEW" dot on the Edit button (new room styles)
+function updateNewDots() {
+  const button = document.getElementById("edit-button");
+  let dot = button.querySelector(".new-dot");
+  if (!dot) {
+    dot = document.createElement("span");
+    dot.className = "new-dot";
+    dot.textContent = "NEW";
+    button.appendChild(dot);
+  }
+  dot.hidden = !hasNewLook("style:");
+}
+
+// Setup (main.js, after setupUnlocks). SECURITY: only real keys, once each.
+// An older save: what's already open counts as seen (no flood of NEW tags).
+function setupNewLooks() {
+  const real = needThings().map((thing) => thing.key);
+  const clean = (list) => (Array.isArray(list) ? list : []).filter((key, i, all) => real.includes(key) && all.indexOf(key) === i);
+  if (!Array.isArray(state.openedLooks)) {
+    state.openedLooks = needThings().filter((thing) => thing.open()).map((thing) => thing.key);
+  }
+  state.openedLooks = clean(state.openedLooks);
+  state.newLooks = clean(state.newLooks);
+  saveState();
+  updateNewDots();
 }

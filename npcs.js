@@ -58,7 +58,7 @@ function checkNpcLevels() {
 // Gifts: a friend sends you something now and then
 // ---------------------------------------------------------
 function checkNpcGift() {
-  if (state.npcs.giftDay === questDay() || !isUnlocked("social")) return;
+  if (state.npcs.giftDay === questDay() || tutorialActive()) return;
   state.npcs.giftDay = questDay();
   saveState();
   const friends = streetPeople().filter((p) => friendshipLevel(p.id) >= 1 && SPECIALTY_GOODS[p.specialty]);
