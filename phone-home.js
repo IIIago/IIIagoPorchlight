@@ -43,7 +43,7 @@ function visibleApps() {
 
 // Does the app (or one of its tabs) have a "NEW" tag? (unlocks.js)
 function appIsNew(app) {
-  if (app.id === "looks" && state.newLooks.some((key) => !/^(style|recipe|house|decor):/.test(key))) return true;   // a new hat or top
+  if (app.id === "looks" && state.newLooks.some((key) => !/^(style|recipe|house|decor|paint):/.test(key))) return true;   // a new hat or top
   if (app.id === "craft" && (hasNewLook("recipe:") || hasNewLook("decor:"))) return true;              // new furniture or yard things
   const ids = [app.unlock, ...(app.tabs || []).map((tab) => tab.unlock)];
   return ids.some((id) => id && isNewUnlock(id) && isUnlocked(id));

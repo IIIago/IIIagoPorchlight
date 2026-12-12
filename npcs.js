@@ -141,24 +141,45 @@ function takeOffer(slot) {
 // Ask the street: you post "I need 20 cloth"
 // ---------------------------------------------------------
 
-// The things you can ask for (the common materials)
+// A RARE material's place (S1): "amber" -> "woodworking", or null
+function rarePlace(thing) {
+  const entry = Object.entries(RULES.special.rare.materials).find(([, m]) => m.id === thing);
+  return entry ? entry[0] : null;
+}
+
+// A street specialist who finds this rare material (their trait level 5+ at its place), or null
+function rareSpecialist(thing) {
+  const place = rarePlace(thing);
+  return streetPeople().find((p) => p.specialty === place && p.skillLevel >= RULES.special.rare.minLevel) || null;
+}
+
+// The things you can ask for: the common materials, and RARE ones a specialist neighbor finds (S1)
 function askableThings() {
-  return Object.keys(RULES.market.prices).filter((thing) => Object.values(SPECIALTY_GOODS).includes(thing) || thing === "flowers");
+  const commons = Object.keys(RULES.market.prices).filter((thing) => Object.values(SPECIALTY_GOODS).includes(thing) || thing === "flowers");
+  const rares = Object.values(RULES.special.rare.materials).map((m) => m.id).filter((id) => rareSpecialist(id));
+  return commons.concat(rares);
+}
+
+// How many you can ask for: rare ones come one or two at a time
+function askAmounts(thing) {
+  return isRare(thing) ? RULES.npcs.ask.rareAmounts : RULES.npcs.ask.amounts;
 }
 
 function askPrice(thing, amount) {
-  return Math.round(amount * RULES.market.prices[thing][0] * RULES.npcs.ask.priceShare);
+  return Math.round(amount * getThingValue(thing) * RULES.npcs.ask.priceShare);   // game-rules.js (rare: its value)
 }
 
-// Who could bring it: someone whose specialty makes it (the gardener for flowers too)
+// Who could bring it: someone whose specialty makes it (the gardener for flowers too).
+// A rare material: ONLY its specialist.
 function askHelper(thing) {
+  if (isRare(thing)) return rareSpecialist(thing);
   const good = (p) => SPECIALTY_GOODS[p.specialty] === thing || (thing === "flowers" && p.specialty === "gardening");
   return streetPeople().find(good) || streetPeople().find((p) => activityStatus(p.lastLogin) === "active") || null;
 }
 
 function whyCantAsk(thing, amount) {
   if (state.npcs.ask) return "You already asked for something";
-  if (!askableThings().includes(thing) || !RULES.npcs.ask.amounts.includes(amount)) return "Can't ask for that";
+  if (!askableThings().includes(thing) || !askAmounts(thing).includes(amount)) return "Can't ask for that";
   if (state.gold < askPrice(thing, amount)) return "Needs " + (askPrice(thing, amount) - state.gold) + " more gold";
   return "";
 }
@@ -228,8 +249,9 @@ function drawNpcBoardSection() {
       <div class="small">Waiting for a neighbor... (${ask.price} gold held)</div>
       <button class="link-button" data-ask-cancel>Cancel (gold back)</button></div>`;
   } else {
-    const things = askableThings().map((t) => `<button class="look-chip ${t === askThing ? "chosen" : ""}" data-ask-thing="${t}">${pixelIcon(t)}</button>`).join("");
-    const amounts = RULES.npcs.ask.amounts.map((n) => `<button class="look-chip ${n === askAmount ? "chosen" : ""}" data-ask-amount="${n}">${n}</button>`).join("");
+    const things = askableThings().map((t) => `<button class="look-chip ${t === askThing ? "chosen" : ""}" data-ask-thing="${t}" title="${thingName(t)}${isRare(t) ? " (rare: a specialist neighbor finds it)" : ""}">${isRare(t) ? "💎" : ""}${pixelIcon(t)}</button>`).join("");
+    if (!askAmounts(askThing).includes(askAmount)) askAmount = askAmounts(askThing)[0];   // rare: 1 or 2
+    const amounts = askAmounts(askThing).map((n) => `<button class="look-chip ${n === askAmount ? "chosen" : ""}" data-ask-amount="${n}">${n}</button>`).join("");
     const why = whyCantAsk(askThing, askAmount);
     const helper = askHelper(askThing);
     askHtml = `
@@ -254,7 +276,7 @@ function npcBoardClick(event) {
   const cancel = event.target.closest("[data-ask-cancel]");
   if (trade) takeOffer(Number(trade.dataset.trade));
   if (thing && askableThings().includes(thing.dataset.askThing)) askThing = thing.dataset.askThing;
-  if (amount && RULES.npcs.ask.amounts.includes(Number(amount.dataset.askAmount))) askAmount = Number(amount.dataset.askAmount);
+  if (amount && askAmounts(askThing).includes(Number(amount.dataset.askAmount))) askAmount = Number(amount.dataset.askAmount);
   if (post) postAsk(askThing, askAmount);
   if (cancel) cancelAsk();
   if ((trade || thing || amount || post || cancel) && openAppId === "quests") refreshPhone();
@@ -291,7 +313,7 @@ function setupNpcs() {
     for (const p of streetPeople()) if (Object.hasOwn(n.levels, p.id) && Number.isInteger(n.levels[p.id])) levels[p.id] = n.levels[p.id];
   }
   const a = n.ask;
-  const askOk = a && typeof a === "object" && askableThings().includes(a.thing) && RULES.npcs.ask.amounts.includes(a.amount)
+  const askOk = a && typeof a === "object" && askableThings().includes(a.thing) && askAmounts(a.thing).includes(a.amount)
     && a.price === askPrice(a.thing, a.amount) && Number.isFinite(a.acceptAt);
   const t = n.trades;
   const tradesOk = t && Number.isInteger(t.day) && Array.isArray(t.done) && t.done.length === RULES.npcs.trades.perDay && t.done.every((d) => typeof d === "boolean");

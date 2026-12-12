@@ -2152,3 +2152,13 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .hud-scores { display: flex; gap: 4px; }
 .hud-scores .hud-chip small { font-size: 10px; opacity: 0.75; font-weight: 600; }
 .profile-list .profile-group { display: block; margin-top: 6px; font-weight: 700; border-bottom: 1px solid #d6c4a0; }
+.room-stairs { align-self: center; font-size: 12px; opacity: 0.8; }
+/* Paint colors that open with the house level (house-look.js) */
+.swatch.locked { opacity: 0.45; font-size: 9px; cursor: not-allowed; }
+.swatch.new { box-shadow: 0 0 0 2px #ffd35a; }
+
+/* House tour (house-tour.js): the room buttons on top, and the "House tour" sign on a visit */
+.tour-bar { left: 50%; transform: translateX(-50%); top: 86%; color: #3b2a1a; display: flex; gap: 4px; align-items: center; z-index: 5;
+  background: rgba(255, 248, 231, 0.92); padding: 3px 6px; border-radius: 6px; font-size: 13px; image-rendering: auto; }
+.tour-bar b { margin-right: 4px; font-size: 14px; white-space: nowrap; }
+.tour-button { z-index: 5; font-size: 13px; padding: 4px 8px; cursor: pointer; image-rendering: auto; }

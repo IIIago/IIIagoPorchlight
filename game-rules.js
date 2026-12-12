@@ -28,6 +28,13 @@ const RULES = {
     pearl: 0,
     wool: 0,
     silk: 0,
+    // RARE materials (S1, 2026-12-12): ONLY specialists find them (trait level 5+ at that place)
+    amber: 0,
+    gears: 0,
+    orchid: 0,
+    coral: 0,
+    honey: 0,
+    lace: 0,
   },
 
   // How many REAL seconds one GAME hour lasts.
@@ -220,6 +227,27 @@ const RULES = {
     },
     chance: { base: 0.15, perHour: 0.05, max: 0.6 },
     pityTrips: 4,
+    // RARE MATERIALS (S1, 2026-12-12): what makes a SPECIALIST special. Only a trip by someone
+    // with trait level "minLevel" (5 = about a week of focus) or more at that place can find them.
+    // Never sold in the Market: you find them, or a specialist neighbor brings them (Ask the
+    // street), or the merchant has one now and then. The grandest things need them (the
+    // second floor, the gazebo, the statue, the grand fountain), so you need your neighbors.
+    //   perHour  -> expected amount per trip hour at minLevel, + perLevel for each level above
+    //   value    -> what one is worth in gold (Ask the street, the merchant)
+    rare: {
+      minLevel: 5,
+      perHour: 0.12,
+      perLevel: 0.04,
+      value: 150,
+      materials: {
+        woodworking: { id: "amber",  name: "Amber" },
+        recycling:   { id: "gears",  name: "Brass gears" },
+        gardening:   { id: "orchid", name: "Wild orchids" },
+        fishing:     { id: "coral",  name: "Coral" },
+        farming:     { id: "honey",  name: "Golden honey" },
+        thrifting:   { id: "lace",   name: "Antique lace" },
+      },
+    },
     // Blueprints are USED UP when you craft (F7). When a trip finds one, it's one you
     // never found with this chance (if any are left), else any blueprint of the place.
     newBlueprintChance: 0.6,
@@ -394,9 +422,9 @@ const RULES = {
       // HOUSE LEVEL decorations (2026-12-12): a bigger house opens grander things for the yard
       porchSwing:     { section: "Outdoor fun", name: "Porch swing", icon: "🪢", cost: { wood: 40, cloth: 20, metal: 10, gold: 80 }, need: { house: 2 } },
       topiary:        { section: "Flowers & trees", name: "Topiary", icon: "🌳", cost: { herbs: 20, seeds: 2, gold: 120 }, need: { house: 3 } },
-      gazebo:         { section: "Outdoor fun", name: "Gazebo", icon: "⛩️", cost: { wood: 120, metal: 30, oak: 4, gold: 400 }, need: { house: 4 } },
-      statue:         { section: "Yard decor", name: "Statue", icon: "🗿", cost: { metal: 60, pearl: 3, gold: 800 }, need: { house: 5 } },
-      grandFountain:  { section: "Yard decor", name: "Grand fountain", icon: "⛲", cost: { metal: 120, pearl: 6, copper: 4, gold: 1500 }, need: { house: 5 } },
+      gazebo:         { section: "Outdoor fun", name: "Gazebo", icon: "⛩️", cost: { wood: 120, metal: 30, oak: 4, amber: 2, gold: 400 }, need: { house: 4 } },
+      statue:         { section: "Yard decor", name: "Statue", icon: "🗿", cost: { metal: 60, pearl: 3, coral: 2, gold: 800 }, need: { house: 5 } },
+      grandFountain:  { section: "Yard decor", name: "Grand fountain", icon: "⛲", cost: { metal: 120, pearl: 6, coral: 3, gears: 2, gold: 1500 }, need: { house: 5 } },
       // EVENT decorations (seasons.js): only during their holiday, in Quests › Events
       scarecrow:  { section: "Halloween", event: "halloween", name: "Scarecrow",       icon: "🌾", cost: {} },
       snowman:    { section: "Christmas", event: "christmas", name: "Snowman",         icon: "⛄", cost: {} },
@@ -609,6 +637,22 @@ const RULES = {
     hearts: 3,
   },
 
+  // HOLIDAY DECORATIONS (S4 leftover, 2026-12-12): during each holiday event, the street decorates
+  // TOGETHER, next to the normal project. Neighbors give up to npcShare over npcFillHours; the rest
+  // needs you. When it's done: the whole street lights up (the map and every yard), and everyone
+  // who gave gets event tokens and hearts. Every event (and every year) starts fresh.
+  holidayProject: {
+    npcShare: 0.6,
+    npcFillHours: 48,
+    giveSteps: [5, 20],
+    reward: { tokens: 40, hearts: 5 },
+    events: {
+      halloween: { name: "Spooky street",     icon: "🎃", text: "Pumpkins on every step, cobwebs on the lamps.", needs: { crops: 60, cloth: 30, wood: 30 } },
+      christmas: { name: "Winter lights",     icon: "🎄", text: "Lights over the street and a big tree in the park.", needs: { parts: 40, wood: 60, herbs: 40 } },
+      newyear:   { name: "New Year's party",  icon: "🎆", text: "Lanterns, flags and fireworks at midnight.", needs: { metal: 40, parts: 30, flowers: 40 } },
+    },
+  },
+
   // STREET PROJECTS: the street builds something together (street.js, social core steps S3-S4)
   // One project at a time. The park comes first; after each project, the street VOTES for the next.
   // Each stage needs materials from different traits. Your neighbors chip in over time, but
@@ -726,7 +770,7 @@ const RULES = {
     giftChance: 0.5,
     giftAmount: [4, 3],
     trades: { perDay: 2, amount: [10, 20], bonus: 0.2 },
-    ask: { amounts: [10, 20, 40], priceShare: 0.8, waitHours: [1, 3] },
+    ask: { amounts: [10, 20, 40], rareAmounts: [1, 2], priceShare: 0.8, waitHours: [1, 3] },   // rareAmounts: S1
   },
 
   // HIRE A HELPER: you hire a specialist to build what you can't (hire.js, S2 part 2)
@@ -1118,6 +1162,17 @@ const RULES = {
       kitchen: { name: "Kitchen",     icon: "🍳", level: 9,  cost: { gold: 3000, wood: 150, metal: 120, copper: 6 }, hours: 24,               colors: { wall: "#f4f1ea", floor: "#a5a58d" } },
       studio:  { name: "Studio",      icon: "🎨", level: 12, cost: { gold: 8000, wood: 250, cloth: 200, silk: 10, pearl: 6 }, hours: 36,     colors: { wall: "#cdb4db", floor: "#d4a373" } },
       library: { name: "Library",     icon: "📚", level: 15, cost: { gold: 20000, wood: 400, cloth: 200, oak: 20, silk: 12, pearl: 10 }, hours: 48, colors: { wall: "#8e9aaf", floor: "#6b705c" } },
+      // THE SECOND FLOOR (mansion extras, 2026-12-12): only for a Mansion. Upstairs rooms don't raise the
+      // house level (5 is the top), but the house gets a second story outside. They need RARE materials
+      // from several specialists: you can't do it alone.
+      gameRoom: { name: "Game room", icon: "🎮", level: 18, floor: 2, cost: { gold: 30000, wood: 300, parts: 200, amber: 4, gears: 4, lace: 3 }, hours: 72, colors: { wall: "#cdb4db", floor: "#8d5a35" } },
+      spa:      { name: "Spa",       icon: "🛁", level: 20, floor: 2, cost: { gold: 40000, metal: 300, cloth: 300, coral: 4, orchid: 4, honey: 3 }, hours: 96, colors: { wall: "#f4f1ea", floor: "#a5a58d" } },
+    },
+    // PAINT COLORS that open with the house level (Edit layout in your yard, mansion extras 2026-12-12)
+    paints: {
+      walls: [{ color: "#e9edc9", house: 2 }, { color: "#cdb4db", house: 3 }, { color: "#fefae0", house: 4 }, { color: "#e5e5e5", house: 5 }],
+      roof:  [{ color: "#9d0208", house: 3 }, { color: "#1d3557", house: 4 }, { color: "#2d2d2d", house: 5 }],
+      door:  [{ color: "#7b2cbf", house: 2 }, { color: "#bc6c25", house: 4 }, { color: "#d4a017", house: 5 }],
     },
     levels: [
       null,
@@ -1458,6 +1513,7 @@ const RULES = {
     buyBonus: 1.5,
     specialCost: 3,
     blueprint: { chance: 0.2, gold: 150 },
+    rareChance: 0.25,   // a "special" deal is a rare material (for 2× its value in gold) this often
     weights: { swap: 3, sell: 3, special: 2 },
   },
 
@@ -1785,7 +1841,19 @@ function getStorageHours(level) {
 
 // Is this a special material (only from trips)? e.g. isSpecial("oak") -> true
 function isSpecial(resource) {
-  return Object.values(RULES.special.materials).some((m) => m.id === resource);
+  return Object.values(RULES.special.materials).some((m) => m.id === resource) || isRare(resource);
+}
+
+// Is this a RARE material (only specialists find it, S1)?
+function isRare(resource) {
+  return Object.values(RULES.special.rare.materials).some((m) => m.id === resource);
+}
+
+// How many rare materials a trip SHOULD bring (with decimals): 0 below the specialist level
+function getRareExpected(level, hours) {
+  const r = RULES.special.rare;
+  if (level < r.minLevel) return 0;
+  return hours * (r.perHour + r.perLevel * (level - r.minLevel));
 }
 
 // How much special material a trip SHOULD bring, with decimals (e.g. 1.4)
@@ -2077,7 +2145,7 @@ function getPetCost(petCount) {
 // What one unit is worth in gold: the Market's buy price (special materials: quest value)
 function getThingValue(thing) {
   const price = RULES.market.prices[thing];
-  return price ? price[0] : RULES.quests.specialValue;
+  return price ? price[0] : isRare(thing) ? RULES.special.rare.value : RULES.quests.specialValue;
 }
 
 // Rolls the merchant's deals from what you have.
@@ -2114,6 +2182,8 @@ function getMerchantDeals(resources, blueprintIds = [], random = Math.random) {
     },
     special() {
       const give = pick(plenty);
+      // Now and then a RARE material (S1), for gold: a way to get one without a specialist
+      if (random() < m.rareChance) return { kind: "special", give: { gold: RULES.special.rare.value * 2 }, get: { [pick(Object.values(RULES.special.rare.materials)).id]: 1 } };
       const special = pick(Object.values(RULES.special.materials)).id;
       return { kind: "special", give: { [give]: round5((RULES.quests.specialValue * m.specialCost) / getThingValue(give)) }, get: { [special]: 1 } };
     },

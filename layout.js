@@ -61,10 +61,14 @@ function drawColorBar() {
   let html = "";
   for (const part in choices) {
     let swatches = "";
-    for (const color of choices[part]) {
+    // The yard has extra colors that open with the house level (house-look.js): 🔒 until then
+    const paints = currentScene === "yard" ? yardPaints(part) : choices[part].map((color) => ({ color, house: 1 }));
+    for (const { color, house } of paints) {
       const chosen = colors[part] === color ? "chosen" : "";
-      swatches += `<button class="swatch ${chosen}" style="background: ${color}"
-        data-part="${part}" data-color="${color}"></button>`;
+      const locked = house > 1 ? whyLocked({ house }) : "";
+      const fresh = isNewLook("paint:" + part + ":" + color) ? " new" : "";
+      swatches += `<button class="swatch ${chosen}${locked ? " locked" : ""}${fresh}" style="background: ${color}"
+        data-part="${part}" data-color="${color}" ${locked ? `disabled title="🔒 Needs: ${locked}"` : ""}>${locked ? "🔒" : ""}</button>`;
     }
     html += `<div class="color-row"><span>${part}</span>${swatches}</div>`;
   }
@@ -90,7 +94,7 @@ function toggleEditLayout() {
   document.getElementById("edit-button").innerHTML = pixelIcon(editingLayout ? "check" : "pencil");
   // Done editing: you saw the new room styles, no more "NEW" (unlocks.js)
   if (!editingLayout && currentScene === "room") state.newLooks = state.newLooks.filter((key) => !key.startsWith("style:"));
-  if (!editingLayout && currentScene === "yard") state.newLooks = state.newLooks.filter((key) => !key.startsWith("house:"));
+  if (!editingLayout && currentScene === "yard") state.newLooks = state.newLooks.filter((key) => !key.startsWith("house:") && !key.startsWith("paint:"));
   updateNewDots();
   showMessage(editingLayout
     ? "Drag things to move them. Pick colors at the top. Click the check button when you're done."

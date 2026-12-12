@@ -40,9 +40,15 @@ function builtRooms() {
   return Object.keys(RULES.house.rooms).filter((id) => roomData(id));
 }
 
-// Your HOUSE LEVEL: 1 (Cottage, just the bedroom) to 5 (Mansion, all 5 rooms)
+// Your HOUSE LEVEL: 1 (Cottage, just the bedroom) to 5 (Mansion, all 5 rooms).
+// Upstairs rooms (floor: 2) don't count: a mansion with a second floor is still level 5.
 function houseLevel() {
-  return builtRooms().length;
+  return builtRooms().filter((id) => !RULES.house.rooms[id].floor).length;
+}
+
+// Does your house have a second floor (any upstairs room built)?
+function hasSecondFloor() {
+  return builtRooms().some((id) => RULES.house.rooms[id].floor === 2);
 }
 
 // "Family house"
@@ -134,10 +140,12 @@ function finishRoom(roomId) {
   drawRoomBar();
   if (currentScene === "yard" || currentScene === "neighborhood") drawRoom();   // the house grew outside too
   const level = houseLevel();
-  const perks = houseLevelPerks(level);
+  const perks = room.floor === 2 ? [] : houseLevelPerks(level);
   const notes = [
     { text: "+" + RULES.house.comfortPerRoom + " comfort and space for " + RULES.room.maxFurniture + " more furniture. Use the room bar (bottom left) to go there." },
-    { text: "🏡 Your house is now a " + houseLevelName(level) + "! It looks bigger from the street and on the neighborhood map." },
+    { text: room.floor === 2
+      ? "🪜 Upstairs! Your mansion has a second floor now: everyone sees it from the street."
+      : "🏡 Your house is now a " + houseLevelName(level) + "! It looks bigger from the street and on the neighborhood map." },
   ];
   if (perks.length) notes.push({ text: "✨ New to customize: " + perks.map((perk) => perk.name).join(", ") + "." });
   showReport({ title: room.icon + " Your " + room.name + " is ready!", gains: [], sound: "levelup", notes: notes });
@@ -167,7 +175,8 @@ function drawRoomBar() {
   if (!show) return;
   let html = rooms.map((id) => {
     const room = RULES.house.rooms[id];
-    return `<button class="room-tab ${id === currentRoomId ? "chosen" : ""}" data-room="${id}" title="${room.name}">${room.icon}</button>`;
+    const stairs = room.floor === 2 && !RULES.house.rooms[rooms[rooms.indexOf(id) - 1]].floor ? `<span class="room-stairs" title="Upstairs">🪜</span>` : "";
+    return `${stairs}<button class="room-tab ${id === currentRoomId ? "chosen" : ""}" data-room="${id}" title="${room.name}${room.floor === 2 ? " (upstairs)" : ""}">${room.icon}</button>`;
   }).join("");
   if (building) {
     const left = Math.max(0, Math.ceil((building.endsAt - Date.now()) / 1000));
@@ -201,7 +210,10 @@ function drawHouseTab() {
       action = `<div class="small">Level ${room.level} · ${costHtml(room.cost)} · 🔨 ${room.hours} game hours</div>
         <button class="craft-button" data-room-build="${id}" ${reason ? "disabled" : ""}>${reason || "Build it!"}</button>`;
     }
-    return `
+    const upstairs = room.floor === 2 && id === Object.keys(RULES.house.rooms).find((r) => RULES.house.rooms[r].floor === 2)
+      ? `<h3>🪜 The second floor</h3><p class="small">Only for a Mansion. Upstairs rooms need <b>rare materials</b> that only
+          specialists find (level ${RULES.special.rare.minLevel}+): ask your neighbors!</p>` : "";
+    return `${upstairs}
       <div class="recipe room-card ${built ? "built" : ""}">
         <b>${room.icon} ${room.name}</b>
         ${action}

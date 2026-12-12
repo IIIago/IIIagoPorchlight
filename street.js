@@ -404,6 +404,7 @@ function drawStreetOnMap(roomEl) {
   drawLampsOnMap(roomEl, projectProgress("lamps"), projectRules("lamps").stages.length);   // sprites-street.js
   drawDrainsOnMap(roomEl, projectProgress("drains"));
   drawTowerOnMap(roomEl, projectProgress("monument"));
+  drawHolidayGarland(roomEl, STREETS.map((s) => s.top - 4));   // holiday-project.js: the street is decorated
   if (!isUnlocked("street")) return;
   const el = document.createElement("button");
   el.className = "scene-extra park-area";
@@ -422,6 +423,7 @@ function drawStreetOnMap(roomEl) {
 function drawStreetInYard(roomEl) {
   drawBusStopUpgrade(roomEl, projectProgress("busStop"));          // sprites-street.js
   drawYardLamp(roomEl, projectProgress("lamps"), projectRules("lamps").stages.length);
+  drawHolidayGarland(roomEl, [306]);   // holiday-project.js: over the sidewalk
 }
 
 // The park stage the map shows (scenes.js). Other neighborhoods have a whole park.
@@ -458,7 +460,8 @@ function drawParkPanel(panel) {
 function drawStreetTab() {
   let html = `<p class="small">The street builds things together. Neighbors give a part; the rest needs you!</p>
     <button class="craft-button" data-park-visit>🌳 Go to the park</button>
-    ${gardenReady() ? `<button class="craft-button" data-garden-pick>🥕 Pick from the garden (free, once a day)</button>` : ""}`;
+    ${gardenReady() ? `<button class="craft-button" data-garden-pick>🥕 Pick from the garden (free, once a day)</button>` : ""}
+    ${drawHolidayProjectHtml()}`;   // holiday-project.js: only during a holiday
 
   // Voting?
   const vote = state.street.vote;

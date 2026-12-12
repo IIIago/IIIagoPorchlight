@@ -229,6 +229,11 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   city) with wings, a dormer, a porch, a tower; scaffolding while building; storm damage on every part. Each level
   opens house styles (walls, roof), yard things (porch swing → grand fountain) and room styles. Neighbors have
   their own house levels and grow. See "Bigger house".
+- Leftovers (2026-12-12): rare materials only specialists find (amber, brass gears, wild orchids, coral,
+  golden honey, antique lace: trips at trait level 5+, Ask the street a specialist, or the merchant); holiday
+  decorations as a street project (Halloween, Christmas, New Year: give materials, the street gets a garland);
+  mansion extras: a second floor (Game room, Spa: the house gets taller), paint colors that open with the house
+  level, and a house tour when you visit (every room of their house, look but don't touch).
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -716,8 +721,12 @@ they hate feeling pushed to pay to finish a set.
     specialty and level, and walk to your house).
   - **Security:** held materials, tips and "who accepted first" are exactly where cheating will happen. Rules in
     game-rules.js, every click checked again; with the server, it holds the materials and picks the helper.
-- **Rare materials by level (to build, S1):** a high level in a place's trait brings things only specialists
-  find (a level 5 fisher catches the rare fish a recipe needs). Trade becomes a need, not a bonus.
+- **Rare materials by level (built 2026-12-12, S1):** trait level 5+ at a place brings a rare material on
+  trips there (more the higher you are): amber (woodworking), brass gears (recycling), wild orchids
+  (gardening), coral (fishing), golden honey (farming), antique lace (thrifting). They're needed for the
+  second floor and the mansion yard things. Other ways: Ask the street (only a neighbor whose specialty is
+  that place, level 5+, 1-2 at a time) or the merchant (sometimes, for 2× its value in gold). Trade becomes a
+  need, not a bonus. Numbers: RULES.special.rare.
 - **Security:** once players trade, cheating hurts OTHER players. So trading only starts after the server
   step: the server keeps the real inventories and checks every trade.
 
@@ -754,6 +763,10 @@ they hate feeling pushed to pay to finish a set.
   🌳 Park (stages, materials, build) and 🏆 Plaque (who built each stage, who gave the most), then the
   City, Elections and Ranking tabs (they still open at levels 6 and 8). Rules: RULES.streetProjects.
   Code: park.js, sprites-park.js.
+- **Holiday decorations (built 2026-12-12):** during Halloween, Christmas and New Year the Street tab has a
+  holiday project (RULES.holidayProject): neighbors slowly give up to 60%, you give the rest in steps of 5 or
+  20. Done = a garland over the streets on the map and over your sidewalk; helpers get event tokens + hearts.
+  It starts fresh each event.
 - **Built 2026-12-12 (S4, more projects + the vote):** street.js now runs any project (park.js became it).
   After the park, the street **votes** for the next project (12 game hours; each neighbor votes, your vote
   counts and breaks a tie), and every project has 3 stages and a real effect for the whole street:
@@ -1160,8 +1173,15 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
 - Security: costs, levels and the order are checked again when building; saved rooms are checked on load (only
   known rooms, known colors, real furniture, at most 100 each); saved house styles must be real and open.
   Later the server builds the rooms and checks the styles.
-- Later: paint colors that open with the house level, a second floor with stairs, rooms you can name, walking
-  through doors between rooms, a "house tour" for visitors.
+- **Mansion extras (built 2026-12-12):**
+  - A second floor: the Game room (level 18) and the Spa (level 20), only for a Mansion, cost rare materials.
+    They don't raise the house level; the house outside gets a second story (taller wings). 🪜 in the room bar.
+  - Paint colors that open with the house level (RULES.house.paints): new wall, roof and door colors at house
+    2-5, 🔒 until then, with NEW tags. setSceneColor only accepts open ones.
+  - House tour: on a visit, "🚪 House tour" shows every room of their house (+ upstairs). Made-up neighbors'
+    rooms are made from their id (the same each time), with more furniture in bigger houses. Look, don't
+    touch: no editing, no using. Later the server sends real players' rooms (read-only).
+- Later: rooms you can name, walking through doors between rooms.
 
 ## Balance from a real-time playtest (built 2026-12-11, fun pass F7)
 Two AI agents played as if the game ran in real time (1 game hour = 1 real hour): a blind new player and an
@@ -1298,15 +1318,14 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
    must be something a real player could do. In this order:
    S1. Real specialization + the first day: trait levels max 10 (level 5 = about a week), big furniture at
        level 4-5, a first day full of gifts and a welcome week, beginner speed, First steps goals, unlocks spread over
-       levels 2-6 (done 2026-12-12); still to do: rare materials
-       only specialists find.
+       levels 2-6 (done 2026-12-12); rare materials only specialists find (done 2026-12-12, leftovers).
    S2. Hire a specialist + the request board: you pay the materials, the helper brings their level.
        Done 2026-12-12: part 1, neighbors hire YOU (Help wanted on the Board); part 2, you hire them
        (Find a helper in Craft: they build in your room, signed furniture).
    S3. Street projects, part 1: the park (stages on the map, a scene to visit, the Street tab, the plaque).
        Done 2026-12-12 (the City app became the Street app).
    S4. More projects + the street vote: lamps, drains, garden, bus stop, monument, holiday decorations.
-       Done 2026-12-12 (all but holiday decorations).
+       Done 2026-12-12 (holiday decorations too, in the leftovers branch).
    S5. NPCs behave like players: quests become requests on the board, NPCs send gifts and trade offers,
        NPCs level up over time. Done 2026-12-12 (see "Neighbors who play").
    New-player notes (2026-12-12, from the user's playtest): name on arrival, 1-minute first trip, cleaner
@@ -1318,7 +1337,8 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
        Collection feeds Home, the Profile is grouped. **Changed (user's decision):** elections, taxes and the
        city are NOT hidden: the multiplayer test version comes soon and they'll be tested there.
    S7. Playtest with friends (F7 part 2). Then the graphics pass. Then multiplayer (F8).
-   Later (after the fun pass): new places unlocked by level, a second floor.
+   Leftovers (2026-12-12): rare materials, holiday decorations, second floor, house paints, house tour. Done.
+   Later (after the fun pass): new places unlocked by level.
    Later (graphics pass): replace the emoji "balloon" actions with real animations (the character really
    sits, plays, cooks...).
 9. Google sign-in, server, database, API. Move rules to the server.

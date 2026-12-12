@@ -50,7 +50,7 @@ function blueprintCount() {
 
 // A nice name for anything you can own: "oak" -> "oak planks", "wood" -> "wood"
 function thingName(thing) {
-  const special = Object.values(RULES.special.materials).find((m) => m.id === thing);
+  const special = [...Object.values(RULES.special.materials), ...Object.values(RULES.special.rare.materials)].find((m) => m.id === thing);
   return special ? special.name.toLowerCase() : thing;
 }
 
@@ -89,7 +89,16 @@ function rollTripFinds(placeId, hours, extraChance = 0, luck = 1) {
     text += " +" + amount + " " + material.name.toLowerCase() + "!";
   }
 
-  // 2. Maybe a blueprint. Every place always has some (they're used up when you craft).
+  // 2. A RARE material, only for specialists (S1: trait level 5+ here)
+  const rare = RULES.special.rare.materials[placeId];
+  const rareExpected = rare ? getRareExpected(level, hours) * luck : 0;   // 0 below level 5 (game-rules.js)
+  const rareAmount = Math.floor(rareExpected) + (Math.random() < rareExpected % 1 ? 1 : 0);
+  if (rareAmount > 0) {
+    addResource(rare.id, rareAmount);
+    text += " 💎 +" + rareAmount + " " + rare.name.toLowerCase() + " (only specialists find it)!";
+  }
+
+  // 3. Maybe a blueprint. Every place always has some (they're used up when you craft).
   //    One you never found is more likely (RULES.special.newBlueprintChance).
   const all = RULES.special.blueprints[placeId] || [];
   const left = blueprintsLeft(placeId);
@@ -145,11 +154,24 @@ function placeFindsHtml(placeId) {
   return `
     <div class="place-finds">
       <div>${pixelIcon(material.id)} Special here: <b>${material.name}</b> <span class="small">(only from trips)</span></div>
+      ${rareLineHtml(placeId)}
       <div class="small">${pixelIcon("blueprint")} Blueprints here: ${list.length - left.length} / ${list.length} found</div>
       <div class="set-pieces">${pieces}</div>
       <div class="small">Chance per trip: ${RULES.gathering.trips.map((t) => t.hours + "h " + Math.round(getBlueprintChance(t.hours) * 100) + "%").join(" · ")}.
         One is guaranteed within ${pityLeft} trip${pityLeft === 1 ? "" : "s"}. Each blueprint is used up when you craft.</div>
     </div>`;
+}
+
+// The rare material of a place: who can find it, and how far you are (S1)
+function rareLineHtml(placeId) {
+  const rare = RULES.special.rare.materials[placeId];
+  if (!rare) return "";
+  const need = RULES.special.rare.minLevel;
+  const level = getLevel(state.traits[placeId]);
+  const trait = getTrait(placeId);
+  return `<div>${pixelIcon(rare.id)} 💎 Rare: <b>${rare.name}</b> <span class="small">${level >= need
+    ? "(you're a specialist: you find it here!)"
+    : "(only specialists: " + trait.name + " " + need + "+. You: " + level + ")"}</span></div>`;
 }
 
 // "~1.4" special material on a trip button

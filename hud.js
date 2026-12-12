@@ -52,6 +52,7 @@ function bagGroups() {
   const groups = Object.entries(RULES.market.sections).map(([name, things]) => [name, things]);
   const specials = Object.values(RULES.special.materials).map((m) => m.id);
   groups.push(["✨ Special (only from trips)", specials]);
+  groups.push(["💎 Rare (only specialists find them)", Object.values(RULES.special.rare.materials).map((m) => m.id)]);
   const listed = groups.flatMap(([, things]) => things);
   const other = Object.keys(state.resources).filter((thing) => !listed.includes(thing));
   if (other.length) groups.push(["Other", other]);

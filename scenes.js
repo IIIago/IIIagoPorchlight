@@ -126,7 +126,11 @@ const SCENES = {
     hotspots: [],
     walkArea: { x1: 12, x2: 628, y1: 236, y2: 348 },
     wanderArea: { x1: 60, x2: 580, y1: 244, y2: 312 },
-    extras: (roomEl) => drawYardOwner(roomEl),   // neighbors.js: the owner, if they're home
+    extras: (roomEl) => {
+      drawYardOwner(roomEl);   // neighbors.js: the owner, if they're home
+      if (visitedHouse().neighborhood === MY_NEIGHBORHOOD) drawHolidayGarland(roomEl, [306]);   // your street's decorations
+      drawTourButton(roomEl);  // house-tour.js: look inside
+    },
     entrySpot: { x: 20, y: 336 },    // walks in from the sidewalk
     exitSpot: { x: 630, y: 340 },
     doorSpot: { x: 630, y: 340 },    // busy at home? It's not here
@@ -158,10 +162,10 @@ function sceneObjects() {
 // Switches to another scene: redraws it and brings the character along.
 function enterScene(name) {
   if (!Object.hasOwn(SCENES, name) || name === currentScene) return;
-  if (name === "visit" && !visitedHouse()) return;   // visiting nobody
+  if ((name === "visit" || name === "tour") && !visitedHouse()) return;   // visiting nobody
   if (editingLayout) toggleEditLayout();   // finish editing first (layout.js)
   if (cityEditing) toggleCityEdit();       // the mayor's edit mode too (city-map.js)
-  if (name !== "visit") visitingId = null;
+  if (name !== "visit" && name !== "tour") visitingId = null;   // the tour is inside the visited house
 
   currentScene = name;
   closeOutside();
@@ -196,7 +200,8 @@ function enterScene(name) {
 // Changes one color of the current scene (if it's allowed) and redraws.
 function setSceneColor(part, color) {
   if (!SCENES[currentScene].editable) return;   // not someone else's house!
-  const choices = SCENE_COLOR_CHOICES[currentScene][part];
+  // The yard has more colors as your house grows (house-look.js); locked ones are refused
+  const choices = currentScene === "yard" ? (Object.hasOwn(SCENE_COLOR_CHOICES.yard, part) ? openYardColors(part) : null) : SCENE_COLOR_CHOICES[currentScene][part];
   if (!choices || !choices.includes(color)) return;
   SCENES[currentScene].colors()[part] = color;
   saveState();
