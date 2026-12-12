@@ -36,6 +36,7 @@ setupSeasons();   // seasons.js:   the season, and the holiday event's tokens (o
 setupTripEvents(); // trip-events.js: a story waiting for your choice?
 setupTripScenes(); // trip-scenes.js: the trip animation and the activity card
 setupMinigame();  // minigame.js:  the "Help out!" game during trips
+setupMerchant();  // merchant.js:  is the wandering merchant still here? (checks the save)
 setupHome();      // home.js:      the storage crate (catch up on time away), comfort chip
 setupCharacter(); // character.js: create the character and start it
 updateHealthLook(); // health.js:  show the health state on the character
@@ -65,6 +66,7 @@ function gameTick() {
   petsTick();       // pets.js:       your pets walk around the room
   homeTick();       // home.js:       your home fills the storage crate
   neighborsTick();  // neighbors.js:  sometimes a neighbor drops by
+  merchantTick();   // merchant.js:   sometimes a wandering merchant stops at your door
   houseTick();      // house.js:      is a new room built?
   drawRoomBar();    // house.js:      the room buttons (a countdown while building)
   collectionTick(); // collection.js: anything new for your collection?

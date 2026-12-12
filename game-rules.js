@@ -958,6 +958,44 @@ const RULES = {
     points: { perfect: 2, good: 1, miss: 0 },
     bonusPerPoint: 0.05,
     perfectRunSpecial: 1,
+
+    // MORE GAMES (2026-12-12): each trip offers "choices" of the games below, at random
+    // (saved on the trip, so closing the window doesn't re-roll them). Every game ends
+    // with 0-10 points, so the bonus above is the same whatever you play.
+    choices: 3,
+    games: ["timing", "match", "fly", "catch"],
+    //   match -> swap two tiles side by side to line up 3+ of the same material.
+    //            moves = swaps you get, tilesPerPoint = cleared tiles for 1 point
+    match: { size: 6, kinds: 5, moves: 12, tilesPerPoint: 6 },
+    //   fly   -> click to flap up between the posts and grab the materials. Bumping a post
+    //            drops one (no game over: cozy). items = how many to grab (1 point each)
+    fly: { seconds: 30, items: 10 },
+    //   catch -> move the basket to catch falling materials. Junk makes you drop one.
+    //            every = seconds between drops, perPoint = caught for 1 point
+    catch: { seconds: 24, every: 0.8, junkChance: 0.25, perPoint: 2 },
+  },
+
+  // THE WANDERING MERCHANT (merchant.js, 2026-12-12): now and then a merchant stops at
+  // your door for a few hours with 3 random deals. Each deal can be taken once.
+  // It gives the materials you have too much of a use, and brings what you're short of.
+  //   chancePerGameHour -> the chance each game hour that the merchant comes
+  //   stayGameHours     -> how long the merchant stays
+  //   dealValue         -> [min, max] gold worth of one deal (Market buy prices)
+  //   swapBonus         -> a swap gives this much MORE worth than you give (1.25 = +25%)
+  //   buyBonus          -> buying your materials: × the Market's SELL price
+  //   specialCost       -> 1 special material costs this × quests.specialValue in materials
+  //   blueprint         -> chance that a deal is a blueprint copy, and its gold price
+  //   weights           -> how often each kind of deal shows up (the 1st one is always a swap)
+  merchant: {
+    chancePerGameHour: 0.06,
+    stayGameHours: 6,
+    deals: 3,
+    dealValue: [40, 100],
+    swapBonus: 1.25,
+    buyBonus: 1.5,
+    specialCost: 3,
+    blueprint: { chance: 0.2, gold: 150 },
+    weights: { swap: 3, sell: 3, special: 2 },
   },
 
   // THE TUTORIAL (tutorial.js, fun pass F2): a neighbor shows you around.
@@ -986,6 +1024,7 @@ const RULES = {
     { id: "market",    level: 3, icon: "market",  name: "Market",          text: "Buy and sell materials. Rich? Buy ready-made furniture." },
     { id: "yard",      level: 3, icon: "craft",   name: "Yard decorations", text: "Craft › Yard: decorate the front of your house." },
     { id: "pets",      level: 4, icon: "pets",    name: "Pets",            text: "Adopt a pet. Pets help at home and on trips." },
+    { id: "merchant",  level: 4, icon: "market",  name: "Wandering merchant", text: "Now and then a merchant stops at your door with deals: trade what you have too much of!" },
     { id: "social",    level: 5, icon: "friends", name: "Neighbors",       text: "The neighborhood map, friends, messages and the chat." },
     { id: "city",      level: 6, icon: "city",    name: "City",            text: "The city map, city storage, taxes and the ranking." },
     // More room for pets (F7): goals after level 10 too (keep this list in level order)
@@ -1490,4 +1529,66 @@ function getCraftHours(hours, traitLevel = 0) {
 function getPetCost(petCount) {
   const costs = RULES.pets.costs;
   return costs[Math.min(petCount, costs.length - 1)];
+}
+
+// ---------------------------------------------------------
+// The wandering merchant's deals (merchant.js)
+// ---------------------------------------------------------
+// What one unit is worth in gold: the Market's buy price (special materials: quest value)
+function getThingValue(thing) {
+  const price = RULES.market.prices[thing];
+  return price ? price[0] : RULES.quests.specialValue;
+}
+
+// Rolls the merchant's deals from what you have.
+//   resources -> your materials, e.g. { wood: 120, herbs: 3, ... }
+//   blueprintIds -> blueprints you could get (the ones you never found first)
+//   random -> the dice (Math.random; tests can pass their own)
+// Returns a list like:
+//   { kind: "swap",    give: { wood: 20 },  get: { herbs: 25 } }
+//   { kind: "sell",    give: { wood: 30 },  get: { gold: 45 } }
+//   { kind: "special", give: { wood: 20 },  get: { pearl: 1 } }
+//   { kind: "blueprint", give: { gold: 150 }, blueprint: "piano" }
+// SECURITY NOTE: rolled in the browser for now. Later the server rolls and checks every trade.
+function getMerchantDeals(resources, blueprintIds = [], random = Math.random) {
+  const m = RULES.merchant;
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const round5 = (n) => Math.max(5, Math.round(n / 5) * 5);   // trades come in fives
+  // Your materials, most first: the merchant wants your plenty and brings what you lack
+  const commons = Object.keys(RULES.market.prices).sort((a, b) => (resources[b] || 0) - (resources[a] || 0));
+  const plenty = commons.slice(0, 3);
+  const short = commons.slice(-3);
+  const worth = () => m.dealValue[0] + random() * (m.dealValue[1] - m.dealValue[0]);
+
+  const make = {
+    swap() {
+      const give = pick(plenty);
+      const get = pick(short.filter((t) => t !== give));
+      const n = round5(worth() / getThingValue(give));
+      return { kind: "swap", give: { [give]: n }, get: { [get]: Math.max(1, Math.round((n * getThingValue(give) * m.swapBonus) / getThingValue(get))) } };
+    },
+    sell() {
+      const give = pick(plenty);
+      const n = round5(worth() / getThingValue(give));
+      return { kind: "sell", give: { [give]: n }, get: { gold: Math.round(n * RULES.market.prices[give][1] * m.buyBonus) } };
+    },
+    special() {
+      const give = pick(plenty);
+      const special = pick(Object.values(RULES.special.materials)).id;
+      return { kind: "special", give: { [give]: round5((RULES.quests.specialValue * m.specialCost) / getThingValue(give)) }, get: { [special]: 1 } };
+    },
+  };
+
+  const deals = [make.swap()];   // always one swap (the point of a trader!)
+  const kinds = Object.entries(m.weights).flatMap(([kind, w]) => Array(w).fill(kind));
+  let blueprintGiven = false;
+  while (deals.length < m.deals) {
+    if (!blueprintGiven && blueprintIds.length && random() < m.blueprint.chance) {
+      blueprintGiven = true;
+      deals.push({ kind: "blueprint", give: { gold: m.blueprint.gold }, blueprint: pick(blueprintIds) });
+    } else {
+      deals.push(make[pick(kinds)]());
+    }
+  }
+  return deals;
 }

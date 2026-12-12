@@ -43,6 +43,15 @@
   <button id="activity-card" hidden></button>
   <!-- On a trip: "Help out!" starts the mini-game (minigame.js) -->
   <button id="minigame-button" hidden></button>
+  <!-- The wandering merchant is at your door (merchant.js) -->
+  <button id="merchant-button" hidden></button>
+  <div id="merchant-popup" hidden>
+    <div class="popup-top">
+      <b class="popup-title">🧳 Marlo, the wandering merchant</b>
+      <button id="merchant-close" title="Close">✕</button>
+    </div>
+    <div id="merchant-content"></div>
+  </div>
   <!-- TALKING TO A NEIGHBOR: chat, gifts, friendship (neighbors.js fills it) -->
   <div id="talk-popup" hidden>
     <div class="popup-top">
@@ -51,7 +60,7 @@
     </div>
     <div id="talk-content"></div>
   </div>
-  <!-- THE TRIP MINI-GAME: a timing game (minigame.js fills it) -->
+  <!-- THE TRIP MINI-GAMES: pick 1 of 3 games (minigame.js and minigame-games.js fill it) -->
   <div id="minigame-popup" hidden>
     <div class="popup-top">
       <b class="popup-title" id="minigame-title"></b>
@@ -186,6 +195,8 @@
   <script src="tutorial.js"></script>
   <script src="trip-scenes.js"></script>
   <script src="minigame.js"></script>
+  <script src="minigame-games.js"></script>
+  <script src="merchant.js"></script>
   <script src="home.js"></script>
   <script src="market.js"></script>
   <script src="phone.js"></script>

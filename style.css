@@ -487,7 +487,7 @@ button { font-family: inherit; }
    POPUP (the bus stop's "go out into the city" menu)
    Centered on the screen with "fixed" + translate(-50%, -50%).
    ========================================================= */
-#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup {
+#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup, #merchant-popup {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -1765,9 +1765,10 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
   cursor: pointer;
   overflow: hidden;
 }
-.mg-bar .mg-good, .mg-bar .mg-perfect { position: absolute; top: 0; bottom: 0; }
-.mg-bar .mg-good { background: #9fd17a; }
-.mg-bar .mg-perfect { background: #ffd35a; box-shadow: 0 0 0 2px #f0a33a inset; }
+/* (own class names: the results row uses mg-good / mg-perfect, see the bug fix in minigame.js) */
+.mg-zone-good, .mg-zone-perfect { position: absolute; top: 0; bottom: 0; }
+.mg-zone-good { background: #9fd17a; }
+.mg-zone-perfect { background: #ffd35a; box-shadow: 0 0 0 2px #f0a33a inset; }
 .mg-marker {
   position: absolute;
   top: -2px; bottom: -2px;
@@ -1792,6 +1793,35 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .mg-feedback.mg-miss { color: #c0604a; }
 @keyframes mg-pop { from { scale: 0.4; opacity: 0; } 60% { scale: 1.2; } }
 .mg-hit { width: 60%; font-size: 18px; padding: 8px; }
+
+/* "Pick a game": 3 cards (minigame.js) */
+.mg-choices { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.mg-choice {
+  display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 6px;
+  align-items: center; text-align: left; padding: 6px 8px; cursor: pointer; font: inherit;
+  background: #fff6dc; border: 3px solid #c99a5b; border-radius: 6px;
+}
+.mg-choice:hover { background: #ffeab0; border-color: #9a6233; }
+.mg-choice-icon { grid-row: span 2; font-size: 26px; text-align: center; }
+.mg-choice .small { color: #7a5a3a; }
+
+/* The action games (fly, catch): a small canvas shown twice as big, pixel-sharp */
+.mg-canvas { width: 384px; height: 192px; border: 2px solid #9a6233; image-rendering: pixelated; cursor: pointer; touch-action: none; }
+
+/* Sort the haul (match 3): a grid of tiles */
+.mg-match { display: grid; gap: 3px; width: 288px; margin: 4px auto; }
+.mg-tile {
+  aspect-ratio: 1; padding: 0; cursor: pointer;
+  background: #fff6dc; border: 2px solid #d8b47c; border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+.mg-tile .px-icon { width: 32px; height: 32px; }
+.mg-tile:hover { background: #ffeab0; }
+.mg-tile.selected { border-color: #e76f51; background: #ffd9a0; translate: 0 -2px; }
+.mg-tile.flash { animation: mg-tile-clear 0.3s forwards; }
+.mg-tile.fresh { animation: mg-tile-drop 0.25s ease-out; }
+@keyframes mg-tile-clear { to { scale: 0.2; opacity: 0; } }
+@keyframes mg-tile-drop { from { translate: 0 -12px; opacity: 0; } }
 .mg-end h3 { margin: 4px 0; font-size: 22px; color: #9a6233; }
 
 /* The "Help out!" button, just above the activity card */
@@ -1814,6 +1844,36 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 #minigame-button[hidden] { display: none; }
 #minigame-button:hover { border-image-source: var(--px-buttonHover); }
 @keyframes mg-wiggle { 0%, 80%, 100% { rotate: 0deg; } 85% { rotate: -3deg; } 90% { rotate: 3deg; } 95% { rotate: -2deg; } }
+
+/* ---------------------------------------------------------
+   The wandering merchant (merchant.js)
+   --------------------------------------------------------- */
+#merchant-button {
+  position: fixed;
+  left: 16px;
+  bottom: 96px;                /* just above the toolbar */
+  z-index: 41;
+  padding: 6px 12px;
+  border: 10px solid transparent;
+  border-image: var(--px-button) 4 fill / 10px;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: #4a2c17;
+  cursor: pointer;
+  animation: mg-wiggle 3s ease-in-out infinite;
+}
+#merchant-button[hidden] { display: none; }
+#merchant-button:hover { border-image-source: var(--px-buttonHover); }
+#merchant-popup { width: 380px; z-index: 66; image-rendering: pixelated; }
+#merchant-popup[hidden] { display: none; }
+.merchant-line { font-style: italic; margin: 2px 0 4px; }
+.merchant-deal { margin: 6px 0; padding: 6px; background: #fff6dc; border: 2px solid #d8b47c; border-radius: 6px; }
+.merchant-deal.done { opacity: 0.6; }
+.merchant-trade { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 4px 0; font-size: 13px; }
+.merchant-trade > span:not(.merchant-arrow) { flex: 1; }
+.merchant-arrow { font-size: 20px; color: #9a6233; }
+.merchant-trade .thumb { vertical-align: middle; }
 
 /* ---------------------------------------------------------
    Neighbors with personality (neighbors.js)
