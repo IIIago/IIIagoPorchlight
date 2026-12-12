@@ -70,6 +70,10 @@ function setupDevPanel() {
         <button data-action="resource" data-amount="10">+10</button>
         <button data-action="resource" data-amount="100">+100</button>
       </div>
+      <div class="dev-row">
+        <button data-action="resource-all" data-amount="100">+100 of every material</button>
+        <button data-action="resource-all" data-amount="1000">+1000 of every material</button>
+      </div>
 
       <h3>Player level (unlocks)</h3>
       <div class="dev-row">
@@ -246,6 +250,7 @@ function setupDevPanel() {
     if (event.target.id === "dev-toggle") {
       const content = document.getElementById("dev-content");
       content.hidden = !content.hidden;   // show/hide
+      event.target.textContent = content.hidden ? "🛠 Dev" : "✖ Close dev";
     }
     else if (data.gold) {
       addGold(Number(data.gold));   // data- values are text, so convert to a number
@@ -255,6 +260,11 @@ function setupDevPanel() {
       const name = document.getElementById("dev-resource").value;   // the chosen resource
       addResource(name, Number(data.amount));
       devLog(name + " +" + data.amount + " -> " + state.resources[name]);
+    }
+    else if (data.action === "resource-all") {
+      // Every common material at once (special materials: "+10 specials" under Blueprints)
+      for (const name of Object.keys(state.resources)) addResource(name, Number(data.amount));
+      devLog("Every material +" + data.amount);
     }
     else if (data.action === "activity") {
       const activity = document.getElementById("dev-activity").value;

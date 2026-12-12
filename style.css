@@ -177,6 +177,11 @@ button { font-family: inherit; }
   cursor: pointer;
 }
 #dev-content {
+  /* The panel grows UP from the bottom corner. Without a limit, its top (and the
+     close button above it) went off the screen. Now it stops below the top of the
+     window and scrolls inside instead. vh = 1% of the window's height. */
+  max-height: calc(100vh - 70px);
+  overflow-y: auto;
   margin-top: 6px;
   padding: 8px 12px;
   background: rgba(0, 0, 0, 0.85);
@@ -184,7 +189,7 @@ button { font-family: inherit; }
   border-radius: 8px;
 }
 #dev-content h3 { margin: 8px 0 4px; font-size: 13px; color: #e76f51; }
-.dev-row { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.dev-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 4px; }   /* wrap: long rows go to a 2nd line */
 .dev-row span { flex: 1; text-transform: capitalize; }
 .dev-row button { cursor: pointer; }
 .dev-row select { flex: 1; min-width: 0; }   /* the dropdown takes the free space */
@@ -1882,7 +1887,8 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
   animation: claim-glow 1.4s ease-in-out infinite;
 }
 .collection-claim span { flex: 1; min-width: 0; }
-.collection-claim button { flex-shrink: 0; }
+/* width: auto: .craft-button is 100% wide, which squeezed the text to one letter per line */
+.collection-claim button { flex-shrink: 0; width: auto; padding: 0 6px; }
 @keyframes claim-glow { 50% { background: #ffe38a; } }
 .collection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; margin-bottom: 8px; }
 .collection-cell {

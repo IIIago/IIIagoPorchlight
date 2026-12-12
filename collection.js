@@ -154,7 +154,7 @@ function claimableRewards() {
   const total = collectionProgress();
   for (const m of RULES.collection.milestones) {
     const key = String(m.percent);
-    if (total.percent >= m.percent && !c.claimed.includes(key)) list.push({ key, title: m.percent + "% of the collection", gold: m.gold, specials: m.specials });
+    if (total.percent >= m.percent && !c.claimed.includes(key)) list.push({ key, title: "You found " + m.percent + "% of the collection", gold: m.gold, specials: m.specials });
   }
   for (const [id, category] of Object.entries(catalog())) {
     const p = collectionProgress(id);
