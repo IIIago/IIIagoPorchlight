@@ -55,6 +55,9 @@ updateHealthLook(); // health.js:  show the health state on the character
 setupNewLooks();  // unlocks.js:   "NEW" tags for looks and room styles that opened
 applyUnlocks();   // unlocks.js:   hide the buttons that aren't open yet (map, city, chat)
 setupTutorial();  // tutorial.js:  a neighbor shows new players around
+// online.js: the account button; still signed in? sync the cloud save.
+// title.js:  the title screen waits for it, then shows Sign in or Play.
+setupTitle(setupOnline());
 
 // The game "tick": runs every second (1000 milliseconds).
 function gameTick() {

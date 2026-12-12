@@ -9,8 +9,11 @@
 // the server will only accept cheats from admin accounts.
 // =========================================================
 
-// true when the address has "?dev" in it
-const DEV_MODE = new URLSearchParams(window.location.search).has("dev");
+// true when the address has "?dev" in it AND the game runs on YOUR computer
+// (opened as a file, or a local test server). On the public website (GitHub Pages)
+// "?dev" does nothing, so friends can't open the cheats with one click (multiplayer M1).
+const DEV_MODE = new URLSearchParams(window.location.search).has("dev")
+  && (location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname));
 
 // Writes a line in the dev log, with the time.
 // Safe to call from anywhere: it does nothing outside dev mode.

@@ -1716,6 +1716,30 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
   image-rendering: pixelated;
 }
 #sound-panel[hidden] { display: none; }
+
+/* Play online (online.js): the cloud in the HUD and its panel (same frame as the sound panel) */
+#account-button { padding: 0 4px; }
+#account-panel {
+  position: fixed;
+  top: 64px;
+  right: max(1vw, calc(50% - 410px));
+  width: 270px;
+  border: 15px solid transparent;
+  border-image: var(--px-panel) 5 fill / 15px;
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
+  color: #4a2c17;
+  z-index: 56;
+  image-rendering: pixelated;
+}
+#account-panel[hidden] { display: none; }
+#account-panel p { margin: 6px 0; }
+.account-email { overflow-wrap: anywhere; }
+.account-form input { display: block; width: 100%; box-sizing: border-box; margin: 4px 0; padding: 5px; font: inherit; }
+.account-buttons { display: flex; gap: 6px; margin-top: 6px; }
+.account-buttons button { flex: 1; }
+.account-choice { flex-direction: column; }
+.account-status:empty { display: none; }
+.account-status { color: #9a3b1c; }
 .sound-row { display: flex; align-items: center; gap: 6px; margin: 6px 0; font-weight: 600; }
 .sound-row input { flex: 1; accent-color: #f0a33a; }
 
@@ -2333,3 +2357,143 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
   clip-path: inset(50%); white-space: nowrap;
 }
 .emo { position: relative; }
+
+/* ---------------------------------------------------------
+   The title screen (title.js): a house at dusk, its porch light on
+   --------------------------------------------------------- */
+#title-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;                       /* above everything, even the tutorial */
+  overflow: hidden;
+  background: #4b3f7a;
+  transition: opacity 0.7s ease;
+}
+#title-screen[hidden] { display: none; }
+#title-screen.leaving { opacity: 0; pointer-events: none; }
+
+/* The scene is 640 x 480 world pixels: it always COVERS the screen (like a background) */
+.title-scene {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 125.49vh);       /* 640 x 510: width = height x 1.2549 */
+  height: max(79.69vw, 100vh);
+  transform: translate(-50%, -50%);
+  image-rendering: pixelated;
+}
+.title-scene > * { position: absolute; }
+.title-yard { display: block; }
+.title-tint { background: linear-gradient(rgba(40, 30, 90, 0.15), rgba(70, 45, 110, 0.38)); }
+.title-glow {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 220, 130, 0.8), rgba(255, 200, 100, 0.3) 50%, rgba(255, 190, 90, 0));
+  mix-blend-mode: screen;
+  animation: title-breathe 4s ease-in-out infinite;
+}
+.title-glow.porch { background: radial-gradient(closest-side, rgba(255, 226, 150, 0.95), rgba(255, 200, 110, 0.35) 45%, rgba(255, 180, 80, 0)); }
+@keyframes title-breathe { 50% { opacity: 0.7; transform: scale(0.94); } }
+.title-smoke {
+  border-radius: 50%;
+  background: rgba(235, 228, 240, 0.55);
+  opacity: 0;
+  animation: title-smoke 4.8s ease-out infinite;
+}
+@keyframes title-smoke {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  20% { opacity: 0.8; }
+  100% { opacity: 0; transform: translate(26px, -70px) scale(1.8); }
+}
+.title-firefly {
+  border-radius: 50%;
+  background: #fff3a0;
+  box-shadow: 0 0 6px 3px rgba(255, 236, 120, 0.7);
+  animation: title-firefly 7s ease-in-out infinite alternate;
+}
+@keyframes title-firefly {
+  0%   { transform: translate(0, 0); opacity: 0.1; }
+  25%  { opacity: 1; }
+  50%  { transform: translate(24px, -18px); opacity: 0.3; }
+  75%  { opacity: 1; }
+  100% { transform: translate(-14px, -34px); opacity: 0.2; }
+}
+.title-snow {
+  border-radius: 50%;
+  background: #ffffff;
+  opacity: 0.9;
+  animation: title-snow 7s linear infinite;
+}
+@keyframes title-snow {
+  0%   { transform: translate(0, 0); }
+  50%  { transform: translate(14px, 50vh); }
+  100% { transform: translate(-6px, 105vh); }
+}
+
+/* The name: big, warm, glowing like a lamp */
+.title-top {
+  position: absolute;
+  top: 3vh;
+  left: 0;
+  right: 0;
+  text-align: center;
+  pointer-events: none;
+}
+.title-name {
+  margin: 0;
+  font-size: clamp(40px, 8vw, 84px);
+  letter-spacing: 2px;
+  color: #ffe9a8;
+  text-shadow: 0 4px 0 #8a4b1f, 0 8px 0 rgba(0, 0, 0, 0.25), 0 0 24px rgba(255, 200, 100, 0.8);
+  animation: title-glow 5s ease-in-out infinite;
+}
+@keyframes title-glow {
+  50% { text-shadow: 0 4px 0 #8a4b1f, 0 8px 0 rgba(0, 0, 0, 0.25), 0 0 40px rgba(255, 210, 120, 1); }
+}
+.title-tagline {
+  margin: 4px 0 0;
+  font-size: clamp(13px, 2vw, 18px);
+  color: #fff4dc;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), 0 0 8px rgba(40, 25, 70, 0.9);
+}
+
+/* The card at the bottom: the same wooden frame as the game's panels */
+.title-card {
+  position: absolute;
+  left: 50%;
+  bottom: 3vh;
+  transform: translateX(-50%);
+  width: min(320px, 90vw);
+  border: 15px solid transparent;
+  border-image: var(--px-panel) 5 fill / 15px;
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
+  color: #4a2c17;
+  text-align: center;
+  image-rendering: pixelated;
+  animation: title-card-in 0.8s ease-out both 0.3s;
+}
+@keyframes title-card-in { from { opacity: 0; transform: translate(-50%, 20px); } }
+.title-form input { display: block; width: 100%; box-sizing: border-box; margin: 4px 0; padding: 7px; font: inherit; }
+.title-buttons { display: flex; gap: 6px; margin-top: 6px; }
+.title-buttons button { flex: 1; }
+.title-play { font-weight: 700; }
+.title-card > .title-play { width: 100%; padding: 10px; font-size: 18px; }
+.title-hello { margin: 4px 0 10px; }
+.title-email { overflow-wrap: anywhere; }
+.title-status { margin: 6px 0 0; color: #9a3b1c; font-size: 12px; }
+.title-status:empty { display: none; }
+.title-link {
+  margin-top: 8px;
+  background: none;
+  border: none;
+  color: #6b4423;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+
+/* Calm motion: no fireflies flying around, no breathing lights */
+@media (prefers-reduced-motion: reduce) {
+  .title-glow, .title-smoke, .title-firefly, .title-snow, .title-name, .title-card { animation: none; }
+  .title-smoke { opacity: 0.4; }
+}
