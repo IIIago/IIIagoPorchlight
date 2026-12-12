@@ -120,7 +120,8 @@ function makePlayer(i, id, name, neighborhood, lot, hoursAway) {
     bio: PLAYER_BIOS[Math.floor(hash(i * 3.3 + 7) * PLAYER_BIOS.length)],
     // Their best trait and their level in it (hire.js). Your street: fixed; the rest of the city: random.
     specialty: street ? STREET_SKILLS[i][0] : RULES.traits[Math.floor(hash(i * 6.1 + 4) * RULES.traits.length)].id,
-    skillLevel: street ? STREET_SKILLS[i][1] : RULES.hiring.npcLevels[0] + Math.floor(hash(i * 8.3 + 5) * (RULES.hiring.npcLevels[1] - RULES.hiring.npcLevels[0] + 1)),
+    baseSkill: street ? STREET_SKILLS[i][1] : RULES.hiring.npcLevels[0] + Math.floor(hash(i * 8.3 + 5) * (RULES.hiring.npcLevels[1] - RULES.hiring.npcLevels[0] + 1)),
+    get skillLevel() { return npcSkillLevel(this); },   // npcs.js: it grows over the days
     hearts: 4 + Math.floor(hash(i * 5.1 + 2) * 60),
     baseVisits: 3 + Math.floor(hash(i * 2.2 + 1) * 80),   // visits from other (made-up) players
     baseLikes: Math.floor(hash(i * 4.4 + 3) * 30),

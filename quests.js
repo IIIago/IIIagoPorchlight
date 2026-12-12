@@ -40,6 +40,20 @@ function checkQuestDay() {
   saveState();
 }
 
+// How many game hours since today's board started (the 4am reset)
+function questHoursIntoDay() {
+  const hourMs = RULES.secondsPerGameHour * 1000;
+  const offset = new Date().getTimezoneOffset();
+  const local = Date.now() - offset * 60000 - RULES.quests.resetHour * hourMs;
+  const dayMs = RULES.quests.dayHours * hourMs;
+  return (((local % dayMs) + dayMs) % dayMs) / hourMs;
+}
+
+// Neighbors post their requests during the day, like real players (npcs.js, RULES.npcs.requestHours)
+function questPosted(slot) {
+  return questHoursIntoDay() >= RULES.npcs.requestHours[slot];
+}
+
 // Today's 3 requests (always the same for the same day)
 function todaysQuests() {
   checkQuestDay();
@@ -48,12 +62,14 @@ function todaysQuests() {
     slot,
     ...getQuest(state.quests.day, state.playerId, slot, state.quests.variants[slot], neighbors),
     done: state.quests.done[slot],
+    posted: questPosted(slot),
   }));
 }
 
 // What's missing to deliver a request ("" = nothing, you can deliver)
 function whyCantDeliver(quest) {
   if (quest.done) return "Done";
+  if (!quest.posted) return "Not posted yet";
   for (const [thing, amount] of Object.entries(quest.needs)) {
     const missing = amount - amountOwned(thing);   // crafting.js
     if (missing > 0) return "Need " + missing + " more " + thingName(thing);   // blueprints.js
@@ -110,7 +126,7 @@ function deliverQuest(slot) {
 // Swaps a request for a new one (once a day)
 function swapQuest(slot) {
   const q = state.quests;
-  if (![0, 1, 2].includes(slot) || q.done[slot]) return;
+  if (![0, 1, 2].includes(slot) || q.done[slot] || !questPosted(slot)) return;
   if (q.swaps >= RULES.quests.swapsPerDay) return showMessage("No swaps left today.");
   q.variants[slot]++;
   q.swaps++;
@@ -145,6 +161,11 @@ function drawQuestsApp() {
   const doneCount = q.done.filter(Boolean).length;
 
   const cards = quests.map((quest) => {
+    if (!quest.posted) {   // someone will post it later today (npcs.js)
+      const hours = Math.max(0, RULES.npcs.requestHours[quest.slot] - questHoursIntoDay());
+      return `<div class="quest-card waiting"><span class="small">🕐 Another neighbor will post a request in about
+        ${formatTime(Math.ceil(hours * RULES.secondsPerGameHour))}.</span></div>`;
+    }
     const house = quest.from && findHouse(quest.from);
     const face = house ? `<button class="portrait-button" data-talk="${house.id}" title="Talk to ${escapeHtml(house.name)}">
         <img class="dm-face" src="${getCharacterPicture("down", "stand", false, house.look, "healthy")}" alt=""></button>` : "";
@@ -180,7 +201,8 @@ function drawQuestsApp() {
       <div class="progress"><div style="width: ${(doneCount / 3) * 100}%"></div></div>
       <div class="small">${q.bonus ? "Claimed! Come back tomorrow for a new board." : "Finish all 3 for +" + b.gold + " gold and " + b.specials + " special materials."}</div>
     </div>
-    ${drawHelpJobsSection()}`;
+    ${drawHelpJobsSection()}
+    ${drawNpcBoardSection()}`;
 }
 
 function questsClick(event) {

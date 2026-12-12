@@ -44,6 +44,7 @@ setupFirstSteps();    // first-steps.js:  goals with rewards for your first day
 setupHelpJobs();      // help-jobs.js:    neighbors hire you as a specialist
 setupHiring();        // hire.js:         hire a specialist to build for you
 setupStreet();        // street.js:       the street builds projects together (park, lamps...)
+setupNpcs();          // npcs.js:         neighbors who play: they grow, gift, trade, deliver
 checkLook();      // appearance.js: a locked look in the save? Back to the default
 setupHome();      // home.js:      the storage crate (catch up on time away), comfort chip
 setupCharacter(); // character.js: create the character and start it
@@ -68,6 +69,7 @@ function gameTick() {
   checkFirstSteps();  // first-steps.js:  a goal done? Say so (once)
   hireTick();         // hire.js:         someone takes your job, the work goes on
   streetTick();       // street.js:       the neighbors' share, a neighbor's build, the vote
+  npcsTick();         // npcs.js:         new requests, deliveries, levels and gifts
   checkWeather();   // weather.js:    new weather? (maybe a storm)
   seasonsTick();    // seasons.js:    a new season or holiday? (redraws, the Quests app's badge)
   soundTick();      // sound.js:      rain and wind sounds follow the weather

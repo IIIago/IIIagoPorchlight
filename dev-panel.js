@@ -213,6 +213,12 @@ function setupDevPanel() {
         <button data-action="steps-reset">Restart first steps</button>
         <button data-action="steps-request">+1 request done</button>
       </div>
+      <h3>Neighbors who play</h3>
+      <div class="dev-row">
+        <button data-action="npc-grow">Neighbors: +6 days of growing</button>
+        <button data-action="npc-gift">A gift tomorrow (sure)</button>
+        <button data-action="npc-ask">Deliver my request now</button>
+      </div>
       <h3>Street projects</h3>
       <div class="dev-row">
         <button data-action="park-share">Neighbors give their share</button>
@@ -319,6 +325,9 @@ function setupDevPanel() {
     }
     else if (data.action === "welcome-next") { state.welcome.lastDay = questDay() - 1; checkWelcomeWeek(); devLog("Welcome week: next gift"); }
     else if (data.action === "steps-reset") { state.firstSteps = { claimed: [], told: [], requests: 0, finished: false }; saveState(); devLog("First steps restarted"); }
+    else if (data.action === "npc-grow") { state.npcs.firstDay -= RULES.npcs.levelUpDays; state.npcs.checkedDay = null; devLog("Neighbors grew 6 days"); }
+    else if (data.action === "npc-gift") { state.npcs.giftDay = null; state.npcs.checkedDay = null; RULES.npcs.giftChance = 1; devLog("A gift on the next check"); }
+    else if (data.action === "npc-ask" && state.npcs.ask) { state.npcs.ask.acceptAt = Date.now(); devLog("Request: delivering now"); }
     else if (data.action && data.action.startsWith("park-")) devStreet(data.action.slice(5));
     else if (data.action === "hire-accept" && state.hire && !state.hire.helper) { state.hire.acceptAt = Date.now(); devLog("Hire: accepting now"); }
     else if (data.action === "hire-finish" && state.hire && state.hire.helper) { state.hire.endsAt = Date.now(); devLog("Hire: finishing now"); }

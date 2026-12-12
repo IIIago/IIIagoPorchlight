@@ -211,6 +211,8 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - More street projects (2026-12-12, S4): after the park the street votes; street lamps (safer trips), storm
   safety (fewer storms), community garden (free things daily), bus stop upgrade (faster trips), clock tower
   (more hearts); each shows on the map, the park or your yard.
+- Neighbors who play (2026-12-12, S5): neighbors level up over the days, post requests through the day, send
+  gifts to friends, offer trades on the Board, and deliver what you ask the street for.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -740,6 +742,22 @@ they hate feeling pushed to pay to finish a set.
 - Everyone on the street gets the effect; contributors get personal rewards and their name on the plaque.
   Nobody is punished for not helping.
 
+## Neighbors who play (built 2026-12-12, social core step S5)
+Until multiplayer, the made-up neighbors do what a real player would do (npcs.js, RULES.npcs):
+- **They grow:** +1 level in their specialty every 6 game days since you started (max 10). The street
+  hears about it ("🎉 Elena reached Engineering 9!"). Hiring and street builds use the growing level.
+- **They post requests during the day:** the 3 daily requests appear at 4am, +4h and +9h (a "🕐 another
+  neighbor will post a request in..." card until then, and "📌 Bruno posted a request" when it appears).
+  A reason to come back later in the day, like a real board.
+- **They send gifts:** each new day, a 50% chance one of your friends (friendship 1+) leaves you some of
+  their specialty's material (more for better friends), with a message in Messages.
+- **They offer trades on the Board:** 2 a day from neighbors with extra of their specialty's material,
+  for something they love; you get 20% more value than you give. +1 friendship.
+- **They answer your requests (Ask the street):** pick a material and 10/20/40, pay 80% of the Market price
+  (held), and a neighbor whose specialty makes it brings it after 1-3 game hours. Cancel = gold back.
+- Fixed a hidden bug on the way: a second "whyCantTrade" function (the Market has one) would have broken the
+  Market. Plain-script globals with the same name silently replace each other: always pick unique names.
+
 ## Ranking and friendship (built 2026-12-11)
 - **Hearts (friendship points)** are earned ONLY by helping others: cleaning a neighbor's leaves (+1),
   repairing a neighbor's house after a disaster (+20). Later: crafting for a friend, gifts, help with timers.
@@ -1185,7 +1203,7 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
    S4. More projects + the street vote: lamps, drains, garden, bus stop, monument, holiday decorations.
        Done 2026-12-12 (all but holiday decorations).
    S5. NPCs behave like players: quests become requests on the board, NPCs send gifts and trade offers,
-       NPCs level up over time.
+       NPCs level up over time. Done 2026-12-12 (see "Neighbors who play").
    S6. Simplify: the game's story is "my home and my street". Hide elections, taxes and the city until
        multiplayer (parked, not deleted). Fewer progress meters; food buffs that do different things.
    S7. Playtest with friends (F7 part 2). Then the graphics pass. Then multiplayer (F8).
