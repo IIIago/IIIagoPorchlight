@@ -201,6 +201,7 @@ function withHouseInfo(player) {
     visits: player.baseVisits + (state.neighborhood.visits[player.id] || 0),
     likes: player.baseLikes + (state.neighborhood.likes[player.id] ? 1 : 0),
     liked: !!state.neighborhood.likes[player.id],
+    ...(player.real ? friendLikes(player) : {}),   // a real friend: the real likes (street-social.js)
   };
 }
 
@@ -402,6 +403,7 @@ function visitHouse(id) {
 // Like (or un-like) a house. One like per house per player.
 function toggleLike(id) {
   if (id === "me" || !findHouse(id)) return;          // you can't like your own house
+  if (findFriend(id)) return likeFriendHouse(id);     // a real friend: once a day, on the server (street-social.js)
   const likes = state.neighborhood.likes;
   if (Object.hasOwn(likes, id)) delete likes[id];
   else likes[id] = true;
@@ -529,7 +531,7 @@ function drawScenePanel() {
 
   // main.js calls this every second: only rebuild when something changed,
   // so a click on a button never gets lost
-  const signature = ["yard", house.id, house.leaves > 0, house.damage, whyCantRepair(house.id), house.liked].join("|");
+  const signature = ["yard", house.id, house.leaves > 0, house.damage, whyCantRepair(house.id), house.liked, house.likes].join("|");
   if (panel.dataset.signature === signature) return;
   panel.dataset.signature = signature;
 
@@ -549,8 +551,10 @@ function drawScenePanel() {
     social.innerHTML = `
       <span class="small">${pixelIcon("visits")} ${house.visits} visits</span>
       <button class="like-button ${house.liked ? "liked" : ""}" data-like="${house.id}"
-        title="${house.liked ? "Remove your like" : "Like this house"}">${pixelIcon("like")} ${house.likes}</button>`;
+        title="${house.real ? (house.liked ? "You liked it today" : "Like this house (once a day)") : house.liked ? "Remove your like" : "Like this house"}">${pixelIcon("like")} ${house.likes}</button>`;
     panel.appendChild(social);
+    // A real friend: send them a gift (street-social.js)
+    if (house.real) social.insertAdjacentHTML("beforeend", `<button class="gift-button" data-gift="${house.id}" title="Send a gift">${pixelIcon("gift")}</button>`);
     const hint = document.createElement("div");
     hint.className = "small";
     hint.textContent = house.leaves ? "Click the leaves to help clean up!" : "The yard is clean.";
@@ -591,6 +595,8 @@ function setupNeighborhood() {
     const like = event.target.closest("[data-like]");
     if (repair) repairHouse(repair.dataset.repair);
     if (like) toggleLike(like.dataset.like);
+    const gift = event.target.closest("[data-gift]");
+    if (gift) openGiftPanel(gift.dataset.gift);   // street-social.js
     cityPanelClick(event);   // city-map.js: its own buttons
   });
   document.getElementById("map-button").addEventListener("click", () => showNeighborhood(MY_NEIGHBORHOOD));

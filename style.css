@@ -2504,3 +2504,78 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .street-code { letter-spacing: 2px; font-size: 15px; }
 .street-form { display: flex; gap: 6px; margin-top: 6px; }
 .street-form input { flex: 1; min-width: 0; padding: 5px; font: inherit; text-transform: uppercase; }
+
+/* Gifts for friends (street-social.js): the gift window, centered */
+#gift-panel {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(340px, 92vw);
+  border: 15px solid transparent;
+  border-image: var(--px-panel) 5 fill / 15px;
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
+  color: #4a2c17;
+  z-index: 900;
+  image-rendering: pixelated;
+}
+#gift-panel[hidden] { display: none; }
+#gift-panel .popup-top { display: flex; justify-content: space-between; align-items: center; }
+.gift-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #4a2c17; }
+.gift-items { display: flex; flex-wrap: wrap; gap: 4px; }
+.gift-items button { display: flex; flex-direction: column; align-items: center; padding: 3px 5px; min-width: 40px; }
+.gift-items .px-icon { width: 22px; height: 22px; }
+.gift-items .chosen, .gift-amounts .chosen { outline: 3px solid #f0a33a; }
+.gift-amounts button { padding: 2px 8px; margin-right: 3px; }
+.gift-note { font: inherit; max-width: 100%; }
+.gift-button { margin-left: 4px; padding: 0 4px; }
+
+/* The gift toast (street-social.js): under the top bar, never covering the game */
+.gift-toast {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 300px;
+  max-width: 92vw;
+  padding: 4px 8px;
+  border: 12px solid transparent;
+  border-image: var(--px-panel) 5 fill / 12px;
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
+  color: #4a2c17;
+  z-index: 950;
+  image-rendering: pixelated;
+  animation: toast-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.gift-toast[hidden] { display: none; }
+.gift-toast.leaving { animation: toast-out 0.4s ease-in both; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, -30px); } }
+@keyframes toast-out { to { opacity: 0; transform: translate(-50%, -30px); } }
+.toast-present .px-icon { width: 40px; height: 40px; display: block; }
+.toast-text { display: flex; flex-direction: column; flex: 1; min-width: 170px; }
+.gift-toast > button { flex: none; width: auto; padding: 6px 14px; }
+.toast-text small { opacity: 0.8; }
+.gift-toast.wrapped .toast-present { cursor: pointer; animation: present-wiggle 1.6s ease-in-out infinite; }
+@keyframes present-wiggle {
+  0%, 60%, 100% { transform: rotate(0) scale(1); }
+  66% { transform: rotate(-12deg) scale(1.08); }
+  74% { transform: rotate(10deg) scale(1.08); }
+  82% { transform: rotate(-6deg) scale(1.04); }
+  90% { transform: rotate(4deg); }
+}
+.gift-toast.opening .toast-present { animation: present-shake 0.7s ease-in both; }
+@keyframes present-shake {
+  0% { transform: scale(1); }
+  20%, 60% { transform: rotate(-14deg) scale(1.15); }
+  40%, 80% { transform: rotate(14deg) scale(1.25); }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+.gift-toast.opened .toast-present { animation: present-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes present-pop { from { transform: scale(0.2); } }
+.gift-toast.like .toast-present { animation: present-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .gift-toast, .gift-toast .toast-present { animation: none !important; }
+}

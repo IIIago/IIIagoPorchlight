@@ -27,6 +27,7 @@ let state;
 // Builds a brand new game (a new object every time it's called).
 function createNewState() {
   return {
+    mailbox: [],   // gifts from friends, still wrapped (street-social.js)
     version: SAVE_VERSION,
     gold: RULES.startingGold,
     resources: { ...RULES.startingResources },   // "..." copies the object
@@ -416,6 +417,8 @@ function loadState() {
       // Online (online.js): which account this game belongs to, and when it was saved
       if (typeof state.cloudUserId !== "string") delete state.cloudUserId;
       if (!Number.isFinite(state.savedAt)) state.savedAt = 0;
+      if (!Number.isFinite(state.likesSeenAt)) state.likesSeenAt = 0;   // street-social.js: likes already told
+      state.mailbox = cleanMailbox(state.mailbox);                        // street-social.js: wrapped gifts
       if (!state.election.votes || typeof state.election.votes !== "object") state.election.votes = {};
       return;
     }

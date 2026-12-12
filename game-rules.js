@@ -37,6 +37,21 @@ const RULES = {
     lace: 0,
   },
 
+  // PLAYING WITH FRIENDS (multiplayer M3, 2026-12-12): likes and gifts between real players.
+  // THE SERVER CHECKS THESE (supabase/03-likes-gifts.sql has the same numbers: change both!).
+  //   giftsPerDay   -> gifts one player can send in 24 hours
+  //   maxGiftAmount -> the most of one material in one gift
+  //   giftNotes     -> the notes you can add (picked from a list: no free text, nothing rude)
+  // Any material can be a gift, even rare ones: a specialist can help a friend who needs it.
+  // Likes: one per friend's house per day.
+  online: {
+    giftsPerDay: 5,
+    maxGiftAmount: 20,
+    mailboxKept: 50,      // wrapped gifts waiting in your save (the server keeps 50 too)
+    giftNotes: ["A little something for you!", "Thank you!", "For your next build!",
+      "Happy holidays!", "You're the best neighbor!", "Welcome to the street!"],
+  },
+
   // How many REAL seconds one GAME hour lasts.
   // 10 = fast, for testing (a 2h shift takes 20 seconds).
   // When the game is real, this becomes 3600 (one real hour).
