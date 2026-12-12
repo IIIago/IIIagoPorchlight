@@ -133,6 +133,7 @@ function createNewState() {
     food: null,              // food.js: { have: { pancakes: 2 }, cooked, eaten: { dish, until } }
     welcome: null,           // welcome-week.js: { claimed: 3, lastDay } (the first 7 days' gifts)
     firstSteps: null,        // first-steps.js: { claimed: [], requests, told: [], finished } (first goals)
+    hire: null,              // hire.js: the job you posted (a helper builds in your room), or null
     help: null,              // help-jobs.js: { day, done: [false, true, false], helped: 4 } (help wanted)
     merchant: null,          // merchant.js: the wandering merchant at your door: { until, deals, line }
     merchantRolledHour: null, // merchant.js: the last game hour we rolled for a visit

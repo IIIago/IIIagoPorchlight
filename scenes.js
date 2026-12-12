@@ -47,7 +47,7 @@ const SCENES = {
     entrySpot: { x: 424, y: 148 },   // just inside the door
     exitSpot: { x: 424, y: 140 },    // the doormat
     doorSpot: { x: 424, y: 140 },
-    extras: (roomEl) => drawPetsAtHome(roomEl),   // your pets walk around (pets.js)
+    extras: (roomEl) => { drawPetsAtHome(roomEl); drawHireInRoom(roomEl); },   // your pets (pets.js), a helper at work (hire.js)
   },
   yard: {
     editable: true,

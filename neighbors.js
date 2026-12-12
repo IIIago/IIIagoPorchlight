@@ -443,6 +443,7 @@ function drawNeighborStanding(roomEl, id, x, y) {
     if (!editingLayout) openNeighborTalk(id);
   });
   roomEl.appendChild(el);
+  return el;   // (hire.js changes the bubble to a hammer)
 }
 
 // Your yard: the visitor, near the mailbox

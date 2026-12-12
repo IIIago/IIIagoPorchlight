@@ -250,6 +250,7 @@ function drawHelpJobsSection() {
       </div>`;
   }).join("");
   return `
+    ${drawHireStatus()}
     <h3>🔧 Help wanted</h3>
     <p class="small">Neighbors pay the materials; you bring your skill and your time. Higher level = faster.</p>
     ${cards}`;

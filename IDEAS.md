@@ -202,6 +202,9 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Help wanted (2026-12-12, S2 part 1): 3 neighbors a day hire you to build furniture they paid for; you go
   to their house (a new scene), build it while they watch, and get a tip, XP, hearts and friendship. Go home
   early any time. "Neighbors helped" on your Profile.
+- Hire a helper (2026-12-12, S2 part 2): "Find a helper" on recipes above your level; you pay materials + a
+  tip you choose, a street specialist comes to your room and builds it (faster if you're home together);
+  the furniture is signed "Built with ...". Street neighbors have fixed specialties and levels.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -658,6 +661,16 @@ they hate feeling pushed to pay to finish a set.
     own house meanwhile (the job keeps going); the activity card takes you back. Done: tip, the recipe's XP,
     +3 hearts, +3 friendship, a thank-you line, +1 "Neighbors helped" (Profile). It also counts for the First
     steps "help a neighbor" goal. Rules: RULES.helpJobs, getHelpJob, getHelpHours. Code: help-jobs.js.
+  - **Built 2026-12-12 (part 2, you hire):** a recipe you can't craft only because of its level shows
+    "🔧 Find a helper" in Craft. The form: the materials (held), a tip (min, +25%, +50%, ×2), and who
+    (anyone on the street, or invite one specialist: faster). Post: everything is taken right away; cancel
+    any time before someone accepts, or nobody in 24h = all back. One post at a time. A specialist with the
+    level accepts (after 1-3 game hours; an invite: 30 min), comes to YOUR room and builds it there (you see
+    them hammering, the furniture fades in). You stay free (trips, crafting). In your house at the same
+    time = 20% faster; home for 25% of it = +2 hearts and friendship. Done: the furniture, signed "🔧 Built
+    with Elena" (click it to see). The job shows in Craft and on the Board. Every made-up neighbor now has a
+    level in their specialty; your street's are fixed (a carpenter 7, engineers 6 and 8, a tailor 7...) so
+    someone can always build anything. Rules: RULES.hiring. Code: hire.js.
   - **Until multiplayer:** both sides with made-up neighbors, using the same code. Built and tested first:
     YOU as the specialist (neighbors post jobs, you walk to their house and work there), because being needed
     is the feeling S2 is about. Then hiring (neighbors accept your job after a little wait, with their real
@@ -1130,7 +1143,8 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
        levels 2-6 (done 2026-12-12); still to do: rare materials
        only specialists find.
    S2. Hire a specialist + the request board: you pay the materials, the helper brings their level.
-       Part 1 done 2026-12-12: neighbors hire YOU (Help wanted on the Board). Part 2: you hire them.
+       Done 2026-12-12: part 1, neighbors hire YOU (Help wanted on the Board); part 2, you hire them
+       (Find a helper in Craft: they build in your room, signed furniture).
    S3. Street projects, part 1: the park (stages on the map, a scene to visit, the Street tab, the plaque).
    S4. More projects + the street vote: lamps, drains, garden, bus stop, monument, holiday decorations.
    S5. NPCs behave like players: quests become requests on the board, NPCs send gifts and trade offers,
