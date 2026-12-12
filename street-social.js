@@ -31,6 +31,8 @@ async function refreshSocial() {
     for (const row of rows) streetLikes[row.user_id] = { total: Number(row.total) || 0, likedToday: row.liked_today === true };
     await checkNewLikes();
     await openMailbox();
+    await claimDeliveries();     // street-requests.js: what friends brought you
+    await refreshRequests();     // street-requests.js: what friends need
   } catch (error) {
     // Not set up yet (03-likes-gifts.sql) or no internet: try again next time
   }
@@ -67,7 +69,7 @@ async function checkNewLikes() {
     const friend = findFriend("u-" + like.from_user);
     const name = friend ? friend.name : "A neighbor";
     notify(name + " liked your house!");                   // notifications.js (escapes the text)
-    likeToasts.push(name);                                 // a little toast on screen too (below)
+    smallToasts.push({ icon: "heart", text: name + " liked your house!" });   // a little toast on screen too (below)
     state.likesSeenAt = Math.max(state.likesSeenAt || 0, Date.parse(like.created_at) || 0);
   }
   if (likes.length) saveState();
@@ -77,9 +79,11 @@ async function checkNewLikes() {
 // Gifts: your mailbox
 // ---------------------------------------------------------
 // Is this a gift we accept? (the server can't know our materials: we check)
+// (A delivery, what a friend brought for your request, can be bigger: up to maxRequestAmount.)
 function isGoodGift(gift) {
+  const most = gift && gift.kind === "delivery" ? RULES.online.maxRequestAmount : RULES.online.maxGiftAmount;
   return !!gift && Object.hasOwn(RULES.startingResources, gift.item)
-    && Number.isInteger(gift.amount) && gift.amount >= 1 && gift.amount <= RULES.online.maxGiftAmount;
+    && Number.isInteger(gift.amount) && gift.amount >= 1 && gift.amount <= most;
 }
 
 // Takes the gifts from the server. They wait WRAPPED in your save (state.mailbox)
@@ -103,14 +107,15 @@ function cleanMailbox(list) {
   if (!Array.isArray(list)) return [];
   return list.filter((g) => isGoodGift(g) && typeof g.from === "string")
     .map((g) => ({ from: g.from.slice(0, RULES.playerName.maxLength), item: g.item, amount: g.amount,
-      note: Number.isInteger(g.note) && g.note >= 0 && g.note < RULES.online.giftNotes.length ? g.note : 0 }))
+      note: Number.isInteger(g.note) && g.note >= 0 && g.note < RULES.online.giftNotes.length ? g.note : 0,
+      ...(g.kind === "delivery" ? { kind: "delivery" } : {}) }))
     .slice(-RULES.online.mailboxKept);
 }
 
 // ---------------------------------------------------------
 // The gift toast: a present that wiggles under the top bar until you open it
 // ---------------------------------------------------------
-let likeToasts = [];      // names that liked your house (a short toast each)
+let smallToasts = [];     // short toasts: { icon, text } (likes, a friend's new request)
 let toastBusy = false;    // a toast is on screen
 
 // Can a toast show now? Not over the title screen, the tutorial's first steps or a report.
@@ -122,7 +127,7 @@ function toastCanShow() {
 function toastTick() {
   if (toastBusy || !toastCanShow()) return;
   if (state.mailbox.length) showGiftToast();
-  else if (likeToasts.length) showLikeToast(likeToasts.shift());
+  else if (smallToasts.length) showSmallToast(smallToasts.shift());
 }
 
 function showGiftToast() {
@@ -135,7 +140,7 @@ function showGiftToast() {
     <div class="toast-present">${pixelIcon("gift")}</div>
     <div class="toast-text"><b class="toast-title"></b><small class="toast-more"></small></div>
     <button type="button" class="craft-button" data-toast-open>Open</button>`;
-  toast.querySelector(".toast-title").textContent = gift.from + " sent you a gift!";   // a name: text only
+  toast.querySelector(".toast-title").textContent = gift.from + (gift.kind === "delivery" ? " brought what you asked for!" : " sent you a gift!");   // a name: text only
   toast.querySelector(".toast-more").textContent = more ? "and " + more + " more waiting" : "Click to unwrap it";
   toast.hidden = false;
   playSound("jingle");
@@ -156,7 +161,8 @@ function openGiftToast() {
     toast.innerHTML = `
       <div class="toast-present">${pixelIcon(gift.item, "big")}</div>
       <div class="toast-text"><b>+${gift.amount} ${thingName(gift.item)}</b><small class="toast-note"></small></div>`;
-    toast.querySelector(".toast-note").textContent = gift.from + ": \"" + RULES.online.giftNotes[gift.note] + "\"";
+    const note = gift.kind === "delivery" ? "Here you go, neighbor!" : RULES.online.giftNotes[gift.note];
+    toast.querySelector(".toast-note").textContent = gift.from + ": \"" + note + "\"";
     sparkleAround(toast.querySelector(".toast-present"));  // juice.js
     playSound("reward");
     updateHud();
@@ -164,12 +170,13 @@ function openGiftToast() {
   }, 700);
 }
 
-function showLikeToast(name) {
+// A short toast that fades by itself: a like, a friend's new request
+function showSmallToast({ icon, text }) {
   const toast = document.getElementById("gift-toast");
   toastBusy = true;
   toast.className = "gift-toast like";
-  toast.innerHTML = `<div class="toast-present">${pixelIcon("heart")}</div><div class="toast-text"><b class="toast-title"></b></div>`;
-  toast.querySelector(".toast-title").textContent = name + " liked your house!";
+  toast.innerHTML = `<div class="toast-present">${pixelIcon(icon)}</div><div class="toast-text"><b class="toast-title"></b></div>`;
+  toast.querySelector(".toast-title").textContent = text;   // has a player name: text only
   toast.hidden = false;
   playSound("pop");
   setTimeout(() => closeToast(toast), 3500);

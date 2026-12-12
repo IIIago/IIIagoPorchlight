@@ -79,13 +79,19 @@ function makeSupabaseBackend(config) {
       check(await client.rpc("send_gift", { target: userId, gift_item: item, gift_amount: amount, gift_note: note }));
     },
     async claimGifts() { return check(await client.rpc("claim_gifts")); },
+    // The shared request board (M4, supabase/04-requests.sql)
+    async postRequest(item, amount, reward) { return check(await client.rpc("post_request", { req_item: item, req_amount: amount, req_reward: reward })); },
+    async streetRequests() { return check(await client.rpc("street_requests")); },
+    async fillRequest(id) { return check(await client.rpc("fill_request", { req_id: id })); },
+    async cancelRequest(id) { return check(await client.rpc("cancel_request", { req_id: id })); },
+    async claimDeliveries() { return check(await client.rpc("claim_deliveries")); },
   };
 }
 
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   const now = () => new Date(Date.now() + fake.clockOffset).toISOString();
   const sameStreet = (other) => { const a = fake.profiles[me()], b = fake.profiles[other]; return !!(a && b && a.street && a.street === b.street); };
@@ -170,6 +176,40 @@ function makeFakeBackend() {
       const mine = fake.gifts.filter((g) => g.to_user === id && !g.claimed);
       mine.forEach((g) => { g.claimed = true; });
       return mine.map(({ id: giftId, from_user, item, amount, note }) => ({ id: giftId, from_user, item, amount, note }));
+    },
+    // The request board: the same rules as supabase/04-requests.sql
+    async postRequest(item, amount, reward) {
+      const id = me(), code = fake.profiles[id] && fake.profiles[id].street;
+      if (!code) throw new Error("Join a street first");
+      if (fake.requests.some((r) => r.from_user === id && !r.filled_by && !r.cancelled)) throw new Error("You already asked for something");
+      if (!/^[a-z]{1,20}$/.test(item) || !(amount >= 1 && amount <= 40) || !(reward >= 0 && reward <= 10000)) throw new Error("check constraint");
+      const request = { id: fake.requests.length + 1, street: code, from_user: id, item, amount, reward, posted_at: now(), filled_by: null, filled: 0, delivered: false, cancelled: false };
+      fake.requests.push(request);
+      return request.id;
+    },
+    async streetRequests() {
+      const code = fake.profiles[me()] && fake.profiles[me()].street;
+      return fake.requests.filter((r) => r.street === code && !r.filled_by && !r.cancelled)
+        .map(({ id, from_user, item, amount, reward, posted_at }) => ({ id, from_user, item, amount, reward, posted_at }));
+    },
+    async fillRequest(reqId) {
+      const id = me(), code = fake.profiles[id] && fake.profiles[id].street;
+      if (fake.requests.filter((r) => r.filled_by === id && Date.now() - r.filled < 86400000).length >= 10) throw new Error("You helped 10 times today. Rest a little!");
+      const r = fake.requests.find((x) => x.id === reqId && x.street === code && x.from_user !== id && !x.filled_by && !x.cancelled);
+      if (!r) throw new Error("Someone already brought it (or it was cancelled)");
+      r.filled_by = id;
+      r.filled = Date.now();
+      return [{ item: r.item, amount: r.amount, reward: r.reward, from_user: r.from_user }];
+    },
+    async cancelRequest(reqId) {
+      const r = fake.requests.find((x) => x.id === reqId && x.from_user === me() && !x.filled_by && !x.cancelled);
+      if (r) r.cancelled = true;
+      return !!r;
+    },
+    async claimDeliveries() {
+      const mine = fake.requests.filter((r) => r.from_user === me() && r.filled_by && !r.delivered);
+      mine.forEach((r) => { r.delivered = true; });
+      return mine.map(({ id, filled_by, item, amount }) => ({ id, filled_by, item, amount }));
     },
   };
 }

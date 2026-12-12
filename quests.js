@@ -215,6 +215,7 @@ function drawQuestsApp() {
   }).join("");
 
   const b = RULES.quests.bonus;
+  // (real friends' requests have their own app: porch.js)
   return `
     <p class="small">Today's requests from your neighbors. A new board in <b>${timeToNextBoard()}</b> (at 4:00 on the game clock). Ready requests are delivered for you if the day ends first.</p>
     ${cards}

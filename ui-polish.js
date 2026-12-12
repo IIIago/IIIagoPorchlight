@@ -94,7 +94,7 @@ const EMOJI_ICONS = {
   "🪙": "gold", "🗳": "elections", "📦": "storage", "💼": "work", "💻": "profession", "🛒": "market",
   "🐟": "fish", "🪵": "wood", "🌿": "herbs", "🌸": "flowers", "🌷": "flowers", "🥕": "crops", "🔨": "craft",
   "💌": "messages", "🔔": "notifications", "📱": "phone", "✅": "check", "✔": "check", "✓": "check",
-  "👥": "friends", "👤": "profile", "☀": "sunny", "❄": "snowy", "🔧": "gears",
+  "👥": "friends", "👤": "profile", "🏮": "porch", "☀": "sunny", "❄": "snowy", "🔧": "gears",
 };
 // One pattern that finds any of them (+ the invisible "show as emoji" mark ️ after some)
 const EMOJI_PATTERN = new RegExp("(" + Object.keys(EMOJI_ICONS).join("|") + ")\\uFE0F?", "gu");

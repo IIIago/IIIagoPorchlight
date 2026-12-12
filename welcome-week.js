@@ -53,7 +53,7 @@ function giveRewards(gift) {
       addTraitXp(trait.id, value);
       notes.push("📚 +" + value + " " + trait.name + " XP");
     } else if (key === "hat") {
-      notes.push("🎉 The " + HATS[value].name + " is yours: wear it in the Appearance app!");
+      notes.push("🎉 The " + HATS[value].name + " is yours: wear it in the Me app!");
     } else if (key === "gold") {
       addGold(value);
       gains.push(["gold", value]);

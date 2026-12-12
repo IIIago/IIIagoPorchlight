@@ -1663,8 +1663,10 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
   color: #4a2c17;
 }
 
-/* An app's tabs (phone.js): never break a word in two. With 4 tabs, smaller letters. */
-.app-tabs .look-tab { min-width: 0; padding: 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* An app's tabs (phone.js): never break a word in two, and never cut a name with "...":
+   tabs that don't fit go to a second row (flex-wrap), each one as wide as its name. */
+.app-tabs { flex-wrap: wrap; }
+.app-tabs .look-tab { flex: 1 1 auto; padding: 4px 6px; white-space: nowrap; }
 .app-tabs:has(.look-tab:nth-child(3)) .look-tab { font-size: 12px; }   /* 3+ tabs: smaller text, so names fit */
 
 /* ---------------------------------------------------------
@@ -2579,3 +2581,9 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 @media (prefers-reduced-motion: reduce) {
   .gift-toast, .gift-toast .toast-present { animation: none !important; }
 }
+
+/* The shared request board (street-requests.js): a friend's request */
+.porch-buttons { display: flex; gap: 4px; margin-top: 4px; }
+.porch-buttons .craft-button { flex: 1; margin: 0; padding: 4px 2px; }
+.quest-tier.friend { background: #c8f0c0; color: #2f6b3a; }
+.quest-card.friend-request { border-color: #2f6b3a; }

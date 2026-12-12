@@ -1363,6 +1363,18 @@ rest, so the street never feels empty.
       Open: it shakes, bursts with sparkles, "+3 Coral" and the note. Gifts wait wrapped in the save
       (state.mailbox) until opened, so a reload never loses one. Likes get a short toast that fades.
   M4. The shared request board: fill a friend's request (specialists really need each other).
+      **Done 2026-12-12** (street-requests.js, supabase/04-requests.sql, RULES.online): "Ask the street" goes
+      to your FRIENDS first ("Your friends need", in their Porch app, with a short toast). The first
+      friend who clicks "Bring it" gives the materials and gets the reward (never more than the fair price)
+      + 2 Street hearts; you get a wrapped delivery ("Maya brought what you asked for!"). Nobody in 6 game
+      hours? A made-up neighbor brings it, like before, so the game never waits on someone offline. The
+      server gives a request to ONE friend only, and cancelling works only until someone takes it.
+      **Porch app (user's playtest: "too far down, friends should be separate"):** real friends now have
+      their OWN phone app, the 🏮 Porch (porch.js), apart from the made-up neighbors' Quests. Tab
+      "💌 Needs": your friends' requests (Bring it) + your own request. Tab "👥 Friends": the street code
+      and each friend with Visit / Like / Gift. Its icon badge counts requests you can fill now.
+      To keep the phone on ONE page, Appearance + Profile became one "Me" app (tabs Looks / Profile; the
+      face button opens Profile). App tabs never cut a name with "..." anymore: they wrap to a 2nd row.
   M5. "Online now" dots, an invite link for the street, deploy, launch checklist.
   Not in F8: live chat, elections, taxes, the Market (they stay with made-up neighbors for this test).
 - **Security:** the game's key is public by design; the secret key and database password never go in the code
