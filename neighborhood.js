@@ -476,6 +476,7 @@ function drawScenePanel() {
   const panel = document.getElementById("scene-panel");
   if (currentScene === "city") return drawCityPanel(panel);              // city-map.js
   if (currentScene === "neighborhood") return drawNeighborhoodPanel(panel);
+  if (currentScene === "job") return drawJobPanel(panel);                 // help-jobs.js
 
   const house = currentScene === "visit" ? visitedHouse()
     : currentScene === "yard" ? findHouse("me") : null;

@@ -199,6 +199,9 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - No wall after the tutorial (2026-12-12): beginner speed (timers ×10 at levels 1-2, fading to normal at
   level 5), 8 "First steps" goals with rewards in Quests › Goals (all done = a blanket ladder), unlocks spread
   out (at most 3 per level: Collection + Kitchen + Yard at 3, Events + Market + Pets at 4, merchant at 5).
+- Help wanted (2026-12-12, S2 part 1): 3 neighbors a day hire you to build furniture they paid for; you go
+  to their house (a new scene), build it while they watch, and get a tip, XP, hearts and friendship. Go home
+  early any time. "Neighbors helped" on your Profile.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -628,11 +631,39 @@ they hate feeling pushed to pay to finish a set.
 - **Group bonus (later):** gathering at the same place as a friend at the same time gives more.
 - **Craft help:** a high-level friend speeds up your craft (see Neighborhood).
 - **Hire a specialist (decided 2026-12-12, to build: social core step S2):** a recipe needs a trait level you
-  don't have? Post "I need a level 5 Engineer for an arcade" on the street's **request board** (and friends get a
-  message). **You pay all the materials; the helper only brings their trait level** (helping never costs the
-  helper anything). The helper gets XP, hearts and a small gold tip, and a "helped 12 neighbors" count on their
-  profile, so being the street's engineer is something people want. Until multiplayer, the made-up neighbors
-  answer like players would (with their specialty and level, after a little wait).
+  don't have? Post "I need a level 5 Engineer for an arcade" on the street's **request board**.
+  **You pay all the materials; the helper only brings their trait level and their time.**
+  - **Post:** a locked recipe shows "Find a helper" instead of only "locked". The materials AND a gold tip you
+    choose (at least a minimum from the rules) are held when you post, so a helper never works for nothing and
+    you can't post what you can't pay. You can invite one friend first (they see it alone for a short time),
+    then it's on the street board for anyone with the level. First to accept gets it. No taker in 24h: all
+    refunded.
+  - **Accept = an activity:** you can only accept when you're free (no trip, work or craft running). The job is
+    the helper's one activity (the "one at a time" rule), and it lasts **as long as the craft** (decided by the
+    user). A higher level is faster: -10% time per level above the one needed, so people want the street's best.
+  - **Physically there:** the helper's character walks to your house and works at your furniture; the helper's
+    screen shows your room (like a visit). Whenever you open the game during the job, they're in your room
+    working. With multiplayer, the server clock keeps the job running while either of you is offline.
+  - **Go home early:** the helper can stop any time: XP and tip for the part done, and the job goes back on the
+    board for someone else to finish. Nobody is ever stuck.
+  - **Together bonus:** if you're both home during the job, it's 20% faster and you both get extra hearts (a
+    reason to be online together, no punishment if you can't).
+  - **Rewards:** the helper gets XP in that trait, the tip, hearts, and +1 on "Neighbors helped" on their
+    profile. You get the furniture with a signature, "🔧 Built with Bruno", that visitors can see.
+  - **Built 2026-12-12 (part 1, you as the specialist):** Quests › Board has a "🔧 Help wanted" section
+    under the requests: 3 jobs a day from 3 different neighbors (Small: level 1-2, Big: 3-4, Expert: 5-6, so
+    there's always one to grow toward). A neighbor never asks for help in their own specialty. "Go help!"
+    takes you inside their house (their own wall and floor colors): you hammer, they stand by, the furniture
+    fades in as the job goes on. A panel shows the progress, the tip and "Go home early". You can look at your
+    own house meanwhile (the job keeps going); the activity card takes you back. Done: tip, the recipe's XP,
+    +3 hearts, +3 friendship, a thank-you line, +1 "Neighbors helped" (Profile). It also counts for the First
+    steps "help a neighbor" goal. Rules: RULES.helpJobs, getHelpJob, getHelpHours. Code: help-jobs.js.
+  - **Until multiplayer:** both sides with made-up neighbors, using the same code. Built and tested first:
+    YOU as the specialist (neighbors post jobs, you walk to their house and work there), because being needed
+    is the feeling S2 is about. Then hiring (neighbors accept your job after a little wait, with their real
+    specialty and level, and walk to your house).
+  - **Security:** held materials, tips and "who accepted first" are exactly where cheating will happen. Rules in
+    game-rules.js, every click checked again; with the server, it holds the materials and picks the helper.
 - **Rare materials by level (to build, S1):** a high level in a place's trait brings things only specialists
   find (a level 5 fisher catches the rare fish a recipe needs). Trade becomes a need, not a bonus.
 - **Security:** once players trade, cheating hurts OTHER players. So trading only starts after the server
@@ -1099,6 +1130,7 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
        levels 2-6 (done 2026-12-12); still to do: rare materials
        only specialists find.
    S2. Hire a specialist + the request board: you pay the materials, the helper brings their level.
+       Part 1 done 2026-12-12: neighbors hire YOU (Help wanted on the Board). Part 2: you hire them.
    S3. Street projects, part 1: the park (stages on the map, a scene to visit, the Street tab, the plaque).
    S4. More projects + the street vote: lamps, drains, garden, bus stop, monument, holiday decorations.
    S5. NPCs behave like players: quests become requests on the board, NPCs send gifts and trade offers,

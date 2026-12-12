@@ -2093,3 +2093,8 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .first-step.done { opacity: 0.6; }
 .first-step-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 4px; }
 .first-step-row .craft-button { width: auto; padding: 3px 10px; }
+
+/* Help wanted (help-jobs.js) */
+.help-need { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 12px; }
+.help-need img { max-height: 32px; image-rendering: pixelated; }
+.job-build { pointer-events: none; transition: opacity 1s; }
