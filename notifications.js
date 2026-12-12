@@ -29,15 +29,8 @@ function unseenNotifications() {
   return state.notifications.filter((n) => n.time > state.notificationsSeen).length;
 }
 
-// "just now", "5 min ago", "3 h ago", "2 days ago"
-function timeAgo(time) {
-  const minutes = Math.floor((Date.now() - time) / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return minutes + " min ago";
-  if (minutes < 60 * 24) return Math.floor(minutes / 60) + " h ago";
-  const days = Math.floor(minutes / 60 / 24);
-  return days + (days === 1 ? " day ago" : " days ago");
-}
+// (timeAgo: "5 min ago", "3 hours ago"... is in state.js. There were two copies with the
+//  same name; in plain scripts the LAST one loaded silently wins, so we keep just one.)
 
 // The Notifications app (phone.js calls this). Opening it marks all as seen.
 function drawNotificationsApp() {

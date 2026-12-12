@@ -1,21 +1,24 @@
 // =========================================================
-// TRIP MINI-GAME (fun pass F3, 2026-12-11)
-// While you're out on a trip, you can HELP once: a quick timing game.
-// A marker swings along a bar; click (or press Space) when it's over
-// the gold zone. 5 rounds, each one a bit faster, the zone moves.
-//   perfect = 2 points, good = 1, miss = 0
-//   each point = +5% materials on this trip (all perfect = +50%)
-//   ALL perfect = +1 special material too
-// Same game everywhere, but every place has its own words:
-// Reel! at the pier, Chop! at the lumber yard...
+// TRIP MINI-GAMES (fun pass F3, 2026-12-11; more games 2026-12-12)
+// While you're out on a trip, you can HELP once. The window offers
+// 3 games at random (rolled once per trip, so closing doesn't re-roll):
+//   timing -> a marker swings along a bar; click when it's on the gold zone (this file)
+//   match  -> swap tiles to line up 3 of a kind          (minigame-games.js)
+//   fly    -> flap between the posts and grab materials   (minigame-games.js)
+//   catch  -> move a basket to catch falling materials    (minigame-games.js)
+// Every game ends with 0-10 points:
+//   each point = +5% materials on this trip (10 points = +50%)
+//   10 points = +1 special material too (a "perfect run")
+// Every place has its own words: Reel! at the pier, Chop! at the lumber yard...
 // Playing is optional (skip it and the trip is exactly as before).
-// Once you start, this trip's try is used (closing keeps your points),
+// Once you start, this trip's try is used: closing keeps your points
+// (the timing game can be continued, the others end when you close them),
 // so you can't quit and retry until you get a perfect run.
 //
-// The rules (rounds, zones, speed, bonus) are in game-rules.js.
+// The rules (rounds, zones, speed, bonus, games) are in game-rules.js.
 // SECURITY NOTE: the score is decided in the browser, so a cheater
 // could fake a perfect run. The bonus is capped (+50%) and once per
-// trip. Later the server should check the timing of the clicks.
+// trip. Later the server should check the game.
 // =========================================================
 
 // Each place's words: the title, the button, the tip, and what a perfect hit says
@@ -28,20 +31,56 @@ const MINIGAME_PLACES = {
   thrifting:   { title: "Find a bargain!",      verb: "Grab it!", tip: "Grab it when the tag is over the gold mark.", perfect: "A real find!" },
 };
 
+// The games: their card in the "pick a game" screen, and the function that starts them.
+// (The start functions of match, fly and catch are in minigame-games.js.)
+const MINIGAME_GAMES = {
+  timing: { icon: "🎯", name: "Good timing", text: "Click when the marker is on the gold mark. 5 tries.", start: () => startTimingGame() },
+  match:  { icon: "🧩", name: "Sort the haul", text: "Swap two tiles to line up 3 of the same.", start: () => startMatchGame() },
+  fly:    { icon: "🐦", name: "Bird's-eye help", text: "Click to flap. Grab the materials, mind the posts!", start: () => startFlyGame() },
+  catch:  { icon: "🧺", name: "Catch it!", text: "Move the basket to catch what falls. Not the junk!", start: () => startCatchGame() },
+};
+
 // The game being played (null = no game). Not saved: only the result is.
-//   place, round (0..), points, results ["perfect", "good", "miss"]
-//   zoneAt -> the middle of the gold zone (0..1)   at -> the marker (0..1)
-//   dir -> 1 or -1   speed -> bar-widths per second   pauseUntil -> showing a result
+//   game  -> "timing", "match"...   place -> the trip's place
+//   points -> 0..10 so far          + each game's own things (see its start function)
 let minigame = null;
 
-// The points of this trip's game (0 if you didn't play)
-// Rounds already played on this trip (old saves have no "played": their game counts as done)
+// ---------------------------------------------------------
+// What's saved on the trip (state.activity)
+//   minigame        -> { game, points, played, results } once you started a game
+//   minigameChoices -> the 3 games this trip offers
+// ---------------------------------------------------------
+
+// The games this trip offers (rolled once and saved; a bad save gets new ones)
+function minigameChoices(activity) {
+  const all = RULES.minigame.games.filter((id) => Object.hasOwn(MINIGAME_GAMES, id));
+  const saved = activity.minigameChoices;
+  const valid = Array.isArray(saved) && saved.length === Math.min(RULES.minigame.choices, all.length)
+    && saved.every((id, i) => all.includes(id) && saved.indexOf(id) === i);
+  if (!valid) {
+    const shuffled = [...all].sort(() => Math.random() - 0.5);
+    activity.minigameChoices = shuffled.slice(0, RULES.minigame.choices);
+    saveState();
+  }
+  return activity.minigameChoices;
+}
+
+// Which game you started on this trip ("timing" for old saves, before there were more games)
+function minigameGame(activity) {
+  const game = activity && activity.minigame && activity.minigame.game;
+  return Object.hasOwn(MINIGAME_GAMES, game) ? game : "timing";
+}
+
+// Rounds already played on this trip. Only the timing game has rounds you can come back to:
+// the other games count as done as soon as they start (old saves without "played": done).
 function minigamePlayed(activity) {
   const mg = activity && activity.minigame;
   if (!mg) return 0;
-  return Number.isInteger(mg.played) ? Math.min(mg.played, RULES.minigame.rounds) : RULES.minigame.rounds;
+  if (minigameGame(activity) !== "timing") return RULES.minigame.rounds;
+  return Number.isInteger(mg.played) ? Math.min(Math.max(mg.played, 0), RULES.minigame.rounds) : RULES.minigame.rounds;
 }
 
+// The points of this trip's game (0 if you didn't play)
 function minigamePoints(activity) {
   const points = activity && activity.minigame ? activity.minigame.points : 0;
   return Number.isInteger(points) ? Math.max(0, Math.min(points, getMinigameMaxPoints())) : 0;   // a save can be edited
@@ -55,7 +94,7 @@ function tripHaul(activity) {
 // Can you play now? Only on a trip, once per trip
 function canPlayMinigame() {
   const activity = state.activity;
-  // F7: you can CONTINUE a game you closed early (the rounds you played stay, so closing
+  // F7: you can CONTINUE a timing game you closed early (the rounds you played stay, so closing
   // never re-rolls a bad score, but closing before the end doesn't lose the rest)
   return !!activity && activity.type === "gather" && minigamePlayed(activity) < RULES.minigame.rounds && Object.hasOwn(MINIGAME_PLACES, activity.trait);
 }
@@ -65,37 +104,97 @@ function minigameOpen() {
   return !document.getElementById("minigame-popup").hidden;
 }
 
+// Called by every game when the points change: saved right away (closing keeps them)
+function saveMinigamePoints(points) {
+  minigame.points = Math.max(0, Math.min(Math.floor(points), getMinigameMaxPoints()));
+  state.activity.minigame.points = minigame.points;
+  saveState();
+}
+
 // ---------------------------------------------------------
-// Playing
+// Opening: continue a timing game, or pick one of the 3 games
 // ---------------------------------------------------------
 function openMinigame() {
   if (!canPlayMinigame() || minigameOpen()) return;
-  const place = state.activity.trait;
-  // Saved right away: the rounds you play count, and a closed game continues where it stopped
-  const played = minigamePlayed(state.activity);
-  const points = minigamePoints(state.activity);
-  const saved = (state.activity.minigame && state.activity.minigame.results) || [];
-  const earlier = (Array.isArray(saved) ? saved : []).filter((r) => ["perfect", "good", "miss"].includes(r)).slice(0, played);
-  state.activity.minigame = { points, played, results: earlier };
-  saveState();
-  minigame = { place, round: played, points, results: earlier, at: 0, dir: 1, zoneAt: 0.5, speed: 0, pauseUntil: 0, lastFrame: performance.now() };
   closeOutside();   // outside.js: one window at a time
+  const place = state.activity.trait;
+  document.getElementById("minigame-title").textContent = RULES.gathering.places[place].icon + " Help out!";
+  document.getElementById("minigame-popup").hidden = false;
+  if (state.activity.minigame) return startGame("timing");   // a timing game you closed early: go on
+
+  // The 3 games of this trip, as cards
+  const bonus = Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100);
+  document.getElementById("minigame-content").innerHTML = `
+    <p class="small">Pick a game. Play well for up to <b>+${bonus}%</b> materials on this trip
+      (a perfect game: +${RULES.minigame.perfectRunSpecial} special material too). One game per trip!</p>
+    <div class="mg-choices">
+      ${minigameChoices(state.activity).map((id) => {
+        const g = MINIGAME_GAMES[id];
+        return `<button class="mg-choice" data-minigame-pick="${id}"><span class="mg-choice-icon">${g.icon}</span>
+          <b>${g.name}</b><span class="small">${g.text}</span></button>`;
+      }).join("")}
+    </div>`;
+  minigame = null;
+  updateMinigameButton();
+}
+
+// Starts the game you picked (it must be one of this trip's games)
+function startGame(gameId) {
+  if (!state.activity || state.activity.type !== "gather") return;
+  const continuing = !!state.activity.minigame;
+  if (!continuing && !minigameChoices(state.activity).includes(gameId)) return;   // SECURITY: only the offered games
+  if (!continuing) {
+    // Saved right away: from now on this trip's try is used.
+    // Not the timing game? It counts as fully played (closing ends it, no retry).
+    state.activity.minigame = { game: gameId, points: 0, played: gameId === "timing" ? 0 : RULES.minigame.rounds, results: [] };
+    saveState();
+  }
+  minigame = { game: gameId, place: state.activity.trait, points: minigamePoints(state.activity), lastFrame: performance.now() };
+  const g = MINIGAME_GAMES[gameId];
+  document.getElementById("minigame-title").textContent = RULES.gathering.places[minigame.place].icon + " " + (gameId === "timing" ? MINIGAME_PLACES[minigame.place].title : g.name);
+  devLog("Mini-game: " + gameId + " at " + minigame.place);
+  g.start();
+  requestAnimationFrame(minigameFrame);
+}
+
+// Every frame (about 60 a second): the game moves (each game has its own "frame")
+function minigameFrame(now) {
+  if (!minigame || !minigameOpen() || minigame.over) return;
+  requestAnimationFrame(minigameFrame);
+  // Max 0.05 s: a hidden tab doesn't jump. Min 0: the first frame's time can be a bit
+  // BEFORE the game started (time would run backwards).
+  const seconds = Math.max(0, Math.min(0.05, (now - minigame.lastFrame) / 1000));
+  minigame.lastFrame = now;
+  if (minigame.frame) minigame.frame(seconds, now);
+}
+
+// ---------------------------------------------------------
+// GAME 1: Good timing (the first mini-game)
+// ---------------------------------------------------------
+//   round (0..), results ["perfect", "good", "miss"]
+//   zoneAt -> the middle of the gold zone (0..1)   at -> the marker (0..1)
+//   dir -> 1 or -1   speed -> bar-widths per second   pauseUntil -> showing a result
+function startTimingGame() {
+  const place = minigame.place;
+  const played = minigamePlayed(state.activity);
+  const saved = state.activity.minigame.results;
+  const earlier = (Array.isArray(saved) ? saved : []).filter((r) => ["perfect", "good", "miss"].includes(r)).slice(0, played);
+  state.activity.minigame = { game: "timing", points: minigame.points, played, results: earlier };
+  saveState();
+  Object.assign(minigame, { round: played, results: earlier, at: 0, dir: 1, zoneAt: 0.5, speed: 0, pauseUntil: 0,
+    frame: timingFrame, key: timingKey });
   const words = MINIGAME_PLACES[place];
-  document.getElementById("minigame-title").textContent = RULES.gathering.places[place].icon + " " + words.title;
   document.getElementById("minigame-content").innerHTML = `
     <p class="small">${words.tip} Click the button or press <b>Space</b>.</p>
     ${tripSceneHtml()}
     <div class="mg-info"><span class="mg-round"></span><span class="mg-results"></span></div>
     <div class="mg-bar" data-minigame-hit>
-      <div class="mg-good"></div><div class="mg-perfect"></div><div class="mg-marker"></div>
+      <div class="mg-zone-good"></div><div class="mg-zone-perfect"></div><div class="mg-marker"></div>
     </div>
     <p class="mg-feedback">&nbsp;</p>
     <button class="craft-button mg-hit" data-minigame-hit>${words.verb}</button>`;
-  document.getElementById("minigame-popup").hidden = false;
   drawAllTripScenes();   // trip-scenes.js: the place, right away
-  devLog("Mini-game: started at " + place);
   startRound();
-  requestAnimationFrame(minigameFrame);
 }
 
 // A new round: the gold zone moves somewhere else, and the marker gets faster
@@ -105,33 +204,31 @@ function startRound() {
   minigame.at = Math.random() < 0.5 ? 0 : 1;           // from the left or the right
   minigame.dir = minigame.at === 0 ? 1 : -1;
   minigame.speed = rules.speed * Math.pow(rules.speedUp, minigame.round);
-  const content = document.getElementById("minigame-content");
+  // BUG FIX (2026-12-12): we look INSIDE the bar. The results row (★ ● ✕) used the same
+  // class names ("mg-good"), so after a "good" hit the green zone stayed where it was.
+  const bar = document.querySelector("#minigame-content .mg-bar");
   const place = (cls, width) => {
-    const el = content.querySelector(cls);
+    const el = bar.querySelector(cls);
     el.style.width = width * 100 + "%";
     el.style.left = (minigame.zoneAt - width / 2) * 100 + "%";
   };
-  place(".mg-good", rules.goodZone);
-  place(".mg-perfect", rules.perfectZone);
-  content.querySelector(".mg-marker").style.left = minigame.at * 100 + "%";   // at its start, right away
-  content.querySelector(".mg-round").textContent = "Round " + (minigame.round + 1) + " / " + rules.rounds;
+  place(".mg-zone-good", rules.goodZone);
+  place(".mg-zone-perfect", rules.perfectZone);
+  bar.querySelector(".mg-marker").style.left = minigame.at * 100 + "%";   // at its start, right away
+  document.querySelector("#minigame-content .mg-round").textContent = "Round " + (minigame.round + 1) + " / " + rules.rounds;
   drawResults();
 }
 
 // The little row of results: ★ perfect, ● good, ✕ miss, · not played yet
+const RESULT_ICONS = { perfect: "★", good: "●", miss: "✕" };
 function drawResults() {
-  const icons = { perfect: "★", good: "●", miss: "✕" };
-  let html = minigame.results.map((r) => `<span class="mg-${r}">${icons[r]}</span>`).join("");
+  let html = minigame.results.map((r) => `<span class="mg-${r}">${RESULT_ICONS[r]}</span>`).join("");
   for (let i = minigame.results.length; i < RULES.minigame.rounds; i++) html += `<span class="mg-todo">·</span>`;
   document.querySelector("#minigame-content .mg-results").innerHTML = html;
 }
 
-// Every frame (about 60 a second): move the marker, bouncing at the ends
-function minigameFrame(now) {
-  if (!minigame || !minigameOpen()) return;
-  requestAnimationFrame(minigameFrame);
-  const seconds = Math.min(0.05, (now - minigame.lastFrame) / 1000);   // a hidden tab: don't jump
-  minigame.lastFrame = now;
+// Moves the marker, bouncing at the ends
+function timingFrame(seconds, now) {
   if (now < minigame.pauseUntil || minigame.round >= RULES.minigame.rounds) return;
   minigame.at += minigame.dir * minigame.speed * seconds;
   if (minigame.at >= 1) { minigame.at = 1; minigame.dir = -1; }
@@ -139,15 +236,20 @@ function minigameFrame(now) {
   document.querySelector("#minigame-content .mg-marker").style.left = minigame.at * 100 + "%";
 }
 
+// Space / Enter = hit
+function timingKey(event) {
+  if (event.key === " " || event.key === "Enter") minigameHit();
+}
+
 // Click / Space: how close was the marker to the middle of the gold zone?
 function minigameHit() {
-  if (!minigame || performance.now() < minigame.pauseUntil || minigame.round >= RULES.minigame.rounds) return;
+  if (!minigame || minigame.game !== "timing" || performance.now() < minigame.pauseUntil || minigame.round >= RULES.minigame.rounds) return;
   const rules = RULES.minigame;
   const distance = Math.abs(minigame.at - minigame.zoneAt);
   const result = distance <= rules.perfectZone / 2 ? "perfect" : distance <= rules.goodZone / 2 ? "good" : "miss";
   minigame.results.push(result);
   minigame.points += rules.points[result];
-  state.activity.minigame = { points: minigame.points, played: minigame.round + 1, results: minigame.results };   // saved after every try
+  state.activity.minigame = { game: "timing", points: minigame.points, played: minigame.round + 1, results: minigame.results };   // saved after every try
   saveState();
 
   const feedback = document.querySelector("#minigame-content .mg-feedback");
@@ -164,23 +266,31 @@ function minigameHit() {
   minigame.pauseUntil = performance.now() + 700;   // a moment to see the result
   drawResults();
   setTimeout(() => {
-    if (!minigame) return;
+    if (!minigame || minigame.game !== "timing") return;
     if (minigame.round < rules.rounds) startRound();
     else showMinigameResult();
   }, 700);
 }
 
-// The end: what your help is worth
-function showMinigameResult() {
+// ---------------------------------------------------------
+// The end (every game): what your help is worth
+//   line -> what you did, e.g. "You grabbed 7 / 10" (the timing game shows its ★ ● ✕)
+// ---------------------------------------------------------
+function showMinigameResult(line = "") {
+  if (!minigame) return;
+  minigame.over = true;   // stops the frames
   const points = minigame.points;
   const perfectRun = points === getMinigameMaxPoints();
   const percent = Math.round(getMinigameBonus(points) * 100);
   const special = RULES.special.materials[minigame.place].id;
   const title = perfectRun ? "PERFECT!" : percent >= 30 ? "Great job!" : percent > 0 ? "Nice try!" : "Better luck next trip!";
+  const results = minigame.game === "timing"
+    ? `<div class="mg-results big">${minigame.results.map((r) => `<span class="mg-${r}">${RESULT_ICONS[r]}</span>`).join("")}</div>`
+    : `<p><b>${line}</b></p>`;
   document.getElementById("minigame-content").innerHTML = `
     <div class="mg-end">
       <h3>${title}</h3>
-      <div class="mg-results big">${minigame.results.map((r) => `<span class="mg-${r}">${{ perfect: "★", good: "●", miss: "✕" }[r]}</span>`).join("")}</div>
+      ${results}
       <p>Your help: <b>+${percent}%</b> materials on this trip.</p>
       ${perfectRun ? `<p>${pixelIcon(special)} Perfect run: <b>+${RULES.minigame.perfectRunSpecial} ${thingName(special)}</b> too!</p>` : ""}
       <p class="small">You get it when you're back home.</p>
@@ -193,6 +303,7 @@ function showMinigameResult() {
 // Closing: the points so far count (the try is used)
 function closeMinigame() {
   document.getElementById("minigame-popup").hidden = true;
+  if (minigame && minigame.stop) minigame.stop();   // a game can clean up (e.g. stop listening to the mouse)
   minigame = null;
   updateMinigameButton();
 }
@@ -205,7 +316,7 @@ function updateMinigameButton() {
   const show = canPlayMinigame() && !minigameOpen();
   button.hidden = !show;
   if (show) {
-    const text = "🎮 " + MINIGAME_PLACES[state.activity.trait].verb.replace("!", "") + " · up to +" + Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100) + "%";
+    const text = "🎮 Help out · up to +" + Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100) + "%";
     if (button.textContent !== text) button.textContent = text;
   }
 }
@@ -229,6 +340,8 @@ function setupMinigame() {
   document.getElementById("minigame-button").addEventListener("click", openMinigame);
   document.getElementById("minigame-close").addEventListener("click", closeMinigame);
   document.getElementById("minigame-popup").addEventListener("click", (event) => {
+    const pick = event.target.closest("[data-minigame-pick]");
+    if (pick) return startGame(pick.dataset.minigamePick);
     if (event.target.closest("[data-minigame-hit]")) minigameHit();
     if (event.target.closest("[data-minigame-close]")) closeMinigame();
   });
@@ -236,15 +349,16 @@ function setupMinigame() {
   document.getElementById("popup").addEventListener("click", (event) => {
     if (event.target.closest("[data-minigame]")) openMinigame();
   });
-  // Space (or Enter) = hit, Escape = close
+  // Keys: each game decides (Space, arrows...). Escape = close. Space on the result = close.
   document.addEventListener("keydown", (event) => {
     if (!minigameOpen()) return;
-    if (event.key === " " || event.key === "Enter") {
-      event.preventDefault();   // no page scroll, no button "click"
-      if (minigame && minigame.round < RULES.minigame.rounds) minigameHit();
-      else closeMinigame();
-    }
-    if (event.key === "Escape") closeMinigame();
+    if (event.key === "Escape") return closeMinigame();
+    if (event.key === " " || event.key.startsWith("Arrow")) event.preventDefault();   // no page scroll
+    if (minigame && !minigame.over) { if (minigame.key) minigame.key(event); }
+    else if (minigame && (event.key === " " || event.key === "Enter")) closeMinigame();
+  });
+  document.addEventListener("keyup", (event) => {
+    if (minigameOpen() && minigame && !minigame.over && minigame.keyUp) minigame.keyUp(event);
   });
   updateMinigameButton();
 }

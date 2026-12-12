@@ -203,6 +203,12 @@ function setupDevPanel() {
         <button data-action="pet-walks">+5 walks (all pets)</button>
       </div>
 
+      <h3>Wandering merchant</h3>
+      <div class="dev-row">
+        <button data-action="merchant-come">Merchant now (new deals)</button>
+        <button data-action="merchant-leave">Merchant leaves</button>
+      </div>
+
       <h3>Quests</h3>
       <div class="dev-row">
         <button data-action="quest-new">New quest board</button>
@@ -279,8 +285,10 @@ function setupDevPanel() {
       addTraitXp(traitId, amount);
       devLog(traitId + " +" + amount + " XP -> level " + getLevel(state.traits[traitId]));
     }
+    else if (data.action === "merchant-come") { state.merchant = null; merchantArrives(); }
+    else if (data.action === "merchant-leave") { merchantLeaves(); devLog("Merchant: left"); }
     else if (data.action === "minigame-again") {
-      if (state.activity) delete state.activity.minigame;
+      if (state.activity) { delete state.activity.minigame; delete state.activity.minigameChoices; }   // new games to pick from too
       saveState();
       devLog(state.activity && state.activity.type === "gather" ? "Mini-game: you can play again" : "Mini-game: start a trip first");
     }
