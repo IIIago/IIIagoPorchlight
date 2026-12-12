@@ -340,8 +340,14 @@ function moveOldKey(oldKey, newKey) {
   localStorage.removeItem(oldKey);
 }
 
+// true while the page reloads with the online game (online.js): stop saving the old one
+let savesPaused = false;
+
 // Writes the state into localStorage as text (JSON).
+// savedAt = when (online.js compares it with the cloud save to find the newest game)
 function saveState() {
+  if (savesPaused) return;
+  state.savedAt = Date.now();
   localStorage.setItem(SAVE_KEY, JSON.stringify(state));
 }
 
@@ -407,6 +413,9 @@ function loadState() {
       if (!state.blueprintLuck || typeof state.blueprintLuck !== "object" || Array.isArray(state.blueprintLuck)) state.blueprintLuck = {};
       state.bio = state.bio.slice(0, RULES.bio.maxLength);
       state.election = { ...fresh.election, ...state.election };
+      // Online (online.js): which account this game belongs to, and when it was saved
+      if (typeof state.cloudUserId !== "string") delete state.cloudUserId;
+      if (!Number.isFinite(state.savedAt)) state.savedAt = 0;
       if (!state.election.votes || typeof state.election.votes !== "object") state.election.votes = {};
       return;
     }

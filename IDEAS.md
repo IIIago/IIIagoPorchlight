@@ -1321,6 +1321,41 @@ and nothing here gives or takes gold, XP or items.
 - **Later:** more poses for new furniture, rain puddles that reflect lamps, fireflies on summer nights,
   pets in the yard, a bus that stops at the bus stop.
 
+## Multiplayer (F8, started 2026-12-12)
+The simplest real multiplayer, so friends can play together. **Asynchronous** (like visiting a friend's island):
+friends don't need to be online at the same time. Friends take houses on your street; made-up neighbors fill the
+rest, so the street never feels empty.
+- **Service (user's decision): Supabase**, free plan. A hosted Postgres database + accounts + Row Level Security
+  (the database itself checks "only your own row"). The game stays a static site (GitHub Pages, the repo is
+  public now). All online code goes through ONE object (online.js `online.backend`), so changing service later
+  = rewriting that object. Tests use a fake backend with the same functions.
+- **The library:** a pinned copy of supabase-js in lib/ (checked byte by byte against the npm package, MIT).
+  No CDN at runtime: nothing can change under us.
+- **Sign-in (changed 2026-12-12): email + password**, not a magic link. Supabase's built-in email sender only
+  reaches the project's own team, so friends would never get the link. Password sign-in sends no emails
+  ("Confirm email" off for the test). Google sign-in can come later.
+- **Plan:**
+  M1. Accounts + the cloud save: play as a guest, or sign in and your game follows you to any device. The newest
+      game wins; a guest game never silently replaces an online one (it asks). The server's clock is measured.
+      **Done 2026-12-12** (online.js, supabase/01-saves.sql).
+      **Title screen (user's idea, title.js):** the first screen of every new tab. Your own house at dusk
+      (at least level 4, for the PORCH), its porch lamp glowing, lit windows, chimney smoke, fireflies (snow in
+      winter), the holiday decorations, you waving on the porch and a dog trotting on the lawn. "Porchlight"
+      glows like a lamp. A card: email + password, Sign in / Create account, or "Play as a guest".
+      Signed in already: "Welcome back" + Play. A reload goes straight to the game.
+  M2. Real neighbors: each player publishes a read-only snapshot (house, yard, room, look, level, specialty);
+      friends appear on your street and you can visit them.
+  M3. Likes (one per friend per day) and gifts in the mailbox (limits checked by the database).
+  M4. The shared request board: fill a friend's request (specialists really need each other).
+  M5. "Online now" dots, an invite link for the street, deploy, launch checklist.
+  Not in F8: live chat, elections, taxes, the Market (they stay with made-up neighbors for this test).
+- **Security:** the game's key is public by design; the secret key and database password never go in the code
+  (online.js refuses a secret key). Each player can only touch their own rows. Player text is shown as text.
+  `?dev` (the cheat panel) now works only on your own computer (file:// or localhost), never on the website.
+  **Honest limit:** a player's own save is still edited in the browser, so a friend could cheat their OWN game.
+  Anything that touches OTHER players (gifts, requests) goes through database functions with limits.
+  Moving the game rules to the server is roadmap step 9, part 2, before any public launch.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1379,6 +1414,7 @@ and nothing here gives or takes gold, XP or items.
        still to do: a playtest with real friends, and the playtest items not touched yet, see playtest-notes/).
    F8. The simplest real multiplayer (step 9): sign in, visit real friends' rooms, likes, gifts, and
        fill each other's quest requests. Live chat, elections and taxes need many players: they come later.
+       Started 2026-12-12 (see "Multiplayer"): Supabase, M1 accounts + cloud save done.
    Then ask again: "is this a game people would want to play?"
 
    **THE SOCIAL CORE (decided 2026-12-12).** A concept review found the main promise ("specialists need each

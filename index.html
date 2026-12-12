@@ -29,6 +29,7 @@
       <div id="health"></div>
       <div id="food-chip" class="hud-chip" hidden></div>
       <div id="weather" class="hud-chip"></div>
+      <button id="account-button" class="hud-chip" hidden></button>
       <button id="sound-button" class="hud-chip" title="Music and sounds"></button>
       <button id="bag-button" class="hud-chip" title="Your bag: everything you have"></button>
     </div>
@@ -37,6 +38,10 @@
   <div id="bag-panel" hidden></div>
   <!-- Music and sound volumes, opened from the HUD speaker (sound.js fills it) -->
   <div id="sound-panel" hidden></div>
+  <!-- Play online: sign in, the cloud save (online.js fills it) -->
+  <div id="account-panel" hidden></div>
+  <!-- The title screen: the first thing you see (title.js fills it) -->
+  <div id="title-screen" role="dialog" aria-label="Porchlight" hidden></div>
 
   <!-- The room. room.js fills it with furniture. -->
   <div id="room"></div>
@@ -231,6 +236,10 @@
   <script src="game-clock.js"></script>
   <script src="juice.js"></script>
   <script src="street-life.js"></script>
+  <script src="lib/supabase.js"></script>   <!-- supabase-js 2.120.0 (MIT), a pinned copy: see online.js -->
+  <script src="online-config.js"></script>
+  <script src="online.js"></script>
+  <script src="title.js"></script>
   <script src="main.js"></script>
 </body>
 </html>
