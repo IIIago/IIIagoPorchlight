@@ -2115,3 +2115,8 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .park-step.now { background: #ffd166; opacity: 1; outline: 2px solid #e09f3e; }
 .park-need { margin: 6px 0; }
 .park-plaque li.me { font-weight: bold; color: #b5523b; }
+
+/* Street projects (street.js) */
+.street-sprite { position: absolute; background-size: 100% 100%; image-rendering: pixelated; pointer-events: none; }
+.street-sprite.lit { filter: drop-shadow(0 0 4px #ffd93d); }
+.quest-card.chosen-vote { outline: 3px solid #e09f3e; }

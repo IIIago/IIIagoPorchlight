@@ -8,7 +8,7 @@
 //   "city"         the whole city seen from above (city-map.js)
 //   "shelter"      inside the Adoption Center (pets.js)
 //   "job"          inside a neighbor's house, while you help them (help-jobs.js adds it)
-//   "park"         the street's park (park.js adds it)
+//   "park"         the street's park (street.js adds it)
 // The character goes where you look (except the two maps).
 //
 // Each scene says:
@@ -67,12 +67,12 @@ const SCENES = {
     exitSpot: { x: 596, y: 344 },    // the bus stop
     doorSpot: { x: 320, y: 234 },    // going back inside (busy at home)
     // the storage crate (home.js), a visiting neighbor (neighbors.js), the wandering merchant (merchant.js)
-    extras: (roomEl) => { drawHomeCrate(roomEl); drawVisitor(roomEl); drawMerchantInYard(roomEl); },
+    extras: (roomEl) => { drawHomeCrate(roomEl); drawVisitor(roomEl); drawMerchantInYard(roomEl); drawStreetInYard(roomEl); },   // + street.js: bus stop, lamp
   },
   neighborhood: {
     outdoor: true,
     info: () => "Your neighborhood. Click a house to visit!",
-    picture: () => drawNeighborhoodPicture(currentWeather(), mapParkStage()),   // park.js: how much park is built
+    picture: () => drawNeighborhoodPicture(currentWeather(), mapParkStage()),   // street.js: how much park is built
     objects: () => [],
     colors: () => ({}),
     hotspots: [],
@@ -174,7 +174,7 @@ function enterScene(name) {
   const scene = SCENES[name];
   const activity = state.activity;
   let spot = scene.entrySpot;
-  if (activity && (activity.type === "help" || activity.type === "park")) {   // at a neighbor's / building the park
+  if (activity && (activity.type === "help" || activity.type === "street")) {   // at a neighbor's / building for the street
     spot = name === (activity.type === "help" ? "job" : "park") ? scene.entrySpot : scene.exitSpot;
   }
   else if (activity && activity.type === "gather") spot = scene.exitSpot;

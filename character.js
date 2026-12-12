@@ -272,8 +272,8 @@ function rest() {
     else goAndStay(scene.exitSpot, "away");
     return;
   }
-  // Building the park? Same: hammer there, or be away from home (park.js)
-  if (state.activity && state.activity.type === "park") {
+  // Building a street project? Same: hammer in the park, or be away from home (street.js)
+  if (state.activity && state.activity.type === "street") {
     if (currentScene === "park") goAndStay(PARK_BUILD_SPOT, "crafting");
     else goAndStay(scene.exitSpot, "away");
     return;

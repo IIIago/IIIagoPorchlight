@@ -154,3 +154,128 @@ function drawParkScene(stage, dark) {
     }
   });
 }
+
+// =========================================================
+// The other street projects (S4): small pictures put on top of the scenes
+// =========================================================
+
+// Adds one picture to a scene (world pixels). It can't be clicked.
+function addStreetSprite(roomEl, key, w, h, draw, x, y, extraClass = "") {
+  const el = document.createElement("div");
+  el.className = "scene-extra street-sprite " + extraClass;
+  el.style.left = worldX(x);
+  el.style.top = worldY(y);
+  el.style.width = worldX(w);
+  el.style.height = worldY(h);
+  el.style.zIndex = y + h;
+  el.style.backgroundImage = "url(" + cachedPicture(key, w, h, draw) + ")";
+  roomEl.appendChild(el);
+  return el;
+}
+
+// A street lamp: a post, and a lit head when "lit"
+function lampPicture(lit, tall) {
+  return (p) => {
+    const h = tall ? 60 : 22;
+    const w = tall ? 4 : 2;
+    p.rect(5 - w / 2, 4, w, h, "#2b2d42");
+    p.rect(1, h + 2, 8, 2, "#2b2d42");
+    p.rect(1, 0, 8, 5, lit ? "#ffd93d" : "#6c757d");
+    p.rect(2, 1, 6, 2, lit ? "#fff3b0" : "#8d99ae");
+  };
+}
+
+// Lamps along both streets: posts (stage 1+), lit when the project is done
+function drawLampsOnMap(roomEl, progress, total) {
+  if (progress < 1) return;
+  const lit = progress >= total;
+  for (const y of [164, 318]) {
+    for (const x of [64, 192, 320, 448, 576]) {
+      const el = addStreetSprite(roomEl, "lamp|" + lit, 10, 26, lampPicture(lit, false), x, y, lit ? "lit" : "");
+      el.title = lit ? "Street lamps" : "Street lamps (being built)";
+    }
+  }
+}
+
+// Your street lamp, on the sidewalk in front of your yard
+function drawYardLamp(roomEl, progress, total) {
+  if (progress < 1) return;
+  const lit = progress >= total;
+  addStreetSprite(roomEl, "lamp-tall|" + lit, 10, 64, lampPicture(lit, true), 520, 284, lit ? "lit" : "");
+}
+
+// Storm safety: drain grates on the roads (1+), windbreak trees (2+), flowers (3)
+function drawDrainsOnMap(roomEl, progress) {
+  if (progress < 1) return;
+  const grate = (p) => { p.rect(0, 0, 8, 4, "#2b2d42"); for (let x = 1; x < 8; x += 2) p.rect(x, 1, 1, 2, "#6c757d"); };
+  for (const y of [153, 307]) for (const x of [100, 260, 420, 580]) addStreetSprite(roomEl, "grate", 8, 4, grate, x, y);
+  if (progress < 2) return;
+  const tree = (flowers) => (p) => {
+    p.rect(6, 12, 2, 8, "#6d4c33");
+    p.ellipse(7, 8, 6, 7, "#2d6a4f");
+    p.ellipse(5, 5, 2, 2, "#52b788");
+    if (flowers) for (const [x, c] of [[0, "#e63946"], [11, "#ffd93d"], [3, "#f4a6a6"]]) p.rect(x, 18, 2, 2, c);
+  };
+  for (const x of [121, 249, 377, 505]) addStreetSprite(roomEl, "windtree|" + (progress >= 3), 14, 20, tree(progress >= 3), x, 278);
+}
+
+// The clock tower on the map (next to the park): the base (1), the tower (2), the plaque (3)
+function towerPicture(progress, big) {
+  const s = big ? 3 : 1;
+  return (p) => {
+    p.rect(0, 26 * s, 16 * s, 6 * s, "#adb5bd");                 // the base
+    p.rect(1 * s, 25 * s, 14 * s, 1 * s, "#ced4da");
+    if (progress < 2) { p.rect(5 * s, 20 * s, 6 * s, 6 * s, "#a47148"); return; }   // a pile of bricks
+    p.rect(3 * s, 6 * s, 10 * s, 20 * s, "#b5523b");             // the tower
+    for (let k = 0; k < 4; k++) p.rect(2 * s + k * s, 6 * s - k * 2 * s, 12 * s - k * 2 * s, 2 * s, "#6b4f3a");   // the roof
+    p.ellipse(8 * s, 12 * s, 3 * s, 3 * s, "#f4f1ea");          // the clock
+    p.rect(8 * s, 10 * s, 1 * s, 2 * s, "#2b2d42");
+    p.rect(8 * s, 12 * s, 2 * s, 1 * s, "#2b2d42");
+    if (progress >= 3) p.rect(5 * s, 19 * s, 6 * s, 4 * s, "#e9c46a");   // the plaque with names
+  };
+}
+
+function drawTowerOnMap(roomEl, progress) {
+  if (progress < 1) return;
+  addStreetSprite(roomEl, "tower|" + progress, 16, 32, towerPicture(progress, false), 444, 342).title = "The clock tower";
+}
+
+function drawTowerInPark(roomEl, progress) {
+  if (progress < 1) return;
+  addStreetSprite(roomEl, "tower-big|" + progress, 48, 96, towerPicture(progress, true), 230, 140);
+}
+
+// The community garden in the park (back left): beds (1), plants (2), the water barrel (3)
+function drawGardenInPark(roomEl, progress) {
+  if (progress < 1) return;
+  addStreetSprite(roomEl, "garden|" + progress, 120, 48, (p) => {
+    for (const x of [0, 42, 84]) {
+      p.rect(x, 20, 36, 20, "#8b5a2b");
+      p.rect(x + 2, 22, 32, 14, "#5c4033");
+      if (progress >= 2) for (let k = 0; k < 4; k++) {
+        p.rect(x + 5 + k * 8, 16, 2, 8, "#52b788");
+        p.ellipse(x + 6 + k * 8, 15, 3, 2, ["#e63946", "#2d6a4f", "#ffd93d", "#f4a261"][(k + x) % 4]);
+      }
+    }
+    if (progress >= 3) { p.rect(104, 4, 14, 20, "#5d6d7e"); p.rect(104, 8, 14, 2, "#3d405b"); p.rect(104, 16, 14, 2, "#3d405b"); }
+  }, 70, 196);
+}
+
+// The bus stop in your yard: a timetable sign (1), a bench (2), a roof (3)
+function drawBusStopUpgrade(roomEl, progress) {
+  if (progress < 1) return;
+  addStreetSprite(roomEl, "busstop|" + progress, 96, 110, (p) => {
+    if (progress >= 3) {   // the roof on two posts
+      p.rect(6, 30, 4, 76, "#5d6d7e"); p.rect(86, 30, 4, 76, "#5d6d7e");
+      p.rect(0, 22, 96, 8, "#2a9d8f"); p.rect(0, 22, 96, 2, "#6fd3c4");
+    }
+    if (progress >= 2) {   // the bench with cushions
+      p.rect(18, 84, 60, 6, "#a0673a"); p.rect(18, 76, 60, 4, "#8b5a2b");
+      p.rect(22, 90, 4, 14, "#3d3d3d"); p.rect(70, 90, 4, 14, "#3d3d3d");
+      p.rect(24, 80, 22, 4, "#e76f51"); p.rect(50, 80, 22, 4, "#457b9d");
+    }
+    p.rect(2, 48, 3, 58, "#6c757d");   // the timetable sign
+    p.rect(0, 40, 14, 16, "#f4f1ea");
+    for (let k = 0; k < 4; k++) p.rect(2, 43 + k * 3, 10, 1, "#3d405b");
+  }, 540, 240);
+}

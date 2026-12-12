@@ -213,12 +213,13 @@ function setupDevPanel() {
         <button data-action="steps-reset">Restart first steps</button>
         <button data-action="steps-request">+1 request done</button>
       </div>
-      <h3>The park</h3>
+      <h3>Street projects</h3>
       <div class="dev-row">
         <button data-action="park-share">Neighbors give their share</button>
         <button data-action="park-fill">Fill this stage</button>
         <button data-action="park-build">Finish the neighbor's build</button>
-        <button data-action="park-reset">Restart the park</button>
+        <button data-action="park-vote">End the vote now</button>
+        <button data-action="park-reset">Restart all projects</button>
       </div>
       <h3>Hire a helper</h3>
       <div class="dev-row">
@@ -318,7 +319,7 @@ function setupDevPanel() {
     }
     else if (data.action === "welcome-next") { state.welcome.lastDay = questDay() - 1; checkWelcomeWeek(); devLog("Welcome week: next gift"); }
     else if (data.action === "steps-reset") { state.firstSteps = { claimed: [], told: [], requests: 0, finished: false }; saveState(); devLog("First steps restarted"); }
-    else if (data.action && data.action.startsWith("park-")) devPark(data.action.slice(5));
+    else if (data.action && data.action.startsWith("park-")) devStreet(data.action.slice(5));
     else if (data.action === "hire-accept" && state.hire && !state.hire.helper) { state.hire.acceptAt = Date.now(); devLog("Hire: accepting now"); }
     else if (data.action === "hire-finish" && state.hire && state.hire.helper) { state.hire.endsAt = Date.now(); devLog("Hire: finishing now"); }
     else if (data.action === "steps-request") { noteRequestDone(); saveState(); devLog("First steps: +1 request"); }

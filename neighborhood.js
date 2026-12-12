@@ -264,7 +264,7 @@ function drawNeighborhoodExtras(roomEl) {
   });
 
   drawCloudShadows(roomEl);
-  drawParkOnMap(roomEl);   // park.js: the park at the bottom (click to go there)
+  drawStreetOnMap(roomEl);   // street.js: the park (click to go there), lamps, drains, the clock tower
 }
 
 // One house on the map, with its owner's name and some chimney smoke
@@ -403,7 +403,8 @@ function damageOf(houseId) {
 function rollDisaster(weather) {
   for (const type in RULES.disasters) {
     const disaster = RULES.disasters[type];
-    if (disaster.weather !== weather || Math.random() >= disaster.chance) continue;
+    // Storm safety (street.js): drains and windbreak trees make it rarer
+    if (disaster.weather !== weather || Math.random() >= disaster.chance * (1 - streetEffect("fewerStorms"))) continue;
     // Not already damaged. Your house is safe until you meet the neighbors (level 5,
     // unlocks.js): a new player shouldn't need repairs before they know how.
     const safe = housesIn(MY_NEIGHBORHOOD).filter((house) => !house.damage && (!house.mine || isUnlocked("social")));
@@ -486,8 +487,8 @@ function drawScenePanel() {
   const panel = document.getElementById("scene-panel");
   if (currentScene === "city") return drawCityPanel(panel);              // city-map.js
   if (currentScene === "neighborhood") return drawNeighborhoodPanel(panel);
-  if (currentScene === "job") return drawJobPanel(panel);
-  if (currentScene === "park") return drawParkPanel(panel);              // park.js                 // help-jobs.js
+  if (currentScene === "job") return drawJobPanel(panel);                 // help-jobs.js
+  if (currentScene === "park") return drawParkPanel(panel);               // street.js
 
   const house = currentScene === "visit" ? visitedHouse()
     : currentScene === "yard" ? findHouse("me") : null;

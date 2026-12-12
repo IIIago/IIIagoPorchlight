@@ -69,7 +69,8 @@ function startActivity(activity) {
     const dish = dishForTrip(activity.trait);   // food.js: a dish you ate for THIS place?
     if (dish) activity.food = dish;
   }
-  activity.endsAt = now + activitySeconds(activity.hours) * 1000;   // faster while you're new
+  // Faster while you're new; trips are faster with the bus stop upgrade (street.js)
+  activity.endsAt = now + (activity.type === "gather" ? tripSeconds(activity.hours) : activitySeconds(activity.hours)) * 1000;
   // The tutorial's first trip and first craft are quick (tutorial.js)
   const cap = tutorialTimeCap(activity);
   if (cap) activity.endsAt = Math.min(activity.endsAt, now + cap * 1000);
@@ -162,8 +163,8 @@ function finishActivity() {
     }
   }
 
-  if (activity.type === "park") {
-    message = finishParkBuild(activity, report, levelUp);   // park.js: a stage of the park
+  if (activity.type === "street") {
+    message = finishStageBuild(activity, report, levelUp);   // street.js: a stage of a street project
   }
 
   if (activity.type === "help") {
