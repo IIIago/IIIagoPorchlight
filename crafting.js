@@ -199,6 +199,7 @@ function placeFurniture(recipeId) {
   const item = createFurnitureItem(recipeId);
   if (recipeId === "window") applyWindowLook(item, roomLook(homeRoom()));   // room-styles.js
   homeRoom().objects.push(item);
+  sparkleNext = item.id;   // juice.js: it twinkles when you see it
   saveState();
   drawRoom();
 }

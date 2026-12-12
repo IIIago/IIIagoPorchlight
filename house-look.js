@@ -295,8 +295,8 @@ function drawYardDormer(p, part, look, snow) {
   if (snow) p.rect(part.x - 2, part.y - 2, part.w + 4, 3, "#f4f8fb");
   const cx = part.x + part.w / 2, cy = part.y + 32;
   p.ellipse(cx, cy, 12, 12, "#f4f1ea");
-  p.ellipse(cx, cy, 9, 9, "#7fbfdc");
-  p.ellipse(cx - 2, cy - 3, 4, 3, "#a8d8ee");
+  p.ellipse(cx, cy, 9, 9, glassColor());
+  p.ellipse(cx - 2, cy - 3, 4, 3, glassColor(true));
   p.rect(cx - 1, cy - 9, 2, 18, "#f4f1ea");
   p.rect(cx - 9, cy - 1, 18, 2, "#f4f1ea");
 }
@@ -442,15 +442,17 @@ function drawMiniHouseBody(p, look) {
   if (level >= 2) {
     wall(o + 76, 48 - up, 22, 25 + up);
     drawRoof(p, o + 87, 40 - up, 49 - up, 4, 13, roofColor);
-    if (up) p.rect(o + 82, 38, 10, 6, "#7fbfdc");
-    p.rect(o + 81, 56, 12, 8, "#7fbfdc");
+    if (up) p.rect(o + 82, 38, 10, 6, glassColor());
+    p.rect(o + 81, 56, 12, 8, glassColor());
+    addLight(o + 81, 56, 12, 8);   // a glow at night (pixel-art.js)
     p.rect(o + 81, 56, 12, 1, "#f4f1ea");
   }
   if (level >= 3) {
     wall(o - 10, 48 - up, 18, 25 + up);
     drawRoof(p, o - 1, 40 - up, 49 - up, 4, 12, roofColor);
-    if (up) p.rect(o - 6, 38, 8, 6, "#7fbfdc");
-    p.rect(o - 6, 56, 9, 7, "#7fbfdc");
+    if (up) p.rect(o - 6, 38, 8, 6, glassColor());
+    p.rect(o - 6, 56, 9, 7, glassColor());
+    addLight(o - 6, 56, 9, 7);
     p.rect(o - 7, 63, 11, 2, "#e63946");
   }
   // Chimney, then the roof over it
@@ -471,13 +473,14 @@ function drawMiniHouseBody(p, look) {
   if (level >= 4) {
     p.rect(o + 20, 18, 12, 10, look.walls);
     drawRoof(p, o + 26, 13, 19, 1, 8, roofColor);
-    p.ellipse(o + 26, 23, 3, 3, "#7fbfdc");
+    p.ellipse(o + 26, 23, 3, 3, glassColor());
   }
   // Two windows and the door
   for (const x of [12, 62]) {
     p.rect(o + x, 44, 14, 12, "#f4f1ea");
-    p.rect(o + x + 2, 46, 10, 8, "#7fbfdc");
-    p.rect(o + x + 2, 46, 10, 2, "#a8d8ee");
+    p.rect(o + x + 2, 46, 10, 8, glassColor());
+    p.rect(o + x + 2, 46, 10, 2, glassColor(true));
+    addLight(o + x + 2, 46, 10, 8);
     p.rect(o + x + 6, 44, 2, 12, "#f4f1ea");
   }
   p.rect(o + 37, 50, 14, 24, "#f4f1ea");

@@ -12,6 +12,7 @@ setupHouse();     // house.js:     your rooms (before the room is drawn)
 setupRoomStyles(); // room-styles.js: each room's wallpaper, floor and windows
 setupHouseLook();  // house-look.js:  your house's walls and roof style (outside)
 setupPixelUi();   // ui-pixel.js:  draw the pixel-art frames and icons
+setupEmojiIcons();   // ui-polish.js: UI emoji become pixel icons
 setupDevPanel();  // dev-panel.js: only does something with ?dev
 drawRoom();       // room.js:      draw the room and furniture
 setupHud();       // hud.js:       the face, hearts and Bag buttons
@@ -70,6 +71,7 @@ function gameTick() {
   updateHealthChip(); // hud.js:      count down the time left
   updateClockChip();  // game-clock.js: "☀️ Day 3 · 14:00"
   checkNewDay();      // game-clock.js: a new day? a banner says what's new
+  updateLighting();   // game-clock.js: day and night (the tint, a new sky at dawn and dusk)
   updateFoodChip();   // food.js:     the dish you ate (hours left)
   checkWelcomeWeek(); // welcome-week.js: a new day = a gift (the first 7 days)
   checkFirstSteps();  // first-steps.js:  a goal done? Say so (once)

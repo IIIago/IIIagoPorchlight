@@ -141,10 +141,9 @@ function drawCityExtras(roomEl) {
 function drawCityCars(roomEl) {
   for (let r = 1; r < CITY_GRID.rows; r++) {
     const y = CITY_GRID.y0 + r * CITY_GRID.stepY - 9;           // the road above row r
-    const car = document.createElement("img");
     const left = r % 2 === 0;
-    car.className = "scene-extra city-car" + (left ? " left" : "");
-    car.src = cityCarPicture(CAR_COLORS[r % CAR_COLORS.length], false);
+    const car = carElement(cityCarPicture(CAR_COLORS[r % CAR_COLORS.length], false));   // street-life.js: headlights at night
+    car.className += " scene-extra city-car" + (left ? " left" : "");
     car.style.top = worldY(y);
     car.style.animationDuration = (10 + r * 3) + "s";
     car.style.animationDelay = (-r * 4) + "s";
@@ -152,10 +151,9 @@ function drawCityCars(roomEl) {
   }
   for (const c of [1, 3, 5]) {
     const x = CITY_GRID.x0 + c * CITY_GRID.stepX - 10;           // the road left of column c
-    const car = document.createElement("img");
     const up = c === 3;
-    car.className = "scene-extra city-car vertical" + (up ? " up" : "");
-    car.src = cityCarPicture(CAR_COLORS[(c + 2) % CAR_COLORS.length], true);
+    const car = carElement(cityCarPicture(CAR_COLORS[(c + 2) % CAR_COLORS.length], true));
+    car.className += " scene-extra city-car vertical" + (up ? " up" : "");
     car.style.left = worldX(x);
     car.style.animationDuration = (8 + c * 2) + "s";
     car.style.animationDelay = (-c * 3) + "s";

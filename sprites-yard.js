@@ -22,13 +22,14 @@ function drawHouseWindow(p, x, y, w, h, shutterColor) {
   }
   p.rect(x - 2, y - 2, w + 4, h + 4, shade("#f4f1ea", -0.45));
   p.rect(x, y, w, h, "#f4f1ea");                                      // frame
-  p.rect(x + 3, y + 3, w - 6, h - 6, "#7fbfdc");                      // glass
-  p.rect(x + 3, y + 3, w - 6, 6, "#a8d8ee");                          // sky reflection
+  p.rect(x + 3, y + 3, w - 6, h - 6, glassColor());                   // glass (lit up at night: pixel-art.js)
+  p.rect(x + 3, y + 3, w - 6, 6, glassColor(true));                   // sky reflection (or lamplight)
+  addLight(x, y, w, h);                                               // a glow on top, at night (room.js)
   p.rect(x + 3, y + 3, 6, h - 6, "#f2e2c4");                          // curtains inside
   p.rect(x + w - 9, y + 3, 6, h - 6, "#f2e2c4");
   p.rect(x + Math.floor(w / 2) - 1, y, 3, h, "#f4f1ea");              // cross bars
   p.rect(x, y + Math.floor(h / 2) - 1, w, 3, "#f4f1ea");
-  for (let i = 0; i < 5; i++) p.px(x + 12 + i, y + 12 - i, "rgba(255,255,255,0.7)");   // shine
+  if (!lightsOn()) for (let i = 0; i < 5; i++) p.px(x + 12 + i, y + 12 - i, "rgba(255,255,255,0.7)");   // shine (by day)
   p.rect(x - 4, y + h, w + 8, 3, "#e3ddd0");                          // sill
   p.rect(x - 4, y + h + 3, w + 8, 1, "#b8b2a7");
 }
@@ -107,27 +108,62 @@ const SEASON_YARDS = {
 //   season  -> "spring", "summer", "fall" or "winter": trees, grass, snow (seasons.js)
 //   holiday -> null, "halloween", "christmas" or "newyear": decorations on the house
 // Your yard AND your neighbors' yards use this, with different colors.
-function drawYardPicture(house, weather = "sunny", damage = null, seasonId = "summer", holiday = null) {
-  const key = ["yard", house.walls, house.roof, house.door, house.level, house.siding, house.roofStyle, house.building, house.secondFloor, weather, damage, seasonId, holiday].join("|");
+// THE SKY AT EACH TIME OF DAY (graphics pass G2): the weather's sky by day, painted over at dawn,
+// dusk and night. bands = top, middle, bottom of the sky. Clouds take the light's color.
+const SKY_TIMES = {
+  dawn:  { bands: ["#7fa7d4", "#f2b8a2", "#ffdcb0"], cloudTint: "#ffd9c7", sun: [70, 150, "#ffe7a3"] },
+  dusk:  { bands: ["#4b3f7a", "#c96f6b", "#f4b060"], cloudTint: "#f2a48a", sun: [560, 152, "#ff9a3c"] },
+  night: { bands: ["#0b1630", "#142449", "#22375f"], cloudTint: "#2e3b5c", moon: true },
+};
+
+// Draws the sky (0-180) for a weather and a time of day. The map's yards and visits use it too.
+function drawYardSky(p, weather, time) {
   const sky = YARD_SKIES[weather] || YARD_SKIES.sunny;
+  const at = SKY_TIMES[time];
+  const bands = at ? at.bands.map((c, i) => (sky.sun ? c : shade(c, -0.12 - i * 0.02))) : sky.bands;   // greyer in bad weather
+  p.rect(0, 0, 640, 60, bands[0]);
+  p.rect(0, 60, 640, 50, bands[1]);
+  p.rect(0, 110, 640, 70, bands[2]);
+  if (time === "night") {
+    // Stars (fewer behind clouds) and the moon
+    for (let i = 0; i < (sky.sun ? 70 : 20); i++) {
+      const x = Math.floor(hash(i * 7.3) * 640), y = Math.floor(hash(i * 3.9) * 150);
+      p.px(x, y, i % 9 === 0 ? "#fff3b0" : "#dfe8ff");
+      if (i % 13 === 0) { p.px(x - 1, y, "#9fb2d9"); p.px(x + 1, y, "#9fb2d9"); p.px(x, y - 1, "#9fb2d9"); p.px(x, y + 1, "#9fb2d9"); }
+    }
+    if (sky.sun) {
+      p.ellipse(96, 46, 18, 18, "#2f4570");                     // the moon's soft halo
+      p.ellipse(96, 46, 13, 13, "#f4f1de");
+      p.ellipse(101, 42, 11, 11, bands[0]);                     // a crescent: a sky-colored circle bites it
+      p.px(90, 50, "#d9d5bd"); p.px(92, 44, "#d9d5bd");
+    }
+  } else if (at && at.sun && sky.sun) {
+    const [sx, sy, color] = at.sun;                             // the sun, low on the horizon
+    p.ellipse(sx, sy, 30, 30, shade(color, 0.45));
+    p.ellipse(sx, sy, 22, 22, color);
+  } else if (!at && sky.sun) {
+    p.ellipse(572, 44, 26, 26, "#fff3b0");
+    p.ellipse(572, 44, 19, 19, "#ffd93d");
+    p.ellipse(566, 38, 6, 6, "#fff8d6");
+  }
+  const cloud = at ? (sky.sun ? at.cloudTint : shade(at.cloudTint, -0.15)) : sky.cloud;
+  for (const [cx, cy, s] of sky.clouds) {
+    p.ellipse(cx, cy, Math.round(30 * s), Math.round(9 * s), cloud);
+    p.ellipse(cx + Math.round(16 * s), cy - Math.round(6 * s), Math.round(16 * s), Math.round(9 * s), cloud);
+    p.ellipse(cx - Math.round(14 * s), cy - Math.round(3 * s), Math.round(12 * s), Math.round(7 * s), cloud);
+    p.rect(cx - Math.round(28 * s), cy + Math.round(6 * s), Math.round(56 * s), 2, shade(cloud, -0.12));   // shadow under it
+  }
+  return sky;
+}
+
+//   time    -> "dawn", "day", "dusk" or "night" (game-clock.js skyTime): the sky and lit windows
+function drawYardPicture(house, weather = "sunny", damage = null, seasonId = "summer", holiday = null, time = "day") {
+  const key = ["yard", house.walls, house.roof, house.door, house.level, house.siding, house.roofStyle, house.building, house.secondFloor, weather, damage, seasonId, holiday].join("|");
   const season = SEASON_YARDS[seasonId] || SEASON_YARDS.summer;
 
-  return cachedPicture(key, WORLD.width, WORLD.height, (p) => {
-    // ---------- SKY: lighter near the horizon, clouds, maybe the sun ----------
-    p.rect(0, 0, 640, 60, sky.bands[0]);
-    p.rect(0, 60, 640, 50, sky.bands[1]);
-    p.rect(0, 110, 640, 70, sky.bands[2]);
-    if (sky.sun) {
-      p.ellipse(572, 44, 26, 26, "#fff3b0");
-      p.ellipse(572, 44, 19, 19, "#ffd93d");
-      p.ellipse(566, 38, 6, 6, "#fff8d6");
-    }
-    for (const [cx, cy, s] of sky.clouds) {
-      p.ellipse(cx, cy, Math.round(30 * s), Math.round(9 * s), sky.cloud);
-      p.ellipse(cx + Math.round(16 * s), cy - Math.round(6 * s), Math.round(16 * s), Math.round(9 * s), sky.cloud);
-      p.ellipse(cx - Math.round(14 * s), cy - Math.round(3 * s), Math.round(12 * s), Math.round(7 * s), sky.cloud);
-      p.rect(cx - Math.round(28 * s), cy + Math.round(6 * s), Math.round(56 * s), 2, shade(sky.cloud, -0.12));   // shadow under it
-    }
+  return timedPicture(key, WORLD.width, WORLD.height, time, (p) => {
+    // ---------- SKY: lighter near the horizon, clouds, the sun or the moon ----------
+    const sky = drawYardSky(p, weather, time);
     if (sky.streaks) {   // wind lines
       for (let i = 0; i < 9; i++) {
         p.rect(Math.floor(hash(i * 4.1) * 600), 14 + Math.floor(hash(i * 2.3) * 140), 24 + Math.floor(hash(i) * 30), 1, "rgba(255,255,255,0.75)");

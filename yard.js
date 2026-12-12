@@ -204,7 +204,7 @@ function randomLook() {
 function startNeighbors(on) {
   clearTimeout(neighborTimer);
   clearInterval(neighborLoop);
-  neighbors.forEach((n) => n.el.remove());
+  neighbors.forEach((n) => { n.el.remove(); if (n.dog) n.dog.el.remove(); });
   neighbors.length = 0;
   if (!on) return;
 
@@ -234,6 +234,7 @@ function addNeighbor() {
     // never two twins on the sidewalk at once (playtest: "two identical people in front of my yard")
     look: pickRandom(neighborLooks.filter((look) => !neighbors.some((other) => other.look === look))),
     el: document.createElement("div"),
+    dog: maybeWalkDog(),                          // street-life.js: sometimes walking a dog
   };
   n.el.className = "character neighbor";
   n.el.innerHTML = `<div class="sprite"></div>`;
@@ -249,6 +250,7 @@ function moveNeighbors() {
     // Walked off the screen? Gone.
     if (n.x < -40 || n.x > WORLD.width + 40) {
       n.el.remove();
+      if (n.dog) n.dog.el.remove();
       neighbors.splice(neighbors.indexOf(n), 1);
       continue;
     }
@@ -262,5 +264,6 @@ function moveNeighbors() {
     const image = "url(" + getCharacterPicture("side", pose, false, n.look, "healthy") + ")";
     if (sprite.style.backgroundImage !== image) sprite.style.backgroundImage = image;
     sprite.classList.toggle("flip", n.facing === -1);
+    if (n.dog) moveWalkDog(n, now);   // street-life.js
   }
 }

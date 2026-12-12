@@ -37,8 +37,8 @@ function coatOfPet(pet) {
   return getPetCoats(pet.species).find((c) => c.id === pet.coat);
 }
 
-function petImage(pet) {
-  return petPicture(pet.species, coatOfPet(pet), pet.eyes, pet.eyeColor);
+function petImage(pet, step = 0) {
+  return petPicture(pet.species, coatOfPet(pet), pet.eyes, pet.eyeColor, step);
 }
 
 function rarityChip(rarity) {
@@ -408,9 +408,21 @@ function petsTick() {
     spot.y = y;
     el.classList.toggle("left", spot.left);
     el.classList.add("walking");
-    setTimeout(() => el.classList.remove("walking"), 2000);   // the walk takes 2 s (style.css)
+    animatePetWalk(el, pet);   // legs move while it walks
     placePet(el, spot);
   }
+}
+
+// The walk: legs apart, legs together... for the 2 s the walk takes (style.css)
+function animatePetWalk(el, pet) {
+  const img = el.querySelector("img");
+  let frame = 0;
+  const timer = setInterval(() => { img.src = petImage(pet, 1 + (frame++ % 2)); }, 150);
+  setTimeout(() => {
+    clearInterval(timer);
+    img.src = petImage(pet);
+    el.classList.remove("walking");
+  }, 2000);
 }
 
 // What each species does when you pet it

@@ -128,8 +128,9 @@ const SOUNDS = {
   sizzle:  (t) => { noiseHit(t, 1.4, { filter: "highpass", freq: 4000, volume: 0.05 }); noiseHit(t + 0.3, 0.9, { filter: "highpass", freq: 6000, volume: 0.035 }); },
   arcade:  (t) => { arpeggio([76, 79, 84, 88], t, 0.06, { type: "square", volume: 0.025, dur: 0.07 }); tone(noteHz(64), t + 0.3, 0.25, { type: "square", volume: 0.02, slideTo: noteHz(52) }); },
   tvOn:    (t) => { noiseHit(t, 0.25, { filter: "highpass", freq: 3000, volume: 0.035 }); tone(noteHz(79), t + 0.25, 0.15, { volume: 0.04 }); },
-  piano:   (t) => [72, 76, 79, 76, 81].forEach((n, i) => tone(noteHz(n), t + i * 0.2, 0.6, { type: "triangle", volume: 0.05, attack: 0.01 })),
-  guitar:  (t) => [55, 59, 62, 67, 71].forEach((n, i) => tone(noteHz(n), t + i * 0.03, 0.9, { type: "triangle", volume: 0.04, attack: 0.003 })),
+  // Piano and guitar play something different every time (notes that always sound nice together)
+  piano:   (t) => { for (let i = 0; i < 5; i++) tone(noteHz(pickRandom([72, 74, 76, 79, 81, 84])), t + i * 0.2, 0.6, { type: "triangle", volume: 0.05, attack: 0.01 }); },
+  guitar:  (t) => pickRandom(GUITAR_CHORDS).forEach((n, i) => tone(noteHz(n), t + i * 0.03, 0.9, { type: "triangle", volume: 0.04, attack: 0.003 })),
   record:  (t) => { for (let i = 0; i < 6; i++) noiseHit(t + Math.random() * 0.6, 0.02, { filter: "highpass", freq: 5000, volume: 0.04 }); arpeggio([67, 71, 74, 79], t + 0.4, 0.18, { type: "triangle", volume: 0.035, dur: 0.4 }); },
   water:   (t) => noiseHit(t, 1.2, { filter: "bandpass", freq: 2400, sweepTo: 1600, volume: 0.04 }),
   sip:     (t) => noiseHit(t, 0.35, { filter: "bandpass", freq: 900, sweepTo: 600, volume: 0.05 }),
@@ -143,6 +144,24 @@ const SOUNDS = {
   chime:   (t) => [84, 88].forEach((n, i) => tone(noteHz(n), t + i * 0.15, 1.2, { volume: 0.03, attack: 0.01 })),
   yawn:    (t) => tone(300, t, 0.8, { type: "triangle", volume: 0.03, slideTo: 180, attack: 0.15 }),
   mail:    (t) => { tone(1300, t, 0.12, { type: "triangle", volume: 0.04 }); noiseHit(t + 0.1, 0.2, { filter: "highpass", freq: 3000, volume: 0.03 }); },
+  // More furniture sounds (2026-12-12)
+  drums:   (t) => {
+    for (const d of [0, 0.4]) tone(120, t + d, 0.15, { volume: 0.12, slideTo: 50 });                      // kick
+    for (const d of [0.2, 0.6]) noiseHit(t + d, 0.1, { filter: "highpass", freq: 1800, volume: 0.07 });   // snare
+    for (let i = 0; i < 8; i++) noiseHit(t + i * 0.1, 0.02, { filter: "highpass", freq: 7000, volume: 0.02 });   // hi-hat
+  },
+  steps:   (t) => [0, 0.28, 0.56, 0.84].forEach((d) => tone(95, t + d, 0.06, { volume: 0.05, slideTo: 60 })),
+  whirr:   (t) => { tone(180, t, 1.6, { type: "triangle", volume: 0.02, slideTo: 210, attack: 0.3 }); noiseHit(t, 1.4, { filter: "bandpass", freq: 600, volume: 0.015 }); },
+  crackle: (t) => { for (let i = 0; i < 8; i++) noiseHit(t + Math.random() * 1.5, 0.02, { filter: "highpass", freq: 2000 + Math.random() * 3000, volume: 0.04 }); },
+  munch:   (t) => [0, 0.25, 0.5].forEach((d) => noiseHit(t + d, 0.08, { filter: "bandpass", freq: 600, volume: 0.06 })),
+  clack:   (t) => { tone(2000, t, 0.04, { type: "triangle", volume: 0.05 }); noiseHit(t, 0.03, { filter: "highpass", freq: 2500, volume: 0.05 }); },
+  disco:   (t) => {
+    [45, 57, 45, 57, 48, 60, 48, 60].forEach((n, i) => tone(noteHz(n), t + i * 0.15, 0.12, { type: "square", volume: 0.018 }));   // bass
+    for (const d of [0.3, 0.9]) [64, 67, 71].forEach((n) => tone(noteHz(n), t + d, 0.15, { type: "triangle", volume: 0.025 }));  // chords
+  },
+  typewriter: (t) => { SOUNDS.typing(t); tone(2093, t + 0.7, 0.4, { volume: 0.04 }); },   // ...ding!
+  jingle:  (t) => { arpeggio([88, 91, 96, 91], t, 0.12, { type: "triangle", volume: 0.035, dur: 0.3 }); for (let i = 0; i < 4; i++) noiseHit(t + i * 0.12, 0.05, { filter: "highpass", freq: 8000, volume: 0.025 }); },
+  cuckoo:  (t) => [0, 0.6].forEach((d) => { tone(noteHz(79), t + d, 0.22, { volume: 0.06 }); tone(noteHz(75), t + d + 0.25, 0.3, { volume: 0.06 }); }),
   coins:   (t) => [0, 0.06, 0.13].forEach((d) => tone(2400 + Math.random() * 600, t + d, 0.1, { type: "triangle", volume: 0.035 })),
 };
 
@@ -154,7 +173,24 @@ const ACTION_SOUNDS = {
   liftWeights: "clank", useComputer: "typing", browseBooks: "page", readOnChair: "page", readInBed: "yawn",
   paint: "swish", changeClothes: "rustle", sitOnSofa: "poof", sitOnBeanbag: "poof", doYoga: "chime",
   feedFish: "bubbles", watchBirds: "tweet", petDog: "bark", checkMail: "mail", useLamp: "click", sitUnderTree: "rustle",
+  // More furniture actions (2026-12-12)
+  playDrums: "drums", runTreadmill: "steps", punchBag: "thud", makePottery: "whirr", warmUp: "crackle",
+  eatMeal: "munch", playChess: "clack", dance: "disco", stargaze: "chime", spinGlobe: "swish",
+  typeLetter: "typewriter", petCat: "meow", playWithToys: "pop", decorateTree: "jingle", shakeGift: "rustle",
+  shakeGlobe: "chime", hugPlush: "poof", lookAtPhotos: "chime", listenClock: "cuckoo",
 };
+
+// Sounds that go ON while you do it (character.js plays them again): [sound, every ms].
+// The guitar keeps strumming, the fire keeps crackling... only short, soft sounds here.
+const ACTION_REPEAT = {
+  playGuitar: ["guitar", 2600], playPiano: ["piano", 2400], playDrums: ["drums", 1700],
+  playMusic: ["disco", 3300], dance: ["disco", 3300], useComputer: ["typing", 3000], typeLetter: ["typing", 2600],
+  runTreadmill: ["steps", 1100], punchBag: ["thud", 1200], warmUp: ["crackle", 2200], grillFood: ["sizzle", 2600],
+  playArcade: ["arcade", 2600], makePottery: ["whirr", 2500], eatMeal: ["munch", 1800], playChess: ["clack", 2700],
+};
+
+// The guitar's chords: G, Am, F, Em (they all fit the music's key)
+const GUITAR_CHORDS = [[55, 59, 62, 67, 71], [57, 60, 64, 69, 72], [53, 57, 60, 65, 69], [52, 55, 59, 64, 67]];
 
 // Which sound each pet makes when you pet it (pets.js)
 const PET_SOUNDS = { dog: "bark", cat: "meow", parrot: "squawk", fish: "bubbles", bird: "tweet" };
@@ -220,16 +256,20 @@ function scheduleBar(bar, when) {
   // The bass: the chord's root, low
   tone(noteHz(chord[0] - 12), when, beat * 1.8, { type: "triangle", volume: 0.09, attack: 0.02, out: audio.musicBus });
   tone(noteHz(chord[0] - 12 + 7), when + beat * 2, beat * 1.5, { type: "triangle", volume: 0.06, attack: 0.02, out: audio.musicBus });
+  // At night the music is a lullaby: no drums, and a melody with fewer notes
+  const night = skyTime() === "night";
   // Soft drums: a low "thump" on 1 and 3, a tiny shaker on the off-beats
-  for (const b of [0, 2]) tone(110, when + b * beat, 0.2, { volume: 0.08, slideTo: 45, out: audio.musicBus });
-  for (let e = 1; e < 8; e += 2) noiseHit(when + e * beat / 2, 0.03, { filter: "highpass", freq: 7000, volume: 0.012, out: audio.musicBus });
+  if (!night) {
+    for (const b of [0, 2]) tone(110, when + b * beat, 0.2, { volume: 0.08, slideTo: 45, out: audio.musicBus });
+    for (let e = 1; e < 8; e += 2) noiseHit(when + e * beat / 2, 0.03, { filter: "highpass", freq: 7000, volume: 0.012, out: audio.musicBus });
+  }
 
   // The melody: a random walk on the pentatonic notes, in eighth notes.
   // Every 4th bar rests, so the music "breathes".
   if (bar % 4 === 3) return;
   for (let e = 0; e < 8; e++) {
     const onBeat = e % 2 === 0;
-    if (Math.random() > (onBeat ? 0.55 : 0.25)) continue;
+    if (Math.random() > (onBeat ? (night ? 0.35 : 0.55) : (night ? 0.1 : 0.25))) continue;
     music.melodyStep = Math.max(0, Math.min(MELODY_NOTES.length - 1, music.melodyStep + [-2, -1, -1, 1, 1, 2][Math.floor(Math.random() * 6)]));
     const note = MELODY_NOTES[music.melodyStep];
     tone(noteHz(note), when + e * beat / 2, 0.9, { volume: 0.045, attack: 0.008, out: audio.musicBus });          // a soft bell
@@ -261,7 +301,62 @@ function soundTick() {
   const now = audio.ctx.currentTime;
   audio.rain.volume.gain.setTargetAtTime(weather === "rainy" ? 0.12 * level : 0, now, 1.5);   // fade over ~1.5 s
   audio.wind.volume.gain.setTargetAtTime(weather === "windy" ? 0.10 * level : 0, now, 1.5);
+
+  // At night the music gets warmer and darker: its filter lets fewer high notes through
+  const time = skyTime();                                  // game-clock.js: dawn, day, dusk, night
+  audio.musicBus.frequency.setTargetAtTime(time === "night" ? 1300 : time === "day" ? 2400 : 1800, now, 3);
+
+  natureTick(time, weather, level);
 }
+
+// ---------------------------------------------------------
+// Nature: birds by day, crickets and an owl at night.
+// They make the quiet moments feel alive (cozy games are never truly silent).
+// ---------------------------------------------------------
+// [sound, chance per second] for each time of day
+const NATURE_SOUNDS = {
+  dawn:  [["birdsong", 0.35]],
+  day:   [["birdsong", 0.15]],
+  dusk:  [["crickets", 0.3], ["birdsong", 0.05]],
+  night: [["crickets", 0.4], ["owl", 0.02]],
+};
+
+// soundTick calls this every second. "level" is already 0 when sounds are off,
+// and quieter indoors (you hear nature through the window).
+function natureTick(time, weather, level) {
+  if (!level || weather === "rainy" || weather === "snowy") return;   // rain covers it, snow is silent
+  for (const [name, chance] of NATURE_SOUNDS[time]) {
+    // No crickets in winter (seasons.js): a porch wind chime now and then instead
+    const winter = name === "crickets" && currentSeason() === "winter";
+    if (Math.random() < (winter ? chance / 4 : chance)) NATURE[winter ? "chimes" : name](audio.ctx.currentTime + Math.random() * 0.8, level);
+  }
+}
+
+// Each one takes a start time and a volume level (1 outside, 0.4 inside)
+const NATURE = {
+  // A little 3-6 note song, high and soft, each note sliding like a whistle
+  birdsong: (t, level) => {
+    let hz = 2600 + Math.random() * 900;
+    for (let i = 0; i < 3 + Math.floor(Math.random() * 4); i++) {
+      const next = hz * (0.85 + Math.random() * 0.35);
+      tone(hz, t + i * 0.11, 0.09, { volume: 0.018 * level, slideTo: next });
+      hz = next;
+    }
+  },
+  // Crickets: fast tiny pulses at one high pitch, twice
+  crickets: (t, level) => {
+    const hz = 4200 + Math.random() * 500;
+    for (const d of [0, 0.5]) for (let i = 0; i < 4; i++) tone(hz, t + d + i * 0.045, 0.03, { volume: 0.008 * level });
+  },
+  // A wind chime on a porch: 3-4 bell notes from a calm scale, slow and gentle
+  chimes: (t, level) => {
+    for (let i = 0; i < 3 + Math.floor(Math.random() * 2); i++) {
+      tone(noteHz(pickRandom([84, 86, 89, 91, 93, 96])), t + i * (0.25 + Math.random() * 0.3), 2.2, { volume: 0.012 * level, attack: 0.005 });
+    }
+  },
+  // An owl far away: "hoo... hoo-hoo", low and gentle
+  owl: (t, level) => [0, 0.55, 0.8].forEach((d) => tone(420, t + d, 0.3, { volume: 0.025 * level, attack: 0.08, slideTo: 380 })),
+};
 
 // A looping "shhh" through a filter, with its own volume knob (starts silent)
 function makeAmbience(filterType, freq) {

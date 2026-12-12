@@ -200,7 +200,7 @@ button { font-family: inherit; }
   padding: 0;
   list-style: none;
   font-family: monospace;
-  font-size: 11px;
+  font-size: 12px;
   overflow-wrap: anywhere;     /* break long lines instead of scrolling sideways */
 }
 
@@ -237,28 +237,37 @@ button { font-family: inherit; }
   z-index: -1;                 /* behind the picture */
 }
 
-/* The emoji bubble above the head (empty = invisible) */
-.character .bubble {
+/* The little effects that float up from the character: ♪ ♥ Zzz steam (character.js floatEffect).
+   They replaced the emoji balloons (graphics pass G1). 9 × 9 pixels = 1.4% × 2.25% of the room. */
+.fx {
   position: absolute;
-  left: 50%;
-  bottom: 100%;
-  transform: translateX(-50%);
-  font-size: min(2.6vw, 4.2vh);  /* grows with the room */
+  width: 1.8%;
+  height: 2.9%;
+  transform: translate(-50%, -100%);
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: fx-float 1.8s ease-out forwards;
+}
+@keyframes fx-float {
+  0%   { opacity: 0; translate: 0 0; }
+  15%  { opacity: 1; }
+  100% { opacity: 0; translate: 40% -260%; }
 }
 
 /* ---------- Looks per state ---------- */
 
 /* Typing at the computer, hammering while crafting: a little bob */
-.character.useComputer .sprite { animation: bob 0.5s steps(2) infinite; }
+/* (the actions have their own 2-frame pictures now: sprites-actions.js) */
 .character.crafting .sprite    { animation: bob 0.6s steps(2) infinite; }   /* in time with the hammer */
-.character.playArcade .sprite,
-.character.playPiano .sprite,
-.character.playGuitar .sprite  { animation: bob 0.4s steps(2) infinite; }
-.character.liftWeights .sprite { animation: bob 0.8s steps(2) infinite; }
+.character.playArcade .sprite  { animation: bob 0.3s steps(2) infinite; }   /* excited! */
 @keyframes bob { 50% { translate: 0 -4%; } }
+/* Dancing bounces to the beat; running bounces fast */
+.character.dance .sprite, .character.playMusic .sprite { animation: bob 0.32s steps(2) infinite; }
+.character.runTreadmill .sprite { animation: bob 0.17s steps(2) infinite; }
+.character.playDrums .sprite { animation: bob 0.36s steps(2) infinite; }
 
 /* In bed: only the head shows, on the pillow (the blanket covers the rest) */
-.character.readInBed .sprite { clip-path: inset(0 0 54% 0); }
+.character.readInBed .sprite { clip-path: inset(0 0 50% 0); }   /* the head + the book above the blanket */
 
 /* No floor shadow when lying, sitting or outside */
 .character.readInBed::after,
@@ -267,6 +276,10 @@ button { font-family: inherit; }
 .character.sitOnBeanbag::after,
 .character.doYoga::after,
 .character.sitOnBench::after,
+.character.playDrums::after,
+.character.eatMeal::after,
+.character.playChess::after,
+.character.makePottery::after,
 .character.away::after { display: none; }
 
 /* Outside: fades out through the door */
@@ -682,7 +695,7 @@ button { font-family: inherit; }
 .style-row > span { width: 58px; }
 .style-chip {
   display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px; cursor: pointer;
-  font: inherit; font-size: 11px; color: #4a2c17;
+  font: inherit; font-size: 12px; color: #4a2c17;
   background: #fff6dc; border: 2px solid #d8b47c; border-radius: 4px;
 }
 .style-chip:hover { background: #ffeab0; }
@@ -941,7 +954,7 @@ button { font-family: inherit; }
 .status-dot.away     { background: #f4c542; }
 .status-dot.inactive { background: #9a9a9a; }
 .house-label.inactive { opacity: 0.7; font-style: italic; }
-.rank-row .seen { display: block; font-size: 10px; }
+.rank-row .seen { display: block; font-size: 11px; }
 .login-log li { text-transform: none; font-size: 12px; }
 
 /* =========================================================
@@ -1154,7 +1167,7 @@ button { font-family: inherit; }
   border: 2px solid #c98b4f;
   cursor: pointer;
 }
-.chat-toggle::after { content: "▲"; font-size: 9px; }   /* open */
+.chat-toggle::after { content: "▲"; font-size: 10px; }   /* open */
 #chat.open .chat-toggle::after { content: "▼"; }        /* close */
 .chat-tabs, .chat-form { display: none; }               /* only when open */
 #chat.open .chat-tabs { display: flex; gap: 2px; margin: 4px 0; }
@@ -1163,7 +1176,7 @@ button { font-family: inherit; }
   flex: 1;
   padding: 1px 0;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
   color: #4a2c17;
   background: #fbefd0;
   border: 2px solid #d4b077;
@@ -1238,7 +1251,7 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
   border: 2px solid #c98b4f;
 }
 .bubble.mine { margin-left: auto; background: #cfe8f5; border-color: #5b9be6; }
-.bubble-time { display: block; font-size: 9px; opacity: 0.6; text-align: right; }
+.bubble-time { display: block; font-size: 11px; opacity: 0.6; text-align: right; }
 .profile-actions { display: flex; gap: 4px; }
 .profile-actions .craft-button { flex: 1; }
 
@@ -1246,7 +1259,7 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .badge {
   min-width: 16px;
   padding: 0 3px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
   text-align: center;
   color: #fff;
@@ -1272,13 +1285,13 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
   border: 2px solid #c9b48a;
 }
 .friend-buttons { display: flex; gap: 4px; margin-top: 2px; }
-.friend-buttons .craft-button { flex: 1; margin: 0; padding: 2px 4px; font-size: 11px; }
+.friend-buttons .craft-button { flex: 1; margin: 0; padding: 2px 4px; font-size: 12px; }
 .look-tab .badge { display: inline-block; vertical-align: middle; }
 /* The Requests folder's count: grey, so it never looks urgent */
 .quiet-count {
   min-width: 16px;
   padding: 0 4px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
   text-align: center;
   color: #4a2c17;
@@ -1286,7 +1299,7 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
   border-radius: 9px;
 }
 .dm-stranger { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-.dm-stranger .craft-button { width: auto; margin: 0; padding: 2px 6px; font-size: 11px; }
+.dm-stranger .craft-button { width: auto; margin: 0; padding: 2px 6px; font-size: 12px; }
 
 /* =========================================================
    PETS (pets.js): the Adoption Center, pets at home, the Pets app
@@ -1312,8 +1325,8 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .coat-card:hover { background: #fff6dd; }
 .coat-card.wished { border-color: #e6a700; background: #fff1b8; box-shadow: 0 0 0 2px #ffd35a; }
 .coat-card img { height: 26px; image-rendering: pixelated; }
-.coat-card b { font-size: 10px; line-height: 1.1; min-height: 22px; display: flex; align-items: center; text-align: center; }
-.coat-card small { font-size: 10px; }
+.coat-card b { font-size: 11px; line-height: 1.1; min-height: 22px; display: flex; align-items: center; text-align: center; }
+.coat-card small { font-size: 11px; }
 .coat-card s { opacity: 0.55; }
 .rarity-dot { position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; }
 .rarity-chip { display: inline-block; padding: 0 4px; color: #fff; font-size: 10px; line-height: 15px; vertical-align: middle; }
@@ -1456,7 +1469,7 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .event-story p { margin: 6px 0; }
 .event-pet { height: 40px; image-rendering: pixelated; }
 .event-pet.bird, .event-pet.fish { height: 28px; }
-.event-choice small { display: block; font-size: 11px; font-weight: normal; }
+.event-choice small { display: block; font-size: 12px; font-weight: normal; }
 .walk-picker { margin: 6px 0; padding: 6px; background: #fbefd0; border: 2px solid #d4b077; }
 .walk-pets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .walk-pet { display: inline-flex; align-items: center; gap: 3px; padding: 2px 5px; background: #fff6dd; border: 2px solid #d4b077; font: inherit; font-size: 12px; color: inherit; cursor: pointer; }
@@ -1475,7 +1488,7 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .gains { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0 8px; }
 .gain { display: flex; flex-direction: column; align-items: center; width: 70px; padding: 6px 2px; background: #fff6dd; border: 2px solid #d4b077; }
 .gain b { font-size: 16px; color: #3f7a2f; }
-.gain small { font-size: 11px; }
+.gain small { font-size: 12px; }
 .report-note { display: flex; align-items: center; gap: 8px; margin: 4px 0; padding: 4px 6px; background: #fbefd0; text-align: left; font-size: 13px; }
 .report-note span:empty { display: none; }
 .report-note .thumb img, .report-pet { height: 34px; image-rendering: pixelated; }
@@ -1536,7 +1549,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 #phone-arrange { padding: 0; background: none; border: none; cursor: pointer; }
 #phone-arrange .px-icon { width: 18px; height: 18px; }
 #phone-arrange[hidden], #phone-reset[hidden] { display: none; }
-#phone-reset { padding: 0 4px; background: #f8e7bd; border: 2px solid #9a6233; color: #6b3f1f; font: inherit; font-size: 11px; cursor: pointer; }
+#phone-reset { padding: 0 4px; background: #f8e7bd; border: 2px solid #9a6233; color: #6b3f1f; font: inherit; font-size: 12px; cursor: pointer; }
 .app-icon img { -webkit-user-drag: none; user-select: none; }   /* the browser never drags the pictures */
 .app-grid.arranging .app-icon { cursor: grab; }
 .app-grid.arranging .app-icon .emoji { animation: wiggle 0.5s ease-in-out infinite; }
@@ -1651,7 +1664,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 
 /* An app's tabs (phone.js): never break a word in two. With 4 tabs, smaller letters. */
 .app-tabs .look-tab { min-width: 0; padding: 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.app-tabs:has(.look-tab:nth-child(3)) .look-tab { font-size: 11px; }   /* 3+ tabs: smaller text, so names fit */
+.app-tabs:has(.look-tab:nth-child(3)) .look-tab { font-size: 12px; }   /* 3+ tabs: smaller text, so names fit */
 
 /* ---------------------------------------------------------
    Player level and gradual unlocks (unlocks.js)
@@ -1670,7 +1683,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 
 /* "NEW" on an app or a tab you just unlocked and haven't tried yet */
 .new-tag {
-  font-size: 9px; line-height: 12px; padding: 0 3px;
+  font-size: 10px; line-height: 12px; padding: 0 3px;
   color: #fff; background: #2a9d8f; border: 1px solid #1d6b62; border-radius: 4px;
 }
 .app-icon .new-tag { position: absolute; top: -4px; left: calc(50% - 33px); }
@@ -1986,13 +1999,13 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .collection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; margin-bottom: 8px; }
 .collection-cell {
   display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 4px 2px; text-align: center; font-size: 11px; line-height: 1.15;
+  padding: 4px 2px; text-align: center; font-size: 12px; line-height: 1.15;
   background: #fffaf0; border: 2px solid #e2cfa4;
 }
 .collection-cell.have { border-color: #d4b077; }
 .collection-cell.missing .thumb img { filter: brightness(0) opacity(0.3); }   /* a silhouette */
 .collection-cell.missing { color: #8a7a60; }
-.collection-hint { font-size: 9px; color: #9a8a70; }
+.collection-hint { font-size: 11px; color: #9a8a70; }
 .collection-cell.have.rarity-rare { border-color: #3d7dd1; }
 .collection-cell.have.rarity-legendary { border-color: #d4a017; background: #fff6d0; }
 .collection-cell.have.rarity-uncommon { border-color: #2a9d8f; }
@@ -2082,7 +2095,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .welcome-strip { display: flex; gap: 3px; flex: 1; min-width: 0; margin: 4px 0; }
 .welcome-day { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; padding: 2px 0;
   background: #f4ead5; border: 2px solid #d8c7a5; border-radius: 4px; font-size: 16px; }
-.welcome-day small { font-size: 9px; }
+.welcome-day small { font-size: 11px; }
 .welcome-day.got { background: #eaf6e4; border-color: #9fd17a; color: #4a7a32; }
 .welcome-day.today { background: #fff3c4; border-color: #e9c46a; box-shadow: 0 0 0 2px #e9c46a; }
 
@@ -2127,14 +2140,14 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 /* "NEW" on the Edit button: a room style just opened (unlocks.js) */
 #edit-button .new-dot {
   position: absolute; top: -6px; right: -10px;
-  font-size: 9px; line-height: 12px; padding: 0 3px;
+  font-size: 10px; line-height: 12px; padding: 0 3px;
   color: #fff; background: #2a9d8f; border: 1px solid #1d6b62; border-radius: 4px;
 }
 
 /* The trip screen (outside.js): details behind "ⓘ", a short risk chip, the tutorial's one trip */
 .trip-info { margin-top: 8px; }
 .trip-info summary { cursor: pointer; font-size: 12px; color: #6b5a4a; padding: 4px 0; }
-.risk-chip { font-size: 11px; font-weight: normal; background: #fff3d6; border: 1px solid #e0b25a; border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+.risk-chip { font-size: 12px; font-weight: normal; background: #fff3d6; border: 1px solid #e0b25a; border-radius: 4px; padding: 0 4px; white-space: nowrap; }
 .place-row small { display: block; color: #6b5a4a; }
 .shift.first-trip { width: 100%; }
 
@@ -2150,11 +2163,11 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 
 /* S6: the two big scores side by side, with a word each (Home, Street) */
 .hud-scores { display: flex; gap: 4px; }
-.hud-scores .hud-chip small { font-size: 10px; opacity: 0.75; font-weight: 600; }
+.hud-scores .hud-chip small { font-size: 11px; opacity: 0.75; font-weight: 600; }
 .profile-list .profile-group { display: block; margin-top: 6px; font-weight: 700; border-bottom: 1px solid #d6c4a0; }
 .room-stairs { align-self: center; font-size: 12px; opacity: 0.8; }
 /* Paint colors that open with the house level (house-look.js) */
-.swatch.locked { opacity: 0.45; font-size: 9px; cursor: not-allowed; }
+.swatch.locked { opacity: 0.45; font-size: 11px; cursor: not-allowed; }
 .swatch.new { box-shadow: 0 0 0 2px #ffd35a; }
 
 /* House tour (house-tour.js): the room buttons on top, and the "House tour" sign on a visit */
@@ -2186,3 +2199,137 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 
 /* App tabs stay at the top of the phone while you scroll (playtest: "the My Home tabs scroll out of view") */
 #phone-screen .app-tabs { position: sticky; top: -2px; z-index: 3; background: #fff8e7; padding-bottom: 2px; }
+
+/* =========================================================
+   DAY AND NIGHT (game-clock.js, graphics pass G2)
+   The light layer covers the scene and MULTIPLIES its colors: orange at dusk,
+   blue at night. Glows sit on top and ADD light (screen): lit windows, lamps.
+   Labels and buttons stay above both, so they're always readable.
+   ========================================================= */
+.light-layer { position: absolute; inset: 0; z-index: 950; pointer-events: none; mix-blend-mode: multiply;
+  transition: background 2s linear; }
+.light-glow { position: absolute; z-index: 960; pointer-events: none; mix-blend-mode: screen; border-radius: 50%; }
+.light-glow.window { background: radial-gradient(ellipse, rgba(255, 205, 110, 0.55) 0%, rgba(255, 190, 90, 0.18) 45%, transparent 70%); }
+.light-glow.lamp { background: radial-gradient(ellipse, rgba(255, 214, 140, 0.6) 0%, rgba(255, 190, 110, 0.2) 50%, transparent 72%);
+  animation: lamp-flicker 3s ease-in-out infinite; }
+@keyframes lamp-flicker { 50% { opacity: 0.88; } }
+/* Names, signs and buttons in the scene stay bright at night (above the light layer) */
+#room .house-label, #room .tour-button, #room .free-lot, #room .park-area { z-index: 1000; }
+
+/* =========================================================
+   JUICE (graphics pass G3, juice.js)
+   ========================================================= */
+/* Coins flying from the character to the gold counter, in an arc */
+.fly-coin {
+  position: fixed;
+  z-index: 3000;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: coin-fly 0.75s cubic-bezier(0.5, 0, 0.75, 0.4) forwards;
+}
+.fly-coin .px-icon { width: 22px; height: 22px; }
+@keyframes coin-fly {
+  0%   { translate: 0 0; scale: 0.4; opacity: 0; }
+  15%  { opacity: 1; scale: 1.1; }
+  45%  { translate: calc(var(--dx) * 0.35) calc(var(--dy) * 0.35 + var(--lift)); }
+  100% { translate: var(--dx) var(--dy); scale: 0.6; opacity: 0.9; }
+}
+/* The gold counter jumps when the coins land */
+.bump { animation: hud-bump 0.35s ease-out; }
+@keyframes hud-bump {
+  40% { transform: scale(1.18) translateY(-2px); filter: brightness(1.25); }
+}
+
+/* Pixel confetti for a level up */
+.confetti { position: fixed; inset: 0; z-index: 3000; pointer-events: none; overflow: hidden; }
+.confetti i {
+  position: absolute;
+  top: -12px;
+  width: 6px;
+  height: 10px;
+  animation: confetti-fall 2.4s linear forwards;
+}
+@keyframes confetti-fall {
+  0%   { translate: 0 0; rotate: 0deg; opacity: 1; }
+  85%  { opacity: 1; }
+  100% { translate: var(--drift) 105vh; rotate: var(--spin); opacity: 0; }
+}
+
+/* Sparkles around a new piece: they twinkle in place */
+.fx.sparkle { transform: translate(-50%, -50%); animation: sparkle-twinkle 1.2s ease-in-out forwards; opacity: 0; }
+@keyframes sparkle-twinkle {
+  30% { opacity: 1; scale: 1.3; }
+  60% { opacity: 0.6; scale: 0.8; }
+  100% { opacity: 0; scale: 0.2; translate: 0 -40%; }
+}
+
+/* Changing scenes: a quick fade in from a soft dark */
+#room.scene-in { animation: scene-in 0.35s ease-out; }
+@keyframes scene-in { from { filter: brightness(0.35); } to { filter: brightness(1); } }
+
+/* Players who ask for less motion (OS setting): no juice */
+@media (prefers-reduced-motion: reduce) {
+  .fly-coin, .confetti, .fx.sparkle { display: none; }
+  #room.scene-in, .bump { animation: none; }
+}
+
+/* =========================================================
+   STREET LIFE (graphics pass G4, street-life.js)
+   ========================================================= */
+/* The map cars are now boxes with a picture (and a headlight beam at night) */
+.car, .city-car { position: absolute; background-size: 100% 100%; image-rendering: pixelated; }
+/* The beam: a soft cone of light in front of the car (cars face right; .left ones are mirrored) */
+.beam {
+  position: absolute;
+  left: 96%;
+  top: 10%;
+  width: 160%;
+  height: 90%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 0% 50%, rgba(255, 244, 190, 0.75), rgba(255, 236, 160, 0.25) 45%, transparent 70%);
+  clip-path: polygon(0 40%, 100% 0, 100% 100%, 0 60%);
+  mix-blend-mode: screen;
+}
+.car .beam { top: 15%; height: 70%; width: 120%; }
+.city-car.vertical .beam { left: -40%; top: 96%; width: 180%; height: 160%;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 244, 190, 0.75), transparent 70%);
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); }
+.city-car.vertical.up .beam { top: auto; bottom: 96%;
+  background: radial-gradient(ellipse at 50% 100%, rgba(255, 244, 190, 0.75), transparent 70%);
+  clip-path: polygon(0 0, 100% 0, 60% 100%, 40% 100%); }
+/* Above the night tint, so the light really shines */
+.car.lit, .city-car.lit, .street-car.lit { z-index: 970 !important; filter: brightness(0.62) saturate(0.85); }   /* the car itself still looks like night */
+
+/* A big car on the road in front of the yards */
+.street-car {
+  position: absolute;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: drive-right 5s linear forwards;
+}
+.street-car.left { scale: -1 1; animation-name: drive-left; }
+.street-car .beam { left: 97%; top: 40%; width: 110%; height: 70%; }
+
+/* A dog on a walk on the sidewalk (left/top = its feet) */
+.walk-dog {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.walk-dog.left { scale: -1 1; }
+
+/* =========================================================
+   UI POLISH (graphics pass G5, ui-polish.js)
+   ========================================================= */
+/* An emoji swapped for a pixel icon: the icon at the text's size... */
+.emo { display: inline-block; white-space: nowrap; }
+.emo-icon { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
+/* ...and the emoji itself kept as hidden text (screen readers still read it) */
+.emo-text {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.emo { position: relative; }

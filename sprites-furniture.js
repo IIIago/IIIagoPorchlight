@@ -60,24 +60,37 @@ const FURNITURE_SPRITES = {
   window: {
     w: 96, h: 80, wall: true,
     // variant = the WEATHER outside (weather.js): sunny, cloudy, rainy, windy
+    // (+ the time of day, G2: "sunny-night", "rainy-dusk"... game-clock.js skyTime)
     draw(p, c, variant) {
-      const weather = WINDOW_WEATHER[variant] ? variant : "sunny";
+      const [weatherName, time] = String(variant).split("-");
+      const weather = WINDOW_WEATHER[weatherName] ? weatherName : "sunny";
       const look = WINDOW_WEATHER[weather];
       // The view: a sky that gets lighter near the horizon (grey when it's cloudy or rainy)...
-      const glass = look.sky || c.glass;
+      // At dawn and dusk it's warm; at night dark blue with stars and the moon.
+      const timeSky = { dawn: "#f2b8a2", dusk: "#d98a6a", night: "#1b2d52" }[time];
+      const glass = timeSky ? (look.sun ? timeSky : shade(timeSky, -0.15)) : look.sky || c.glass;
       const sky = [shade(glass, -0.14), shade(glass, -0.06), glass, shade(glass, 0.14), shade(glass, 0.28)];
-      sky.forEach((color, i) => p.rect(18, 12 + i * 11, 60, 11, color));
-      // ...the sun (only when it's not covered by clouds)...
-      if (look.sun) {
+      if (time === "night") sky.reverse();   // at night the sky is darker at the top
+      sky.forEach((color, i) => p.rect(18, 12 + i * 11, 60, 11, time === "night" ? shade(glass, -0.1 + i * 0.05) : color));
+      if (time === "night") {
+        for (let i = 0; i < 14; i++) p.px(19 + Math.floor(hash(i * 2.7) * 58), 13 + Math.floor(hash(i * 4.1) * 36), "#e8eeff");   // stars
+        if (look.sun) { p.ellipse(62, 24, 7, 7, "#f4f1de"); p.ellipse(65, 22, 6, 6, glass); }   // a crescent moon
+      }
+      // ...the sun (only when it's not covered by clouds; low and orange at dawn and dusk)...
+      if (look.sun && (time === "dawn" || time === "dusk")) {
+        p.ellipse(time === "dawn" ? 30 : 64, 50, 9, 9, "#ffb15c");
+        p.ellipse(time === "dawn" ? 30 : 64, 50, 6, 6, "#ffd28a");
+      } else if (look.sun && time !== "night") {
         p.ellipse(63, 25, 10, 10, shade(c.sun, 0.55));
         p.ellipse(63, 25, 7, 7, c.sun);
         p.rect(60, 20, 3, 2, shade(c.sun, 0.7));
       }
       // ...clouds (more and darker in bad weather)...
+      const cloud = time === "night" ? shade(look.cloud, -0.65) : timeSky ? shade(look.cloud, -0.1) : look.cloud;
       for (const [cx, cy] of look.clouds) {
-        p.ellipse(cx, cy, 7, 3, look.cloud);
-        p.ellipse(cx + 5, cy - 2, 5, 3, look.cloud);
-        p.rect(cx - 6, cy + 2, 14, 1, shade(look.cloud, -0.2));
+        p.ellipse(cx, cy, 7, 3, cloud);
+        p.ellipse(cx + 5, cy - 2, 5, 3, cloud);
+        p.rect(cx - 6, cy + 2, 14, 1, shade(cloud, -0.2));
       }
       // ...hills with tiny trees (bent by the wind when it's windy)
       p.ellipse(34, 62, 16, 6, look.snow ? "#f4f8fb" : look.dark ? "#6f9a68" : "#8cc084");   // white hills in the snow

@@ -42,11 +42,13 @@ function positionFurniture(el, item) {
 function createFurnitureElement(item) {
   const el = document.createElement("div");
   el.className = "object " + item.type;   // e.g. "object desk"
+  el.dataset.id = item.id;                // juice.js finds a new piece by its id, to sparkle it
   el.id = item.id;
   positionFurniture(el, item);
 
   // The window shows the weather outside (weather.js)
-  const variant = item.on ? "on" : item.type === "window" ? weatherLook() : "normal";   // seasons.js: snow in winter
+  // (the window: the weather AND the time of day, e.g. "sunny-night": game-clock.js)
+  const variant = item.on ? "on" : item.type === "window" ? weatherLook() + "-" + skyTime() : "normal";   // seasons.js: snow in winter
   el.style.backgroundImage = "url(" + furniturePicture(item, variant) + ")";
   if (item.on) el.classList.add("on");   // a lamp left on stays on
 
@@ -77,7 +79,9 @@ function drawRoom() {
   const scene = SCENES[currentScene];
 
   // The background (wall and floor, or house and street) is one big picture
+  lastPictureLights = [];   // pixel-art.js: the lit windows of a night picture (set by scene.picture)
   roomEl.style.backgroundImage = "url(" + scene.picture() + ")";
+  const lights = lastPictureLights;
 
   // Remove the old objects, hotspots and extras, then add the scene's again
   roomEl.querySelectorAll(".object, .hotspot, .scene-extra").forEach((el) => el.remove());
@@ -87,7 +91,9 @@ function drawRoom() {
   drawLeaves(roomEl);                            // fallen leaves on a lawn (leaves.js)
   drawWeatherLayer(roomEl, !!scene.outdoor);     // rain, wind (weather.js)
   drawSeasonLayer(roomEl, !!scene.outdoor);      // snow, fireworks (seasons.js)
+  drawLighting(roomEl, lights);                  // game-clock.js: day and night, lit windows, lamps
   drawScenePanel();                              // whose yard, repairs (neighborhood.js)
+  sparkleNewFurniture();                         // juice.js: a piece that just arrived twinkles
 }
 
 // Highlights the clicked item and shows its name.

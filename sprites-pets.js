@@ -98,6 +98,13 @@ function drawPetEye(p, x, y, style, color, small) {
   }
 }
 
+// WALK CYCLE (graphics pass G4): dogs and cats move their legs while walking.
+// petStep says which frame is being drawn: 0 = standing, 1 = legs apart, 2 = legs together.
+// Each list = the x of the 4 legs (back-outer, back-inner, front-inner, front-outer).
+let petStep = 0;
+const DOG_LEGS = [[6, 9, 15, 18], [5, 10, 14, 19], [7, 8, 16, 17]];
+const CAT_LEGS = [[5, 8, 12, 15], [4, 9, 11, 16], [6, 7, 13, 14]];
+
 // Each species: its picture size (world pixels), how to draw the body,
 // and where the eye goes. Bodies face RIGHT.
 const PET_SPRITES = {
@@ -106,13 +113,16 @@ const PET_SPRITES = {
     draw(p, b) {
       b.rect(1, 3, 2, 4, "point");             // the tail, up
       b.rect(2, 6, 3, 2, "point");
-      b.rect(6, 13, 3, 6);                     // legs
-      b.rect(9, 14, 2, 5);
-      b.rect(15, 14, 2, 5);
-      b.rect(18, 13, 3, 6);
+      const [l1, l2, l3, l4] = DOG_LEGS[petStep];   // legs (they move when walking)
+      const lift = petStep ? 1 : 0;            // walking: the inner legs are lifted a little
+      b.rect(l1, 13, 3, 6);
+      b.rect(l2, 14, 2, 5 - lift);
+      b.rect(l3, 14, 2, 5 - lift);
+      b.rect(l4, 13, 3, 6);
       b.ellipse(12, 11, 8, 5);                 // the body
       b.ellipse(12, 14, 6, 2, "belly");
-      for (const x of [6, 9, 15, 18]) b.rect(x, 18, x === 9 || x === 15 ? 2 : 3, 1, "point");   // paws
+      for (const x of [l1, l4]) b.rect(x, 18, 3, 1, "point");             // paws
+      for (const x of [l2, l3]) b.rect(x, 18 - lift, 2, 1, "point");
       b.ellipse(21, 7, 5, 5);                  // the head
       b.rect(24, 7, 4, 4, "belly");            // the snout
       b.rect(17, 3, 3, 7, "point");            // a floppy ear
@@ -127,13 +137,16 @@ const PET_SPRITES = {
     draw(p, b) {
       b.rect(1, 2, 2, 8, "point");             // the tail, curled up
       b.rect(2, 9, 3, 2, "point");
-      b.rect(5, 12, 2, 5);                     // legs
-      b.rect(8, 13, 2, 4);
-      b.rect(12, 13, 2, 4);
-      b.rect(15, 12, 2, 5);
+      const [l1, l2, l3, l4] = CAT_LEGS[petStep];   // legs (they move when walking)
+      const lift = petStep ? 1 : 0;
+      b.rect(l1, 12, 2, 5);
+      b.rect(l2, 13, 2, 4 - lift);
+      b.rect(l3, 13, 2, 4 - lift);
+      b.rect(l4, 12, 2, 5);
       b.ellipse(10, 11, 7, 4);                 // the body
       b.ellipse(10, 13, 5, 2, "belly");
-      for (const x of [5, 8, 12, 15]) b.rect(x, 16, 2, 1, "point");   // paws
+      for (const x of [l1, l4]) b.rect(x, 16, 2, 1, "point");             // paws
+      for (const x of [l2, l3]) b.rect(x, 16 - lift, 2, 1, "point");
       b.ellipse(18, 7, 5, 4);                  // the head
       b.rect(15, 1, 2, 3, "point");            // ears
       b.rect(16, 0, 1, 1, "point");
@@ -198,11 +211,14 @@ const PET_SPRITES = {
 
 // The picture of one pet: { species, coat, eyes, eyeColor }.
 // "coat" is a coat object from getPetCoats() (game-rules.js).
-function petPicture(species, coat, eyes = "round", eyeColor = "#1d1d2b") {
+// step = the walk frame (0 standing, 1 and 2 walking: only dogs and cats have legs to move)
+function petPicture(species, coat, eyes = "round", eyeColor = "#1d1d2b", step = 0) {
   const sprite = PET_SPRITES[species];
-  const key = ["pet", species, coat.id, eyes, eyeColor].join("|");
+  if (species !== "dog" && species !== "cat") step = 0;
+  const key = ["pet", species, coat.id, eyes, eyeColor, step].join("|");
   return cachedPicture(key, sprite.w, sprite.h, (p) => {
-    sprite.draw(p, coatBrush(p, coat));
+    petStep = step;
+    try { sprite.draw(p, coatBrush(p, coat)); } finally { petStep = 0; }
     p.outline();
     sprite.after(p);
     drawPetEye(p, sprite.eye[0], sprite.eye[1], eyes, eyeColor, sprite.small);
