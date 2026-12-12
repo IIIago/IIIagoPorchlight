@@ -122,7 +122,9 @@ function drawTitleCard(card) {
     card.querySelector(".title-email").textContent = online.user.email;
     return;
   }
-  card.innerHTML = `
+  // Came from a friend's invite link (live.js): say so, it's why you're here
+  const invite = pendingInvite() ? `<p class="title-invite">🏮 A friend invited you to their street!<br>Create an account (or sign in) to move in.</p>` : "";
+  card.innerHTML = `${invite}
     <form class="title-form">
       <input name="email" type="email" placeholder="Email" autocomplete="email" required maxlength="200">
       <input name="password" type="password" placeholder="Password (8+ letters)" autocomplete="current-password" required minlength="8" maxlength="72">

@@ -85,6 +85,23 @@ function makeSupabaseBackend(config) {
     async fillRequest(id) { return check(await client.rpc("fill_request", { req_id: id })); },
     async cancelRequest(id) { return check(await client.rpc("cancel_request", { req_id: id })); },
     async claimDeliveries() { return check(await client.rpc("claim_deliveries")); },
+    // Live (M5, supabase/05-live.sql): one PRIVATE channel per street. The server's
+    // rules only let players of that street in. on = { presence(list), message(event, payload) }
+    async joinLive(code, userId, on) {
+      await client.realtime.setAuth();   // hand our sign-in to Realtime: the private channel checks it
+      const channel = client.channel("street:" + code, { config: { private: true, presence: { key: userId }, broadcast: { self: false } } });
+      // Who is here: { "<user id>": [ { place } ] } -> [ { id, place } ]
+      channel.on("presence", { event: "sync" }, () => {
+        on.presence(Object.entries(channel.presenceState()).map(([id, metas]) => ({ id, place: metas[metas.length - 1].place })));
+      });
+      for (const event of LIVE_EVENTS) channel.on("broadcast", { event }, (msg) => on.message(event, msg.payload));
+      channel.subscribe();
+      return {
+        track: (info) => channel.track(info),
+        send: (event, payload) => channel.send({ type: "broadcast", event, payload }),
+        leave: () => client.removeChannel(channel),
+      };
+    },
   };
 }
 
@@ -210,6 +227,17 @@ function makeFakeBackend() {
       const mine = fake.requests.filter((r) => r.from_user === me() && r.filled_by && !r.delivered);
       mine.forEach((r) => { r.delivered = true; });
       return mine.map(({ id, filled_by, item, amount }) => ({ id, filled_by, item, amount }));
+    },
+    // Live: tests play the friends by calling fake.live.on.presence(...) / .message(...)
+    async joinLive(code, userId, on) {
+      if (fake.profiles[me()]?.street !== code) throw new Error("not on that street");   // like the channel's rules
+      fake.live = { code, userId, on, tracked: null, sent: [], left: false };
+      const mine = fake.live;
+      return {
+        track: async (info) => { mine.tracked = info; },
+        send: async (event, payload) => { mine.sent.push({ event, payload }); },
+        leave: async () => { mine.left = true; },
+      };
     },
   };
 }

@@ -1,0 +1,39 @@
+# Launch checklist: friends play (S7)
+
+Steps only you can do (they need your GitHub and Supabase accounts).
+Tick them in order.
+
+## 1. Supabase: the database
+- [ ] SQL Editor: run each file in `supabase/` once, in order:
+      `01-saves.sql`, `02-streets.sql`, `03-likes-gifts.sql`, `04-requests.sql`, `05-live.sql`
+      (running one again is safe: they replace what they made).
+- [ ] Realtime > Settings: turn OFF **"Allow public access"**.
+      Then only the private street channels work, and `05-live.sql` decides who gets in.
+- [ ] Authentication > Sign In / Providers > Email: **"Confirm email" stays OFF**
+      (the free built-in email only reaches your own team).
+
+## 2. GitHub Pages: the website
+- [ ] Merge the M5 pull request into `main`.
+- [ ] GitHub > the repo > Settings > Pages > "Deploy from a branch" > `main` / `(root)` > Save.
+- [ ] Wait a minute, then open **https://iiiago.github.io/IIIagoPorchlight/**
+- [ ] Supabase > Authentication > URL Configuration > Site URL: paste that address (tidy, not required).
+
+## 3. Check on the website (two browsers, or one normal + one private window)
+- [ ] Create two accounts. Account A: cloud button > Make a street > Porch app > Copy invite.
+- [ ] Open the invite link in the other browser, create account B: it moves onto A's street.
+- [ ] Both go to the yard; B visits A's house: A gets "… is visiting your yard!", both see each
+      other walking, emotes work, the map shows a green dot.
+- [ ] A gift, a like and a request (Market ask -> B's Porch app -> Bring it).
+- [ ] `?dev` on the website does NOT open the cheat panel (it only works on your computer).
+
+## 4. Safety (already in the code, just know it)
+- The key in `online-config.js` is the PUBLIC one. Never paste the secret key or the
+  database password anywhere in the project.
+- A player can still cheat in their OWN save (it lives in their browser). Everything that
+  touches OTHER players goes through the database's rules. Moving the game rules to the
+  server (roadmap step 9, part 2) comes before a public launch to strangers.
+- Live messages (walking, emotes) are only for show: they never give gold or items.
+
+## 5. Friends play
+- [ ] Send the invite link. Up to 9 friends per street.
+- [ ] Watch what confuses them, write it down, and bring it back for the next update.
