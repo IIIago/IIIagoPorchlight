@@ -1272,6 +1272,14 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
   couldn't see them. Now the HUD shows "☀️ Day 3 · 14:00" (your day since you moved in + the game time, with a
   morning/afternoon/evening/night icon) and a banner says "🌅 Day 4 begins!" with what's new.
 - In the real game a game hour = a real hour, so the game clock = your clock. While testing a day = 4 minutes.
+  **Switched to REAL TIME 2026-12-12** (before friends play): RULES.secondsPerGameHour = 3600. The tutorial
+  stays short (its timers are capped in seconds) and beginner speed makes levels 1-4 faster. For testing on
+  your own computer: index.html?dev&fast (a day = 4 minutes again; does nothing on the website).
+  **Fast, engaging first session (user, same day):** the tutorial must keep a new player busy for 5-10
+  minutes. First trip: still 1 minute, but it brings an 8h trip's materials (and finds). First craft, the
+  Tailoring lesson and the second craft: 8 seconds each. Beginner speed ×30 at levels 1-2 (a 1h trip =
+  2 minutes), ×10 at level 3, ×4 at level 4, normal from 5. No Sick/Exhausted rolls during the tutorial
+  (in real time they last real hours, and a Sick lesson missed Tailoring level 1 = a stuck tutorial).
 - Durations are written ONE way everywhere, in real time ("20 sec", "3 min", "2h"), never "game hours".
 - Requests you could deliver are delivered for you when the day ends (no lost rewards).
 - Neighbors' chat fits the moment (good morning/evening, the weather) and answers what you say (trading,

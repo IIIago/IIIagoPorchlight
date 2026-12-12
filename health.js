@@ -68,6 +68,9 @@ function checkHealth() {
 
 // The chance rolls after an activity. Returns a message, or "" if nothing happened.
 function rollHealth(activity) {
+  // No surprises during the first-day tutorial (2026-12-12, real time): a Sick roll lasts
+  // 3 REAL hours now, and it would cut the lesson's XP so Tailoring missed level 1 (stuck tutorial)
+  if (tutorialActive()) return "";   // tutorial.js
   const risks = RULES.health.risks;
   let rolls = [];
   let traitId = activity.trait;   // the trait used lowers the bad risks

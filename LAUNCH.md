@@ -25,6 +25,8 @@ Tick them in order.
       other walking, emotes work, the map shows a green dot.
 - [ ] A gift, a like and a request (Market ask -> B's Porch app -> Bring it).
 - [ ] `?dev` on the website does NOT open the cheat panel (it only works on your computer).
+- [ ] The game runs in REAL time there: the HUD clock matches your real clock.
+      (`?dev&fast` = 10-second hours, only on your own computer, for testing.)
 
 ## 4. Safety (already in the code, just know it)
 - The key in `online-config.js` is the PUBLIC one. Never paste the secret key or the
