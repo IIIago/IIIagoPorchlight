@@ -745,6 +745,7 @@ button { font-family: inherit; }
   pointer-events: none;                /* clicks go through to the house */
 }
 .house-label.mine { background: #ffd35a; }
+.house-label.real { background: #c8f0c0; border-color: #2f6b3a; }   /* a real friend (real-neighbors.js) */
 .house-label .px-icon { width: 1.1em; height: 1.1em; margin-right: 2px; }
 
 /* Chimney smoke: a grey square that floats up and fades away */
@@ -2497,3 +2498,9 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
   .title-glow, .title-smoke, .title-firefly, .title-snow, .title-name, .title-card { animation: none; }
   .title-smoke { opacity: 0.4; }
 }
+
+/* Real neighbors (real-neighbors.js): the street part of the Online panel */
+.account-street { border-top: 2px dashed rgba(74, 44, 23, 0.25); margin-top: 8px; padding-top: 4px; }
+.street-code { letter-spacing: 2px; font-size: 15px; }
+.street-form { display: flex; gap: 6px; margin-top: 6px; }
+.street-form input { flex: 1; min-width: 0; padding: 5px; font: inherit; text-transform: uppercase; }

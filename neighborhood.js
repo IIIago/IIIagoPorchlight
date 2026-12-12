@@ -162,8 +162,9 @@ NEIGHBORHOODS.slice(1).forEach((nh, k) => {
 // ---------------------------------------------------------
 
 // Has this player been away so long that their house left the map?
+// (Or a real friend took their lot: real-neighbors.js. Then they're gone too.)
 function isMovedOut(player) {
-  return (Date.now() - player.lastLogin) / 86400000 >= RULES.activity.freeLotDays;
+  return (Date.now() - player.lastLogin) / 86400000 >= RULES.activity.freeLotDays || isReplacedByFriend(player);
 }
 
 // YOU, in the same shape as the made-up players
@@ -206,18 +207,21 @@ function withHouseInfo(player) {
 // The houses on a neighborhood's map (players who moved out aren't there)
 function housesIn(neighborhoodId) {
   const people = PLAYERS.filter((p) => p.neighborhood === neighborhoodId && !isMovedOut(p));
-  if (neighborhoodId === MY_NEIGHBORHOOD) people.unshift(myPlayer());
+  if (neighborhoodId === MY_NEIGHBORHOOD) people.unshift(myPlayer(), ...street.friends);   // + real friends (real-neighbors.js)
   return people.map(withHouseInfo);
 }
 
-// Your neighbors (not you), for the ranking and the dev panel
+// Your MADE-UP neighbors (not you, not real friends): the neighbor systems use this
+// (requests, chat, quests), and they must never speak for a real friend
 function myNeighbors() {
-  return housesIn(MY_NEIGHBORHOOD).filter((house) => !house.mine);
+  return housesIn(MY_NEIGHBORHOOD).filter((house) => !house.mine && !house.real);
 }
 
 // Any house in the city by its id (or undefined)
 function findHouse(id) {
   if (id === "me") return withHouseInfo(myPlayer());
+  const friend = findFriend(id);                      // real-neighbors.js
+  if (friend) return withHouseInfo(friend);
   const player = PLAYERS.find((p) => p.id === id && !isMovedOut(p));
   return player ? withHouseInfo(player) : undefined;
 }
@@ -298,13 +302,13 @@ function drawMiniHouse(roomEl, house) {
       addGlow(roomEl, pos.x - MINI_OFFSET + l.x - l.w, pos.y + l.y - l.h, l.w * 3, l.h * 3, "window");
     }
   }
-  el.title = house.mine ? "Your house" : "Visit " + house.name + " · last login " + timeAgo(house.lastLogin);
+  el.title = house.mine ? "Your house" : "Visit " + house.name + (house.real ? " (a real player)" : "") + " · last login " + timeAgo(house.lastLogin);
   el.addEventListener("click", () => (house.mine ? enterScene("yard") : visitHouse(house.id)));
   roomEl.appendChild(el);
 
   // The owner's name over the roof (textContent: never run a name as HTML)
   const label = document.createElement("div");
-  label.className = "scene-extra house-label" + (house.mine ? " mine" : "");
+  label.className = "scene-extra house-label" + (house.mine ? " mine" : "") + (house.real ? " real" : "");   // real = a friend (mint)
   label.dataset.label = house.id;
   label.style.left = worldX(pos.x + 44);   // over the middle of the house
   label.style.top = worldY(pos.y - 4);

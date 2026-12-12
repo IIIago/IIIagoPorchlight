@@ -59,19 +59,34 @@ function makeSupabaseBackend(config) {
     async loadSave() { return check(await client.from("saves").select("data, updated_at").maybeSingle()); },
     async writeSave(userId, save) { check(await client.from("saves").upsert({ user_id: userId, data: save })); },
     async serverTime() { return Date.parse(check(await client.rpc("server_now"))); },
+    // Streets (M2, supabase/02-streets.sql). Writing goes through the server's functions.
+    async saveProfile(snapshot) { check(await client.rpc("save_profile", { new_snapshot: snapshot })); },
+    async myStreet(userId) {
+      const row = check(await client.from("profiles").select("street").eq("user_id", userId).maybeSingle());
+      return row ? row.street : null;
+    },
+    // The database only answers with profiles on OUR street (Row Level Security)
+    async loadStreet(code) {
+      return check(await client.from("profiles").select("user_id, snapshot, updated_at, joined_at").eq("street", code).order("joined_at"));
+    },
+    async createStreet() { return check(await client.rpc("create_street")); },
+    async joinStreet(code) { return check(await client.rpc("join_street", { street_code: code })); },
   };
 }
 
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, session: null, clockOffset: 0 };
+  const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
+  const now = () => new Date(Date.now() + fake.clockOffset).toISOString();
   return {
     fake,
     async currentUser() { return fake.session; },
     async signUp(email, password) {
       if (fake.users[email]) throw new Error("User already registered");
-      fake.users[email] = { id: "fake-" + Object.keys(fake.users).length, email, password };
+      const n = String(Object.keys(fake.users).length).padStart(12, "0");
+      fake.users[email] = { id: "00000000-0000-4000-8000-" + n, email, password };   // shaped like a real id
       return (fake.session = { id: fake.users[email].id, email });
     },
     async signIn(email, password) {
@@ -86,6 +101,35 @@ function makeFakeBackend() {
       fake.saves[userId] = { data: JSON.parse(JSON.stringify(save)), updated_at: new Date(Date.now() + fake.clockOffset).toISOString() };
     },
     async serverTime() { return Date.now() + fake.clockOffset; },
+    // Streets: the same rules as supabase/02-streets.sql
+    async saveProfile(snapshot) {
+      const id = me();
+      fake.profiles[id] = { street: null, joined_at: null, ...fake.profiles[id], snapshot: JSON.parse(JSON.stringify(snapshot)), updated_at: now() };
+    },
+    async myStreet() { const p = fake.profiles[me()]; return p ? p.street : null; },
+    async loadStreet(code) {
+      const mine = fake.profiles[me()];
+      if (!mine || mine.street !== code) return [];                       // like the read rule
+      return Object.entries(fake.profiles).filter(([, p]) => p.street === code)
+        .sort((a, b) => a[1].joined_at.localeCompare(b[1].joined_at))
+        .map(([user_id, p]) => ({ user_id, snapshot: p.snapshot || {}, updated_at: p.updated_at, joined_at: p.joined_at }));
+    },
+    async createStreet() {
+      const id = me();
+      if (Object.values(fake.streets).filter((by) => by === id).length >= 3) throw new Error("You already made 3 streets");
+      const code = "ST" + String(Object.keys(fake.streets).length).padStart(4, "0");
+      fake.streets[code] = id;
+      fake.profiles[id] = { snapshot: {}, updated_at: now(), ...fake.profiles[id], street: code, joined_at: now() };
+      return code;
+    },
+    async joinStreet(code) {
+      const id = me(), clean = code.trim().toUpperCase();
+      if (!Object.hasOwn(fake.streets, clean)) throw new Error("No street with that code");
+      if (Object.entries(fake.profiles).filter(([u, p]) => p.street === clean && u !== id).length >= 9) throw new Error("That street is full (9 players)");
+      const old = fake.profiles[id] || { snapshot: {}, updated_at: now() };
+      fake.profiles[id] = { ...old, street: clean, joined_at: old.street === clean ? old.joined_at : now() };
+      return clean;
+    },
   };
 }
 
@@ -121,6 +165,8 @@ async function onlineSignOut() {
   await uploadSave(false);   // the last changes first
   await online.backend.signOut();
   online.user = null;
+  street.code = null;
+  setFriends([]);                       // real-neighbors.js: friends' houses go back to the made-up neighbors
   online.status = "Signed out. You can keep playing on this device.";
   updateAccountButton();
   drawAccountPanel();
@@ -136,7 +182,7 @@ async function afterSignIn(user) {
   updateAccountButton();
 
   // 1. No game in the cloud yet: this device's game becomes your online game
-  if (!cloud) return claimThisGame();
+  if (!cloud) return claimThisGame();   // (it loads the street too)
 
   // 2. This device's game is ANOTHER account's or a guest game: never overwrite
   //    something silently, ask (unless this device's game is brand new)
@@ -152,7 +198,8 @@ async function afterSignIn(user) {
   const cloudTime = Date.parse(cloud.updated_at);
   const localTime = (state.savedAt || 0) + online.clockOffset;
   if (cloudTime > localTime + 5000) return loadCloudGame(cloud);
-  return uploadSave(true);
+  await uploadSave(true);
+  return refreshStreet();               // real-neighbors.js: your friends' houses
 }
 
 // A game that's barely started (a new device): nothing to lose
@@ -160,11 +207,12 @@ function isFreshGame() {
   return state.tutorial && state.tutorial.step !== "done" && playerLevel() <= 1;
 }
 
-function claimThisGame() {
+async function claimThisGame() {
   state.cloudUserId = online.user.id;
   saveState();
   online.choice = null;
-  return uploadSave(true);
+  await uploadSave(true);
+  return refreshStreet();               // real-neighbors.js
 }
 
 // Puts the cloud game in this browser and restarts the page, so every
@@ -193,6 +241,11 @@ async function uploadSave(force) {
     if (online.status.startsWith("Couldn't")) online.status = "";
   } catch (error) {
     online.status = "Couldn't save online (no internet?). Your game is safe on this device; trying again soon.";
+  }
+  // What friends see of you (real-neighbors.js). Its own message: the save itself worked.
+  if (online.lastUploaded === text) {
+    try { await publishProfile(); }
+    catch (error) { online.status = "Saved, but couldn't update your street profile: " + (error.message || error); }
   }
   online.busy = false;
   if (!document.getElementById("account-panel").hidden) drawAccountPanel();
@@ -238,10 +291,12 @@ function drawAccountPanel() {
       <div class="popup-top"><b class="popup-title">${pixelIcon("cloudOn")} Online</b></div>
       <p>Signed in as <b class="account-email"></b></p>
       <p class="small">Your game is saved online every ${CLOUD_SAVE_SECONDS} seconds. Last save: <span class="account-ago"></span></p>
+      <div class="account-street"></div>
       <p class="account-status small"></p>
       <div class="account-buttons"><button type="button" data-account="save">Save now</button><button type="button" data-account="signout">Sign out</button></div>`;
     panel.querySelector(".account-email").textContent = online.user.email;
     panel.querySelector(".account-ago").textContent = ago;
+    drawStreetBox(panel.querySelector(".account-street"));   // real-neighbors.js
   } else {
     panel.innerHTML = `
       <div class="popup-top"><b class="popup-title">${pixelIcon("cloud")} Play online</b></div>
@@ -307,6 +362,7 @@ async function setupOnline() {
   panel.addEventListener("submit", (event) => {
     event.preventDefault();
     const form = event.target;
+    if (form.classList.contains("street-form")) return joinStreet(form.code.value);   // real-neighbors.js
     const create = event.submitter && event.submitter.dataset.account === "create";
     onlineSignIn(form.email.value.trim(), form.password.value, create);
   });
@@ -316,6 +372,8 @@ async function setupOnline() {
     const action = button.dataset.account;
     if (action === "save") uploadSave(true).then(drawAccountPanel);
     if (action === "signout") onlineSignOut();
+    if (action === "makestreet") makeStreet();          // real-neighbors.js
+    if (action === "copycode") copyStreetCode();
     if (action === "usecloud") loadCloudGame(online.choice);
     if (action === "usedevice") claimThisGame().then(() => { panel.hidden = true; });
   });
