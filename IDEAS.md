@@ -1,8 +1,10 @@
-# Game Ideas (living design doc)
+# Porchlight: Game Ideas (living design doc)
 
 _Started 2026-12-10. Everything here is an idea, open to polish._
 
 ## Core concept (decided 2026-12-10)
+- **Name: Porchlight** (decided 2026-12-12). A porch light means "someone's home, come by": your house,
+  your friends and your street in one word. The GitHub repo can keep its old name for now.
 - **Present day.** A modern city life sim: your room, your phone, jobs, neighbors, a mayor, police, a pharmacy.
   No medieval or fantasy setting. Every name, item and place should feel like today.
 - **Resources still matter, not only money.** Furniture, clothes and food need materials, and materials come
@@ -216,6 +218,7 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - New-player notes (2026-12-12): Ana asks your name, one 1-minute first trip, rings on every step (the crate,
   her friend request, Messages), Ana's tips for each new feature, Ana answers questions in Messages
   (scripted), chat and messages from level 1, a cleaner trip screen, "NEW" tags for every unlock.
+- The game's name is **Porchlight** (2026-12-12): page title, README, save keys (old saves move over once).
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.

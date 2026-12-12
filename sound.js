@@ -20,7 +20,7 @@
 // not part of the game save: they never go to the server.
 // =========================================================
 
-const SOUND_SETTINGS_KEY = "iiiago-first-game-sound";
+const SOUND_SETTINGS_KEY = "porchlight-sound";
 
 // Volumes from 0 (off) to 1. Music on by default, like most cozy games.
 let soundSettings = { music: 0.5, sounds: 0.7 };
@@ -366,6 +366,7 @@ function saveSoundSettings() {
 // SECURITY: the setting is read from localStorage (anyone can edit it): keep only numbers 0..1
 function loadSoundSettings() {
   try {
+    moveOldKey("iiiago-first-game-sound", SOUND_SETTINGS_KEY);   // the old name (state.js)
     const saved = JSON.parse(localStorage.getItem(SOUND_SETTINGS_KEY)) || {};
     for (const key of ["music", "sounds"]) {
       const value = Number(saved[key]);
