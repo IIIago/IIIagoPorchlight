@@ -36,10 +36,11 @@ const INTERACTIONS = {
   },
 
   // New room furniture
-  drinkCoffee:   { seconds: 4 },
+  drinkCoffee:   { seconds: 5, start: (item) => hideFurniture(item, true), end: (item) => hideFurniture(item, false) },
   browseBooks:   { },
   changeClothes: { weight: 0.5, seconds: 3 },
-  playGuitar:    { weight: 1.5 },
+  // The guitar leaves its stand while you play it (it's in your hands: sprites-actions.js)
+  playGuitar:    { weight: 1.5, start: (item) => hideFurniture(item, true), end: (item) => hideFurniture(item, false) },
   playPiano:     { weight: 1.5 },
   paint:         { },
   playArcade: {
@@ -72,6 +73,28 @@ const INTERACTIONS = {
   },
   watchBirds: { },
   petDog: { weight: 1.5, seconds: 4 },
+
+  // More furniture actions (2026-12-12)
+  playDrums:    { weight: 1.5 },
+  runTreadmill: { },
+  punchBag:     { seconds: 5 },
+  makePottery:  { },
+  warmUp:       { start: (item) => { if (!item.on) toggleLamp(item); } },   // lights the fire if it's out
+  eatMeal:      { seconds: 6 },
+  playChess:    { },
+  dance:        { weight: 1.5 },
+  stargaze:     { },
+  spinGlobe:    { seconds: 3 },
+  typeLetter:   { },
+  petCat:       { seconds: 4 },
+  playWithToys: { seconds: 4 },
+  decorateTree: { seconds: 5 },
+  shakeGift:    { seconds: 3 },
+  shakeGlobe:   { seconds: 4 },
+  hugPlush:     { seconds: 4 },
+  admire:       { weight: 0.5, seconds: 3 },
+  lookAtPhotos: { weight: 0.5, seconds: 4 },
+  listenClock:  { weight: 0.5, seconds: 3 },
 };
 
 // Where the character's FEET go to use each kind of furniture, and what
@@ -133,19 +156,42 @@ const FURNITURE_SPOTS = {
   lavaLamp:       { dx: 6,  dy: 42,  action: "useLamp" },
   lantern:        { dx: 7,  dy: 42,  action: "useLamp" },
   fairyLights:    { dx: 64, dy: 128, action: "useLamp" },
-  fireplace:      { dx: 42, dy: 96,  action: "useLamp" },          // a big fire
-  drumKit:        { dx: 36, dy: 66,  action: "playMusic" },
+  fireplace:      { dx: 42, dy: 120, action: "warmUp" },          // a step back: the fire shows above your head
+  drumKit:        { dx: 36, dy: 40,  action: "playDrums" },       // sitting behind the kit
   gameConsole:    { dx: 12, dy: 40,  action: "playArcade" },
   jukebox:        { dx: 24, dy: 84,  action: "playMusic" },
   speakers:       { dx: 30, dy: 44,  action: "playMusic" },
-  potteryWheel:   { dx: 52, dy: 38,  action: "paint" },
-  punchingBag:    { dx: 36, dy: 78,  action: "liftWeights" },
-  treadmill:      { dx: 36, dy: 46,  action: "liftWeights" },
+  potteryWheel:   { dx: 22, dy: 26,  action: "makePottery" },     // sitting behind the wheel
+  punchingBag:    { dx: -14, dy: 80, action: "punchBag" },        // to its left, facing it
+  treadmill:      { dx: 36, dy: 46,  action: "runTreadmill" },
   hangingPlant:   { dx: 15, dy: 124, action: "waterPlants" },
   bonsai:         { dx: -10, dy: 34, action: "waterPlants" },
   monstera:       { dx: -10, dy: 64, action: "waterPlants" },
   terrarium:      { dx: -10, dy: 34, action: "waterPlants" },
   birdcage:       { dx: 34, dy: 54,  action: "watchBirds" },
+  // More furniture actions (2026-12-12). Wall things: the spot is on the floor, just under them
+  telescope:     { dx: -8, dy: 62,  action: "stargaze" },
+  globe:         { dx: 9,  dy: 44,  action: "spinGlobe" },
+  typewriter:    { dx: 13, dy: 40,  action: "typeLetter" },
+  chessTable:    { dx: 22, dy: 30,  action: "playChess" },     // sitting behind the table
+  diningTable:   { dx: 48, dy: 34,  action: "eatMeal" },       // sitting behind the table
+  toyChest:      { dx: 22, dy: 46,  action: "playWithToys" },
+  balloons:      { dx: 16, dy: 64,  action: "playWithToys" },
+  catTree:       { dx: 24, dy: 96,  action: "petCat" },
+  petBed:        { dx: 20, dy: 32,  action: "petCat" },
+  xmasTree:      { dx: 28, dy: 96,  action: "decorateTree" },
+  giftPile:      { dx: 22, dy: 40,  action: "shakeGift" },
+  snowGlobe:     { dx: 10, dy: 42,  action: "shakeGlobe" },
+  ghostPlush:    { dx: 12, dy: 36,  action: "hugPlush" },
+  discoBall:     { dx: 14, dy: 190, action: "dance" },          // dance under it
+  photoFrames:   { dx: 28, dy: 128, action: "lookAtPhotos" },
+  painting:      { dx: 28, dy: 140, action: "admire" },
+  poster:        { dx: 18, dy: 144, action: "admire" },
+  worldMap:      { dx: 36, dy: 128, action: "admire" },
+  wallShelf:     { dx: 32, dy: 112, action: "browseBooks" },
+  cuckooClock:   { dx: 15, dy: 128, action: "listenClock" },
+  jackOLantern:  { dx: 16, dy: 38,  action: "admire" },
+  goldenPumpkin: { dx: 10, dy: 40,  action: "admire" },
   // New yard things
   appleTree:      { dx: 40, dy: 120, action: "sitUnderTree" },
   cherryTree:     { dx: 40, dy: 120, action: "sitUnderTree" },
@@ -187,6 +233,12 @@ function getSpot(item) {
 let tvTimer = null;
 
 function setTvOn(item, on) { setScreenOn(item, on); }
+
+// Hides a furniture while the character holds it (the mug, the guitar), and puts it back
+function hideFurniture(item, hidden) {
+  const el = document.getElementById(item.id);
+  if (el) el.style.visibility = hidden ? "hidden" : "";
+}
 
 function setScreenOn(item, on) {
   clearInterval(tvTimer);

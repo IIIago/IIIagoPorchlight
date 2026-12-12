@@ -85,7 +85,8 @@ function miniHousePicture(house) {
   const key = ["mini", look.walls, look.roof, look.door, look.level, look.siding, look.roofStyle, look.building, look.secondFloor, house.leaves, house.damage, decorKey].join("|");
   const o = MINI_OFFSET;   // the cottage starts this far from the left
 
-  return cachedPicture(key, MINI_HOUSE.w, MINI_HOUSE.h, (p) => {
+  // At dusk and night the little windows light up (pixel-art.js glassColor, game-clock.js skyTime)
+  return timedPicture(key, MINI_HOUSE.w, MINI_HOUSE.h, skyTime(), (p) => {
     drawMiniHouseBody(p, look);   // house-look.js: walls, roof, windows, door, wings, tower...
     // Front step and a path to the sidewalk
     p.rect(o + 35, 74, 18, 3, "#c4beb3");

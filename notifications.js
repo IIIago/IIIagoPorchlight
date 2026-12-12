@@ -124,6 +124,8 @@ function showReport(report) {
     <button class="craft-button" data-report-close>${story ? "See what happened" : "Nice!"}</button>`;
   document.getElementById("report-popup").hidden = false;
   playSound(report.sound || "reward");   // sound.js: a little ta-da
+  // A level up (the player's or a skill's): confetti! (juice.js)
+  if (report.sound === "levelup" || (report.notes || []).some((note) => /Level up!/.test(note.text || ""))) confetti();
 }
 
 // Closing the report: if a trip story is waiting, show it now

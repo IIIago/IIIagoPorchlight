@@ -121,6 +121,49 @@ function cachedPicture(key, w, h, draw) {
   return pictureCache[key];
 }
 
+// ---------------------------------------------------------
+// DAY AND NIGHT (graphics pass G2, 2026-12-12)
+// A picture can be drawn for a TIME of day: "dawn", "day", "dusk" or "night"
+// (game-clock.js skyTime). At dusk and night the windows light up warm yellow.
+// While such a picture is drawn, drawingTime says which time it is, and every
+// lit window is remembered as a LIGHT, so room.js can add a soft glow on top.
+// ---------------------------------------------------------
+let drawingTime = "day";
+let drawingLights = null;          // the lights found while drawing (or null)
+const pictureLights = {};          // picture key -> [{ x, y, w, h }] (world pixels)
+let lastPictureLights = [];        // the lights of the last timedPicture() asked for
+
+// Are the lights on? (dusk and night)
+function lightsOn() { return drawingTime === "dusk" || drawingTime === "night"; }
+
+// The color of window glass: sky blue by day, warm lamplight at night. light = the top shine.
+function glassColor(light = false) {
+  if (lightsOn()) return light ? "#ffe9a8" : "#ffc95c";
+  return light ? "#a8d8ee" : "#7fbfdc";
+}
+
+// A window lit at night: remember where it is, for the glow (in world pixels: x, y = its top-left)
+function addLight(x, y, w, h) {
+  if (drawingLights && lightsOn()) drawingLights.push({ x, y, w, h });
+}
+
+// Like cachedPicture, for a time of day. The lights are kept with the picture.
+function timedPicture(key, w, h, time, draw) {
+  const fullKey = key + "|" + time;
+  if (!pictureCache[fullKey]) {
+    drawingTime = time;
+    drawingLights = [];
+    try { pictureCache[fullKey] = makePicture(w, h, draw); }
+    finally {
+      pictureLights[fullKey] = drawingLights;
+      drawingTime = "day";
+      drawingLights = null;
+    }
+  }
+  lastPictureLights = pictureLights[fullKey] || [];
+  return pictureCache[fullKey];
+}
+
 // A "random" number from 0 to 1 that is always the same for the same n.
 // Used for natural-looking details (wood grain, grass) that don't
 // change every time the picture is drawn.

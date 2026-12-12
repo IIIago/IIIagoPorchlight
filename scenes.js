@@ -54,7 +54,7 @@ const SCENES = {
     editable: true,
     outdoor: true,
     info: () => "Your yard",
-    picture: () => drawYardPicture(myHouseLook(), weatherLook(), damageOf("me"), currentSeason(), currentEventId()),   // seasons.js
+    picture: () => drawYardPicture(myHouseLook(), weatherLook(), damageOf("me"), currentSeason(), currentEventId(), skyTime()),   // seasons.js
     objects: () => state.yard.objects,
     colors: () => state.yard.colors,
     hotspots: [
@@ -120,7 +120,7 @@ const SCENES = {
   visit: {
     outdoor: true,
     info: () => "Visiting " + visitedHouse().name + "'s house",
-    picture: () => drawYardPicture(houseLook(visitedHouse()), weatherLook(), visitedHouse().damage, currentSeason(), currentEventId()),
+    picture: () => drawYardPicture(houseLook(visitedHouse()), weatherLook(), visitedHouse().damage, currentSeason(), currentEventId(), skyTime()),
     objects: () => visitedHouse().decorations,
     colors: () => visitedHouse().colors,
     hotspots: [],
@@ -171,7 +171,9 @@ function enterScene(name) {
   closeOutside();
   closeShelter();                          // pets.js: the adoption popup
   drawRoom();                              // room.js: draws the current scene
+  fadeInScene();                           // juice.js: a soft fade in
   startNeighbors(name === "yard" || name === "visit");   // yard.js: people walking by
+  startStreetCars(name === "yard" || name === "visit");  // street-life.js: cars on the road
   character.el.hidden = name === "neighborhood" || name === "city";   // the maps have no character
 
   // Where the character appears: out in the city, busy inside, or at the door

@@ -242,6 +242,11 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   chat that answers what you say and fits the time and weather; hearts progress bars; the map follows the
   season; mailbox opens Messages; feedback for watering and repairs; Adoption Center "Back home"; fold-up
   edit palette; sticky phone tabs; the merchant leaves when sold out.
+- Graphics pass G1-G5 (2026-12-12): real action poses (no more emoji balloons), day and night following the
+  game clock (sky, tint, lit windows and lamps, glowing map), juice (flying coins, confetti, sparkles, scene
+  fade), street life (neighbors doing chores, dog walkers, cars with headlights) and UI polish (pixel icons for
+  UI emoji, bigger small text). Then every fun furniture piece got its own action, pose and sound (drums,
+  treadmill, chess, dining, dancing...), and music keeps playing while you use it. See "Graphics pass".
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -1272,6 +1277,50 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
 - Neighbors' chat fits the moment (good morning/evening, the weather) and answers what you say (trading,
   materials, questions -> Ana).
 
+## Graphics pass (built 2026-12-12, G1-G5)
+The rule for the whole pass: **only drawing changes, never the rules.** Nothing here is in game-rules.js,
+and nothing here gives or takes gold, XP or items.
+- **G1. Real actions (sprites-actions.js).** Every activity has a POSE drawn into the character picture
+  (arms, props, sometimes the legs): typing, reading in a chair or in bed, sleeping (Zzz at night), watering,
+  drinking coffee (steam), guitar (notes), painting, lifting, yoga, grilling, kicking a ball, raking, waving...
+  Two frames each ("water:0" / "water:1") so they move. Small pixel effects float up (note, heart, steam, zzz).
+  Furniture you are using hides when the prop is in your hands (the guitar, the mug).
+- **G1+. Every fun piece of furniture does something (2026-12-12, user's review: "can the player play the
+  guitar? the piano?").** Pieces that borrowed a pose that didn't fit got their own: drums (sitting behind the
+  kit, sticks in turns), treadmill (running), punching bag (a red glove), pottery wheel (shaping clay),
+  fireplace (warming your hands; it lights the fire). Pieces that did nothing now do: dining table (eating),
+  chess table (moving a piece), telescope (stargazing), typewriter, globe, toy chest and balloons, cat tree and
+  pet bed (petting, a meow), Christmas tree (decorating), presents (shaking one), snow globe, ghost plush (a hug),
+  disco ball and record player / jukebox / speakers (dancing!), photos (hearts), paintings, posters, the world
+  map and the cuckoo clock. Pure decorations (gnome, rugs, side tables...) stay still on purpose.
+  **Sounds keep going while you play:** the guitar strums new chords, the piano plays a new tune every time,
+  drums, a disco groove, typing, footsteps, crackling fire, sizzling grill (sound.js ACTION_REPEAT).
+- **G2+. A soundscape that follows the clock (2026-12-12, cozy check: "peace, soothing audio").** Quiet
+  moments are never silent: birdsong at dawn and by day, crickets at dusk and night, a far owl now and then.
+  No crickets in winter: a porch wind chime instead. Rain covers it, snow is silent, indoors it's softer
+  (through the window). At night the music turns into a lullaby: no drums, fewer melody notes, a warmer filter.
+  Cozy check of the rules: bad luck is mild and temporary (a cold for a few hours), nothing is lost forever.
+- **G2. Day and night (game-clock.js + pixel-art.js timedPicture).** The sky follows the game clock: dawn
+  5-7 (warm, low sun), day, dusk 17-20 (orange, then purple), night (blue, stars, a crescent moon). A colored
+  layer over the scene changes smoothly hour by hour. At dusk windows light up (in yards, visits, the room's
+  window view and the little houses on the map) with a soft glow. Rooms are softer than outside at night, and
+  a lamp that is on makes them cozy (a pool of light): a small, visible reason to craft a lamp.
+  The scene redraws by itself when the sky changes.
+- **G3. Juice (juice.js).** Gold coins fly from you to the gold counter (which jumps); confetti for any
+  level up; new furniture twinkles when you first see it; scenes fade in. People who turn on "reduce motion"
+  in their computer get none of it.
+- **G4. Street life (street-life.js).** A neighbor at home is busy in their yard: they wave when you arrive,
+  then do something that fits the hour, the season and who they are (coffee at dawn, the gardener waters,
+  the cook grills at dusk, everyone rakes in the fall, guitar at night). About 1 in 3 people walking by have a
+  dog with a real walk cycle (dogs and cats at home walk with steps too). Cars drive along the road in front
+  of the yards; at night every car (yard, map, city) has headlights.
+- **G5. UI polish (ui-polish.js).** The emoji the UI uses most (gift, party, star, hearts, chat, house...)
+  are swapped for 16 x 16 pixel icons everywhere, by one small watcher, without touching the code that writes
+  the text. The emoji stays as hidden text for screen readers. Player text is never turned into HTML.
+  The smallest text (9-10 px) is now 11-12 px. All popups share the wooden panel style.
+- **Later:** more poses for new furniture, rain puddles that reflect lamps, fireflies on summer nights,
+  pets in the yard, a bus that stops at the bus stop.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1356,12 +1405,20 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
        top bar, food that does different things, one meter fewer (dishes cooked -> Cooking skill), the
        Collection feeds Home, the Profile is grouped. **Changed (user's decision):** elections, taxes and the
        city are NOT hidden: the multiplayer test version comes soon and they'll be tested there.
-   Playtest fixes (2026-12-12): everything the 7-day AI playtest found (clock, tips, pacing, wording). Done.
-   S7. Playtest with friends (F7 part 2). Then the graphics pass. Then multiplayer (F8).
    Leftovers (2026-12-12): rare materials, holiday decorations, second floor, house paints, house tour. Done.
+   Playtest fixes (2026-12-12): everything the 7-day AI playtest found (clock, tips, pacing, wording). Done.
+
+   **THE GRAPHICS PASS (decided 2026-12-12, before friends play).** The game should look and feel alive the
+   first time friends open it. In this order (see "Graphics pass"):
+   G1. Real actions instead of emoji balloons: the character really types, reads, waters, cooks, sleeps (done).
+   G2. Day and night that follow the game clock: dawn, dusk, a blue night with stars; lit windows, glowing
+       lamps, lit houses on the map (done).
+   G3. Juice: coins fly to the top bar, level-up confetti, sparkles on new furniture, a soft scene fade (done).
+   G4. A livelier street: neighbors busy in their yards, dogs on walks with real steps, cars with headlights (done).
+   G5. UI polish: pixel icons instead of emoji, bigger small text, one popup style (done).
+   **New order (user's decision, 2026-12-12):** graphics pass -> multiplayer (F8, step 9) -> friends play
+   (S7 / F7 part 2). The playtest with friends happens on the multiplayer version.
    Later (after the fun pass): new places unlocked by level.
-   Later (graphics pass): replace the emoji "balloon" actions with real animations (the character really
-   sits, plays, cooks...).
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.
 11. Friends, visits, gifts, craft help, Market (trading between players), trading pets and rare finds.

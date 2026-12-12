@@ -75,3 +75,96 @@ function showDayBanner(title, text) {
   playSound("levelup");
   setTimeout(() => banner.remove(), 4000);
 }
+
+// =========================================================
+// DAY AND NIGHT (graphics pass G2, 2026-12-12)
+// The world follows the clock: a warm dawn, a bright day, an orange dusk and a
+// blue night with stars. At dusk the windows light up (pixel-art.js), lamps glow,
+// and the character goes to bed more often (character.js).
+//   skyTime()   -> which sky to draw: "dawn" 5-7, "day" 7-17, "dusk" 17-20, "night" 20-5
+//   lightTint() -> the color laid over the whole scene, changing smoothly hour by hour
+// =========================================================
+function skyTime() {
+  const h = gameClockHours();
+  if (h >= 5 && h < 7) return "dawn";
+  if (h >= 7 && h < 17) return "day";
+  if (h >= 17 && h < 20) return "dusk";
+  return "night";
+}
+
+// The light over the scene at each hour: [hour, red, green, blue, strength 0-1].
+// In between two hours the colors blend, so the evening slowly turns orange, then blue.
+const LIGHT_KEYS = [
+  [0, 28, 38, 92, 0.55], [5, 28, 38, 92, 0.5], [6, 255, 150, 120, 0.28], [7.5, 255, 200, 160, 0.1],
+  [9, 255, 255, 255, 0], [16, 255, 255, 255, 0], [18, 255, 140, 70, 0.24], [19.5, 120, 70, 130, 0.36],
+  [21, 28, 38, 92, 0.55], [24, 28, 38, 92, 0.55],
+];
+
+function lightTint() {
+  const h = gameClockHours();
+  let i = 0;
+  while (i < LIGHT_KEYS.length - 2 && LIGHT_KEYS[i + 1][0] <= h) i++;
+  const [h1, ...a] = LIGHT_KEYS[i], [h2, ...b] = LIGHT_KEYS[i + 1];
+  const t = Math.min(1, Math.max(0, (h - h1) / (h2 - h1)));
+  const [r, g, bl, strength] = a.map((v, k) => v + (b[k] - v) * t);
+  return { r: Math.round(r), g: Math.round(g), b: Math.round(bl), strength };
+}
+
+// How strong the darkness is in this scene: rooms are softer than outside, and a lamp on makes them cozy
+function sceneDarkness() {
+  const tint = lightTint();
+  let strength = tint.strength;
+  if (currentScene === "room") strength *= homeRoom().objects.some((o) => o.on) ? 0.45 : 0.75;   // indoors is softer; a lamp on = cozy
+  if (currentScene === "neighborhood" || currentScene === "city") strength *= 0.8;          // the maps stay readable
+  return { ...tint, strength };
+}
+
+// Are windows and lamps lit right now? (dusk and night)
+function lightsAreOn() { return ["dusk", "night"].includes(skyTime()); }
+
+// The tint as a CSS color, e.g. "rgba(28, 38, 92, 0.550)"
+function tintCss() {
+  const d = sceneDarkness();
+  return `rgba(${d.r}, ${d.g}, ${d.b}, ${d.strength.toFixed(3)})`;
+}
+
+// The tint layer + soft glows (room.js drawRoom calls this). lights = the lit windows of the picture.
+function drawLighting(roomEl, lights) {
+  const layer = document.createElement("div");
+  layer.className = "scene-extra light-layer";
+  layer.id = "light-layer";
+  layer.style.background = tintCss();   // set before adding, so a redraw does not fade in from clear
+  roomEl.appendChild(layer);
+  if (!lightsAreOn()) return;
+  // Lit windows (yards and visits): a warm glow around each one
+  for (const l of lights) addGlow(roomEl, l.x - l.w * 0.4, l.y - l.h * 0.4, l.w * 1.8, l.h * 1.8, "window");
+  // Lamps that are on (your room): a big round pool of light
+  if (currentScene === "room") {
+    for (const item of homeRoom().objects) {
+      const sprite = FURNITURE_SPRITES[item.type];
+      if (!item.on || !sprite) continue;
+      const cx = item.x + sprite.w / 2, cy = item.y + sprite.h * 0.3;
+      addGlow(roomEl, cx - 90, cy - 70, 180, 160, "lamp");
+    }
+  }
+}
+
+function addGlow(roomEl, x, y, w, h, kind) {
+  const glow = document.createElement("div");
+  glow.className = "scene-extra light-glow " + kind;
+  glow.style.left = worldX(x);
+  glow.style.top = worldY(y);
+  glow.style.width = worldX(w);
+  glow.style.height = worldY(h);
+  roomEl.appendChild(glow);
+}
+
+// Every second (main.js): the tint follows the clock; a new sky (dawn, day...) redraws the scene
+let lastSkyTime = null;
+function updateLighting() {
+  const layer = document.getElementById("light-layer");
+  if (layer) layer.style.background = tintCss();
+  const time = skyTime();
+  if (lastSkyTime !== null && time !== lastSkyTime && !editingLayout && currentScene) drawRoom();
+  lastSkyTime = time;
+}

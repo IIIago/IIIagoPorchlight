@@ -95,7 +95,7 @@ function floatChanges() {
   if (!before) return;   // the first time: nothing "changed"
 
   // Sounds (sound.js): a coin when gold comes in, a soft "spend" when it goes, a pop for materials
-  if (now.gold > before.gold) playSound("coin");
+  if (now.gold > before.gold) { playSound("coin"); flyCoins(now.gold - before.gold); }   // juice.js
   else if (now.gold < before.gold) playSound("spend");
   if (Object.keys(state.resources).some((thing) => now[thing] > (before[thing] || 0))) playSound("pop");
 

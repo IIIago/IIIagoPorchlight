@@ -834,7 +834,8 @@ function styleOf(list, id, fallback) {
 
 // ---------------------------------------------------------
 // Builds one frame of a character.
-//   dir: "down" | "up" | "side"    pose: "stand" | "walkA" | "walkB" | "sit"
+//   dir: "down" | "up" | "side"    pose: "stand" | "walkA" | "walkB" | "sit",
+//        or an ACTION pose with its frame, like "water:1" (sprites-actions.js)
 //   eyesClosed: true for blinking (or when exhausted)
 //   look, health: YOUR character's by default. Other players pass their
 //   own look, with health "healthy".
@@ -855,7 +856,8 @@ function getCharacterPicture(dir, pose, eyesClosed, look = state.character.look,
   };
   const top = TOPS[ids.top];
   const bottom = top.skirt ? {} : BOTTOMS[ids.bottom];          // a dress covers it
-  const closed = eyesClosed || health === "exhausted";
+  const action = actionPose(pose);   // sprites-actions.js: typing, reading, watering... or null
+  const closed = eyesClosed || health === "exhausted" || !!(action && action.pose.closedEyes);
   const skin = health === "sick" ? "#b5d99c" : look.skin;        // sick = green face
 
   const key = ["char", dir, pose, closed, health, ...Object.values(ids),
@@ -873,7 +875,9 @@ function getCharacterPicture(dir, pose, eyesClosed, look = state.character.look,
     const shape = FACES[ids.face];
     const chin = 20 + (shape.extra || 0);
     const b = {
-      dir, pose, c, top, bottom,
+      dir, c, top, bottom,
+      // an action's legs: "stand", "sit", "kick", or a function of the frame (running: walkA / stand)
+      pose: action ? (typeof action.pose.legs === "function" ? action.pose.legs(action.frame) : action.pose.legs) : pose,
       skirt: top.skirt || bottom.skirt,
       side: dir === "side",
       shape: shape,
@@ -883,12 +887,14 @@ function getCharacterPicture(dir, pose, eyesClosed, look = state.character.look,
       look: { eyes: EYES[ids.eyes], nose: NOSES[ids.nose], mouth: MOUTHS[ids.mouth] },
     };
 
-    drawLegs(p, b);
+    if (b.pose === "kick") drawKickLegs(p, b);   // sprites-actions.js
+    else drawLegs(p, b);
     if (bottom.skirt) drawSkirt(p, b, c.pants, bottom.skirt);
     drawTorso(p, b);
     if (bottom.bib) drawBib(p, b);
     if (top.skirt) drawSkirt(p, b, c.shirt, top.skirt);
-    drawArms(p, b);
+    if (action) action.pose.arms(p, b, action.frame);   // sprites-actions.js: arms + what's in the hands
+    else drawArms(p, b);
     drawHead(p, b, closed);
     if (dir !== "up" && BEARDS[ids.beard].draw) BEARDS[ids.beard].draw(p, b);
     HAIR_DRAW[ids.hair](p, dir, c);
@@ -896,6 +902,7 @@ function getCharacterPicture(dir, pose, eyesClosed, look = state.character.look,
     if (HATS[ids.hat].draw) HATS[ids.hat].draw(p, dir, c);   // a hat goes on top of the hair
     if (health === "injured") drawBandage(p, dir);
     if (health === "motivated") drawBlush(p, dir);
+    if (action && action.pose.front) action.pose.front(p, b, action.frame);   // a mug at the mouth, a book in bed
 
     p.outline();   // the soft outline around the whole character
   });

@@ -19,84 +19,79 @@ const FRAME_MS = 150;                // how long each walking picture shows
 const IDLE_SECONDS = [2, 4];         // [min, max] time standing still
 const ACTIVITY_SECONDS = [5, 10];    // [min, max] time doing an activity
 
-// The little emoji bubble shown above the head for each activity
-const ACTIVITY_BUBBLES = {
-  lookOutside: "☀️",
-  useComputer: "⌨️",
-  readInBed: "📖",
-  readOnChair: "📖",
-  sitOnSofa: "😌",
-  watchTV: "📺",
-  useLamp: "💡",
-  kickBall: "⚽",
-  checkMail: "📬",
-  waterPlants: "💧",
-  sitUnderTree: "🍃",
-  drinkCoffee: "☕",
-  browseBooks: "📚",
-  changeClothes: "👕",
-  playGuitar: "🎸",
-  playPiano: "🎹",
-  paint: "🎨",
-  playArcade: "🕹️",
-  liftWeights: "🏋️",
-  doYoga: "🧘",
-  sitOnBeanbag: "😌",
-  feedFish: "🐟",
-  playMusic: "🎵",
-  grabSnack: "🥤",
-  sitOnBench: "☀️",
-  grillFood: "🍖",
-  watchBirds: "🐦",
-  petDog: "🐶",
-};
-
-// Bubbles at the computer during a timed activity (activities.js)
-const BUSY_BUBBLES = {
-  work: "💼",
-  study: "📚",
-};
-
 // Where the character builds furniture: on the carpet (in the room).
 // Where it leaves for the city, and where it wanders, depend on the
 // scene (room or yard): see SCENES in scenes.js.
 const CRAFT_SPOT = { x: 320, y: 268 };
 
-// How the character looks in each state: [direction, pose, facing]
-// (facing: 1 = right, -1 = left; only matters for "side")
+// How the character looks in each state (graphics pass G1, 2026-12-12: real actions
+// instead of emoji balloons). [direction, pose, facing, frameMs, effect, effectEvery]
+//   pose     -> "stand", "sit", or an ACTION pose (sprites-actions.js): 2 frames that take turns
+//   facing   -> 1 = right, -1 = left (only for "side")
+//   frameMs  -> how long each of the 2 frames shows
+//   effect   -> a little picture that floats up now and then (♪, ♥, Zzz, steam...), every effectEvery ms
 const STATE_LOOKS = {
   idle:        ["down", "stand"],
   lookOutside: ["up", "stand"],
-  useComputer: ["up", "stand"],
+  useComputer: ["up", "type", 1, 240],
   watchTV:     ["up", "stand"],
-  readInBed:   ["down", "stand"],
-  crafting:    ["side", "stand", 1],   // facing right, toward the workpiece
-  readOnChair: ["down", "sit"],
-  sitOnSofa:   ["down", "sit"],
-  useLamp:     ["side", "stand", -1],
-  kickBall:    ["side", "walkA", 1],
-  checkMail:   ["up", "stand"],
-  waterPlants: ["side", "stand", 1],
-  sitUnderTree: ["down", "sit"],
-  drinkCoffee: ["up", "stand"],
-  browseBooks: ["up", "stand"],
-  changeClothes: ["up", "stand"],
-  playGuitar:  ["side", "stand", -1],
-  playPiano:   ["up", "stand"],
-  paint:       ["side", "stand", -1],
-  playArcade:  ["up", "stand"],
-  liftWeights: ["down", "stand"],
-  doYoga:      ["down", "sit"],
-  sitOnBeanbag: ["down", "sit"],
-  feedFish:    ["up", "stand"],
-  playMusic:   ["up", "stand"],
-  grabSnack:   ["up", "stand"],
-  sitOnBench:  ["down", "sit"],
-  grillFood:   ["side", "stand", -1],
-  watchBirds:  ["side", "stand", -1],
-  petDog:      ["up", "stand"],
+  readInBed:   ["down", "bedRead", 1, 1400],          // at night: asleep (see lookFor)
+  crafting:    ["side", "stand", 1],                  // facing right, toward the workpiece (+ the hammer)
+  readOnChair: ["down", "sitRead", 1, 1600],
+  sitOnSofa:   ["down", "sitPhone", 1, 900],
+  useLamp:     ["side", "lamp", -1, 500],
+  kickBall:    ["side", "kick", 1, 300],
+  checkMail:   ["up", "mail", 1, 700],
+  waterPlants: ["side", "water", 1, 350],
+  sitUnderTree: ["down", "sitRead", 1, 1600],
+  drinkCoffee: ["down", "drink", 1, 1200, "steam", 900],
+  browseBooks: ["up", "reach", 1, 900],
+  changeClothes: ["up", "reach", 1, 500],
+  playGuitar:  ["side", "guitar", -1, 250, "note", 700],
+  playPiano:   ["up", "type", 1, 200, "note", 600],
+  paint:       ["side", "paint", -1, 450],
+  playArcade:  ["up", "type", 1, 150, "pixel", 500],
+  liftWeights: ["down", "lift", 1, 700],
+  doYoga:      ["down", "yoga", 1, 2200],
+  sitOnBeanbag: ["down", "sitPhone", 1, 900],
+  feedFish:    ["up", "reach", 1, 600],
+  playMusic:   ["down", "dance", 1, 320, "note", 700],   // the record plays: dance! (style.css: a bounce)
+  grabSnack:   ["up", "reach", 1, 700],
+  sitOnBench:  ["down", "sitRelax"],
+  grillFood:   ["side", "grill", -1, 400, "steam", 700],
+  watchBirds:  ["side", "watch", -1, 900],
+  petDog:      ["up", "pet", 1, 400, "heart", 800],
+  // More furniture actions (2026-12-12): every fun piece has its own
+  playDrums:    ["down", "drums", 1, 180, "note", 600],
+  runTreadmill: ["side", "run", 1, 170],
+  punchBag:     ["side", "punch", 1, 300],              // the bag is on the right
+  makePottery:  ["down", "pottery", 1, 450],
+  warmUp:       ["up", "warm", 1, 700],
+  eatMeal:      ["down", "eat", 1, 800],
+  playChess:    ["down", "chess", 1, 900],
+  dance:        ["down", "dance", 1, 320, "note", 700],
+  stargaze:     ["side", "watch", 1, 900, "sparkle", 1400],
+  spinGlobe:    ["up", "pet", 1, 250],
+  typeLetter:   ["up", "type", 1, 200],
+  petCat:       ["up", "pet", 1, 400, "heart", 800],
+  playWithToys: ["up", "reach", 1, 500],
+  decorateTree: ["up", "reach", 1, 700, "sparkle", 900],
+  shakeGift:    ["down", "gift", 1, 150],
+  shakeGlobe:   ["down", "globe", 1, 200, "sparkle", 700],
+  hugPlush:     ["down", "hug", 1, 600, "heart", 900],
+  admire:       ["up", "stand"],
+  lookAtPhotos: ["up", "stand", 1, 0, "heart", 1100],
+  listenClock:  ["up", "stand"],
   away:        ["up", "stand"],
 };
+
+// The look right now: in bed at night you're asleep (Zzz), not reading (game-clock.js)
+function lookFor(stateName) {
+  if (stateName === "readInBed" && typeof partOfDay === "function" && partOfDay() === "night") {
+    return ["down", "sleep", 1, 1000, "zzz", 1300];
+  }
+  return STATE_LOOKS[stateName] || STATE_LOOKS.idle;
+}
 
 // States where the character is ON a furniture: drawn in front of it
 const ON_FURNITURE = ["readInBed", "readOnChair", "sitOnSofa", "sitOnBeanbag", "doYoga", "sitOnBench"];
@@ -115,9 +110,8 @@ const character = {
   el: null,       // the HTML element
 };
 
-// The character's HTML: a speech bubble and the pixel-art picture
+// The character's HTML: the pixel-art picture (and the crafting tools)
 const characterTemplate = `
-  <div class="bubble"></div>
   <div class="sprite"></div>
   <div class="craft-tools">
     <img class="craft-piece" alt="">
@@ -219,8 +213,22 @@ function drawCharacter(now) {
     const frames = dir === "side" ? ["walkA", "stand"] : ["walkA", "stand", "walkB", "stand"];
     pose = frames[Math.floor(now / FRAME_MS) % frames.length];
   } else {
-    [dir, pose, facing] = STATE_LOOKS[character.state] || STATE_LOOKS.idle;
+    const look = lookFor(character.state);
+    [dir, pose, facing] = look;
     facing = facing || character.facing;
+    // An action pose: 2 frames taking turns ("type:0", "type:1"...), sprites-actions.js
+    if (actionPose(pose)) pose += ":" + (Math.floor(now / (look[3] || 500)) % 2);
+    // Music, typing, running...: the sound goes on while you do it (sound.js ACTION_REPEAT)
+    const repeat = ACTION_REPEAT[character.state];
+    if (repeat && now - (character.lastSound || 0) > repeat[1]) {
+      character.lastSound = now;
+      playSound(repeat[0]);
+    }
+    // Now and then a little effect floats up: ♪, ♥, Zzz, steam (instead of the old emoji balloons)
+    if (look[4] && now - (character.lastEffect || 0) > look[5]) {
+      character.lastEffect = now;
+      floatEffect(look[4]);
+    }
   }
 
   const blinking = now % 3200 < 140;   // close the eyes for a moment every 3.2 s
@@ -233,6 +241,20 @@ function drawCharacter(now) {
   sprite.classList.toggle("flip", dir === "side" && facing === -1);
 }
 
+// A little picture that floats up from the head and fades (style.css .fx).
+// Only while you can see the character (not when it's away).
+function floatEffect(kind) {
+  if (character.state === "away" || character.el.hidden) return;
+  const img = document.createElement("img");
+  img.className = "fx";
+  img.src = effectPicture(kind);   // sprites-actions.js
+  img.style.left = worldX(character.x + (Math.random() * 12 - 6));
+  img.style.top = worldY(character.y - (character.state === "readInBed" ? 30 : 50));
+  img.style.zIndex = 900;
+  document.getElementById("room").appendChild(img);
+  setTimeout(() => img.remove(), 1800);
+}
+
 // ---------------------------------------------------------
 // The state machine
 // ---------------------------------------------------------
@@ -240,13 +262,6 @@ function drawCharacter(now) {
 // Changes the current state. The state name is also a CSS class,
 // so style.css can draw each state differently (e.g. lying in bed).
 function setCharacterState(stateName) {
-  // At the computer for a timed activity? Show 💼 for work, 📚 for study.
-  let bubble = ACTIVITY_BUBBLES[stateName] || "";
-  if (stateName === "useComputer" && state.activity) {
-    bubble = BUSY_BUBBLES[state.activity.type];
-  }
-  character.el.querySelector(".bubble").textContent = bubble;
-
   if (character.state === stateName) return;   // same state
 
   // Leaving an activity? Run its "end" (turn the TV off...).
@@ -335,6 +350,8 @@ function pickWeighted(items) {
     // Sick, exhausted or injured? Resting in bed gets much more likely.
     const feelingBad = ["sick", "exhausted", "injured"].includes(state.health.status);
     if (action === "readInBed" && feelingBad) return 5;
+    // At night (game-clock.js) bed wins most of the time: the character goes to sleep
+    if (action === "readInBed" && partOfDay() === "night") return 8;
 
     const interaction = INTERACTIONS[action];
     return interaction && interaction.weight ? interaction.weight : 1;
@@ -419,6 +436,7 @@ function doActivity(activity, item) {
   const interaction = INTERACTIONS[activity];
   if (interaction && interaction.start) interaction.start(item);
   playActionSound(activity);   // sound.js: the TV turns on, the grill sizzles, the dog barks...
+  character.lastSound = performance.now();   // (the repeat comes a bit later)
   if (interaction && interaction.end) character.onLeave = () => interaction.end(item);
 
   // A fixed time (kicking is quick), or a random one

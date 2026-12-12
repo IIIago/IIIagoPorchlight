@@ -461,13 +461,18 @@ function drawNeighborStanding(roomEl, id, x, y) {
 
 // Your yard: the visitor, near the mailbox
 function drawVisitor(roomEl) {
-  if (state.visitor && visitorHere(state.visitor.id)) drawNeighborStanding(roomEl, state.visitor.id, 400, 252);
+  if (!state.visitor || !visitorHere(state.visitor.id)) return;
+  const el = drawNeighborStanding(roomEl, state.visitor.id, 400, 252);
+  startChore(el, PLAYERS.find((p) => p.id === state.visitor.id), "stand", 400, 252);   // street-life.js: waves hello
 }
 
 // Their yard: the owner is home if they played recently
 function drawYardOwner(roomEl) {
   const house = visitedHouse();   // neighborhood.js
-  if (house && isStreetNeighbor(house.id) && activityStatus(house.lastLogin) === "active") drawNeighborStanding(roomEl, house.id, 260, 256);
+  if (!house || !isStreetNeighbor(house.id) || activityStatus(house.lastLogin) !== "active") return;
+  const player = PLAYERS.find((p) => p.id === house.id);
+  const el = drawNeighborStanding(roomEl, house.id, 260, 256);
+  startChore(el, player, yardChore(player), 260, 256);   // street-life.js: waves, then waters, rakes, grills...
 }
 
 // ---------------------------------------------------------

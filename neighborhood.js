@@ -265,9 +265,8 @@ function drawNeighborhoodExtras(roomEl) {
   STREETS.forEach((street, s) => {
     for (let i = 0; i < 2; i++) {
       const goingLeft = i === 1;
-      const car = document.createElement("img");
-      car.className = "scene-extra car" + (goingLeft ? " left" : "");
-      car.src = carPicture(CAR_COLORS[(s * 2 + i) % CAR_COLORS.length]);
+      const car = carElement(carPicture(CAR_COLORS[(s * 2 + i) % CAR_COLORS.length]));   // street-life.js: headlights at night
+      car.className += " scene-extra car" + (goingLeft ? " left" : "");
       const y = goingLeft ? street.road + 1 : street.road + 15;   // two lanes
       car.style.top = worldY(y);
       car.style.zIndex = y + 14;
@@ -293,6 +292,12 @@ function drawMiniHouse(roomEl, house) {
   el.style.height = worldY(MINI_HOUSE.h);
   el.style.zIndex = pos.y + MINI_HOUSE.h;
   el.style.backgroundImage = "url(" + miniHousePicture(house) + ")";
+  // At night its lit windows glow over the dark map (game-clock.js addGlow)
+  if (lightsAreOn()) {
+    for (const l of lastPictureLights) {
+      addGlow(roomEl, pos.x - MINI_OFFSET + l.x - l.w, pos.y + l.y - l.h, l.w * 3, l.h * 3, "window");
+    }
+  }
   el.title = house.mine ? "Your house" : "Visit " + house.name + " · last login " + timeAgo(house.lastLogin);
   el.addEventListener("click", () => (house.mine ? enterScene("yard") : visitHouse(house.id)));
   roomEl.appendChild(el);
