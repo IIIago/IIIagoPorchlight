@@ -2147,3 +2147,8 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 /* House level (house.js): your house as seen from the map, in My Home › House */
 .house-level { display: flex; gap: 10px; align-items: center; margin: 6px 0; }
 .house-level-pic { width: 116px; height: 96px; image-rendering: pixelated; background: #7cb35b; border-radius: 6px; }
+
+/* S6: the two big scores side by side, with a word each (Home, Street) */
+.hud-scores { display: flex; gap: 4px; }
+.hud-scores .hud-chip small { font-size: 10px; opacity: 0.75; font-weight: 600; }
+.profile-list .profile-group { display: block; margin-top: 6px; font-weight: 700; border-bottom: 1px solid #d6c4a0; }

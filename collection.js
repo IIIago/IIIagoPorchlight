@@ -119,7 +119,7 @@ function rollRareFind(activity, report) {
   const items = RULES.finds.items[activity.trait];
   if (!items) return "";
   const c = state.collection;
-  const chance = getFindChance(getLevel(state.traits[activity.trait]), activity.hours);   // game-rules.js
+  const chance = getFindChance(getLevel(state.traits[activity.trait]), activity.hours) * (1 + foodEffect(activity, "luck"));   // + food.js: chowder
   const pity = c.findLuck + 1 >= RULES.finds.pityTrips;
   if (!pity && Math.random() >= chance) {
     c.findLuck++;
@@ -181,7 +181,9 @@ function claimReward(key) {
   const extras = Object.entries(got).map(([id, n]) => n + " " + thingName(id)).join(", ");
   const master = key === "100";
   showReport({ title: master ? "🏆 " + RULES.collection.title + "!" : "📖 Collection reward!", gains: [], sound: "levelup",
-    notes: [{ text: reward.title + ": +" + reward.gold + " gold" + (extras ? ", " + extras : "") + "." }] });
+    notes: [{ text: reward.title + ": +" + reward.gold + " gold" + (extras ? ", " + extras : "") + "." },
+      { text: "🏠 +" + RULES.home.collectionComfort + " comfort: a collector's home feels special." }] });
+  updateComfortChip();   // home.js: the Home score went up
   notify("📖 Collection reward (" + reward.title + "): +" + reward.gold + " gold" + (extras ? ", " + extras : "") + ".");
   updateCollectionBadge();
 }

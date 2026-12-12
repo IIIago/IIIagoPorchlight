@@ -7,7 +7,7 @@
 //   palette   -> the windows' frame + curtain colors
 // The wall and floor COLORS still come from the color swatches.
 // Some styles are locked: they need a player level, some of the Collection,
-// or dishes cooked (RULES.roomStyles in game-rules.js, whyLocked in unlocks.js).
+// your Cooking level or your house level (RULES.roomStyles in game-rules.js, whyLocked in unlocks.js).
 //
 // Saved in each room: room.look = { wallpaper, floorType, window, palette }
 // The windows keep their shape and colors in their own colors (item.colors.shape...),

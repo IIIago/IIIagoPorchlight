@@ -12,6 +12,7 @@
 
 // Gives hearts for helping someone, and shows it.
 function addFriendship(points) {
+  if (points > 0) points = Math.round(points * (1 + foodNow("hearts")));   // food.js: tea and cookies
   state.friendship += points;
   saveState();
 }

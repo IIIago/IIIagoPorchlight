@@ -241,7 +241,7 @@ function setupDevPanel() {
       <h3>Food</h3>
       <div class="dev-row">
         <button data-action="food-all">+1 of every dish</button>
-        <button data-action="food-cooked">+5 dishes cooked</button>
+        <button data-action="food-cooked">+250 Cooking XP</button>
         <button data-action="food-clear">Stop the dish's bonus</button>
       </div>
 
@@ -339,7 +339,7 @@ function setupDevPanel() {
     else if (data.action === "steps-request") { noteRequestDone(); saveState(); devLog("First steps: +1 request"); }
     else if (data.action === "welcome-reset") { state.welcome = { claimed: 0, lastDay: questDay() }; saveState(); devLog("Welcome week restarted"); }
     else if (data.action === "food-all") { for (const id in RULES.food.dishes) state.food.have[id] = dishCount(id) + 1; saveState(); devLog("Food: +1 of every dish"); }
-    else if (data.action === "food-cooked") { state.food.cooked += 5; saveState(); devLog("Food: " + state.food.cooked + " cooked"); }
+    else if (data.action === "food-cooked") { addTraitXp("cooking", 250); saveState(); devLog("Cooking: level " + getLevel(state.traits.cooking)); }
     else if (data.action === "food-clear") { state.food.eaten = null; saveState(); updateFoodChip(); devLog("Food: no bonus"); }
     else if (data.action === "merchant-come") { state.merchant = null; merchantArrives(); }
     else if (data.action === "merchant-leave") { merchantLeaves(); devLog("Merchant: left"); }

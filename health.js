@@ -85,7 +85,8 @@ function rollHealth(activity) {
     if (status === "motivated" && state.health.status !== "healthy") continue;
 
     // Street lamps (street.js): fewer bad surprises on trips
-    const safer = activity.type === "gather" && status !== "motivated" ? 1 - streetEffect("safeTrips") : 1;
+    const safer = (activity.type === "gather" && status !== "motivated" ? 1 - streetEffect("safeTrips") : 1)
+      * (status !== "motivated" ? 1 - foodEffect(activity, "safe") : 1);   // food.js: a Scrapper's sandwich
     const chance = getRiskChance(status, baseChance, level) * safer;
     const roll = Math.random();
     const happened = roll < chance;

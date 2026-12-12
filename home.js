@@ -30,6 +30,7 @@ function homeReport() {
     state.yard.objects.map((item) => item.type),
     state.pets.map((pet) => ({ species: pet.species, bond: getPetBond(pet.walks || 0) })),   // walks make jobs better
     builtRooms().length - 1,                     // the rooms you built (each adds comfort)
+    state.collection ? state.collection.claimed.length : 0,   // Collection rewards claimed (collection.js)
   );
 }
 
@@ -188,8 +189,9 @@ function updateComfortChip() {
   const chip = document.getElementById("comfort");
   if (!chip) return;
   const comfort = homeReport().comfort;
-  chip.innerHTML = pixelIcon("myhome") + " " + comfort;
-  chip.title = "Comfort " + comfort + ": your home makes +" + comfortPercent(comfort) + "%. Click for My Home.";
+  chip.innerHTML = pixelIcon("myhome") + ` <small>Home</small> ` + comfort;
+  chip.title = "How is your home? Comfort " + comfort + " (your home makes +" + comfortPercent(comfort) + "%)."
+    + " Furniture, sets, rooms, pets and your yard raise it. Click for My Home.";
 }
 
 // ---------------------------------------------------------
@@ -325,15 +327,18 @@ function drawComfortTab(report) {
     }).join("");
   return `
     <div class="comfort-hero">${pixelIcon("myhome", "big")}<div><b>Comfort ${report.comfort}</b>
-      <div class="small">Each point = +1% home production.</div></div></div>
+      <div class="small">How is your home? Your home makes +${comfortPercent(report.comfort)}% because of it.</div></div></div>
     <div class="comfort-parts">
-      <span>🛋️ Room <b>${Math.round(p.room)}</b></span>
+      <span>🛋️ Furniture <b>${Math.round(p.room)}</b></span>
       <span>🌷 Yard <b>${Math.round(p.yard)}</b></span>
       <span>🐾 Pets <b>${p.pets}</b></span>
       <span>✅ Sets <b>${p.sets}</b></span>
+      <span>🏡 Rooms <b>${p.rooms}</b></span>
+      <span>📖 Collection <b>${p.collection}</b></span>
     </div>
     <p class="small">Variety wins: the 1st copy of each thing counts 100%, the 2nd 50%, more copies nothing.
-      Each pet adds ${RULES.home.petComfort}.</p>
+      Each pet adds ${RULES.home.petComfort}, each extra room ${RULES.house.comfortPerRoom},
+      each Collection reward you claim ${RULES.home.collectionComfort}.</p>
     <h3>Best new things for comfort</h3>
     ${ideas || "<p class='small'>You have one of everything. Wow!</p>"}`;
 }

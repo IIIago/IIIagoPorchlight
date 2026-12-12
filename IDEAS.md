@@ -21,7 +21,8 @@ Inspired by what makes idle games (like AFK Arena) fun, but cozy and social:
 - **Your home makes things while you're away** and puts them in a **storage crate** in your yard.
   The crate holds 12 hours (upgradable to 16, 20, 24). When it's full, production stops:
   that's the gentle reason to log in. Morning + evening players never lose anything.
-- **Comfort** (furniture + yard decorations + pets + sets) makes production faster: 1 comfort = +1%.
+- **Comfort** (furniture + yard decorations + pets + sets + rooms + Collection rewards) makes production faster:
+  1 comfort = +0.5% (F7). It's the **Home** score in the top bar (S6).
   Only the 1st copy (100%) and 2nd copy (50%) of each thing count: variety beats spam.
 - **Snowball:** production -> materials -> craft furniture -> more comfort -> faster production.
   Decorating IS getting stronger, and it's also what you show off when friends visit.
@@ -218,6 +219,10 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - New-player notes (2026-12-12): Ana asks your name, one 1-minute first trip, rings on every step (the crate,
   her friend request, Messages), Ana's tips for each new feature, Ana answers questions in Messages
   (scripted), chat and messages from level 1, a cleaner trip screen, "NEW" tags for every unlock.
+- Simplify S6 (2026-12-12): two big scores in the top bar, 🏠 Home (comfort) and ❤️ Street (hearts); every dish
+  does something different (materials, luck, safety, faster crafting, XP, hearts); the "dishes cooked" counter
+  became the Cooking skill; Collection rewards add comfort; the Profile groups My home / My street. Elections,
+  taxes and the city stay (the multiplayer test is coming soon).
 - The game's name is **Porchlight** (2026-12-12): page title, README, save keys (old saves move over once).
 - House levels (2026-12-12): 5 rooms (+ Library), built in order; the first at level 6 for 800 gold (day 3-5),
   then harder. Each room = a house level (Cottage → Mansion) that changes the house outside (yard, visits, map,
@@ -471,23 +476,30 @@ they hate feeling pushed to pay to finish a set.
 - Rare colors and patterns of normal furniture (golden piano, starry carpet) and themed sets
   (Retro, Japanese, Gamer). Finishing a set gives a cosmetic reward. Good for seasonal events.
 
-## Food (built 2026-12-12)
-- Eating is optional: food is a **boost for a trip**, never a hunger bar (no punishment for not eating).
+## Food (built 2026-12-12; every dish different since S6, 2026-12-12)
+- Eating is optional: food is a **boost**, never a hunger bar (no punishment for not eating).
 - **Craft › Kitchen** (opens at player level 3): cook a dish from common materials (no timer, but not while
-  you're out on a trip). Then **eat it before a trip**: +30% materials at its place for 8 game hours.
-  - 🥞 Lumberjack pancakes (crops, flowers) -> the lumber yard
-  - 🍲 Fisher's chowder (fish, crops) -> the pier
-  - 🥪 Scrapper's sandwich (crops, fish, herbs) -> the scrapyard
-  - 🥗 Garden salad (herbs, crops) -> the park
-  - 🥧 Harvest pie (crops, wood, flowers) -> the farm
-  - 🍵 Bargain tea (herbs, crops, flowers) -> the thrift market
-- One dish at a time (eating another one replaces it). The bonus is saved on the trip when it starts.
-  A chip in the top bar shows the dish and the hours left. The trip report says what the dish gave.
-- Dishes cooked unlock the chef hat, the chef jacket and the Bistro curtains.
-- Why in Craft: cooking IS crafting (materials in, a thing out), so no new app. Later a real kitchen:
-  cook at the stove in your kitchen room, dishes that make crafting faster, a "cooking" trait, recipes
-  found on trips, sharing food with friends.
-- Rules: RULES.food. Code: food.js.
+  you're out on a trip). Cooking gives **+50 Cooking XP**. Then **eat it**: it helps for 8 game hours, each dish
+  in its own way:
+  - 🥞 Lumberjack pancakes -> **+30% materials** on trips (any place)
+  - 🍲 Fisher's chowder -> **luck**: rare finds and blueprints twice as likely on trips
+  - 🥪 Scrapper's sandwich -> **safety**: 75% less chance to come back sick, tired or hurt (any activity)
+  - 🥗 Garden salad -> **crafting 30% faster**
+  - 🥧 Harvest pie -> **+25% XP** from study, trips and crafting
+  - 🍵 Bargain tea & cookies -> **+50% hearts** when you help your street
+- **Why (S6):** before, all six dishes were "+30% materials at one place": six versions of the same reward,
+  like the season, mini-game, pet and level bonuses. Now food is a real choice: "what do I need today?" (a long
+  trip for a blueprint -> chowder; a big craft -> salad; a day of helping neighbors -> tea).
+- One dish at a time (eating another one replaces it). The dish is saved on an activity when it STARTS, so a
+  trip keeps its dish; hearts count while the dish lasts. The top bar chip and the trip screen show it, and
+  the report says what it did.
+- **No "dishes cooked" counter any more (S6):** the chef hat (Cooking 2), the Bistro curtains (Cooking 2) and the
+  chef jacket (Cooking 3) need a **Cooking level**, a meter players already know. Old saves: dishes cooked turned
+  into Cooking XP once.
+- Why in Craft: cooking IS crafting (materials in, a thing out), so no new app. Later: cook at the stove in your
+  kitchen room, recipes found on trips, sharing food with friends.
+- Rules: RULES.food (effect + value per dish). Code: food.js (foodEffect), used by activities.js, health.js,
+  blueprints.js, collection.js and ranking.js.
 
 ## Notifications and reports (built 2026-12-11)
 - **Notifications app** (phone, bell icon): keeps the last 50 things that happened (trips, work,
@@ -550,10 +562,11 @@ they hate feeling pushed to pay to finish a set.
 - **Profile:** profession, specialty (your best trait), health, gold, resources, trait levels.
 
 ## Screen layout (HUD)
-- **Top bar (redesigned 2026-12-11): calm, few numbers.** Left = you: your **face** (opens your Profile; the
-  tooltip has your name and job), **gold**, **hearts** (opens the Neighborhood Friend ranking).
-  Right = your home and your day: **comfort**, **health** (with its countdown), **weather** (just the icon,
-  the name in the tooltip), and the **Bag**.
+- **Top bar (redesigned 2026-12-11, S6 2026-12-12): calm, few numbers.** Left = you: your **face** (opens your
+  Profile; the tooltip has your name and job), **gold**, then the game's **two big scores side by side**:
+  🏠 **Home** (comfort: opens My Home) and ❤️ **Street** (hearts: opens the ranking). Their tooltips say what
+  raises them. Right = your day: **health** (with its countdown), the dish you ate, **weather** (just the icon,
+  the name in the tooltip), sound, and the **Bag**.
 - **The Bag:** one button instead of a long row of material chips. It opens a panel with everything you have,
   in groups (Building materials, Nature, Food, Special). Resources show where you need them anyway
   (crafting, quests, market), and the bar won't grow when new materials come. It also fits small screens.
@@ -1299,8 +1312,11 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
    New-player notes (2026-12-12, from the user's playtest): name on arrival, 1-minute first trip, cleaner
        trip screen, rings everywhere, Ana's tips + first-request gift (set + blueprint), Ana in Messages,
        chat at level 1, NEW tags for every unlock. Done 2026-12-12.
-   S6. Simplify: the game's story is "my home and my street". Hide elections, taxes and the city until
-       multiplayer (parked, not deleted). Fewer progress meters; food buffs that do different things.
+   House levels (2026-12-12): 5 rooms, the house grows outside at every level, new customizations. Done.
+   S6. Simplify: the game's story is "my home and my street". Done 2026-12-12: Home + Street scores in the
+       top bar, food that does different things, one meter fewer (dishes cooked -> Cooking skill), the
+       Collection feeds Home, the Profile is grouped. **Changed (user's decision):** elections, taxes and the
+       city are NOT hidden: the multiplayer test version comes soon and they'll be tested there.
    S7. Playtest with friends (F7 part 2). Then the graphics pass. Then multiplayer (F8).
    Later (after the fun pass): new places unlocked by level, a second floor.
    Later (graphics pass): replace the emoji "balloon" actions with real animations (the character really
