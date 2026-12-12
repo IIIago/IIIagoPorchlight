@@ -263,6 +263,16 @@ const PIXEL_ICONS = {
       p.px(x, y, "#ffd93d");
     }
   },
+  street(p) {  // the park: a tree and a bench (street projects, park.js)
+    p.rect(0, 13, 16, 3, "#7cb35b");
+    p.rect(4, 9, 2, 5, "#6d4c33");
+    p.ellipse(5, 6, 5, 5, "#3f7d32");
+    p.ellipse(4, 4, 2, 2, "#5ea04a");
+    p.rect(9, 10, 7, 2, "#a0673a");
+    p.rect(9, 8, 7, 1, "#8b5a2b");
+    p.rect(10, 12, 1, 2, "#3d3d3d");
+    p.rect(14, 12, 1, 2, "#3d3d3d");
+  },
   pharmacy(p) { // a green cross
     p.rect(6, 2, 4, 12, "#2a9d8f");
     p.rect(2, 6, 12, 4, "#2a9d8f");

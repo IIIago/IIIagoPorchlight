@@ -51,10 +51,14 @@ const PHONE_APPS = [
       badge: () => quietCount(unreadIn("Requests")) },                                // grey: never pushy
     { id: "chat",     name: "Chat",     draw: drawChatApp },                           // chat.js
   ] },
-  { id: "city",     name: "City",     icon: "🏙️", unlock: "city", tabs: [
-    { id: "city",      name: "City",      draw: drawCityApp },                         // city.js
+  // The Street app (decided 2026-12-12: was "City"; the id stays "city" so old saves match, and
+  // the phone stays on one page). Street projects first; the city's tabs open later.
+  { id: "city",     name: "Street",   icon: "🌳", pixelIcon: "street", unlock: "street", tabs: [
+    { id: "park",      name: "🌳 Park",   draw: drawParkTab },                         // park.js: street projects
+    { id: "plaque",    name: "🏆 Plaque", draw: drawPlaqueTab },
+    { id: "city",      name: "City",      draw: drawCityApp, unlock: "city" },         // city.js
     { id: "elections", name: "Elections", draw: drawElectionsApp, unlock: "elections" },                  // election.js
-    { id: "ranking",   name: "Ranking",   draw: drawRankingApp },                      // ranking.js
+    { id: "ranking",   name: "Ranking",   draw: drawRankingApp, unlock: "city" },      // ranking.js
   ] },
   { id: "collection", name: "Collection", icon: "📖", unlock: "collection", tabs: [    // collection.js: everything you collected
     { id: "room",  name: "🛋️ Room",  draw: drawCollectionRoom },
@@ -283,7 +287,7 @@ function openApp(appId) {
   const html = `
     <div class="app-bar">
       ${drawBackButton(app)}
-      <h2 class="app-title">${pixelIcon(app.id)} ${app.name}</h2>
+      <h2 class="app-title">${pixelIcon(app.pixelIcon || app.id)} ${app.name}</h2>
     </div>
     ${content}`;
 

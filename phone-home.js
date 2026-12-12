@@ -61,7 +61,7 @@ function drawAppPages() {
     ].join(" ");
     return `
       <button class="app-icon ${classes}" data-app="${id}">
-        <span class="emoji">${pixelIcon(id, "big")}</span>
+        <span class="emoji">${pixelIcon(app.pixelIcon || id, "big")}</span>
         ${APPS_WITH_BADGE.includes(id) ? `<span class="badge" hidden></span>` : ""}
         ${appIsNew(app) ? `<span class="new-tag">NEW</span>` : ""}
         <span class="app-name">${app.name}</span>
