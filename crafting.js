@@ -150,7 +150,9 @@ function craftHours(recipeId) {
 function placeFurniture(recipeId) {
   if (!Object.hasOwn(RULES.crafting.recipes, recipeId) || roomIsFull()) return;
 
-  homeRoom().objects.push(createFurnitureItem(recipeId));
+  const item = createFurnitureItem(recipeId);
+  if (recipeId === "window") applyWindowLook(item, roomLook(homeRoom()));   // room-styles.js
+  homeRoom().objects.push(item);
   saveState();
   drawRoom();
 }
@@ -206,6 +208,7 @@ function createFurnitureItem(recipeId) {
     colors: { ...looks.colors },
   };
 }
+// (A new window gets the room's window shape and curtains: placeFurniture calls applyWindowLook.)
 
 // Finds a free spot on top of a desk or table for a small thing, or null.
 function findTableSpot(sprite) {

@@ -203,6 +203,13 @@ function setupDevPanel() {
         <button data-action="pet-walks">+5 walks (all pets)</button>
       </div>
 
+      <h3>Food</h3>
+      <div class="dev-row">
+        <button data-action="food-all">+1 of every dish</button>
+        <button data-action="food-cooked">+5 dishes cooked</button>
+        <button data-action="food-clear">Stop the dish's bonus</button>
+      </div>
+
       <h3>Wandering merchant</h3>
       <div class="dev-row">
         <button data-action="merchant-come">Merchant now (new deals)</button>
@@ -285,6 +292,9 @@ function setupDevPanel() {
       addTraitXp(traitId, amount);
       devLog(traitId + " +" + amount + " XP -> level " + getLevel(state.traits[traitId]));
     }
+    else if (data.action === "food-all") { for (const id in RULES.food.dishes) state.food.have[id] = dishCount(id) + 1; saveState(); devLog("Food: +1 of every dish"); }
+    else if (data.action === "food-cooked") { state.food.cooked += 5; saveState(); devLog("Food: " + state.food.cooked + " cooked"); }
+    else if (data.action === "food-clear") { state.food.eaten = null; saveState(); updateFoodChip(); devLog("Food: no bonus"); }
     else if (data.action === "merchant-come") { state.merchant = null; merchantArrives(); }
     else if (data.action === "merchant-leave") { merchantLeaves(); devLog("Merchant: left"); }
     else if (data.action === "minigame-again") {

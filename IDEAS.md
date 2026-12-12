@@ -187,6 +187,10 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   and dodge branches, scrapyard: catch, farm: match 3, park: shoo the pests, thrift market: memory pairs); the
   timing game's green zone bug fixed; Marlo the wandering merchant stops by now and then with 3 random deals (swap, buys your extras,
   a special material, sometimes a blueprint).
+- Home styles, food and sounds (2026-12-12): Marlo stands at your door in the yard (click him to trade); room
+  styles in Edit layout (7 wallpapers, 6 floors, 4 window shapes, 7 curtain palettes, some locked); 7 hats and
+  3 new tops, some locked; 6 dishes in Craft › Kitchen, each +30% materials at one place; a sound for every
+  pet, many furniture actions and more (bark, meow, "ah ah!", bubbles, grill, arcade...).
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -268,6 +272,11 @@ Everyone can see each player's **last login** (built). Then, step by step:
   artist, gym lover, bookworm, plant lover, cozy homebody...), each with its own interaction.
 - **Up to 100 furniture in the room**, and as many of each as you want (three chairs is fine).
 - The desk starts clean: the mug and the cactus are their own furniture now.
+- **Room styles (built 2026-12-12):** in Edit layout, under the colors, each room picks a **wallpaper**
+  (stripes, plain, dots, brick, panels, flowers, stars), a **floor** (planks, tiles, carpet, stone, parquet,
+  marble), a **window shape** (classic, cottage, arched, round) and **curtains** (7 frame + curtain palettes).
+  All the room's windows follow its shape and curtains. Some are locked (🔒) and open with player level,
+  the Collection % or dishes cooked: goals to show off. Rules: RULES.roomStyles. Code: room-styles.js.
 
 ## Your yard (street view)
 - A second screen: your house seen from the street, with neighbor houses on the sides,
@@ -316,7 +325,11 @@ Everyone can see each player's **last login** (built). Then, step by step:
   show under the preview, so you never scroll away from your face. The zoom follows the part.
 - **Arrows, not lists:** each part shows ◀ name (3 / 10) ▶, so dozens of options still fit on the phone.
   The Face tab zooms the preview in on the face; the Clothes tab zooms out to the full body.
-- Later: eye colors, several decorations at once, shoes and hats, clothes you buy or craft (the server checks
+- **Hats and locked looks (built 2026-12-12):** 7 hats (beanie, cap, straw hat, headphones, flower crown, chef
+  hat, crown) and 3 new tops (cardigan, trench coat, chef jacket). Some are locked: player level, Collection %
+  or dishes cooked (chef hat = cook 5 dishes). The arrows still show a locked style: it's "tried on" in the
+  preview with a 🔒 and what it needs, but your look doesn't change. Rules: RULES.lockedLooks.
+- Later: eye colors, several decorations at once, shoes, clothes you buy or craft (the server checks
   you own them), more styles of everything.
 
 ## Health states
@@ -391,9 +404,23 @@ they hate feeling pushed to pay to finish a set.
 - Rare colors and patterns of normal furniture (golden piano, starry carpet) and themed sets
   (Retro, Japanese, Gamer). Finishing a set gives a cosmetic reward. Good for seasonal events.
 
-## Food
-- Eating is optional.
-- Eating gives buffs. Details later.
+## Food (built 2026-12-12)
+- Eating is optional: food is a **boost for a trip**, never a hunger bar (no punishment for not eating).
+- **Craft › Kitchen** (opens at player level 3): cook a dish from common materials (no timer, but not while
+  you're out on a trip). Then **eat it before a trip**: +30% materials at its place for 8 game hours.
+  - 🥞 Lumberjack pancakes (crops, flowers) -> the lumber yard
+  - 🍲 Fisher's chowder (fish, crops) -> the pier
+  - 🥪 Scrapper's sandwich (crops, fish, herbs) -> the scrapyard
+  - 🥗 Garden salad (herbs, crops) -> the park
+  - 🥧 Harvest pie (crops, wood, flowers) -> the farm
+  - 🍵 Bargain tea (herbs, crops, flowers) -> the thrift market
+- One dish at a time (eating another one replaces it). The bonus is saved on the trip when it starts.
+  A chip in the top bar shows the dish and the hours left. The trip report says what the dish gave.
+- Dishes cooked unlock the chef hat, the chef jacket and the Bistro curtains.
+- Why in Craft: cooking IS crafting (materials in, a thing out), so no new app. Later a real kitchen:
+  cook at the stove in your kitchen room, dishes that make crafting faster, a "cooking" trait, recipes
+  found on trips, sharing food with friends.
+- Rules: RULES.food. Code: food.js.
 
 ## Notifications and reports (built 2026-12-11)
 - **Notifications app** (phone, bell icon): keeps the last 50 things that happened (trips, work,
@@ -682,7 +709,11 @@ they hate feeling pushed to pay to finish a set.
 - **Settings:** the speaker in the top bar: Music and Sounds volume sliders (0 = off). Saved on this device
   only (its own localStorage key), not in the game save.
 - Browsers only allow sound after the first click, so the music starts then.
-- Later: different music for night, the city and events; a sound for each pet species.
+- **More sounds (2026-12-12):** each pet has its own (dog bark, cat meow, parrot "ah ah!", fish bubbles, bird
+  tweet), and furniture actions too: grill sizzle, arcade beeps, TV, piano, guitar, record player, watering,
+  coffee sip, fridge, ball thud, weights clank, typing, book pages, paint swish, clothes, beanbag poof, lamp
+  click, mail, wind chime... (ACTION_SOUNDS in sound.js). Coins when you trade with Marlo, sizzle when you cook.
+- Later: different music for night, the city and events; footsteps; door sounds.
 
 ## Trip mini-game: "Help out!" (built 2026-12-11, fun pass F3)
 - While you're out on a trip, a **Help out!** button wiggles above the activity card (also in the trip window).
@@ -730,6 +761,9 @@ they hate feeling pushed to pay to finish a set.
   hours you were away count, so you may find Marlo when you come back) and stays **6 game hours**.
   Opens at player level 4 (after the Market). Not during the tutorial.
 - A **🧳 Merchant** button (bottom left, above the room buttons) shows the deals left and the time left; a knock, a notification.
+- **Marlo stands at your door** (2026-12-12): a traveler in a purple feathered hat, grey beard, brown jacket and
+  a big backpack (bedroll, pot, lantern). Click him in the yard to see the deals. In your room, the 🧳
+  button takes you out to him.
 - **3 random deals, each once**, rolled from what's in your bag when Marlo arrives:
   - **Swap** (always one): give some of what you have MOST of, get what you have LEAST of, worth +25%.
   - **Marlo buys**: your extra materials for gold at 1.5 × the Market's sell price (a use for surplus).
@@ -740,7 +774,7 @@ they hate feeling pushed to pay to finish a set.
   "Merchant leaves".
 - Security: deals and trades are in the browser for now. Every trade is checked again (you really have what you
   give), and the save is cleaned on load (bad deals, a visit longer than 6 hours). Later the server rolls deals.
-- Later: Marlo's cart drawn in your yard (graphics pass), a "wish list" you can ask Marlo for, other travelers
+- Later: Marlo's cart next to him (graphics pass), a "wish list" you can ask Marlo for, other travelers
   (a collector who buys rare finds, a seed seller in spring), deals between real players (the Market, step 11).
 
 ## Neighbors with personality (built 2026-12-11, fun pass F4)
@@ -938,6 +972,8 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
        fill each other's quest requests. Live chat, elections and taxes need many players: they come later.
    Then ask again: "is this a game people would want to play?"
    Later (after the fun pass): new places unlocked by level, a second floor.
+   Later (graphics pass): replace the emoji "balloon" actions with real animations (the character really
+   sits, plays, cooks...).
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.
 11. Friends, visits, gifts, craft help, Market (trading between players), trading pets and rare finds.

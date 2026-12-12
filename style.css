@@ -677,6 +677,18 @@ button { font-family: inherit; }
 #edit-colors[hidden] { display: none; }
 .color-row { display: flex; align-items: center; gap: 4px; margin: 2px 0; }
 .color-row span { width: 44px; text-align: left; font-size: 12px; text-transform: capitalize; }
+/* Room styles (room-styles.js): chips with names; 🔒 = locked (the tooltip says what it needs) */
+.style-row { flex-wrap: wrap; max-width: 560px; }
+.style-row > span { width: 58px; }
+.style-chip {
+  display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px; cursor: pointer;
+  font: inherit; font-size: 11px; color: #4a2c17;
+  background: #fff6dc; border: 2px solid #d8b47c; border-radius: 4px;
+}
+.style-chip:hover { background: #ffeab0; }
+.style-chip.chosen { border-color: #e76f51; background: #ffd9a0; }
+.style-chip.locked { opacity: 0.55; cursor: not-allowed; }
+.style-chip i { display: inline-block; width: 8px; height: 10px; border: 1px solid #6b3f1f; }
 
 /* =========================================================
    NAME (Profile app)
@@ -2054,3 +2066,13 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .event-bar span { display: block; height: 100%; background: #f4a261; }
 .event-row { padding: 2px 0; }
 .season-tag { color: #2a9d8f; }
+
+/* =========================================================
+   FOOD (food.js): Craft › Kitchen and the HUD chip
+   ========================================================= */
+#food-chip[hidden] { display: none; }
+#food-chip { cursor: default; }
+.dish-icon { font-size: 30px; width: 44px; text-align: center; }
+.dish-buttons { display: flex; gap: 6px; }
+.dish-buttons .craft-button { flex: 1; }
+.food-now { padding: 4px 6px; background: #eaf6e4; border: 2px solid #9fd17a; border-radius: 4px; }

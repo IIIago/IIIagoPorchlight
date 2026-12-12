@@ -43,6 +43,8 @@ function setupLayout() {
 
   // The color bar: one listener for all its swatches
   document.getElementById("edit-colors").addEventListener("click", (event) => {
+    const style = event.target.closest("[data-style]");
+    if (style) { setRoomStyle(style.dataset.style, style.dataset.id); return drawColorBar(); }   // room-styles.js
     const swatch = event.target.closest("[data-part]");
     if (!swatch) return;
     setSceneColor(swatch.dataset.part, swatch.dataset.color);   // scenes.js
@@ -64,6 +66,7 @@ function drawColorBar() {
     }
     html += `<div class="color-row"><span>${part}</span>${swatches}</div>`;
   }
+  if (currentScene === "room") html += roomStyleRows();   // room-styles.js: wallpaper, floor, window, curtains
   document.getElementById("edit-colors").innerHTML = html;
 }
 

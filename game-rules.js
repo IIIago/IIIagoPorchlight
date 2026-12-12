@@ -987,6 +987,79 @@ const RULES = {
     memory: { seconds: 45, pairs: 8 },
   },
 
+  // WHAT SOME THINGS NEED before you can pick them (2026-12-12): room styles and character looks.
+  // A "need" is one of:
+  //   { level: 5 }       -> your player level
+  //   { collection: 20 } -> % of the Collection found
+  //   { cooked: 5 }      -> dishes you cooked (food.js)
+  // No need = free for everyone.
+
+  // ROOM STYLES (room-styles.js): pick them in Edit layout, for each room.
+  //   wallpaper / floorType -> the pattern (the color comes from the color swatches)
+  //   window  -> the shape of every window in the room
+  //   palette -> the window's frame and curtain colors
+  roomStyles: {
+    wallpaper: {
+      stripes: { name: "Striped" },
+      plain:   { name: "Plain paint" },
+      dots:    { name: "Polka dots" },
+      brick:   { name: "Brick", need: { level: 3 } },
+      panels:  { name: "Wood panels", need: { level: 5 } },
+      flowers: { name: "Flowers", need: { collection: 15 } },
+      stars:   { name: "Starry night", need: { level: 9 } },
+    },
+    floorType: {
+      planks:  { name: "Wood planks" },
+      tiles:   { name: "Checker tiles" },
+      carpet:  { name: "Carpet", need: { level: 3 } },
+      stone:   { name: "Stone", need: { level: 6 } },
+      parquet: { name: "Parquet", need: { collection: 25 } },
+      marble:  { name: "Marble", need: { level: 12 } },
+    },
+    window: {
+      classic: { name: "Classic" },
+      cottage: { name: "Cottage", need: { level: 2 } },
+      arched:  { name: "Arched", need: { level: 5 } },
+      round:   { name: "Round", need: { collection: 30 } },
+    },
+    palette: {
+      coral:  { name: "Coral",  frame: "#f4f1ea", curtain: "#e07a5f" },
+      forest: { name: "Forest", frame: "#8a5a33", curtain: "#6a994e" },
+      ocean:  { name: "Ocean",  frame: "#f4f1ea", curtain: "#3d5a80" },
+      sunny:  { name: "Sunny",  frame: "#2b2d42", curtain: "#e9c46a", need: { level: 4 } },
+      rose:   { name: "Rose",   frame: "#fbe3ea", curtain: "#ef476f", need: { level: 7 } },
+      royal:  { name: "Royal",  frame: "#d4a017", curtain: "#5b3a6e", need: { collection: 50 } },
+      chef:   { name: "Bistro", frame: "#264653", curtain: "#f1faee", need: { cooked: 10 } },
+    },
+  },
+
+  // CHARACTER LOOKS that need something (appearance.js). Everything not listed is free.
+  lockedLooks: {
+    hat: {
+      strawHat: { level: 3 }, headphones: { level: 6 }, flowerCrown: { collection: 20 },
+      chefHat: { cooked: 5 }, crown: { collection: 60 },
+    },
+    top: { cardigan: { level: 4 }, trenchCoat: { level: 7 }, chefJacket: { cooked: 15 } },
+  },
+
+  // FOOD (food.js, 2026-12-12): cook at home (Craft › Kitchen), eat it before a trip.
+  // Every dish helps at ONE place: +bonus materials on trips you START in the next "hours" game hours.
+  // One dish at a time (eating another replaces it). Cooking is quick: no timer, but you must be home.
+  //   cost  -> common materials (never special ones)
+  //   place -> the trip it helps (a gathering trait)
+  food: {
+    bonus: 0.3,
+    hours: 8,
+    dishes: {
+      pancakes: { name: "Lumberjack pancakes", icon: "🥞", place: "woodworking", cost: { crops: 12, flowers: 4 } },
+      chowder:  { name: "Fisher's chowder",    icon: "🍲", place: "fishing",     cost: { fish: 6, crops: 8 } },
+      sandwich: { name: "Scrapper's sandwich", icon: "🥪", place: "recycling",   cost: { crops: 8, fish: 4, herbs: 2 } },
+      salad:    { name: "Garden salad",        icon: "🥗", place: "gardening",   cost: { herbs: 8, crops: 6 } },
+      pie:      { name: "Harvest pie",         icon: "🥧", place: "farming",     cost: { crops: 10, wood: 6, flowers: 2 } },
+      tea:      { name: "Bargain tea & cookies", icon: "🍵", place: "thrifting", cost: { herbs: 6, crops: 6, flowers: 4 } },
+    },
+  },
+
   // THE WANDERING MERCHANT (merchant.js, 2026-12-12): now and then a merchant stops at
   // your door for a few hours with 3 random deals. Each deal can be taken once.
   // It gives the materials you have too much of a use, and brings what you're short of.
@@ -1033,6 +1106,7 @@ const RULES = {
     { id: "study",     level: 2, icon: "study",   name: "Study",           text: "Study on your computer to level up a trait without going out." },
     { id: "collection", level: 2, icon: "collection", name: "Collection",  text: "Everything you can collect: furniture, yard things, pets and rare finds. Fill it for rewards!" },
     { id: "events",    level: 2, icon: "events",  name: "Events",          text: "Quests › Events: seasons and holidays! During Halloween, Christmas and New Year, collect tokens for limited items." },
+    { id: "food",      level: 3, icon: "craft",   name: "Kitchen",         text: "Craft › Kitchen: cook dishes. Each one helps on trips to one place for a few hours!" },
     { id: "market",    level: 3, icon: "market",  name: "Market",          text: "Buy and sell materials. Rich? Buy ready-made furniture." },
     { id: "yard",      level: 3, icon: "craft",   name: "Yard decorations", text: "Craft › Yard: decorate the front of your house." },
     { id: "pets",      level: 4, icon: "pets",    name: "Pets",            text: "Adopt a pet. Pets help at home and on trips." },

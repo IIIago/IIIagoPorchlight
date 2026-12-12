@@ -52,6 +52,10 @@ function startActivity(activity) {
   const now = Date.now();   // milliseconds since 1970: the usual way to store time
   activity.startedAt = now;
   activity.health = state.health.status;   // health.js: the state when you START counts for the reward
+  if (activity.type === "gather") {
+    const dish = dishForTrip(activity.trait);   // food.js: a dish you ate for THIS place?
+    if (dish) activity.food = dish;
+  }
   activity.endsAt = now + activity.hours * RULES.secondsPerGameHour * 1000;
   // The tutorial's first trip and first craft are quick (tutorial.js)
   const cap = tutorialTimeCap(activity);
@@ -115,6 +119,10 @@ function finishActivity() {
     report.xp = { amount: xp, trait: trait.name };
     message = trait.icon + " Back home with " + haulText(haul) + "! +" + xp + " " + trait.name + " XP.";
     levelUp(activity.trait, addTraitXp(activity.trait, xp));
+    if (RULES.food.dishes[activity.food]) {     // food.js: the dish you ate helped
+      const dish = RULES.food.dishes[activity.food];
+      report.notes.push({ text: dish.icon + " " + dish.name + ": +" + Math.round(RULES.food.bonus * 100) + "% materials." });
+    }
     const help = finishMinigame(activity);      // minigame.js: did you play? (a perfect run = a gift)
     if (help) { report.notes.push({ text: help.text }); message += " " + help.text; }
     message += rollTripFinds(activity.trait, activity.hours, walkBonus(activity, "blueprintChance"));   // blueprints.js

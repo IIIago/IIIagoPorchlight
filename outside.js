@@ -84,7 +84,9 @@ function tripRiskHtml(traitId, level) {
 // " · ❄️ Winter +25%" on the season's place (seasons.js), or nothing
 function seasonTag(traitId) {
   const season = RULES.seasons.list[currentSeason()];
-  return seasonBonus(traitId) ? ` <b class="season-tag">${season.icon} ${season.name} +${Math.round(seasonBonus(traitId) * 100)}%</b>` : "";
+  const dish = dishForTrip(traitId) && RULES.food.dishes[dishForTrip(traitId)];   // food.js: the dish you ate helps here
+  const food = dish ? ` <b class="season-tag">${dish.icon} +${Math.round(RULES.food.bonus * 100)}%</b>` : "";
+  return (seasonBonus(traitId) ? ` <b class="season-tag">${season.icon} ${season.name} +${Math.round(seasonBonus(traitId) * 100)}%</b>` : "") + food;
 }
 
 function drawOutsideMenu() {

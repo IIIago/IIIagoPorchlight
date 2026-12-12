@@ -392,6 +392,7 @@ function doActivity(activity, item) {
   // Furniture interactions (interactions.js): start now, end when leaving
   const interaction = INTERACTIONS[activity];
   if (interaction && interaction.start) interaction.start(item);
+  playActionSound(activity);   // sound.js: the TV turns on, the grill sizzles, the dog barks...
   if (interaction && interaction.end) character.onLeave = () => interaction.end(item);
 
   // A fixed time (kicking is quick), or a random one

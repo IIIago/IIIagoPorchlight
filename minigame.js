@@ -73,7 +73,8 @@ function minigamePoints(activity) {
 
 // A trip's materials, with your health AND the mini-game bonus
 function tripHaul(activity) {
-  return applyMinigameBonus(getHealthyHaul(activity.trait, activity.hours), minigamePoints(activity));   // game-rules.js
+  const haul = applyMinigameBonus(getHealthyHaul(activity.trait, activity.hours), minigamePoints(activity));   // game-rules.js
+  return applyTripFood(haul, activity);   // food.js: + the dish you ate before the trip
 }
 
 // Can you play now? Only on a trip, once per trip

@@ -32,6 +32,16 @@ function isUnlocked(id) {
   return playerLevel() >= unlock.level || state.unlocked.includes(id);
 }
 
+// Is a style / look locked? (RULES.roomStyles, RULES.lockedLooks: a "need")
+// Returns "" when you can use it, or what it needs: "Level 5", "Collection 20%", "Cook 5 dishes".
+function whyLocked(need) {
+  if (!need || (DEV_MODE && state.devUnlockAll)) return "";
+  if (need.level && playerLevel() < need.level) return "Level " + need.level;
+  if (need.collection && collectionProgress().percent < need.collection) return "Collection " + need.collection + "%";   // collection.js
+  if (need.cooked && dishesCooked() < need.cooked) return "Cook " + need.cooked + " dishes";                              // food.js
+  return "";
+}
+
 // The next thing you'll unlock (or null when everything is open)
 function nextUnlock() {
   return RULES.unlocks.find((unlock) => !isUnlocked(unlock.id)) || null;

@@ -9,6 +9,8 @@
 // Each deal can be taken once. The deals are rolled when Marlo arrives,
 // from what's in your bag (game-rules.js: getMerchantDeals).
 // Opens at player level 4. The numbers are in game-rules.js (RULES.merchant).
+// Marlo STANDS in your yard, next to the door: click Marlo to see the deals.
+// (The 🧳 button only tells you Marlo is here, and takes you to the yard.)
 //
 // Saved: state.merchant = { until, deals: [{ kind, give, get, blueprint, done }] } or null
 //        state.merchantRolledHour = the last game hour we rolled for a visit
@@ -66,7 +68,8 @@ function merchantArrives() {
   state.merchant = { until: Date.now() + RULES.merchant.stayGameHours * gameHourMsM(), deals, line: pickRandom(MERCHANT_LINES) };
   saveState();
   notify("🧳 " + MERCHANT_NAME + ", a wandering merchant, stopped at your door! " + deals.length + " deals, for " + RULES.merchant.stayGameHours + " hours.");
-  showMessage("🧳 A wandering merchant is at your door! Click the 🧳 button to see the deals.");
+  showMessage("🧳 A wandering merchant is at your door! Go to your yard and click Marlo.");
+  drawSceneIfVisitor();   // neighbors.js: Marlo appears if you're looking at the yard
   playSound("knock");
   setTimeout(() => playSound("knock"), 250);
   devLog("Merchant: " + JSON.stringify(deals));
@@ -76,8 +79,74 @@ function merchantArrives() {
 function merchantLeaves() {
   state.merchant = null;
   saveState();
+  drawSceneIfVisitor();   // Marlo leaves the yard
   closeMerchant();
   updateMerchantButton();
+}
+
+// ---------------------------------------------------------
+// Marlo in your yard (2026-12-12): a traveler with a wide feathered hat,
+// a long coat, a grey beard and a HUGE backpack (a bedroll on top, pots on the sides)
+// ---------------------------------------------------------
+// Marlo's body uses the normal character drawing (sprites-character.js) with this look
+const MERCHANT_LOOK = {
+  skin: "#c68642", hair: "#d9d9d9", hairStyle: "short", face: "oval", eyes: "happy", nose: "button",
+  mouth: "smile", beard: "full", accessory: "none", top: "jacket", shirt: "#7a4b2a", bottom: "cargo", pants: "#4a5a3a",
+};
+const MERCHANT_W = 48;   // the picture: wider and taller than a person (the hat and the backpack)
+const MERCHANT_H = 56;
+let merchantPicture = null;   // made once (the body picture has to load first)
+
+// Makes Marlo's picture: the backpack, then the body, then the hat on top.
+// The body is a picture already, so we wait for it to load, then copy it in.
+function makeMerchantPicture(done) {
+  if (merchantPicture) return done(merchantPicture);
+  const body = new Image();
+  body.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = MERCHANT_W;
+    canvas.height = MERCHANT_H;
+    const ctx = canvas.getContext("2d");
+    const r = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+    // THE BACKPACK (behind): canvas bag, straps, a rolled blanket on top, pots hanging
+    r(6, 18, 36, 26, "#8a6a3e"); r(6, 18, 36, 2, "#a8865a"); r(40, 18, 2, 26, "#6d5230");
+    r(10, 26, 28, 2, "#6d5230"); r(10, 36, 28, 2, "#6d5230");        // straps across
+    r(8, 12, 32, 7, "#b5523b"); r(8, 12, 32, 2, "#d0705a"); r(8, 17, 32, 2, "#8a3b29");   // the bedroll
+    r(2, 28, 6, 6, "#9aa0a6"); r(3, 27, 4, 1, "#c9ced3"); r(4, 34, 2, 2, "#5c6166");    // a pot
+    r(40, 30, 6, 5, "#c08a3e"); r(41, 29, 4, 1, "#e0b060");                         // a lantern
+    // THE BODY (32 × 48), in the middle at the bottom
+    ctx.drawImage(body, 8, 8);
+    // THE HAT: a wide brim at the forehead, a tall crown, a band, and a feather
+    r(6, 9, 36, 3, "#5b3a6e"); r(6, 9, 36, 1, "#7a5491");            // brim
+    r(14, 1, 20, 8, "#5b3a6e"); r(14, 1, 20, 1, "#7a5491"); r(32, 1, 2, 8, "#46295a");    // crown
+    r(14, 6, 20, 2, "#e9c46a");                                        // gold band
+    r(31, 0, 3, 2, "#e76f51"); r(33, 1, 3, 3, "#e76f51"); r(35, 3, 3, 3, "#f4a261");     // feather
+    merchantPicture = canvas.toDataURL();
+    done(merchantPicture);
+  };
+  body.src = getCharacterPicture("down", "stand", false, MERCHANT_LOOK, "healthy");
+}
+
+// Your yard (scenes.js extras): Marlo stands left of the door, on the path
+function drawMerchantInYard(roomEl) {
+  if (!merchantHere()) return;
+  const x = 186, y = 236;   // left of the path, in front of the crate
+  const el = document.createElement("div");
+  el.className = "scene-extra neighbor-standing merchant-standing";
+  el.style.left = worldX(x);
+  el.style.top = worldY(y);
+  el.style.width = worldX(MERCHANT_W);
+  el.style.height = worldY(MERCHANT_H);
+  el.style.zIndex = y + MERCHANT_H;
+  el.title = "Trade with " + MERCHANT_NAME;
+  el.innerHTML = `<span class="neighbor-bubble">🧳</span>`;
+  el.addEventListener("click", () => {
+    if (editingLayout) return;
+    playSound("coins");
+    openMerchant();
+  });
+  makeMerchantPicture((picture) => { el.style.backgroundImage = "url(" + picture + ")"; });
+  roomEl.appendChild(el);
 }
 
 // ---------------------------------------------------------
@@ -117,7 +186,7 @@ function takeDeal(index) {
   deal.done = true;
   saveState();
   updateHud();
-  playSound("coin");
+  playSound("coins");
   notify("🧳 You traded with " + MERCHANT_NAME + ": you got " + got.join(" and ") + ".");
   devLog("Merchant deal " + index + " taken");
   drawMerchant();
@@ -176,7 +245,14 @@ function drawMerchantTimeLeft() {
   el.textContent = "Leaving in " + hours + " hour" + (hours === 1 ? "" : "s") + ".";
 }
 
-// The 🧳 button (bottom left) while the merchant is here, with the time left
+// The 🧳 button (bottom left) while the merchant is here, with the time left.
+// Clicking it takes you to the yard, where Marlo stands (or opens the deals if you're there).
+function merchantButtonClick() {
+  if (currentScene === "yard") return openMerchant();
+  enterScene("yard");   // scenes.js
+  showMessage("🧳 Click Marlo, next to your door, to see the deals.");
+}
+
 function updateMerchantButton() {
   const button = document.getElementById("merchant-button");
   const here = merchantHere();
@@ -184,7 +260,7 @@ function updateMerchantButton() {
   if (here) {
     const hours = Math.ceil((state.merchant.until - Date.now()) / gameHourMsM());
     const open = state.merchant.deals.filter((d) => !d.done).length;
-    const text = "🧳 Merchant · " + open + " deal" + (open === 1 ? "" : "s") + " · " + hours + "h";
+    const text = "🧳 Marlo is at your door · " + open + " deal" + (open === 1 ? "" : "s") + " · " + hours + "h";
     if (button.textContent !== text) button.textContent = text;
     drawMerchantTimeLeft();
   }
@@ -209,7 +285,7 @@ function setupMerchant() {
   state.merchant = ok ? { until: m.until, line: MERCHANT_LINES.includes(m.line) ? m.line : MERCHANT_LINES[0],
     deals: m.deals.map((d) => ({ kind: d.kind, give: d.give, get: d.get, blueprint: d.blueprint, done: d.done === true })) } : null;
 
-  document.getElementById("merchant-button").addEventListener("click", openMerchant);
+  document.getElementById("merchant-button").addEventListener("click", merchantButtonClick);
   document.getElementById("merchant-close").addEventListener("click", closeMerchant);
   document.getElementById("merchant-popup").addEventListener("click", (event) => {
     const button = event.target.closest("[data-deal]");

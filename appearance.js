@@ -39,6 +39,7 @@ const LOOK_OPTIONS = {
   hairStyle: namesOf(HAIRS),
   beard: namesOf(BEARDS),
   accessory: namesOf(ACCESSORIES),
+  hat: namesOf(HATS),
   top: namesOf(TOPS),
   bottom: namesOf(BOTTOMS),
   skin: SKIN_COLORS,
@@ -63,6 +64,7 @@ const LOOK_PARTS = {
     accessory: { name: "Extras",     style: "accessory", zoom: "head" },
   },
   Clothes: {
+    hat:    { name: "Hat",    style: "hat",    zoom: "head" },
     top:    { name: "Top",    style: "top",    color: "shirt", zoom: "body" },
     bottom: { name: "Bottom", style: "bottom", color: "pants", zoom: "body" },
   },
@@ -74,11 +76,22 @@ let lookTab = "Face";
 let lookPart = { Face: "eyes", Clothes: "top" };   // the part open in each tab
 let lastLookZoom = null;
 
-// Is this value allowed for this field?
+// A locked style you're LOOKING at with the arrows (you can see it on you in the preview,
+// but you can't wear it yet): { field, value } or null. Not saved.
+let tryOn = null;
+
+// What a style still needs ("" = you can wear it). RULES.lockedLooks + whyLocked (unlocks.js)
+function lookLocked(field, value) {
+  const locked = RULES.lockedLooks[field];
+  return locked && locked[value] ? whyLocked(locked[value]) : "";
+}
+
+// Is this value allowed for this field? (a real one, and not locked)
 function isAllowedLook(field, value) {
   if (!Object.hasOwn(LOOK_OPTIONS, field)) return false;   // not a real field
   const options = LOOK_OPTIONS[field];
-  return Array.isArray(options) ? options.includes(value) : Object.hasOwn(options, value);
+  const real = Array.isArray(options) ? options.includes(value) : Object.hasOwn(options, value);
+  return real && !lookLocked(field, value);
 }
 
 // Changes one part of the look (if it's allowed) and saves.
@@ -92,14 +105,22 @@ function setLook(field, value) {
 }
 
 // The arrows: the next (step 1) or previous (step -1) style, going round
-// in a circle (after the last comes the first again)
+// in a circle (after the last comes the first again). A LOCKED style is only
+// "tried on" (shown with a lock): your look stays what it was.
 function stepLook(field, step) {
   if (!Object.hasOwn(LOOK_OPTIONS, field) || Array.isArray(LOOK_OPTIONS[field])) return;   // styles only
   if (step !== 1 && step !== -1) return;                     // only one step at a time
   const ids = Object.keys(LOOK_OPTIONS[field]);
-  const now = ids.indexOf(state.character.look[field]);
-  const next = (Math.max(now, 0) + step + ids.length) % ids.length;
-  setLook(field, ids[next]);
+  const from = tryOn && tryOn.field === field ? tryOn.value : state.character.look[field];
+  const next = ids[(Math.max(ids.indexOf(from), 0) + step + ids.length) % ids.length];
+  if (lookLocked(field, next)) { tryOn = { field, value: next }; return; }
+  tryOn = null;
+  setLook(field, next);
+}
+
+// The look with the style you're trying on (for the preview)
+function previewLook() {
+  return tryOn ? { ...state.character.look, [tryOn.field]: tryOn.value } : state.character.look;
 }
 
 // ---------------------------------------------------------
@@ -110,14 +131,16 @@ function stepLook(field, step) {
 function drawStepRow(title, field) {
   const options = LOOK_OPTIONS[field];
   const ids = Object.keys(options);
-  const current = Object.hasOwn(options, state.character.look[field]) ? state.character.look[field] : ids[0];
+  const looking = tryOn && tryOn.field === field ? tryOn.value : state.character.look[field];
+  const current = Object.hasOwn(options, looking) ? looking : ids[0];
+  const locked = lookLocked(field, current);
   return `
     <div class="look-step">
       <button class="step-arrow" data-look-step="${field}" data-step="-1" title="Previous">${pixelIcon("arrow")}</button>
       <div class="step-label">
         <span class="small">${title}</span>
-        <b>${options[current]}</b>
-        <span class="small">${ids.indexOf(current) + 1} / ${ids.length}</span>
+        <b>${locked ? "🔒 " : ""}${options[current]}</b>
+        <span class="small">${locked ? "Needs: " + locked : ids.indexOf(current) + 1 + " / " + ids.length}</span>
       </div>
       <button class="step-arrow" data-look-step="${field}" data-step="1" title="Next">${pixelIcon("arrow", "flip")}</button>
     </div>`;
@@ -151,7 +174,7 @@ function drawAppearanceApp() {
     }, 30);
   }
   lastLookZoom = zoom;
-  const preview = getCharacterPicture("down", "stand", false);
+  const preview = getCharacterPicture("down", "stand", false, previewLook());   // a locked style you try on shows too
 
   const tabs = Object.keys(LOOK_PARTS).map((tab) =>
     `<button class="look-tab ${tab === lookTab ? "chosen" : ""}" data-look-tab="${tab}">${tab}</button>`).join("");
@@ -162,7 +185,7 @@ function drawAppearanceApp() {
   const wearsDress = TOPS[state.character.look.top] && TOPS[state.character.look.top].skirt;
   let controls = "";
   if (partId === "bottom" && wearsDress) {
-    controls = `<p class="small look-note">The dress covers the bottom.</p>`;   // nothing to choose
+    controls = `<p class="small look-note">Your ${TOPS[state.character.look.top].name.toLowerCase()} covers the bottom.</p>`;   // nothing to choose
   } else {
     if (part.style) controls += drawStepRow(part.name, part.style);
     if (part.color) controls += drawColorRow(part.style ? "Color" : part.name, part.color);
@@ -177,12 +200,26 @@ function drawAppearanceApp() {
     ${controls}`;
 }
 
+// SECURITY: on load, any look that isn't allowed (not a real style, or locked) goes back
+// to the default (main.js calls this after the Collection and food are loaded)
+function checkLook() {
+  const fresh = { hat: "none", top: "tshirt", accessory: "none" };
+  for (const field of Object.keys(LOOK_OPTIONS)) {
+    const value = state.character.look[field];
+    if (!isAllowedLook(field, value)) {
+      const options = LOOK_OPTIONS[field];
+      state.character.look[field] = fresh[field] || (Array.isArray(options) ? options[0] : Object.keys(options)[0]);
+    }
+  }
+}
+
 // The phone's click listener sends Appearance clicks here
 function appearanceClick(event) {
   const step = event.target.closest("[data-look-step]");
   const tab = event.target.closest("[data-look-tab]");
   const chip = event.target.closest("[data-look-part]");
   if (step) stepLook(step.dataset.lookStep, Number(step.dataset.step));
+  if (tab || chip) tryOn = null;   // another part: stop trying on
   if (tab && Object.hasOwn(LOOK_PARTS, tab.dataset.lookTab)) lookTab = tab.dataset.lookTab;
   if (chip && Object.hasOwn(LOOK_PARTS[lookTab], chip.dataset.lookPart)) lookPart[lookTab] = chip.dataset.lookPart;
   if (step || tab || chip) refreshPhone();

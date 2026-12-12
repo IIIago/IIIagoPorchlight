@@ -108,7 +108,61 @@ const SOUNDS = {
   },
   // The tutorial neighbor "talks": 3 soft random blips
   blip:    (t) => [0, 1, 2].forEach((i) => tone(noteHz([74, 76, 79, 81, 84][Math.floor(Math.random() * 5)]), t + i * 0.07, 0.06, { volume: 0.04 })),
+
+  // ---------- PETS (2026-12-12): click a pet ----------
+  // Woof woof: a low buzzy drop + a puff of noise, twice
+  bark:    (t) => [0, 0.22].forEach((d) => {
+    tone(420, t + d, 0.13, { type: "square", volume: 0.045, slideTo: 210 });
+    noiseHit(t + d, 0.08, { filter: "bandpass", freq: 700, volume: 0.06 });
+  }),
+  // Meow: up, then down ("mi-aaow")
+  meow:    (t) => { tone(620, t, 0.18, { type: "triangle", volume: 0.06, slideTo: 980 }); tone(980, t + 0.17, 0.35, { type: "triangle", volume: 0.06, slideTo: 520 }); },
+  // The parrot: "ah ah!" (two short scratchy calls)
+  squawk:  (t) => [0, 0.2].forEach((d) => { tone(1150, t + d, 0.12, { type: "sawtooth", volume: 0.035, slideTo: 820 }); noiseHit(t + d, 0.1, { filter: "highpass", freq: 2500, volume: 0.03 }); }),
+  // Fish: little bubbles going up (higher and higher)
+  bubbles: (t) => [0, 0.1, 0.17, 0.3].forEach((d, i) => tone(500 + i * 180 + Math.random() * 80, t + d, 0.07, { volume: 0.06, slideTo: 1100 + i * 200 })),
+  // Little bird: three quick chirps
+  tweet:   (t) => [0, 0.11, 0.2].forEach((d) => tone(2900 + Math.random() * 400, t + d, 0.06, { volume: 0.04, slideTo: 3900 })),
+
+  // ---------- FURNITURE (2026-12-12): when the character uses it ----------
+  sizzle:  (t) => { noiseHit(t, 1.4, { filter: "highpass", freq: 4000, volume: 0.05 }); noiseHit(t + 0.3, 0.9, { filter: "highpass", freq: 6000, volume: 0.035 }); },
+  arcade:  (t) => { arpeggio([76, 79, 84, 88], t, 0.06, { type: "square", volume: 0.025, dur: 0.07 }); tone(noteHz(64), t + 0.3, 0.25, { type: "square", volume: 0.02, slideTo: noteHz(52) }); },
+  tvOn:    (t) => { noiseHit(t, 0.25, { filter: "highpass", freq: 3000, volume: 0.035 }); tone(noteHz(79), t + 0.25, 0.15, { volume: 0.04 }); },
+  piano:   (t) => [72, 76, 79, 76, 81].forEach((n, i) => tone(noteHz(n), t + i * 0.2, 0.6, { type: "triangle", volume: 0.05, attack: 0.01 })),
+  guitar:  (t) => [55, 59, 62, 67, 71].forEach((n, i) => tone(noteHz(n), t + i * 0.03, 0.9, { type: "triangle", volume: 0.04, attack: 0.003 })),
+  record:  (t) => { for (let i = 0; i < 6; i++) noiseHit(t + Math.random() * 0.6, 0.02, { filter: "highpass", freq: 5000, volume: 0.04 }); arpeggio([67, 71, 74, 79], t + 0.4, 0.18, { type: "triangle", volume: 0.035, dur: 0.4 }); },
+  water:   (t) => noiseHit(t, 1.2, { filter: "bandpass", freq: 2400, sweepTo: 1600, volume: 0.04 }),
+  sip:     (t) => noiseHit(t, 0.35, { filter: "bandpass", freq: 900, sweepTo: 600, volume: 0.05 }),
+  fridge:  (t) => { tone(110, t, 0.6, { volume: 0.04 }); tone(2200, t + 0.4, 0.15, { type: "triangle", volume: 0.03 }); tone(2600, t + 0.5, 0.15, { type: "triangle", volume: 0.025 }); },
+  thud:    (t) => { tone(140, t, 0.15, { volume: 0.12, slideTo: 70 }); noiseHit(t, 0.06, { freq: 400, volume: 0.08 }); },
+  clank:   (t) => { tone(1800, t, 0.25, { type: "triangle", volume: 0.03 }); tone(2700, t, 0.2, { type: "triangle", volume: 0.02 }); noiseHit(t, 0.05, { filter: "highpass", freq: 3000, volume: 0.05 }); },
+  typing:  (t) => { for (let i = 0; i < 7; i++) noiseHit(t + i * 0.08 + Math.random() * 0.03, 0.025, { filter: "highpass", freq: 3500, volume: 0.05 }); },
+  page:    (t) => noiseHit(t, 0.25, { filter: "highpass", freq: 2500, sweepTo: 5000, volume: 0.04 }),
+  swish:   (t) => noiseHit(t, 0.3, { filter: "bandpass", freq: 1500, sweepTo: 3500, volume: 0.04 }),
+  poof:    (t) => noiseHit(t, 0.35, { freq: 500, sweepTo: 200, volume: 0.08 }),
+  chime:   (t) => [84, 88].forEach((n, i) => tone(noteHz(n), t + i * 0.15, 1.2, { volume: 0.03, attack: 0.01 })),
+  yawn:    (t) => tone(300, t, 0.8, { type: "triangle", volume: 0.03, slideTo: 180, attack: 0.15 }),
+  mail:    (t) => { tone(1300, t, 0.12, { type: "triangle", volume: 0.04 }); noiseHit(t + 0.1, 0.2, { filter: "highpass", freq: 3000, volume: 0.03 }); },
+  coins:   (t) => [0, 0.06, 0.13].forEach((d) => tone(2400 + Math.random() * 600, t + d, 0.1, { type: "triangle", volume: 0.035 })),
 };
+
+// Which sound each furniture action makes (character.js plays it when the action starts).
+// An action that's missing here is quiet.
+const ACTION_SOUNDS = {
+  watchTV: "tvOn", playArcade: "arcade", playPiano: "piano", playGuitar: "guitar", playMusic: "record",
+  grillFood: "sizzle", waterPlants: "water", drinkCoffee: "sip", grabSnack: "fridge", kickBall: "thud",
+  liftWeights: "clank", useComputer: "typing", browseBooks: "page", readOnChair: "page", readInBed: "yawn",
+  paint: "swish", changeClothes: "rustle", sitOnSofa: "poof", sitOnBeanbag: "poof", doYoga: "chime",
+  feedFish: "bubbles", watchBirds: "tweet", petDog: "bark", checkMail: "mail", useLamp: "click", sitUnderTree: "rustle",
+};
+
+// Which sound each pet makes when you pet it (pets.js)
+const PET_SOUNDS = { dog: "bark", cat: "meow", parrot: "squawk", fish: "bubbles", bird: "tweet" };
+
+// A furniture action's sound. Only when you can SEE it (the scene where the character is).
+function playActionSound(action) {
+  if (ACTION_SOUNDS[action]) playSound(ACTION_SOUNDS[action]);
+}
 
 // A neighbor "talking": 3 soft blips around their note, at their speed (neighbors.js)
 function playBlips(note, gap) {
