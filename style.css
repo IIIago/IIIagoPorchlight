@@ -2120,3 +2120,6 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .street-sprite { position: absolute; background-size: 100% 100%; image-rendering: pixelated; pointer-events: none; }
 .street-sprite.lit { filter: drop-shadow(0 0 4px #ffd93d); }
 .quest-card.chosen-vote { outline: 3px solid #e09f3e; }
+
+/* Neighbors who play (npcs.js) */
+.quest-card.waiting { opacity: 0.7; border-style: dashed; }

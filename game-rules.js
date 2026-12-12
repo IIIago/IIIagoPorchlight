@@ -703,6 +703,24 @@ const RULES = {
     },
   },
 
+  // NEIGHBORS WHO PLAY (npcs.js, social core step S5): the made-up neighbors act like real players.
+  //   levelUpDays   -> a neighbor gets +1 level in their specialty every this many game days (max 10)
+  //   requestHours  -> when each of the 3 daily requests is posted (game hours after the 4am reset)
+  //   giftChance    -> each new day: the chance a friend (friendship level 1+) sends you a gift
+  //   giftAmount    -> [base, + per friendship level] of their specialty's material
+  //   trades        -> offers per day; you get "bonus" more value than you give (a good deal)
+  //   ask           -> you post "I need 20 cloth": a neighbor delivers it for this share of the
+  //                    Market price, after waitHours [min, max]
+  npcs: {
+    levelUpDays: 6,
+    maxLevel: 10,
+    requestHours: [0, 4, 9],
+    giftChance: 0.5,
+    giftAmount: [4, 3],
+    trades: { perDay: 2, amount: [10, 20], bonus: 0.2 },
+    ask: { amounts: [10, 20, 40], priceShare: 0.8, waitHours: [1, 3] },
+  },
+
   // HIRE A HELPER: you hire a specialist to build what you can't (hire.js, S2 part 2)
   // You pay the materials + a tip when you post (held, never lost: refunded if nobody comes).
   //   tipSteps     -> the tips you can offer: the minimum (helpJobs.minTipPerHour) × these
