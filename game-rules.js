@@ -48,6 +48,14 @@ const RULES = {
     giftsPerDay: 5,
     maxGiftAmount: 20,
     mailboxKept: 50,      // wrapped gifts waiting in your save (the server keeps 50 too)
+    // THE SHARED REQUEST BOARD (M4, supabase/04-requests.sql has the same numbers):
+    //   "Ask the street" goes to your FRIENDS first; after requestFriendsHours (game hours)
+    //   a made-up neighbor brings it instead. A friend who brings it gets the reward (never
+    //   more than the fair price: askPrice in npcs.js) + fillHearts Street hearts.
+    requestFriendsHours: 6,
+    maxRequestAmount: 40,
+    fillsPerDay: 10,
+    fillHearts: 2,
     giftNotes: ["A little something for you!", "Thank you!", "For your next build!",
       "Happy holidays!", "You're the best neighbor!", "Welcome to the street!"],
   },

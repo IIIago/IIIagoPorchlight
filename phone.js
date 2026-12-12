@@ -45,6 +45,12 @@ const PHONE_APPS = [
     { id: "requests", name: "Requests",    draw: drawFriendRequests, badge: () => redBadge(pendingRequests()) },
     { id: "search",   name: "Find people", draw: drawSearchApp },                      // search.js
   ] },
+  // Real friends (online play): kept apart from the made-up neighbors (porch.js, 2026-12-12)
+  { id: "porch",    name: "Porch",    icon: "🏮", tabs: [
+    { id: "needs",   name: "💌 Needs",   draw: () => drawPorchNeeds(),
+      badge: () => redBadge(onFriendStreet() ? fillableRequests() : 0) },
+    { id: "friends", name: "👥 Friends", draw: () => drawPorchFriends() },
+  ] },
   { id: "messages", name: "Messages", icon: "✉️", tabs: [
     { id: "Inbox",    name: "Inbox",    draw: () => drawMessagesApp("Inbox"),          // messages.js
       badge: () => redBadge(unreadIn("Inbox")) },
@@ -66,8 +72,12 @@ const PHONE_APPS = [
     { id: "yard",  name: "🌳 Yard",  draw: drawCollectionYard },
     { id: "pets",  name: "🐾 Pets",  draw: drawCollectionPets },
     { id: "finds", name: "✨ Finds", draw: drawCollectionFinds } ] },
-  { id: "looks",    name: "Appearance", icon: "👕", draw: drawAppearanceApp },
-  { id: "profile",  name: "Profile",  icon: "👤", draw: drawProfileApp },
+  // "Me": your looks and your profile in one app (2026-12-12, so the Porch app fits on one page).
+  // The id stays "looks" so the tutorial's arrow and old saves still find it.
+  { id: "looks",    name: "Me",       icon: "👤", pixelIcon: "profile", tabs: [
+    { id: "looks",   name: "👕 Looks",   draw: drawAppearanceApp },     // appearance.js
+    { id: "profile", name: "👤 Profile", draw: drawProfileApp },
+  ] },
 ];
 
 // The tab open in each app with tabs, e.g. { city: "ranking" }.
@@ -163,6 +173,7 @@ function setupPhone() {
     collectionClick(event);                                                 // collection.js: claim rewards
     eventsClick(event);                                                     // seasons.js: gift, goals, limited items
     questsClick(event);                                                     // quests.js
+    if (openAppId === "porch") porchClick(event);                           // porch.js: real friends
     notificationsClick(event);                                              // notifications.js
     marketClick(event);                                                     // market.js: the shop
     const medicineButton = event.target.closest("[data-medicine]");

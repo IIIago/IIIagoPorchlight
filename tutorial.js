@@ -236,7 +236,7 @@ const TUTORIAL_STEPS = [
     target: () => messageTarget(tutorialGuide().id),
     done: () => conversation(tutorialGuide().id).some((m) => m.from === "me") },
   { id: "looks", next: "I will!",
-    text: () => `What a busy first day! Whenever you like, try new clothes: <b>Appearance</b> changes your hair, face and outfit, and new styles open as you play (look for <b>NEW</b>).`,
+    text: () => `What a busy first day! Whenever you like, try new clothes: the <b>Me</b> app changes your hair, face and outfit, and new styles open as you play (look for <b>NEW</b>).`,
     target: () => appTarget("looks") },
   { id: "quests", skipIf: () => !isUnlocked("quests"),
     text: () => "Last thing: open <b>Quests</b>. Neighbors post requests on the <b>Board</b>. Finish your <b>first request</b> and I'll have another gift for you 🎁",

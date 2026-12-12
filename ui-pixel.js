@@ -255,6 +255,15 @@ const PIXEL_ICONS = {
     p.rect(8, 9, 6, 6, "#e76f51");
     p.ellipse(11, 5, 3, 3, "#c68b59");
   },
+  porch(p) {   // a glowing porch lantern: real friends (porch.js)
+    p.ellipse(8, 9, 7, 7, "#ffe9a8");   // the warm glow around it
+    p.rect(7, 0, 2, 2, "#4a3527");      // the hook
+    p.rect(5, 2, 6, 2, "#4a3527");      // the roof
+    p.rect(5, 4, 6, 8, "#4a3527");      // the frame...
+    p.rect(6, 5, 4, 6, "#ffc93c");      // ...and the light inside
+    p.rect(7, 6, 2, 3, "#fff4c2");      // the flame
+    p.rect(4, 12, 8, 2, "#4a3527");     // the base
+  },
   city(p) {    // buildings
     p.rect(1, 6, 5, 9, "#6c757d");
     p.rect(6, 2, 5, 13, "#8d99ae");

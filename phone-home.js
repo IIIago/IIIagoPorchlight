@@ -18,7 +18,7 @@ const APP_PAGE_BAR = 34;     // the arrows and dots under the icons
 
 // Raise this number when the DEFAULT order changes (phone.js PHONE_APPS):
 // saves with an older number get the new default order once.
-const PHONE_LAYOUT_VERSION = 2;
+const PHONE_LAYOUT_VERSION = 3;   // 3: the Porch app (real friends)
 
 let phonePage = 0;           // the page you're looking at
 let arrangingApps = false;   // edit mode on?
@@ -26,7 +26,7 @@ let pickedApp = null;        // edit mode: the app clicked first (click another 
 let appDrag = null;          // the app being dragged: { id, x, y, moving, ghost, arrow, arrowSince }
 
 // Apps with a red number on their icon
-const APPS_WITH_BADGE = ["messages", "friends", "quests", "notifications", "collection"];
+const APPS_WITH_BADGE = ["messages", "friends", "porch", "quests", "notifications", "collection"];
 
 // How many apps fit on one page (3 per row, as many rows as fit)
 function appsPerPage() {
@@ -93,6 +93,7 @@ function drawAppPages() {
 
   updateMessageBadges();      // messages.js: the unread numbers
   updateQuestBadge();         // quests.js: requests you can deliver now
+  updatePorchBadge();         // porch.js: friends' requests you can fill
   updateNotificationBadge();  // notifications.js: ones you haven't seen
   updateCollectionBadge();    // collection.js: rewards waiting to be claimed
 }

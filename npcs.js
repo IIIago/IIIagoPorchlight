@@ -196,9 +196,22 @@ function postAsk(thing, amount) {
   saveState();
   updateHud();
   notify("📌 You asked the street: \"I need " + amount + " " + thingName(thing) + "!\" (" + price + " gold, held until someone brings it)");
+  postAskOnline(state.npcs.ask);   // street-requests.js: your friends see it first (if you have some)
 }
 
+// Cancels your request (gold back). On the street board it asks the server first:
+// only if no friend took it already (street-requests.js). Offline: right away.
 function cancelAsk() {
+  const ask = state.npcs.ask;
+  if (!ask) return Promise.resolve();
+  if (!ask.serverId) return Promise.resolve(refundAsk());
+  return cancelAskOnline(ask).then((cancelled) => {
+    if (cancelled) refundAsk();
+    else if (state.npcs.ask && state.npcs.ask.friendTook) showMessage("📦 A friend already took your request: it's on its way!");
+  });
+}
+
+function refundAsk() {
   if (!state.npcs.ask) return;
   addGold(state.npcs.ask.price);
   state.npcs.ask = null;
@@ -211,6 +224,7 @@ function cancelAsk() {
 function checkAsk() {
   const ask = state.npcs.ask;
   if (!ask || Date.now() < ask.acceptAt) return;
+  if (!readyForNeighbor(ask)) return;   // street-requests.js: still on the street board, or a friend took it
   const helper = askHelper(ask.thing);
   if (!helper) return;
   addResource(ask.thing, ask.amount);
@@ -246,7 +260,7 @@ function drawNpcBoardSection() {
   let askHtml;
   if (ask) {
     askHtml = `<div class="quest-card"><b>📌 You asked: ${ask.amount} ${thingName(ask.thing)}</b>
-      <div class="small">Waiting for a neighbor... (${ask.price} gold held)</div>
+      <div class="small">${ask.friendTook ? "A friend is bringing it!" : ask.serverId ? "Your friends see it first. If nobody brings it soon, a neighbor will." : "Waiting for a neighbor..."} (${ask.price} gold held)</div>
       <button class="link-button" data-ask-cancel>Cancel (gold back)</button></div>`;
   } else {
     const things = askableThings().map((t) => `<button class="look-chip ${t === askThing ? "chosen" : ""}" data-ask-thing="${t}" title="${thingName(t)}${isRare(t) ? " (rare: a specialist neighbor finds it)" : ""}">${isRare(t) ? "💎" : ""}${pixelIcon(t)}</button>`).join("");
@@ -278,7 +292,7 @@ function npcBoardClick(event) {
   if (thing && askableThings().includes(thing.dataset.askThing)) askThing = thing.dataset.askThing;
   if (amount && askAmounts(askThing).includes(Number(amount.dataset.askAmount))) askAmount = Number(amount.dataset.askAmount);
   if (post) postAsk(askThing, askAmount);
-  if (cancel) cancelAsk();
+  if (cancel) cancelAsk().then(() => { if (openAppId === "quests") refreshPhone(); });
   if ((trade || thing || amount || post || cancel) && openAppId === "quests") refreshPhone();
 }
 
@@ -325,6 +339,11 @@ function setupNpcs() {
     trades: tradesOk ? { day: t.day, done: t.done.slice() } : { day: null, done: [] },
     ask: askOk ? a : null,
   };
+  // The street board (street-requests.js): an id from the server, and "a friend took it"
+  if (state.npcs.ask) {
+    if (!Number.isInteger(state.npcs.ask.serverId)) delete state.npcs.ask.serverId;
+    state.npcs.ask.friendTook = state.npcs.ask.friendTook === true && !!state.npcs.ask.serverId;
+  }
   checkTradeDay();
   document.getElementById("phone-screen").addEventListener("click", npcBoardClick);
 }
