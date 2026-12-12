@@ -70,83 +70,66 @@ function drawNeighborhoodPicture(weather, parkStage = 5) {
 
 // ---------------------------------------------------------
 // A MINI HOUSE: 88 × 96 pixels. The house on top, its front lawn below.
-//   house = { colors, decorations, leaves, damage } (neighborhood.js)
+//   house = { colors, houseLevel, houseStyle, decorations, leaves, damage } (neighborhood.js)
 // ---------------------------------------------------------
-const MINI_HOUSE = { w: 88, h: 96 };
+const MINI_HOUSE = { w: 116, h: 96 };   // (116: room for a mansion's wings. The cottage is 88 wide in the middle)
 
 function miniHousePicture(house) {
+  const look = houseLook(house);   // house-look.js: level, siding, roof style, scaffolding
   // The picture's "key" lists everything that changes how it looks,
   // so a new roof color or a new tree draws a new picture
   const decorKey = house.decorations.map((d) => d.type + JSON.stringify(d.colors) + Math.round(d.x / 40)).join(",");
-  const key = ["mini", house.colors.walls, house.colors.roof, house.colors.door, house.leaves, house.damage, decorKey].join("|");
+  const key = ["mini", look.walls, look.roof, look.door, look.level, look.siding, look.roofStyle, look.building, house.leaves, house.damage, decorKey].join("|");
+  const o = MINI_OFFSET;   // the cottage starts this far from the left
 
   return cachedPicture(key, MINI_HOUSE.w, MINI_HOUSE.h, (p) => {
-    const c = house.colors;
-    // Chimney, then the roof over it
-    p.rect(60, 4, 8, 16, "#a65a3c");
-    p.rect(59, 2, 10, 3, "#6d3d28");
-    drawRoof(p, 44, 8, 34, 12, 42, c.roof);
-    // Walls with siding, corner trims, foundation
-    p.rect(6, 37, 76, 36, c.walls);
-    for (let y = 40; y < 72; y += 4) p.rect(6, y, 76, 1, shade(c.walls, -0.1));
-    p.rect(6, 37, 2, 36, "#f4f1ea");
-    p.rect(80, 37, 2, 36, "#e3ddd0");
-    p.rect(6, 71, 76, 3, shade(c.walls, -0.35));
-    // Two windows and the door
-    for (const x of [12, 62]) {
-      p.rect(x, 44, 14, 12, "#f4f1ea");
-      p.rect(x + 2, 46, 10, 8, "#7fbfdc");
-      p.rect(x + 2, 46, 10, 2, "#a8d8ee");
-      p.rect(x + 6, 44, 2, 12, "#f4f1ea");
-    }
-    p.rect(37, 50, 14, 24, "#f4f1ea");
-    p.rect(39, 52, 10, 22, c.door);
-    p.rect(39, 52, 2, 22, shade(c.door, 0.15));
-    p.px(47, 63, "#d4a017");
+    drawMiniHouseBody(p, look);   // house-look.js: walls, roof, windows, door, wings, tower...
     // Front step and a path to the sidewalk
-    p.rect(35, 74, 18, 3, "#c4beb3");
-    for (let i = 0; i < 4; i++) p.rect(i % 2 ? 42 : 39, 78 + i * 5, 7, 3, "#d6cfc2");   // stepping stones
+    p.rect(o + 35, 74, 18, 3, "#c4beb3");
+    for (let i = 0; i < 4; i++) p.rect(o + (i % 2 ? 42 : 39), 78 + i * 5, 7, 3, "#d6cfc2");   // stepping stones
     // Mailbox
-    p.rect(70, 82, 2, 8, "#6b6b6b");
-    p.rect(67, 79, 8, 4, "#3d5a80");
+    p.rect(o + 70, 82, 2, 8, "#6b6b6b");
+    p.rect(o + 67, 79, 8, 4, "#3d5a80");
 
     // The owner's decorations, tiny, on the front lawn (their x in the yard -> x here)
     for (const d of house.decorations.slice(0, 10)) drawMiniDecoration(p, d);
 
     // Fallen leaves: orange dots (you can see who needs help cleaning!)
     for (let i = 0; i < house.leaves; i++) {
-      const x = 4 + Math.floor(hash(i * 4.3 + 1) * 80), y = 78 + Math.floor(hash(i * 2.9 + 1) * 16);
+      const x = 4 + Math.floor(hash(i * 4.3 + 1) * 108), y = 78 + Math.floor(hash(i * 2.9 + 1) * 16);
       p.rect(x, y, 2, 1, LEAF_COLORS[i % LEAF_COLORS.length]);
     }
 
     // Hurricane: holes in the roof and a boarded window (before the outline)
     if (house.damage === "hurricane") {
       for (const [x, y] of [[24, 20], [50, 14], [58, 26]]) {
-        p.rect(x, y, 8, 5, "#2b1d14");
-        p.rect(x + 3, y, 1, 5, "#8b5a2b");
+        p.rect(o + x, y, 8, 5, "#2b1d14");
+        p.rect(o + x + 3, y, 1, 5, "#8b5a2b");
       }
       for (let i = 0; i < 14; i++) {
-        p.px(12 + i, 44 + Math.floor(i * 0.8), "#b08355");
-        p.px(12 + i, 55 - Math.floor(i * 0.8), "#c2945f");
+        p.px(o + 12 + i, 44 + Math.floor(i * 0.8), "#b08355");
+        p.px(o + 12 + i, 55 - Math.floor(i * 0.8), "#c2945f");
       }
-      for (let i = 0; i < 6; i++) p.rect(6 + Math.floor(hash(i * 5.5) * 74), 80 + Math.floor(hash(i * 1.9) * 12), 3, 2, shade(c.roof, -0.2));
+      for (let i = 0; i < 6; i++) p.rect(6 + Math.floor(hash(i * 5.5) * 102), 80 + Math.floor(hash(i * 1.9) * 12), 3, 2, shade(look.roof, -0.2));
+      drawMiniDamageExtra(p, look, house.damage);   // house-look.js: wings and tower
     }
 
     p.outline();
 
     // Flood: water around the house and wet walls (see-through, after the outline)
     if (house.damage === "flood") {
-      p.rect(6, 62, 76, 12, "rgba(40, 55, 80, 0.35)");
-      p.ellipse(44, 84, 44, 11, "rgba(70, 120, 170, 0.7)");
-      p.rect(20, 82, 12, 1, "rgba(220, 240, 255, 0.8)");
-      p.rect(54, 88, 10, 1, "rgba(220, 240, 255, 0.7)");
+      const left = look.level >= 3 ? o - 10 : o + 6, right = look.level >= 2 ? o + 98 : o + 82;
+      p.rect(left, 62, right - left, 12, "rgba(40, 55, 80, 0.35)");
+      p.ellipse(58, 84, 54, 11, "rgba(70, 120, 170, 0.7)");
+      p.rect(o + 20, 82, 12, 1, "rgba(220, 240, 255, 0.8)");
+      p.rect(o + 54, 88, 10, 1, "rgba(220, 240, 255, 0.7)");
     }
   });
 }
 
 // One decoration, tiny. Its first color is used, so recolored things show too.
 function drawMiniDecoration(p, d) {
-  const x = 3 + Math.round((d.x / WORLD.width) * 80);
+  const x = 3 + Math.round((d.x / WORLD.width) * 108);
   const y = 80 + Math.round(((d.y - 190) / 140) * 10);
   const color = Object.values(d.colors || {})[0] || "#888888";
   if (d.type === "tree" || d.type === "pineTree") {

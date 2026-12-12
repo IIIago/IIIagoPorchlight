@@ -1,7 +1,11 @@
 // =========================================================
-// A BIGGER HOUSE (fun pass F5, 2026-12-11)
-// You start with a bedroom. Save up to BUILD more rooms: a Living room,
-// a Kitchen, a Studio (RULES.house). Each one:
+// A BIGGER HOUSE (fun pass F5, 2026-12-11; HOUSE LEVELS 2026-12-12)
+// You start with a bedroom. Save up to BUILD more rooms, in order: a Living room,
+// a Kitchen, a Studio, a Library (RULES.house). The number of rooms is your
+// HOUSE LEVEL (1 Cottage ... 5 Mansion): the outside of your house grows with it,
+// on your street AND on the map, so everyone sees your progress from afar
+// (house-look.js draws it), and each level opens new things to customize.
+// Each room:
 //   - holds RULES.room.maxFurniture pieces of its own (more space!)
 //   - adds comfort (+10), so your home makes more
 //   - has its own walls and floor (repaint them in Edit layout)
@@ -36,6 +40,37 @@ function builtRooms() {
   return Object.keys(RULES.house.rooms).filter((id) => roomData(id));
 }
 
+// Your HOUSE LEVEL: 1 (Cottage, just the bedroom) to 5 (Mansion, all 5 rooms)
+function houseLevel() {
+  return builtRooms().length;
+}
+
+// "Family house"
+function houseLevelName(level) {
+  const info = RULES.house.levels[Math.max(1, Math.min(level, RULES.house.levels.length - 1))];
+  return info.name;
+}
+
+// Everything that opens at this house level (need: { house: level }):
+// [{ name, where }] for the House tab and the "your house grew" report
+function houseLevelPerks(level) {
+  const perks = [];
+  const isFor = (need) => need && need.house === level;
+  for (const [field, styles] of Object.entries(RULES.houseStyles)) {
+    for (const style of Object.values(styles)) if (isFor(style.need)) perks.push({ name: style.name + (field === "roof" ? " roof" : " walls"), where: "Edit layout in your yard" });
+  }
+  for (const decor of Object.values(RULES.decorations.items)) if (isFor(decor.need)) perks.push({ name: decor.icon + " " + decor.name, where: "Craft › Yard" });
+  for (const [field, styles] of Object.entries(RULES.roomStyles)) {
+    for (const style of Object.values(styles)) if (isFor(style.need)) perks.push({ name: style.name + " " + ROOM_STYLE_FIELDS[field].toLowerCase(), where: "Edit layout in a room" });   // room-styles.js
+  }
+  return perks;
+}
+
+// How long a room takes to build, in real milliseconds
+function buildMs(roomId) {
+  return RULES.house.rooms[roomId].hours * RULES.secondsPerGameHour * 1000;
+}
+
 // Every furniture in every room (comfort, sets, the collection)
 function allRoomObjects() {
   return builtRooms().flatMap((id) => roomData(id).objects);
@@ -50,6 +85,10 @@ function whyCantBuild(roomId) {
   if (!room || !room.cost) return "You have it";
   if (roomData(roomId)) return "Built";
   if (state.house.building) return state.house.building.room === roomId ? "Building..." : "Already building";
+  // Rooms are built in order: each one makes your house one level bigger
+  const ids = Object.keys(RULES.house.rooms);
+  const before = ids.slice(0, ids.indexOf(roomId)).find((id) => !roomData(id));
+  if (before) return "Build the " + RULES.house.rooms[before].name + " first";
   if (playerLevel() < room.level) return "Needs level " + room.level;   // unlocks.js
   for (const [thing, amount] of Object.entries(room.cost)) {
     const missing = amount - amountOwned(thing);   // crafting.js
@@ -65,10 +104,11 @@ function buildRoom(roomId) {
     if (thing === "gold") addGold(-amount);
     else addResource(thing, -amount);
   }
-  state.house.building = { room: roomId, endsAt: Date.now() + RULES.house.buildHours * RULES.secondsPerGameHour * 1000 };
+  state.house.building = { room: roomId, endsAt: Date.now() + buildMs(roomId) };
   saveState();
   updateHud();
-  notify("🔨 Building your " + RULES.house.rooms[roomId].name + "! It's ready in " + RULES.house.buildHours + " game hours.");
+  if (currentScene === "yard") drawRoom();   // scaffolding goes up on the house (house-look.js)
+  notify("🔨 Building your " + RULES.house.rooms[roomId].name + "! It's ready in " + RULES.house.rooms[roomId].hours + " game hours.");
   playSound("knock");
   devLog("House: building " + roomId);
 }
@@ -92,9 +132,16 @@ function finishRoom(roomId) {
   saveState();
   updateHud();   // comfort went up
   drawRoomBar();
-  showReport({ title: room.icon + " Your " + room.name + " is ready!", gains: [], sound: "levelup",
-    notes: [{ text: "+" + RULES.house.comfortPerRoom + " comfort and space for " + RULES.room.maxFurniture + " more furniture. Use the room bar (bottom left) to go there." }] });
-  notify("🏠 Your " + room.name + " is ready!");
+  if (currentScene === "yard" || currentScene === "neighborhood") drawRoom();   // the house grew outside too
+  const level = houseLevel();
+  const perks = houseLevelPerks(level);
+  const notes = [
+    { text: "+" + RULES.house.comfortPerRoom + " comfort and space for " + RULES.room.maxFurniture + " more furniture. Use the room bar (bottom left) to go there." },
+    { text: "🏡 Your house is now a " + houseLevelName(level) + "! It looks bigger from the street and on the neighborhood map." },
+  ];
+  if (perks.length) notes.push({ text: "✨ New to customize: " + perks.map((perk) => perk.name).join(", ") + "." });
+  showReport({ title: room.icon + " Your " + room.name + " is ready!", gains: [], sound: "levelup", notes: notes });
+  notify("🏠 Your " + room.name + " is ready! Your house is now a " + houseLevelName(level) + ".");
   devLog("House: " + roomId + " built");
 }
 
@@ -146,12 +193,12 @@ function drawHouseTab() {
       action = `<div class="small">✅ Built · ${count} / ${RULES.room.maxFurniture} furniture</div>
         <button class="craft-button" data-room-go="${id}">Go there</button>`;
     } else if (building) {
-      const total = RULES.house.buildHours * RULES.secondsPerGameHour * 1000;
+      const total = buildMs(id);
       const done = Math.min(100, 100 - ((state.house.building.endsAt - Date.now()) / total) * 100);
       action = `<div class="progress"><div style="width: ${done}%"></div></div>
         <div class="small">🔨 Ready in ${formatTime(Math.max(0, Math.ceil((state.house.building.endsAt - Date.now()) / 1000)))}</div>`;
     } else {
-      action = `<div class="small">Level ${room.level} · ${costHtml(room.cost)}</div>
+      action = `<div class="small">Level ${room.level} · ${costHtml(room.cost)} · 🔨 ${room.hours} game hours</div>
         <button class="craft-button" data-room-build="${id}" ${reason ? "disabled" : ""}>${reason || "Build it!"}</button>`;
     }
     return `
@@ -160,10 +207,23 @@ function drawHouseTab() {
         ${action}
       </div>`;
   }).join("");
+  // The house level: a picture of your house from the map, and what the next level opens
+  const level = houseLevel();
+  const max = RULES.house.levels.length - 1;
+  const next = level < max ? houseLevelPerks(level + 1) : [];
+  const nextHtml = level < max
+    ? `<p class="small">Next: <b>${houseLevelName(level + 1)}</b> (${level + 1} rooms). Your house grows outside, and you can use:
+        ${next.map((perk) => perk.name).join(", ")}.</p>`
+    : `<p class="small">The biggest house on the street! 🎉</p>`;
   return `
-    <p class="small">Save up for a bigger house! Each room holds ${RULES.room.maxFurniture} more furniture and adds
-      <b>+${RULES.house.comfortPerRoom} comfort</b>. Building takes ${RULES.house.buildHours} game hours.</p>
-    <p><b>Your house: ${builtRooms().length} / ${Object.keys(RULES.house.rooms).length} rooms</b></p>
+    <div class="house-level">
+      <img class="house-level-pic" src="${miniHousePicture(withHouseInfo(myPlayer()))}" alt="">
+      <div><b>${houseLevelName(level)}</b> · house level ${level} / ${max}
+        <div class="small">Everyone sees your house grow, on your street and on the neighborhood map.</div></div>
+    </div>
+    ${nextHtml}
+    <p class="small">Each room holds ${RULES.room.maxFurniture} more furniture and adds <b>+${RULES.house.comfortPerRoom} comfort</b>.
+      Rooms are built in order, and each one is a bigger project.</p>
     ${rooms}`;
 }
 
@@ -198,7 +258,7 @@ function setupHouse() {
   state.extraRooms = clean;
   const b = state.house && state.house.building;
   const okBuilding = b && Object.hasOwn(RULES.house.rooms, b.room) && RULES.house.rooms[b.room].cost && !clean[b.room] && Number.isFinite(b.endsAt);
-  state.house = { building: okBuilding ? { room: b.room, endsAt: Math.min(b.endsAt, Date.now() + RULES.house.buildHours * RULES.secondsPerGameHour * 1000) } : null };
+  state.house = { building: okBuilding ? { room: b.room, endsAt: Math.min(b.endsAt, Date.now() + buildMs(b.room)) } : null };
   saveState();
 
   document.getElementById("room-bar").addEventListener("click", (event) => {

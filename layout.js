@@ -45,6 +45,8 @@ function setupLayout() {
   document.getElementById("edit-colors").addEventListener("click", (event) => {
     const style = event.target.closest("[data-style]");
     if (style) { setRoomStyle(style.dataset.style, style.dataset.id); return drawColorBar(); }   // room-styles.js
+    const houseStyle = event.target.closest("[data-house-style]");
+    if (houseStyle) { setHouseStyle(houseStyle.dataset.houseStyle, houseStyle.dataset.id); return drawColorBar(); }   // house-look.js
     const swatch = event.target.closest("[data-part]");
     if (!swatch) return;
     setSceneColor(swatch.dataset.part, swatch.dataset.color);   // scenes.js
@@ -67,6 +69,7 @@ function drawColorBar() {
     html += `<div class="color-row"><span>${part}</span>${swatches}</div>`;
   }
   if (currentScene === "room") html += roomStyleRows();   // room-styles.js: wallpaper, floor, window, curtains
+  if (currentScene === "yard") html += houseStyleRows();  // house-look.js: walls and roof material
   document.getElementById("edit-colors").innerHTML = html;
 }
 
@@ -87,6 +90,7 @@ function toggleEditLayout() {
   document.getElementById("edit-button").innerHTML = pixelIcon(editingLayout ? "check" : "pencil");
   // Done editing: you saw the new room styles, no more "NEW" (unlocks.js)
   if (!editingLayout && currentScene === "room") state.newLooks = state.newLooks.filter((key) => !key.startsWith("style:"));
+  if (!editingLayout && currentScene === "yard") state.newLooks = state.newLooks.filter((key) => !key.startsWith("house:"));
   updateNewDots();
   showMessage(editingLayout
     ? "Drag things to move them. Pick colors at the top. Click the check button when you're done."

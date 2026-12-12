@@ -127,6 +127,18 @@ const ANA_CHAPTERS = {
   city: unlockTip("city", "city", "city",
     "The <b>City</b> opened! Open <b>Street</b> › <b>City</b>.",
     "The city map, the city storage, taxes and the ranking. This is where our whole town comes together."),
+  // Level 6: your first new room (house.js). The ring: My Home, then its House tab
+  house: {
+    when: () => openedFor("house"),
+    steps: [
+      { id: "open", text: () => "You can make your house <b>bigger</b> now! Open <b>My Home</b>.",
+        target: () => appTarget("myhome"), done: () => openAppId === "myhome" },
+      { id: "tab", text: () => "Then the <b>House</b> tab.",
+        target: () => '[data-home-tab="House"]', done: () => openAppId === "myhome" && appSection === "House" },
+      { id: "explain", next: "So cool!",
+        text: () => "Each room makes your house one level bigger: Cottage, Family house, Big house, Villa... and a <b>Mansion</b>! 🏡 Everyone sees it grow from the street and the map, and each level opens new walls, roofs and yard things." },
+    ],
+  },
   pet2: {
     when: () => openedFor("pet2"),
     steps: [{ id: "explain", next: "Yay!",

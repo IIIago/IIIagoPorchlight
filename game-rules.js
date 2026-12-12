@@ -391,6 +391,12 @@ const RULES = {
       fountain:       { section: "Yard decor", name: "Fountain", icon: "⛲", cost: { metal: 30, pearl: 2, gold: 90 } },
       stonePath:      { section: "Yard decor", name: "Stepping stones", icon: "🪨", cost: { metal: 6, crops: 4, gold: 10 } },
       gardenArch:     { section: "Yard decor", name: "Rose arch", icon: "🌹", cost: { wood: 25, flowers: 15, seeds: 1, gold: 45 } },
+      // HOUSE LEVEL decorations (2026-12-12): a bigger house opens grander things for the yard
+      porchSwing:     { section: "Outdoor fun", name: "Porch swing", icon: "🪢", cost: { wood: 40, cloth: 20, metal: 10, gold: 80 }, need: { house: 2 } },
+      topiary:        { section: "Flowers & trees", name: "Topiary", icon: "🌳", cost: { herbs: 20, seeds: 2, gold: 120 }, need: { house: 3 } },
+      gazebo:         { section: "Outdoor fun", name: "Gazebo", icon: "⛩️", cost: { wood: 120, metal: 30, oak: 4, gold: 400 }, need: { house: 4 } },
+      statue:         { section: "Yard decor", name: "Statue", icon: "🗿", cost: { metal: 60, pearl: 3, gold: 800 }, need: { house: 5 } },
+      grandFountain:  { section: "Yard decor", name: "Grand fountain", icon: "⛲", cost: { metal: 120, pearl: 6, copper: 4, gold: 1500 }, need: { house: 5 } },
       // EVENT decorations (seasons.js): only during their holiday, in Quests › Events
       scarecrow:  { section: "Halloween", event: "halloween", name: "Scarecrow",       icon: "🌾", cost: {} },
       snowman:    { section: "Christmas", event: "christmas", name: "Snowman",         icon: "⛄", cost: {} },
@@ -713,6 +719,7 @@ const RULES = {
   //   ask           -> you post "I need 20 cloth": a neighbor delivers it for this share of the
   //                    Market price, after waitHours [min, max]
   npcs: {
+    houseUpDays: 12,   // made-up neighbors build a room every this many days (up to a mansion)
     levelUpDays: 6,
     maxLevel: 10,
     requestHours: [0, 4, 9],
@@ -830,6 +837,7 @@ const RULES = {
       pond: 5, birdbath: 3, doghouse: 3, gnome: 2, flamingo: 2, fence: 1, lampPost: 3,
       appleTree: 5, cherryTree: 5, vegetablePatch: 3, lavender: 2, hammock: 5, firePit: 5, swing: 4, picnicTable: 4,
       sandbox: 2, sunLounger: 3, stringLights: 4, windChime: 2, birdhouse: 2, fountain: 7, stonePath: 1, gardenArch: 5,
+      porchSwing: 5, topiary: 4, gazebo: 10, statue: 8, grandFountain: 14,
       // event items (seasons.js): a little more than normal things, they're rare
       jackOLantern: 4, ghostPlush: 3, spookyCandles: 3, goldenPumpkin: 6, xmasTree: 8, giftPile: 4, stocking: 3,
       snowGlobe: 6, discoBall: 5, balloons: 3, midnightClock: 6, scarecrow: 4, snowman: 4, reindeer: 4,
@@ -920,6 +928,9 @@ const RULES = {
       birds:       { name: "Bird haven",       where: "yard", needs: { birdhouse: 1, birdbath: 1, windChime: 1 }, comfort: 8, effects: { production: { flowers: 0.2 } } },
       romance:     { name: "Rose arch",        where: "yard", needs: { gardenArch: 1, roses: 1, sunLounger: 1 }, comfort: 8, effects: {} },
       dogYard:     { name: "Good dog's yard",  where: "yard", needs: { doghouse: 1, fence: 1, bush: 1 }, comfort: 8, effects: {} },
+      // house level sets (2026-12-12)
+      porch:       { name: "Summer porch",     where: "yard", needs: { porchSwing: 1, gazebo: 1, stringLights: 1 }, comfort: 12, effects: { xp: 0.05 } },
+      manor:       { name: "Manor garden",     where: "yard", needs: { statue: 1, topiary: 2, grandFountain: 1 }, comfort: 20, effects: { gold: 0.1 } },
     },
   },
 
@@ -1087,20 +1098,52 @@ const RULES = {
   // level 10 ("master") = about 5 weeks. Nobody masters 13 traits, so specialists are needed.
   traitLevels: [0, 100, 400, 1200, 3000, 6000, 9500, 13500, 18500, 24000, 30000],
 
-  // A BIGGER HOUSE (house.js, fun pass F5): new rooms to save up for.
+  // A BIGGER HOUSE (house.js, fun pass F5; HOUSE LEVELS 2026-12-12): new rooms to save up for.
   //   comfortPerRoom -> each room you build adds this much comfort
-  //   buildHours     -> building a room takes this many game hours (you can keep playing)
-  //   rooms          -> level = the player level you need, cost = what it costs (null = you start with it),
+  //   rooms          -> in build order. level = the player level you need, cost = what it costs
+  //                     (null = you start with it), hours = game hours to build it,
   //                     colors = its walls and floor when it's new (you can repaint it in Edit layout)
+  //   levels         -> the HOUSE LEVEL = how many rooms you have (1 to 5). Each one changes how your
+  //                     house looks from the street and the map, and opens new things to customize
+  //                     (anything with need: { house: N }: house styles, yard decorations, room styles).
+  // The first room is easy (level 6 = about day 3-5 for a casual player, and a little gold),
+  // then each one is harder: more gold, special materials, a longer build.
   // Each room holds RULES.room.maxFurniture pieces of its own.
   house: {
     comfortPerRoom: 20,
-    buildHours: 12,
     rooms: {
-      bedroom: { name: "Bedroom",     icon: "🛏️", level: 1,  cost: null,                                                  colors: { wall: "#9fc5c8", floor: "#b07a4f" } },
-      living:  { name: "Living room", icon: "🛋️", level: 4,  cost: { gold: 1500, wood: 120, cloth: 60, oak: 4 },           colors: { wall: "#f2d0a9", floor: "#8d5a35" } },
-      kitchen: { name: "Kitchen",     icon: "🍳", level: 7,  cost: { gold: 4000, metal: 150, parts: 80, copper: 8 },       colors: { wall: "#f4f1ea", floor: "#a5a58d" } },
-      studio:  { name: "Studio",      icon: "🎨", level: 10, cost: { gold: 8000, wood: 250, cloth: 200, silk: 10, pearl: 6 }, colors: { wall: "#cdb4db", floor: "#d4a373" } },
+      bedroom: { name: "Bedroom",     icon: "🛏️", level: 1,  cost: null, hours: 0,                                                          colors: { wall: "#9fc5c8", floor: "#b07a4f" } },
+      living:  { name: "Living room", icon: "🛋️", level: 6,  cost: { gold: 800 }, hours: 12,                                               colors: { wall: "#f2d0a9", floor: "#8d5a35" } },
+      kitchen: { name: "Kitchen",     icon: "🍳", level: 9,  cost: { gold: 3000, wood: 150, metal: 120, copper: 6 }, hours: 24,               colors: { wall: "#f4f1ea", floor: "#a5a58d" } },
+      studio:  { name: "Studio",      icon: "🎨", level: 12, cost: { gold: 8000, wood: 250, cloth: 200, silk: 10, pearl: 6 }, hours: 36,     colors: { wall: "#cdb4db", floor: "#d4a373" } },
+      library: { name: "Library",     icon: "📚", level: 15, cost: { gold: 20000, wood: 400, cloth: 200, oak: 20, silk: 12, pearl: 10 }, hours: 48, colors: { wall: "#8e9aaf", floor: "#6b705c" } },
+    },
+    levels: [
+      null,
+      { name: "Cottage" },
+      { name: "Family house" },
+      { name: "Big house" },
+      { name: "Villa" },
+      { name: "Mansion" },
+    ],
+  },
+
+  // HOUSE STYLES (house-look.js, 2026-12-12): how the OUTSIDE of your house looks, picked in
+  // Edit layout in your yard (under the paint colors). Bigger houses open fancier ones.
+  //   siding -> the walls' material      roof -> the roof's pattern (its color is still the swatch)
+  houseStyles: {
+    siding: {
+      boards: { name: "Wood siding" },
+      brick:  { name: "Brick",        need: { house: 2 } },
+      stone:  { name: "Fieldstone",   need: { house: 3 } },
+      stucco: { name: "Stucco",       need: { house: 4 } },
+      grand:  { name: "Grand stone",  need: { house: 5 } },
+    },
+    roof: {
+      shingles: { name: "Shingles" },
+      tiles:    { name: "Clay tiles", need: { house: 2 } },
+      slate:    { name: "Slate",      need: { house: 4 } },
+      copper:   { name: "Copper",     need: { house: 5 } },
     },
   },
 
@@ -1294,6 +1337,8 @@ const RULES = {
       panels:  { name: "Wood panels", need: { level: 5 } },
       flowers: { name: "Flowers", need: { collection: 15 } },
       stars:   { name: "Starry night", need: { level: 9 } },
+      damask:  { name: "Damask",       need: { house: 4 } },
+      gilded:  { name: "Gilded panels", need: { house: 5 } },
     },
     floorType: {
       planks:  { name: "Wood planks" },
@@ -1302,6 +1347,8 @@ const RULES = {
       stone:   { name: "Stone", need: { level: 6 } },
       parquet: { name: "Parquet", need: { collection: 25 } },
       marble:  { name: "Marble", need: { level: 12 } },
+      herringbone: { name: "Herringbone", need: { house: 2 } },
+      grandTiles:  { name: "Grand tiles", need: { house: 5 } },
     },
     window: {
       classic: { name: "Classic" },
@@ -1317,6 +1364,8 @@ const RULES = {
       rose:   { name: "Rose",   frame: "#fbe3ea", curtain: "#ef476f", need: { level: 7 } },
       royal:  { name: "Royal",  frame: "#d4a017", curtain: "#5b3a6e", need: { collection: 50 } },
       chef:   { name: "Bistro", frame: "#264653", curtain: "#f1faee", need: { cooked: 10 } },
+      manor:  { name: "Manor",  frame: "#f4f1ea", curtain: "#2d6a4f", need: { house: 3 } },
+      velvet: { name: "Velvet", frame: "#d4a017", curtain: "#9d0208", need: { house: 5 } },
     },
   },
 
@@ -1457,6 +1506,7 @@ const RULES = {
     { id: "merchant",  level: 5, icon: "market",  name: "Wandering merchant", text: "Now and then a merchant stops at your door with deals: trade what you have too much of!" },
     { id: "street",    level: 5, icon: "street",  name: "Street projects", text: "Build a park with your neighbors, stage by stage. Watch it grow on the map!" },
     { id: "city",      level: 6, icon: "city",    name: "City",            text: "The city map, city storage, taxes and the ranking." },
+    { id: "house",     level: 6, icon: "house",   name: "Bigger house",    text: "My Home › House: build a Living room! Your house grows outside too, for everyone to see." },
     // More room for pets (F7): goals after level 10 too (keep this list in level order)
     { id: "pet2",      level: 7,  icon: "pets",   name: "2nd pet slot",    text: "Your home has room for a 2nd pet. Visit the Adoption Center!" },
     { id: "elections", level: 8, icon: "city",    name: "Elections",       text: "Run for Mayor or Community Leader, and vote." },

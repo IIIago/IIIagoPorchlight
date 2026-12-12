@@ -42,6 +42,10 @@ const MY_STREET = [
 ];
 // Your street's specialists: [trait, level]. Fixed (not random), so your street always has
 // someone who can build anything up to level 6 for you (hire.js). Same order as MY_STREET.
+// Each neighbor's house level when you move in (1 Cottage ... 5 Mansion, house-look.js).
+// A mix, so there's always a bigger house to look up to. They grow over the days (npcs.js).
+const STREET_HOUSES = [3, 2, 1, 2, 4, 1, 2, 1, 5];
+
 const STREET_SKILLS = [
   ["gardening", 4], ["carpentry", 7], ["tailoring", 7], ["engineering", 6], ["engineering", 8],
   ["cooking", 6], ["tailoring", 5], ["fishing", 3], ["farming", 5],
@@ -122,6 +126,10 @@ function makePlayer(i, id, name, neighborhood, lot, hoursAway) {
     specialty: street ? STREET_SKILLS[i][0] : RULES.traits[Math.floor(hash(i * 6.1 + 4) * RULES.traits.length)].id,
     baseSkill: street ? STREET_SKILLS[i][1] : RULES.hiring.npcLevels[0] + Math.floor(hash(i * 8.3 + 5) * (RULES.hiring.npcLevels[1] - RULES.hiring.npcLevels[0] + 1)),
     get skillLevel() { return npcSkillLevel(this); },   // npcs.js: it grows over the days
+    // Their house level (1-5): your street fixed, the rest of the city random. It grows too (npcs.js)
+    baseHouse: street ? STREET_HOUSES[i] : 1 + Math.floor(hash(i * 2.7 + 9) * 4),
+    get houseLevel() { return npcHouseLevel(this); },
+    get houseStyle() { return npcHouseStyle(this); },   // house-look.js: walls and roof that fit their house
     hearts: 4 + Math.floor(hash(i * 5.1 + 2) * 60),
     baseVisits: 3 + Math.floor(hash(i * 2.2 + 1) * 80),   // visits from other (made-up) players
     baseLikes: Math.floor(hash(i * 4.4 + 3) * 30),
@@ -173,6 +181,9 @@ function myPlayer() {
     baseVisits: 0,
     baseLikes: 0,
     colors: state.yard.colors,
+    houseLevel: houseLevel(),                    // house.js: 1 Cottage ... 5 Mansion
+    houseStyle: state.yard.style,                // house-look.js: walls and roof
+    building: !!state.house.building,            // scaffolding while a room is built
     decorations: state.yard.objects,
     mine: true,
   };
@@ -274,7 +285,7 @@ function drawMiniHouse(roomEl, house) {
   const el = document.createElement("div");
   el.className = "scene-extra mini-house" + (house.mine ? " mine" : "");
   el.dataset.house = house.id;
-  el.style.left = worldX(pos.x);
+  el.style.left = worldX(pos.x - MINI_OFFSET);   // house-look.js: room on both sides for wings
   el.style.top = worldY(pos.y);
   el.style.width = worldX(MINI_HOUSE.w);
   el.style.height = worldY(MINI_HOUSE.h);
@@ -288,7 +299,7 @@ function drawMiniHouse(roomEl, house) {
   const label = document.createElement("div");
   label.className = "scene-extra house-label" + (house.mine ? " mine" : "");
   label.dataset.label = house.id;
-  label.style.left = worldX(pos.x + MINI_HOUSE.w / 2);
+  label.style.left = worldX(pos.x + 44);   // over the middle of the house
   label.style.top = worldY(pos.y - 4);
   label.style.zIndex = 800;
   roomEl.appendChild(label);
@@ -311,7 +322,7 @@ function drawFreeLot(roomEl, lot) {
   el.className = "scene-extra free-lot";
   el.style.left = worldX(pos.x);
   el.style.top = worldY(pos.y);
-  el.style.width = worldX(MINI_HOUSE.w);
+  el.style.width = worldX(FREE_LOT_W);
   el.style.height = worldY(MINI_HOUSE.h);
   el.style.zIndex = pos.y + MINI_HOUSE.h;
   el.style.backgroundImage = "url(" + freeLotPicture() + ")";

@@ -211,6 +211,7 @@ function createNewState() {
 function createStartingYard() {
   return {
     colors: { walls: "#f4e1c1", roof: "#b5523b", door: "#9c3d3d" },
+    style: { siding: "boards", roof: "shingles" },   // the outside's materials (house-look.js)
     leaves: [],              // fallen leaves on the lawn (leaves.js)
     lastLeaf: Date.now(),    // when the last leaf fell
     objects: [

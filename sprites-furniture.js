@@ -567,6 +567,33 @@ const WALLPAPERS = {
       else p.px(x, y, "#fff4c2");
     }
   },
+  // Damask (a Villa, house level 4): rows of fancy diamond-and-leaf shapes
+  damask(p, wall) {
+    const ink = shade(wall, -0.14);
+    for (let y = 22; y < 100; y += 28) {
+      for (let x = 16 + ((y - 22) / 28 % 2) * 24; x < 640; x += 48) {
+        for (let i = 0; i < 9; i++) {                                     // a diamond outline
+          const w = i < 5 ? i : 8 - i;
+          p.px(x - w * 2, y - 8 + i * 2, ink); p.px(x + w * 2, y - 8 + i * 2, ink);
+        }
+        p.rect(x - 1, y - 3, 3, 7, ink);                                  // the middle
+        p.px(x - 4, y, ink); p.px(x + 4, y, ink);
+        p.px(x, y - 12, shade(wall, 0.15)); p.px(x, y + 12, shade(wall, 0.15));
+      }
+    }
+  },
+  // Gilded panels (a Mansion, house level 5): framed panels with gold trim
+  gilded(p, wall) {
+    const gold = "#d4a017";
+    p.rect(0, 12, 640, 2, gold);
+    p.rect(0, 98, 640, 2, gold);
+    for (let x = 8; x < 640; x += 64) {
+      p.rect(x, 22, 48, 68, shade(wall, 0.08));
+      p.rect(x, 22, 48, 1, gold); p.rect(x, 89, 48, 1, gold);
+      p.rect(x, 22, 1, 68, gold); p.rect(x + 47, 22, 1, 68, gold);
+      p.rect(x + 22, 52, 4, 4, gold);                                     // a little rosette
+    }
+  },
 };
 
 const FLOORS = {
@@ -652,6 +679,38 @@ const FLOORS = {
         p.rect(x, y, 64, 1, shade(light, -0.25)); p.rect(x, y, 1, 64, shade(light, -0.25));
         let vx = x + Math.floor(hash(row + col * 3) * 40), vy = y + 4;   // a vein wanders down
         for (let i = 0; i < 40; i++) { p.px(vx, vy, shade(light, -0.18)); vx += hash(i + row * 31 + col) > 0.5 ? 1 : -1; vy += 1.4; if (vy > y + 62) break; }
+      }
+    }
+  },
+  // Herringbone (a Family house, house level 2): short planks in a zig-zag
+  herringbone(p, floor) {
+    p.rect(0, 128, 640, 272, shade(floor, -0.3));
+    for (let row = 0; row < 17; row++) {
+      for (let col = 0; col < 40; col++) {
+        const x = col * 16, y = 128 + row * 16;
+        const color = shade(floor, (hash(row * 11 + col * 5) - 0.5) * 0.16);
+        if ((row + col) % 2) {   // a plank lying down, then a short standing one
+          p.rect(x + 1, y + 1, 15, 7, color);
+          p.rect(x + 1, y + 9, 7, 6, shade(color, 0.05));
+        } else {                 // a standing plank, then a short lying one
+          p.rect(x + 1, y + 1, 7, 15, color);
+          p.rect(x + 9, y + 1, 6, 7, shade(color, 0.05));
+        }
+      }
+    }
+  },
+  // Grand tiles (a Mansion, house level 5): big light tiles with dark diamonds at the corners
+  grandTiles(p, floor) {
+    const light = shade(floor, 0.65);
+    for (let row = 0; row < 6; row++) {
+      for (let col = 0; col < 14; col++) {
+        const x = col * 48, y = 128 + row * 48;
+        p.rect(x, y, 48, 48, shade(light, (hash(row * 5 + col) - 0.5) * 0.05));
+        p.rect(x, y, 48, 1, shade(light, -0.2)); p.rect(x, y, 1, 48, shade(light, -0.2));
+        for (let i = 0; i < 6; i++) {   // a small dark diamond on the corner
+          p.rect(x - 6 + i, y - i, (6 - i) * 2, 1, shade(floor, -0.25));
+          p.rect(x - 6 + i, y + i, (6 - i) * 2, 1, shade(floor, -0.25));
+        }
       }
     }
   },

@@ -401,7 +401,7 @@ function expansionPicture() {
 // A whole neighborhood as a tiny block: 10 little houses (or free lots)
 // around a street, in each owner's colors. houses = housesIn(...)
 function cityNeighborhoodPicture(houses) {
-  const key = "nhblock|" + houses.map((h) => h.lot + h.colors.roof + h.colors.walls + (h.damage || "")).join(",");
+  const key = "nhblock|" + houses.map((h) => h.lot + h.colors.roof + h.colors.walls + (h.damage || "") + (h.houseLevel || 1)).join(",");
   return cachedPicture(key, CITY_GRID.cellW, CITY_GRID.cellH, (p) => {
     p.rect(0, 34, 90, 10, "#5a5a62");                          // the street
     for (let x = 2; x < 90; x += 8) p.rect(x, 39, 4, 1, "#d8d8d8");
@@ -414,6 +414,10 @@ function cityNeighborhoodPicture(houses) {
         p.rect(x + 3, y + 4, 7, 3, "#f4f1ea");
         continue;
       }
+      const level = house.houseLevel || 1;                       // bigger houses look bigger here too
+      if (level >= 2) { p.rect(x + 12, y + 9, 4, 7, house.colors.walls); p.rect(x + 12, y + 8, 4, 1, house.colors.roof); }
+      if (level >= 3) { p.rect(x - 2, y + 9, 4, 7, house.colors.walls); p.rect(x - 2, y + 8, 4, 1, house.colors.roof); }
+      if (level >= 5) { p.rect(x, y + 1, 3, 9, house.colors.walls); p.rect(x + 1, y - 2, 1, 3, house.colors.roof); }
       for (let i = 0; i < 6; i++) p.rect(x + 6 - i, y + i, 2 + i * 2, 1, house.colors.roof);   // roof
       p.rect(x + 1, y + 6, 12, 10, house.colors.walls);
       p.rect(x + 5, y + 10, 3, 6, house.colors.door);
@@ -427,8 +431,9 @@ function cityNeighborhoodPicture(houses) {
 }
 
 // A free lot on the neighborhood map (88 × 96): dirt and a "FREE" sign
+const FREE_LOT_W = 88;   // (a mini house is wider: room for wings, house-look.js)
 function freeLotPicture() {
-  return cachedPicture("freelot", MINI_HOUSE.w, MINI_HOUSE.h, (p) => {
+  return cachedPicture("freelot", FREE_LOT_W, MINI_HOUSE.h, (p) => {
     p.rect(8, 44, 72, 30, "#b08a5a");                          // bare dirt where the house was
     p.rect(8, 44, 72, 2, "#9a7448");
     for (let i = 0; i < 24; i++) p.px(10 + Math.floor(hash(i * 2.7) * 68), 47 + Math.floor(hash(i * 4.1) * 26), "#8e6a40");

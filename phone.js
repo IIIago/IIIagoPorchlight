@@ -28,7 +28,8 @@ const PHONE_APPS = [
   { id: "notifications", name: "Notifications", icon: "🔔", draw: drawNotificationsApp },   // last 50 events
   { id: "craft",    name: "Craft",    icon: "🔨", tabs: [                     // everything for your home
     { id: "room", name: "🏠 Room", draw: drawCraftApp },                        // furniture, built with a timer
-    { id: "yard", name: "🌳 Yard", draw: drawCraftYard, unlock: "yard" },                     // yard.js: decorations, placed right away
+    { id: "yard", name: "🌳 Yard", draw: drawCraftYard, unlock: "yard",                       // yard.js: decorations, placed right away
+      badge: () => (hasNewLook("decor:") ? ` <span class="new-tag">NEW</span>` : "") },        // a bigger house opened one (unlocks.js)
     { id: "kitchen", name: "🍳 Kitchen", draw: drawKitchenTab, unlock: "food" },             // food.js: dishes that help on trips
   ] },
   { id: "market",   name: "Market",   icon: "🛒", unlock: "market", tabs: [                     // market.js

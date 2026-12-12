@@ -219,6 +219,11 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   her friend request, Messages), Ana's tips for each new feature, Ana answers questions in Messages
   (scripted), chat and messages from level 1, a cleaner trip screen, "NEW" tags for every unlock.
 - The game's name is **Porchlight** (2026-12-12): page title, README, save keys (old saves move over once).
+- House levels (2026-12-12): 5 rooms (+ Library), built in order; the first at level 6 for 800 gold (day 3-5),
+  then harder. Each room = a house level (Cottage → Mansion) that changes the house outside (yard, visits, map,
+  city) with wings, a dormer, a porch, a tower; scaffolding while building; storm damage on every part. Each level
+  opens house styles (walls, roof), yard things (porch swing → grand fountain) and room styles. Neighbors have
+  their own house levels and grow. See "Bigger house".
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -293,7 +298,7 @@ Everyone can see each player's **last login** (built). Then, step by step:
 
 ## Your house
 - A 2D space, not blank: starts with walls, a bed and a computer desk in the bedroom.
-- 4 rooms: you start with the bedroom; the living room, kitchen and art studio are built later (see
+- 5 rooms: you start with the bedroom; the living room, kitchen, art studio and library are built later (see
   "Bigger house"). Each room has its own colors and up to 100 furniture.
 - Craft furniture and place it freely. Rotate items. Unlock new colors for each furniture. Everything fully customizable by the player.
 - **The house is a reflection of the player:** furniture covers many styles and hobbies (gamer, musician,
@@ -880,7 +885,7 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
 - **What opens when (spread out 2026-12-12, at most 3 per level):** 1 = the social side too (map, Friends,
   Messages, chat: decided 2026-12-12) · 2 = Quests + Study · 3 = Collection + Kitchen + Craft's Yard tab ·
   4 = Events + Market + Pets · 5 = the merchant + Street projects (and storms can hit your house) · 6 = City
-  (city map, City app, ranking, taxes) · 8 = Elections. Rules in game-rules.js: RULES.playerLevel and RULES.unlocks (sorted by level).
+  (city map, City app, ranking, taxes) + Bigger house (the Living room, about day 3-5) · 8 = Elections. Rules in game-rules.js: RULES.playerLevel and RULES.unlocks (sorted by level).
   Why: level 2 used to open 4 things at once and then nothing for a while; now every early level is a small gift.
 - **Beginner speed (2026-12-12):** while you're new, every timer (trips, work, study, crafting) is faster:
   ×10 at levels 1-2, ×5 at level 3, ×2.5 at level 4, normal from level 5 (about the end of day one / day two
@@ -1094,19 +1099,56 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
 - Later: placing finds as decorations, showing your collection to visitors, a "collection score" in the ranking.
   (Seasonal collectibles: done in F6, the 16 event items are in the Room and Yard tabs.)
 
-## Bigger house (built 2026-12-11, fun pass F5)
-- **The big thing to save up for.** You start with the bedroom. From the My Home app, **House** tab, you build:
-  🛋️ Living room (level 4: 1500 gold, 120 wood, 60 cloth, 4 oak planks), 🍳 Kitchen (level 7: 4000 gold,
-  150 metal, 80 parts, 8 copper wire), 🎨 Studio (level 10: 8000 gold, 250 wood, 200 cloth, 10 silk, 6 pearls).
-- Building takes 12 game hours (one room at a time). A new room comes with a window and its own wall and floor
-  colors, has space for 100 more furniture and adds **+10 comfort**.
-- A **room bar** (small buttons above the phone button) moves you between rooms and shows the building countdown.
-  Furniture you craft or buy goes to the room you're in. Sets and comfort count every room.
-- Rules: RULES.house (rooms, costs, levels, build time, comfort per room).
+## Bigger house (built 2026-12-11, fun pass F5; house levels 2026-12-12)
+- **The big thing to save up for, and you can see it from afar.** You start with the bedroom. From the My Home
+  app, **House** tab, you build rooms **in order**. The number of rooms is your **house level**:
+
+  | House level | Room you add | Needs | Build time | How it looks outside |
+  |---|---|---|---|---|
+  | 1 Cottage | 🛏️ Bedroom | (start) | | the little starting house |
+  | 2 Family house | 🛋️ Living room | level 6, 800 gold | 12 game h | + a right wing with a big picture window |
+  | 3 Big house | 🍳 Kitchen | level 9, 3000 gold, 150 wood, 120 metal, 6 copper | 24 game h | + a left wing, flower box, stove pipe |
+  | 4 Villa | 🎨 Studio | level 12, 8000 gold, 250 wood, 200 cloth, 10 silk, 6 pearls | 36 game h | + a studio dormer with a round window, a porch on columns, wider steps |
+  | 5 Mansion | 📚 Library | level 15, 20000 gold, 400 wood, 200 cloth, 20 oak, 12 silk, 10 pearls | 48 game h | + a library tower (bookshelves in its windows), a balcony, lanterns |
+
+- **Why these numbers (decided 2026-12-12):** the first room is easy on purpose: level 6 comes around day 3-5 for
+  a casual player (economy playtest), and 800 gold is a few days of quests and the crate. After that each room is
+  a real project (special materials from trips, longer builds). The economy playtest showed gold piling up with
+  nothing to buy by week 2, so the later rooms are good gold sinks.
+- **Why a Library as the 5th room (my suggestion):** it fits the furniture we already have (bookshelves, armchairs,
+  lamps, the bookworm style), it's cozy, and from outside a tower with tall arched windows full of books says
+  "mansion" at a glance. Easy to swap for another room later (a bathroom, a game room).
+- **Everyone sees your progress:** the house grows in your yard, when friends visit, on the neighborhood map (mini
+  houses are 116 px wide now, room for wings and the tower) and on the city map. While a room is being built,
+  **scaffolding** with a yellow sign goes up where the house will grow (yard and map).
+- **Storms break every part:** a hurricane tears holes in the wings' roofs and boards their windows, cracks the
+  dormer, breaks the porch roof and knocks the tower's tip and flag down; a flood soaks the whole house.
+- **Each level opens new things to customize** (any `need: { house: N }`, checked by whyLocked, with NEW tags):
+
+  | Level | Outside (Edit layout in the yard) | Yard (Craft › Yard) | Rooms (Edit layout in a room) |
+  |---|---|---|---|
+  | 2 Family house | Brick walls, Clay tiles roof | Porch swing | Herringbone floor |
+  | 3 Big house | Fieldstone walls | Topiary | Manor curtains |
+  | 4 Villa | Stucco walls, Slate roof | Gazebo | Damask wallpaper |
+  | 5 Mansion | Grand stone walls, Copper roof | Statue, Grand fountain | Gilded panels, Grand tiles, Velvet curtains |
+
+  Two new yard sets: **Summer porch** (porch swing, gazebo, string lights: +5% XP) and **Manor garden** (statue,
+  2 topiaries, grand fountain: +10% gold).
+- **Made-up neighbors have house levels too**, each their own: your street starts with a mix (Iris lives in a
+  mansion, so there's always something to look up to), the rest of the city is random. Active neighbors build a
+  room every 12 game days; away players don't. Their walls and roof are picked from what their level allows.
+- A new room comes with a window and its own wall and floor colors, has space for 100 more furniture and adds
+  **+20 comfort**. A **room bar** (small buttons above the phone button) moves you between rooms and shows the
+  building countdown. Furniture you craft or buy goes to the room you're in. Sets and comfort count every room.
+- Ana: at level 6 she leads you to My Home › House and explains house levels; she answers "house / rooms" questions.
+- Rules: RULES.house (rooms, levels), RULES.houseStyles, `need: { house }` on decorations and room styles.
+  Code: house.js (rooms, levels), house-look.js (the outside at every level, styles, new yard things).
 - Dev panel: build the next room (free, 5 seconds), finish building now, remove extra rooms.
-- Security: costs and levels are checked again when building; saved rooms are checked on load (only known rooms,
-  known colors, real furniture, at most 100 each).
-- Later: a second floor with stairs, a bathroom, rooms you can name, walking through doors between rooms.
+- Security: costs, levels and the order are checked again when building; saved rooms are checked on load (only
+  known rooms, known colors, real furniture, at most 100 each); saved house styles must be real and open.
+  Later the server builds the rooms and checks the styles.
+- Later: paint colors that open with the house level, a second floor with stairs, rooms you can name, walking
+  through doors between rooms, a "house tour" for visitors.
 
 ## Balance from a real-time playtest (built 2026-12-11, fun pass F7)
 Two AI agents played as if the game ran in real time (1 game hour = 1 real hour): a blind new player and an

@@ -1,0 +1,593 @@
+// =========================================================
+// HOUSE LOOK (2026-12-12): the OUTSIDE of a house grows with its house level
+// (the number of rooms, house.js), so neighbors see your progress from afar.
+//   1 Cottage      -> the little house you start with
+//   2 Family house -> + a right wing (the living room's big window)
+//   3 Big house    -> + a left wing (the kitchen, with a flower box)
+//   4 Villa        -> + a studio dormer on the roof and a porch with columns
+//   5 Mansion      -> + a library tower, a balcony and lanterns
+// The same levels show in your yard, when friends visit, on the neighborhood
+// map (mini houses) and on the city map. Storms damage every part of it.
+//
+// A house's "look": { walls, roof, door, level, siding, roofStyle, building }
+//   siding / roofStyle -> RULES.houseStyles (bigger houses open fancier ones)
+//   building           -> true while a new room is being built: scaffolding!
+//
+// Saved: state.yard.style = { siding, roof } (checked on load: setupHouseLook)
+// SECURITY NOTE: the save can be edited (a cheater could pick a locked style).
+// It's only looks; setupHouseLook drops locked ones. Later the server checks it.
+// =========================================================
+
+// The style fields, in the order they show in Edit layout (yard)
+const HOUSE_STYLE_FIELDS = { siding: "Walls", roof: "Roof" };
+
+// A house style, or the first one if it's missing or not real
+function cleanHouseStyle(style) {
+  const saved = style && typeof style === "object" ? style : {};
+  const clean = {};
+  for (const field of Object.keys(HOUSE_STYLE_FIELDS)) {
+    const styles = RULES.houseStyles[field];
+    clean[field] = Object.hasOwn(styles, saved[field]) ? saved[field] : Object.keys(styles)[0];
+  }
+  return clean;
+}
+
+// The look of ANY house (yours or a neighbor's), for the drawing functions
+function houseLook(player) {
+  const style = cleanHouseStyle(player.houseStyle);
+  return {
+    walls: player.colors.walls, roof: player.colors.roof, door: player.colors.door,
+    level: Math.max(1, Math.min(5, player.houseLevel || 1)),
+    siding: style.siding, roofStyle: style.roof,
+    building: !!player.building,
+  };
+}
+
+// A made-up neighbor's walls and roof: picked from the styles their house level allows,
+// different for each one (some keep the simple ones, like real players)
+function npcHouseStyle(player) {
+  const style = {};
+  for (const field of Object.keys(HOUSE_STYLE_FIELDS)) {
+    const open = Object.entries(RULES.houseStyles[field]).filter(([, s]) => !s.need || s.need.house <= player.houseLevel).map(([id]) => id);
+    style[field] = open[Math.floor(hash(player.playerId * (field === "roof" ? 1.9 : 3.3)) * open.length)];
+  }
+  return style;
+}
+
+// Your own house's look
+function myHouseLook() {
+  return houseLook(myPlayer());   // neighborhood.js
+}
+
+// Picks a style for your house. SECURITY: only real styles, and not locked ones.
+function setHouseStyle(field, id) {
+  if (currentScene !== "yard" || !Object.hasOwn(HOUSE_STYLE_FIELDS, field)) return;
+  const style = Object.hasOwn(RULES.houseStyles[field], id) ? RULES.houseStyles[field][id] : null;   // not "__proto__"
+  if (!style || whyLocked(style.need)) return;
+  state.yard.style = { ...cleanHouseStyle(state.yard.style), [field]: id };
+  saveState();
+  drawRoom();
+  playSound("pop");
+}
+
+// The rows under the paint colors in Edit layout (layout.js), in your yard
+function houseStyleRows() {
+  const chosen = cleanHouseStyle(state.yard.style);
+  return Object.entries(HOUSE_STYLE_FIELDS).map(([field, title]) => {
+    const chips = Object.entries(RULES.houseStyles[field]).map(([id, style]) => {
+      const locked = whyLocked(style.need);
+      return `<button class="style-chip ${chosen[field] === id ? "chosen" : ""} ${locked ? "locked" : ""}"
+        data-house-style="${field}" data-id="${id}" title="${locked ? "🔒 Needs: " + locked : style.name}" ${locked ? "disabled" : ""}>${locked ? "🔒 " : ""}${style.name}${isNewLook("house:" + field + ":" + id) ? ` <span class="new-tag">NEW</span>` : ""}</button>`;
+    }).join("");
+    return `<div class="color-row style-row"><span>${title}</span>${chips}</div>`;
+  }).join("");
+}
+
+// Setup (main.js, after setupHouse): keep only real, open styles
+function setupHouseLook() {
+  const style = cleanHouseStyle(state.yard.style);
+  for (const field of Object.keys(HOUSE_STYLE_FIELDS)) {
+    if (whyLocked(RULES.houseStyles[field][style[field]].need)) style[field] = Object.keys(RULES.houseStyles[field])[0];
+  }
+  state.yard.style = style;
+  saveState();
+}
+
+// =========================================================
+// DRAWING: walls and roofs in every style
+// =========================================================
+
+// A piece of wall (x, y, w, h) in the house's color and siding
+function drawSiding(p, x, y, w, h, color, siding) {
+  p.rect(x, y, w, h, color);
+  if (siding === "brick") {
+    const brick = shade(color, -0.12);
+    for (let row = 0; y + row * 6 < y + h; row++) {
+      const by = y + row * 6;
+      for (let bx = x - (row % 2) * 8; bx < x + w; bx += 16) {
+        const left = Math.max(x, bx), right = Math.min(x + w, bx + 15);
+        if (right > left) p.rect(left, by, right - left, Math.min(5, y + h - by), shade(brick, (hash(row * 7 + bx) - 0.5) * 0.12));
+      }
+    }
+  } else if (siding === "stone") {
+    for (let row = 0; y + row * 10 < y + h; row++) {
+      let bx = x - Math.floor(hash(row) * 12);
+      while (bx < x + w) {
+        const sw = 12 + Math.floor(hash(row * 13 + bx) * 12);
+        const left = Math.max(x, bx + 1), right = Math.min(x + w, bx + sw - 1);
+        const top = y + row * 10 + 1, bottom = Math.min(y + h, top + 8);
+        if (right > left && bottom > top) {
+          const stone = shade(color, (hash(row * 3 + bx * 0.7) - 0.5) * 0.25);
+          p.rect(left, top, right - left, bottom - top, stone);
+          p.rect(left, top, right - left, 1, shade(stone, 0.15));
+        }
+        bx += sw;
+      }
+    }
+  } else if (siding === "stucco") {
+    for (let i = 0; i < (w * h) / 18; i++) p.px(x + Math.floor(hash(i * 1.3 + x) * w), y + Math.floor(hash(i * 2.1 + y) * h), shade(color, (hash(i) - 0.5) * 0.12));
+    for (const qx of [x, x + w - 8]) {                                   // corner stones (quoins)
+      for (let qy = y; qy < y + h - 4; qy += 12) p.rect(qx + ((qy / 12) % 2 ? 0 : 1), qy, 7, 10, shade(color, 0.18));
+    }
+  } else if (siding === "grand") {
+    for (let row = 0; y + row * 12 < y + h; row++) {                     // big smooth blocks
+      const by = y + row * 12;
+      p.rect(x, by, w, 1, shade(color, -0.12));
+      for (let bx = x + (row % 2) * 20; bx < x + w; bx += 40) p.rect(bx, by, 1, Math.min(12, y + h - by), shade(color, -0.1));
+    }
+    for (let px = x + 4; px < x + w - 6; px += 64) {                     // pilasters
+      p.rect(px, y, 6, h, shade(color, 0.12));
+      p.rect(px + 5, y, 1, h, shade(color, -0.15));
+    }
+  } else {                                                               // boards: wood siding
+    for (let by = y + 4; by < y + h; by += 6) {
+      p.rect(x, by, w, 1, shade(color, -0.09));
+      p.rect(x, by + 1, w, 1, shade(color, 0.05));
+    }
+  }
+}
+
+// A gable roof in a style: shingles (drawRoof, sprites-yard.js), clay tiles, slate or copper
+function drawStyledRoof(p, centerX, top, bottom, topHalf, bottomHalf, color, style) {
+  if (style === "shingles" || !style) return drawRoof(p, centerX, top, bottom, topHalf, bottomHalf, color);
+  const base = style === "copper" ? "#4f9a83" : style === "slate" ? shade(color, -0.25) : color;   // copper: green patina
+  for (let y = top; y < bottom; y++) {
+    const t = (y - top) / (bottom - top);
+    const half = Math.round(topHalf + t * (bottomHalf - topHalf));
+    const left = centerX - half;
+    p.rect(left, y, half * 2, 1, base);
+    if (style === "tiles") {                                             // rounded clay tiles in rows
+      const r = (y - top) % 7;
+      if (r === 6) p.rect(left, y, half * 2, 1, shade(base, -0.3));
+      for (let x = left + (Math.floor((y - top) / 7) % 2) * 4; x < centerX + half; x += 8) {
+        p.px(x, y, shade(base, -0.22));
+        if (r < 3) p.px(x + 4, y, shade(base, 0.18));
+      }
+    } else if (style === "slate") {                                      // flat stone plates
+      if ((y - top) % 8 === 7) p.rect(left, y, half * 2, 1, shade(base, -0.35));
+      for (let x = left + (Math.floor((y - top) / 8) % 2) * 7; x < centerX + half; x += 14) p.px(x, y, shade(base, -0.3));
+      if ((y - top) % 8 === 0) p.rect(left, y, half * 2, 1, shade(base, 0.12));
+    } else if (style === "copper") {                                     // standing seams
+      for (let x = centerX - 1; x < centerX + half; x += 9) p.px(x, y, shade(base, 0.25));
+      for (let x = centerX - 10; x > left; x -= 9) p.px(x, y, shade(base, 0.25));
+      if (hash(y * 3.7) > 0.8) p.px(left + Math.floor(hash(y) * half * 2), y, shade(base, -0.2));
+    }
+    p.rect(left, y, 2, 1, shade(base, -0.45));                           // edges
+    p.rect(centerX + half - 2, y, 2, 1, shade(base, -0.45));
+  }
+  p.rect(centerX - topHalf, top - 2, topHalf * 2, 3, shade(base, -0.3));   // ridge cap
+  p.rect(centerX - bottomHalf, bottom, bottomHalf * 2, 3, shade(base, -0.45));
+  p.rect(centerX - bottomHalf + 4, bottom + 3, bottomHalf * 2 - 8, 2, style === "copper" ? "#d4a017" : "#f4f1ea");   // trim
+}
+
+// =========================================================
+// THE HOUSE IN THE YARD (640 × 400 world; the door is always at x 294-346)
+// =========================================================
+
+// Where each part of the house is (also used by storm damage and scaffolding)
+const YARD_HOUSE_PARTS = {
+  main:   { x: 184, y: 104, w: 272, h: 124 },
+  right:  { x: 456, y: 140, w: 96,  h: 88 },    // level 2: living room wing
+  left:   { x: 88,  y: 140, w: 96,  h: 88 },    // level 3: kitchen wing
+  dormer: { x: 236, y: 54,  w: 48,  h: 46 },    // level 4: studio dormer on the roof
+  tower:  { x: 146, y: 64,  w: 60,  h: 164 },   // level 5: library tower
+};
+
+// The left and right edge of the whole house (flood water, the shadow)
+function yardHouseSpan(level) {
+  return { left: level >= 3 ? 88 : 184, right: level >= 2 ? 552 : 456 };
+}
+
+// Draws the whole house (sprites-yard.js calls this). look = houseLook(...)
+function drawYardHouse(p, look, snow) {
+  const level = look.level;
+  const parts = YARD_HOUSE_PARTS;
+
+  // ---------- WINGS (behind the main house) ----------
+  if (level >= 2) drawYardWing(p, parts.right, look, "living", snow);
+  if (level >= 3) drawYardWing(p, parts.left, look, "kitchen", snow);
+
+  // ---------- MAIN HOUSE ----------
+  const m = parts.main;
+  drawSiding(p, m.x, m.y, m.w, m.h, look.walls, look.siding);
+  p.rect(m.x, m.y, 6, m.h, "#f4f1ea");                          // corner trims
+  p.rect(m.x + m.w - 6, m.y, 6, m.h, "#e3ddd0");
+  p.rect(m.x, 220, m.w, 8, shade(look.walls, -0.32));            // foundation
+
+  // Chimney with bricks (drawn before the roof, so the roof covers its bottom)
+  p.rect(390, 40, 24, 48, "#a65a3c");
+  for (let y = 42; y < 88; y += 4) {
+    p.rect(390, y + 3, 24, 1, "#7d4029");
+    for (let x = 390 + ((y / 4) % 2) * 4; x < 414; x += 8) p.rect(x, y, 1, 3, "#7d4029");
+  }
+  p.rect(388, 36, 28, 5, "#6d3d28");
+  drawStyledRoof(p, 320, 32, 106, 44, 156, look.roof, look.roofStyle);
+  p.rect(184, 113, 272, 3, "rgba(0,0,0,0.15)");                 // shadow under the roof
+  if (snow) drawRoofSnow(p);                                    // sprites-yard.js
+
+  // Level 4: the studio's dormer, a big window in the roof
+  if (level >= 4) drawYardDormer(p, parts.dormer, look, snow);
+
+  drawHouseWindow(p, 210, 132, 60, 48, look.door);
+  drawHouseWindow(p, 370, 132, 60, 48, look.door);
+  drawYardDoor(p, look);
+
+  // Level 4: a porch roof on two columns (level 5: with a balcony and lanterns)
+  if (level >= 4) drawYardPorch(p, look, level >= 5);
+  // Level 5: the library tower
+  if (level >= 5) drawYardTower(p, parts.tower, look, snow);
+
+  // Front steps (wider for a villa)
+  const steps = level >= 4 ? 20 : 0;
+  p.rect(286 - steps, 228, 68 + steps * 2, 6, "#c4beb3");
+  p.rect(286 - steps, 228, 68 + steps * 2, 1, "#dcd6cb");
+  p.rect(292 - steps, 234, 56 + steps * 2, 4, "#b0a99d");
+  p.rect(292 - steps, 234, 56 + steps * 2, 1, "#c9c2b6");
+
+  if (look.building) drawScaffolding(p, level);
+}
+
+// A wing: lower walls, its own little roof, and its room's window
+function drawYardWing(p, part, look, kind, snow) {
+  drawSiding(p, part.x, part.y, part.w, part.h, look.walls, look.siding);
+  p.rect(part.x, 220, part.w, 8, shade(look.walls, -0.32));
+  const outer = kind === "living" ? part.x + part.w - 5 : part.x;
+  p.rect(outer, part.y, 5, part.h, kind === "living" ? "#e3ddd0" : "#f4f1ea");
+  drawStyledRoof(p, part.x + part.w / 2, part.y - 30, part.y + 2, 12, 56, look.roof, look.roofStyle);
+  if (snow) p.rect(part.x - 6, part.y - 32, part.w + 12, 4, "#f4f8fb");
+  if (kind === "living") {
+    drawHouseWindow(p, part.x + 18, 160, 60, 40);                       // a big picture window
+  } else {
+    drawHouseWindow(p, part.x + 28, 160, 40, 32, look.door);            // the kitchen window...
+    p.rect(part.x + 24, 196, 48, 7, "#8d5a35");                        // ...with a flower box
+    for (let i = 0; i < 9; i++) p.rect(part.x + 26 + i * 5, 192 + (i % 2), 3, 4, ["#e63946", "#ffd93d", "#ff7eb6"][i % 3]);
+    p.rect(part.x + 70, part.y - 34, 6, 14, "#8a8a8a");                // a stove pipe
+    p.rect(part.x + 69, part.y - 36, 8, 3, "#6b6b6b");
+  }
+}
+
+// The studio dormer: a little gable on the roof with a round window
+function drawYardDormer(p, part, look, snow) {
+  drawSiding(p, part.x + 4, part.y + 16, part.w - 8, part.h - 16, look.walls, look.siding);
+  drawStyledRoof(p, part.x + part.w / 2, part.y, part.y + 18, 4, 28, look.roof, look.roofStyle);
+  if (snow) p.rect(part.x - 2, part.y - 2, part.w + 4, 3, "#f4f8fb");
+  const cx = part.x + part.w / 2, cy = part.y + 32;
+  p.ellipse(cx, cy, 12, 12, "#f4f1ea");
+  p.ellipse(cx, cy, 9, 9, "#7fbfdc");
+  p.ellipse(cx - 2, cy - 3, 4, 3, "#a8d8ee");
+  p.rect(cx - 1, cy - 9, 2, 18, "#f4f1ea");
+  p.rect(cx - 9, cy - 1, 18, 2, "#f4f1ea");
+}
+
+// The front door: trim, panels, a little window, a knob, a porch light
+function drawYardDoor(p, look) {
+  const door = look.door;
+  p.rect(294, 150, 52, 78, "#f4f1ea");
+  p.rect(294, 150, 52, 2, "#ffffff");
+  p.rect(298, 154, 44, 74, shade(door, -0.45));
+  p.rect(300, 156, 40, 72, door);
+  p.rect(300, 156, 2, 72, shade(door, 0.15));
+  p.rect(338, 156, 2, 72, shade(door, -0.2));
+  p.rect(306, 162, 28, 18, shade(door, -0.2));                // little window
+  p.rect(308, 164, 24, 14, "#9fd4ec");
+  p.rect(308, 164, 24, 4, "#c9ecfa");
+  p.rect(319, 164, 2, 14, shade(door, -0.2));
+  for (const py of [188, 208]) {                              // panels
+    p.rect(306, py, 28, 14, shade(door, -0.12));
+    p.rect(306, py + 13, 28, 1, shade(door, 0.15));
+  }
+  p.ellipse(333, 196, 2, 2, "#d4a017");
+  p.px(332, 195, "#ffe29a");
+  p.rect(352, 166, 6, 10, "#3d3d3d");                         // the porch light (the game's name!)
+  p.rect(353, 167, 4, 7, "#ffe9a8");
+}
+
+// A porch roof on two white columns over the door. Mansion: a balcony on top, lanterns.
+function drawYardPorch(p, look, grand) {
+  p.rect(266, 134, 108, 8, shade(look.roof, -0.2));           // the porch roof
+  p.rect(266, 134, 108, 2, shade(look.roof, 0.15));
+  p.rect(268, 142, 104, 2, "#f4f1ea");
+  for (const x of [270, 364]) {                               // columns
+    p.rect(x, 144, 8, 84, "#f4f1ea");
+    p.rect(x, 144, 2, 84, "#ffffff");
+    p.rect(x + 6, 144, 2, 84, "#d6d0c4");
+    p.rect(x - 2, 144, 12, 3, "#e3ddd0");
+    p.rect(x - 2, 225, 12, 3, "#e3ddd0");
+  }
+  if (!grand) return;
+  p.rect(266, 120, 108, 2, "#f4f1ea");                        // balcony railing
+  for (let x = 268; x < 372; x += 6) p.rect(x, 122, 2, 12, "#f4f1ea");
+  for (const x of [256, 380]) {                               // lanterns on both sides
+    p.rect(x, 176, 2, 12, "#2b2d42");
+    p.rect(x - 3, 168, 8, 9, "#2b2d42");
+    p.rect(x - 2, 169, 6, 7, "#ffe9a8");
+  }
+}
+
+// The library tower: round walls, tall arched windows, a pointed roof with a flag
+function drawYardTower(p, part, look, snow) {
+  const cx = part.x + part.w / 2;
+  drawSiding(p, part.x, part.y, part.w, part.h, look.walls, look.siding);
+  p.rect(part.x, part.y, 4, part.h, shade(look.walls, 0.15));          // round: light on the left...
+  p.rect(part.x + part.w - 6, part.y, 6, part.h, shade(look.walls, -0.2));   // ...shadow on the right
+  p.rect(part.x, 220, part.w, 8, shade(look.walls, -0.32));
+  for (const wy of [88, 150]) {                                         // two tall arched windows
+    p.rect(cx - 10, wy, 20, 34, "#f4f1ea");
+    p.ellipse(cx, wy, 10, 8, "#f4f1ea");
+    p.rect(cx - 7, wy, 14, 31, "#6f9fc4");
+    p.ellipse(cx, wy, 7, 6, "#6f9fc4");
+    p.rect(cx - 7, wy + 2, 4, 26, "#a5683d");                          // bookshelves inside!
+    p.rect(cx + 3, wy + 2, 4, 26, "#a5683d");
+    p.rect(cx - 1, wy - 6, 2, 37, "#f4f1ea");
+  }
+  const base = look.roofStyle === "copper" ? "#4f9a83" : look.roof;      // the pointed roof
+  for (let y = 4; y < 66; y++) {
+    const half = Math.round(((y - 4) / 62) * (part.w / 2 + 6));
+    p.rect(cx - half, y, half * 2, 1, (y % 6 === 5) ? shade(base, -0.25) : base);
+    p.rect(cx + half - 3, y, 3, 1, shade(base, -0.35));
+  }
+  p.rect(part.x - 6, 64, part.w + 12, 4, shade(base, -0.45));
+  if (snow) for (let y = 4; y < 20; y++) { const half = Math.round(((y - 4) / 62) * (part.w / 2 + 6)); p.rect(cx - half, y, half * 2, 1, "#f4f8fb"); }
+  p.rect(cx, -2, 1, 8, "#3d3d3d");                                      // a little flag on top
+  p.rect(cx + 1, -2, 7, 4, look.door);
+}
+
+// While a room is being built: wooden scaffolding where the house will grow
+function drawScaffolding(p, level) {
+  const spots = { 1: YARD_HOUSE_PARTS.right, 2: YARD_HOUSE_PARTS.left, 3: YARD_HOUSE_PARTS.dormer, 4: YARD_HOUSE_PARTS.tower };
+  const s = spots[level];
+  if (!s) return;
+  const wood = "#b08355";
+  for (let x = s.x; x <= s.x + s.w; x += Math.max(24, Math.floor(s.w / 3))) p.rect(x, s.y - 10, 3, 228 - s.y + 10, wood);   // poles
+  for (let y = s.y; y < 228; y += 30) {                                  // planks
+    p.rect(s.x - 4, y, s.w + 8, 4, "#c99a62");
+    p.rect(s.x - 4, y + 4, s.w + 8, 1, "#7d5a36");
+  }
+  for (let i = 0; i < s.w; i += 2) p.px(s.x + i, s.y - 10 + Math.floor(i * 0.6) % (228 - s.y), "#8b6a45");   // a brace
+  p.rect(s.x + 6, s.y + 8, 22, 14, "#ffd93d");                           // a "building" sign
+  p.rect(s.x + 8, s.y + 12, 18, 2, "#2b2d42");
+  p.rect(s.x + 8, s.y + 16, 12, 2, "#2b2d42");
+}
+
+// Storm damage on the bigger parts (sprites-yard.js draws the main house's)
+function drawYardDamageExtra(p, look, damage) {
+  const level = look.level;
+  if (damage === "hurricane") {
+    for (const part of [level >= 2 && YARD_HOUSE_PARTS.right, level >= 3 && YARD_HOUSE_PARTS.left]) {
+      if (!part) continue;
+      p.rect(part.x + 30, part.y - 18, 22, 10, "#2b1d14");               // a hole in the wing's roof
+      for (let bx = part.x + 33; bx < part.x + 52; bx += 7) p.rect(bx, part.y - 18, 2, 10, "#8b5a2b");
+      for (let i = 0; i < 40; i++) p.rect(part.x + 26 + i, 158 + Math.floor(i * 0.9), 6, 3, i % 9 ? "#b08355" : "#8b5a2b");   // a board
+    }
+    if (level >= 4) {
+      const d = YARD_HOUSE_PARTS.dormer;                                 // the dormer's window cracked
+      for (let i = 0; i < 16; i++) p.px(d.x + 16 + i, d.y + 24 + Math.floor(hash(i) * 14), "#2b2d42");
+      p.rect(278, 134, 18, 8, "#2b1d14");                                // a piece of the porch roof gone
+    }
+    if (level >= 5) {
+      const t = YARD_HOUSE_PARTS.tower;                                  // the tower's roof lost its tip
+      p.rect(t.x + 22, 4, 16, 18, "#9cc9e8");
+      p.rect(t.x + 24, 20, 12, 3, "#2b1d14");
+      p.rect(t.x + 40, 214, 10, 4, "#4f9a83");                           // the flag, on the ground
+    }
+  }
+  if (damage === "flood" && level >= 2) {
+    const span = yardHouseSpan(level);
+    p.rect(span.left, 192, span.right - span.left, 36, "rgba(40, 55, 80, 0.35)");   // soaked walls, the whole house
+    p.rect(span.left, 192, span.right - span.left, 2, "rgba(120, 100, 70, 0.8)");
+  }
+}
+
+// =========================================================
+// THE MINI HOUSE on the neighborhood map: 116 × 96 (sprites-neighborhood.js
+// draws the lawn, decorations, leaves). The cottage sits in the middle (x 20-96);
+// wings grow to the sides, so you can tell a mansion from afar.
+// =========================================================
+const MINI_OFFSET = 14;   // the cottage is drawn 14 pixels in from the left
+
+function drawMiniHouseBody(p, look) {
+  const o = MINI_OFFSET, level = look.level;
+  const wall = (x, y, w, h) => {
+    p.rect(x, y, w, h, look.walls);
+    if (look.siding === "brick") for (let yy = y + 2; yy < y + h; yy += 3) p.rect(x, yy, w, 1, shade(look.walls, -0.12));
+    else if (look.siding === "stone") for (let i = 0; i < (w * h) / 10; i++) p.px(x + Math.floor(hash(i + x) * w), y + Math.floor(hash(i * 2 + y) * h), shade(look.walls, -0.15));
+    else if (look.siding === "grand") for (let xx = x + 3; xx < x + w; xx += 12) p.rect(xx, y, 2, h, shade(look.walls, 0.12));
+    else if (look.siding === "boards") for (let yy = y + 3; yy < y + h; yy += 4) p.rect(x, yy, w, 1, shade(look.walls, -0.1));
+  };
+  const roofColor = look.roofStyle === "copper" ? "#4f9a83" : look.roof;
+  // Wings behind the main house
+  if (level >= 2) {
+    wall(o + 76, 48, 22, 25);
+    drawRoof(p, o + 87, 40, 49, 4, 13, roofColor);
+    p.rect(o + 81, 56, 12, 8, "#7fbfdc");
+    p.rect(o + 81, 56, 12, 1, "#f4f1ea");
+  }
+  if (level >= 3) {
+    wall(o - 10, 48, 18, 25);
+    drawRoof(p, o - 1, 40, 49, 4, 12, roofColor);
+    p.rect(o - 6, 56, 9, 7, "#7fbfdc");
+    p.rect(o - 7, 63, 11, 2, "#e63946");
+  }
+  // Chimney, then the roof over it
+  p.rect(o + 60, 4, 8, 16, "#a65a3c");
+  p.rect(o + 59, 2, 10, 3, "#6d3d28");
+  drawRoof(p, o + 44, 8, 34, 12, 42, roofColor);
+  if (look.roofStyle === "tiles" || look.roofStyle === "slate") {
+    for (let y = 12; y < 34; y += 4) p.rect(o + 44 - Math.round(12 + ((y - 8) / 26) * 30), y, Math.round(12 + ((y - 8) / 26) * 30) * 2, 1, shade(roofColor, -0.3));
+  }
+  // Walls, corner trims, foundation
+  wall(o + 6, 37, 76, 36);
+  p.rect(o + 6, 37, 2, 36, "#f4f1ea");
+  p.rect(o + 80, 37, 2, 36, "#e3ddd0");
+  p.rect(o + 6, 71, 76, 3, shade(look.walls, -0.35));
+  if (level >= 2) p.rect(o + 76, 71, 22, 3, shade(look.walls, -0.35));
+  if (level >= 3) p.rect(o - 10, 71, 18, 3, shade(look.walls, -0.35));
+  // Level 4: the studio dormer
+  if (level >= 4) {
+    p.rect(o + 20, 18, 12, 10, look.walls);
+    drawRoof(p, o + 26, 13, 19, 1, 8, roofColor);
+    p.ellipse(o + 26, 23, 3, 3, "#7fbfdc");
+  }
+  // Two windows and the door
+  for (const x of [12, 62]) {
+    p.rect(o + x, 44, 14, 12, "#f4f1ea");
+    p.rect(o + x + 2, 46, 10, 8, "#7fbfdc");
+    p.rect(o + x + 2, 46, 10, 2, "#a8d8ee");
+    p.rect(o + x + 6, 44, 2, 12, "#f4f1ea");
+  }
+  p.rect(o + 37, 50, 14, 24, "#f4f1ea");
+  p.rect(o + 39, 52, 10, 22, look.door);
+  p.rect(o + 39, 52, 2, 22, shade(look.door, 0.15));
+  p.px(o + 47, 63, "#d4a017");
+  // Level 4: porch columns. Level 5: a balcony
+  if (level >= 4) {
+    p.rect(o + 32, 46, 24, 3, shade(roofColor, -0.2));
+    p.rect(o + 33, 49, 2, 25, "#f4f1ea");
+    p.rect(o + 53, 49, 2, 25, "#f4f1ea");
+  }
+  if (level >= 5) {
+    p.rect(o + 32, 42, 24, 1, "#f4f1ea");
+    for (let x = o + 33; x < o + 56; x += 3) p.rect(x, 43, 1, 3, "#f4f1ea");
+    // The library tower, on the left corner
+    wall(o - 2, 22, 14, 52);
+    for (let y = 0; y < 18; y++) {
+      const half = Math.round((y / 18) * 9);
+      p.rect(o + 5 - half, 4 + y, half * 2, 1, roofColor);
+    }
+    p.rect(o + 5, 0, 1, 4, "#3d3d3d");
+    p.rect(o + 6, 0, 3, 2, look.door);
+    p.rect(o + 3, 30, 4, 8, "#6f9fc4");
+    p.rect(o + 3, 50, 4, 8, "#6f9fc4");
+  }
+  // Scaffolding while a room is being built
+  if (look.building && level < 5) {
+    const spot = [null, [o + 76, 44, 22], [o - 10, 44, 18], [o + 18, 14, 16], [o - 2, 18, 14]][level];
+    for (let x = spot[0]; x <= spot[0] + spot[2]; x += 6) p.rect(x, spot[1], 1, 74 - spot[1], "#b08355");
+    for (let y = spot[1] + 4; y < 74; y += 8) p.rect(spot[0] - 1, y, spot[2] + 2, 1, "#c99a62");
+  }
+}
+
+// Storm damage on the mini house's bigger parts
+function drawMiniDamageExtra(p, look, damage) {
+  const o = MINI_OFFSET;
+  if (damage === "hurricane") {
+    if (look.level >= 2) p.rect(o + 84, 42, 6, 4, "#2b1d14");
+    if (look.level >= 3) p.rect(o - 4, 42, 5, 4, "#2b1d14");
+    if (look.level >= 5) p.rect(o + 3, 6, 4, 6, "#9cc9e8");
+  }
+}
+
+// =========================================================
+// NEW YARD DECORATIONS for bigger houses (RULES.decorations: need: { house })
+// =========================================================
+Object.assign(FURNITURE_SPRITES, {
+  // A porch swing: a white frame with a cushioned bench on chains
+  porchSwing: {
+    w: 72, h: 84,
+    draw(p, c) {
+      p.rect(4, 4, 64, 5, c.wood);                                        // the top beam
+      for (const [x1, x2] of [[6, 2], [64, 68]]) {                        // A-frame legs
+        for (let y = 8; y < 84; y++) p.rect(Math.round(x1 + ((x2 - x1) * (y - 8)) / 76), y, 4, 1, c.wood);
+      }
+      for (const x of [16, 54]) p.rect(x, 9, 1, 40, "#8a8a8a");           // chains
+      p.rect(12, 48, 48, 6, shade(c.wood, -0.1));                         // the seat
+      p.rect(12, 34, 48, 4, shade(c.wood, -0.1));                         // the back
+      p.rect(14, 42, 44, 6, c.cushion);                                   // cushions
+      p.rect(14, 38, 20, 5, shade(c.cushion, 0.15));
+      p.rect(38, 38, 20, 5, shade(c.cushion, 0.15));
+      p.outline();
+      p.ellipse(36, 82, 30, 3, "rgba(0,0,0,0.18)");
+    },
+  },
+  // A topiary: two clipped leafy balls in a stone pot
+  topiary: {
+    w: 34, h: 60,
+    draw(p, c) {
+      p.rect(16, 20, 3, 26, "#6d4c33");
+      p.ellipse(17, 14, 12, 12, c.leaves);
+      p.ellipse(14, 10, 5, 4, shade(c.leaves, 0.18));
+      p.ellipse(17, 36, 9, 8, c.leaves);
+      p.ellipse(15, 33, 4, 3, shade(c.leaves, 0.18));
+      p.rect(7, 46, 20, 12, c.pot);
+      p.rect(5, 44, 24, 4, shade(c.pot, 0.12));
+      p.rect(7, 56, 20, 2, shade(c.pot, -0.25));
+      p.outline();
+    },
+  },
+  // A gazebo: a round pavilion with a pointed roof and railings
+  gazebo: {
+    w: 120, h: 120,
+    draw(p, c) {
+      p.ellipse(60, 110, 56, 9, "#c4beb3");                               // the stone floor
+      p.ellipse(60, 108, 52, 7, "#dcd6cb");
+      for (let y = 2; y < 40; y++) {                                       // the pointed roof
+        const half = Math.round(4 + ((y - 2) / 38) * 54);
+        p.rect(60 - half, y, half * 2, 1, (y % 6 === 5) ? shade(c.roof, -0.25) : c.roof);
+      }
+      p.rect(4, 40, 112, 4, shade(c.roof, -0.4));
+      p.rect(58, 0, 4, 4, "#d4a017");
+      for (const x of [10, 38, 78, 106]) {                                // posts
+        p.rect(x, 44, 5, 64, c.wood);
+        p.rect(x, 44, 1, 64, shade(c.wood, 0.2));
+      }
+      p.rect(10, 84, 101, 3, c.wood);                                     // the railing
+      for (let x = 14; x < 108; x += 6) p.rect(x, 87, 2, 18, c.wood);
+      for (let x = 12; x < 110; x += 12) p.rect(x, 44, 8, 3, shade(c.wood, -0.1));   // lace trim
+      p.outline();
+    },
+  },
+  // A statue on a pedestal: someone reading a book (it's a mansion with a library!)
+  statue: {
+    w: 40, h: 80,
+    draw(p, c) {
+      p.rect(6, 58, 28, 20, c.stone);                                     // the pedestal
+      p.rect(4, 56, 32, 4, shade(c.stone, 0.12));
+      p.rect(4, 76, 32, 4, shade(c.stone, -0.15));
+      p.rect(10, 62, 20, 1, shade(c.stone, -0.2));
+      p.ellipse(20, 10, 6, 7, c.stone);                                   // head
+      p.rect(13, 17, 14, 22, c.stone);                                    // body
+      p.rect(11, 39, 18, 17, shade(c.stone, -0.05));                      // robe
+      p.rect(13, 24, 14, 8, shade(c.stone, 0.15));                        // the open book
+      p.rect(19, 24, 2, 8, shade(c.stone, -0.2));
+      p.rect(13, 17, 3, 22, shade(c.stone, 0.2));
+      p.outline();
+    },
+  },
+  // A grand fountain: three tiers, lots of water
+  grandFountain: {
+    w: 110, h: 72,
+    draw(p, c) {
+      p.ellipse(55, 58, 53, 13, c.stone);                                 // the big basin
+      p.ellipse(55, 55, 48, 9, c.water);
+      p.rect(20, 52, 18, 1, shade(c.water, 0.3));
+      p.rect(70, 58, 14, 1, shade(c.water, 0.3));
+      p.rect(51, 26, 8, 30, c.stone);
+      p.ellipse(55, 30, 24, 6, c.stone); p.ellipse(55, 29, 20, 4, c.water);   // middle tier
+      p.rect(53, 12, 4, 18, c.stone);
+      p.ellipse(55, 14, 12, 4, c.stone); p.ellipse(55, 13, 9, 2, c.water);     // top tier
+      p.rect(54, 0, 2, 12, shade(c.water, 0.35));                         // the jet
+      for (const [x, y] of [[46, 6], [63, 6], [42, 14], [67, 14], [34, 30], [76, 30], [30, 40], [80, 40]]) p.rect(x, y, 2, 3, shade(c.water, 0.35));
+      p.outline();
+    },
+  },
+});
