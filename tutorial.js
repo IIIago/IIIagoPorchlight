@@ -136,6 +136,12 @@ const TUTORIAL_STEPS = [
     enter: () => {
       const gift = RULES.tutorial.houseGift;   // piece #1: placed in your room right away
       placeFurniture(gift);                    // crafting.js
+      const plant = homeRoom().objects[homeRoom().objects.length - 1];
+      if (plant && plant.type === gift) {      // in the middle, where you see it (not behind the chat)
+        Object.assign(plant, RULES.tutorial.houseGiftSpot);
+        saveState();
+        drawRoom();
+      }
       playSound("pop");
       notify("🎁 " + tutorialGuide().name + " gave you a " + RULES.crafting.recipes[gift].name + " for your room.");
     },
@@ -210,7 +216,8 @@ const TUTORIAL_STEPS = [
     },
     text: () => "This is your <b>storage crate</b>. It fills up by itself, so come back to empty it! Click <b>Collect</b>.",
     target: () => (appTarget("myhome") || "[data-home-collect]"),
-    done: () => !Object.keys(readyToCollect()).length && reportsClosed() },
+    // Done after ONE collect (the playtest: the crate refills every second, so "empty" never lasted)
+    done: () => lastHomeCollect > 0 && reportsClosed() },
   { id: "friend",
     enter: () => {
       state.welcomed = true;   // messages.js: Ana's request IS the welcome (no second one)
@@ -229,7 +236,7 @@ const TUTORIAL_STEPS = [
     target: () => messageTarget(tutorialGuide().id),
     done: () => conversation(tutorialGuide().id).some((m) => m.from === "me") },
   { id: "looks", next: "I will!",
-    text: () => `What a busy first day! You might be tired... Tomorrow, why not try new clothes? <b>Appearance</b> changes your hair, face and outfit, and new styles open as you play (look for <b>NEW</b>).`,
+    text: () => `What a busy first day! Whenever you like, try new clothes: <b>Appearance</b> changes your hair, face and outfit, and new styles open as you play (look for <b>NEW</b>).`,
     target: () => appTarget("looks") },
   { id: "quests", skipIf: () => !isUnlocked("quests"),
     text: () => "Last thing: open <b>Quests</b>. Neighbors post requests on the <b>Board</b>. Finish your <b>first request</b> and I'll have another gift for you 🎁",
@@ -275,6 +282,23 @@ function tutorialTimeCap(activity) {
   if ((step === "craft" || step === "craft2") && activity.type === "craft") return RULES.tutorial.maxSeconds;
   if (step === "study" && activity.type === "study") return RULES.tutorial.maxSeconds;
   return null;
+}
+
+// Is the box over something you need to click? (the ring's target, or an open window)
+function overlapsBox(a, b) {
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}
+
+// The playtest found Ana's box covering the bus stop she asked you to click, and the trip list:
+// clicks there went to her box. Now the box moves to the other side when it's in the way.
+function placeTutorialBox(box, selector) {
+  box.classList.remove("tutorial-left");
+  const target = selector ? document.querySelector(selector) : null;
+  const windows = ["popup", "phone", "computer-popup", "minigame-popup", "shelter-popup", "report-popup"]
+    .map((id) => document.getElementById(id)).filter((el) => el && !el.hidden);
+  const inTheWay = () => [target, ...windows].some((el) => el && overlapsBox(box.getBoundingClientRect(), el.getBoundingClientRect()));
+  if (inTheWay()) box.classList.add("tutorial-left");
+  if (inTheWay()) box.classList.remove("tutorial-left");   // in the way on both sides? the right is better known
 }
 
 // Goes to the step after this one (skipping the ones that don't apply),
@@ -330,6 +354,7 @@ function endTip() {
   const tip = state.tutorial.tip;
   if (tip && !state.tutorial.seen.includes(tip.chapter)) state.tutorial.seen.push(tip.chapter);
   state.tutorial.tip = null;
+  state.tutorial.nextTipAt = Date.now() + RULES.tutorial.tipGapHours * RULES.secondsPerGameHour * 1000;   // a break between tips
   saveState();
   drawTutorial();
 }
@@ -337,6 +362,7 @@ function endTip() {
 // Is there a tip waiting to start? The first one in ANA_CHAPTERS order whose moment came.
 function checkTips() {
   if (state.tutorial.step !== "done" || state.tutorial.tip || !state.tutorial.tips) return;
+  if (Date.now() < state.tutorial.nextTipAt || questDay() < state.tutorial.quietUntilDay) return;   // a break, or "Quiet for today"
   if (DEV_MODE && state.devUnlockAll) return;   // "Unlock everything" would start them all
   const id = Object.keys(ANA_CHAPTERS).find((chapter) => !state.tutorial.seen.includes(chapter) && ANA_CHAPTERS[chapter].when());
   if (id) startTip(id);
@@ -378,6 +404,7 @@ function drawTutorial() {
         <button class="craft-button" data-tutorial-name>That's me!</button></div>` : ""}
       <div class="tutorial-buttons">
         <button class="tutorial-skip" data-tutorial-skip>${state.tutorial.step === "done" ? "Skip tip" : "Skip tutorial"}</button>
+        ${state.tutorial.step === "done" ? `<button class="tutorial-skip" data-tutorial-quiet title="No more tips until tomorrow (game day)">🔕 Quiet for today</button>` : ""}
         ${step.next ? `<button class="craft-button" data-tutorial-next>${step.next}</button>` : ""}
       </div>
     </div>`;
@@ -388,7 +415,9 @@ function drawTutorial() {
     if (nameBox) nameBox.focus();   // Ana asks your name: type right away
   }
   box.hidden = false;
-  placeTutorialRing(step.target ? step.target() : null);
+  const target = step.target ? step.target() : null;
+  placeTutorialRing(target);
+  placeTutorialBox(box, target);
 }
 
 // Puts the pulsing ring around the thing to click (or hides it).
@@ -441,6 +470,8 @@ function setupTutorial() {
   t.named = t.named === true || t.step !== "hello";
   t.quest = t.quest === true;   // your first daily request is done (quests.js)
   if (typeof t.tips !== "boolean") t.tips = true;
+  t.nextTipAt = Number.isFinite(t.nextTipAt) ? t.nextTipAt : 0;             // the break between tips
+  t.quietUntilDay = Number.isInteger(t.quietUntilDay) ? t.quietUntilDay : 0;   // "Quiet for today"
   saveState();
 
   const box = document.createElement("div");
@@ -455,6 +486,11 @@ function setupTutorial() {
   box.addEventListener("click", (event) => {
     if (event.target.closest("[data-tutorial-next]")) nextTutorialStep();
     if (event.target.closest("[data-tutorial-name]")) saveTutorialName();
+    if (event.target.closest("[data-tutorial-quiet]")) {   // no tips until the next game day
+      state.tutorial.quietUntilDay = questDay() + 1;
+      endTip();
+      showMessage("🔕 " + tutorialGuide().name + " will be quiet until tomorrow. Ask her anything in Messages!");
+    }
     if (event.target.closest("[data-tutorial-skip]")) {
       if (state.tutorial.step !== "done") endTutorial(false);
       else endTip();

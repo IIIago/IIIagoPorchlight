@@ -75,7 +75,9 @@ function markUnlockSeen(id) {
 // Level up! (main.js checks every second)
 // ---------------------------------------------------------
 function checkPlayerLevel() {
-  const level = playerLevel();
+  // ONE level at a time (playtest 2026-12-12: a trip jumped level 2 -> 4 and one popup opened 6 things).
+  // Jumped two levels? Level 3's popup first; level 4's comes when you close it.
+  const level = Math.min(playerLevel(), state.levelSeen + 1);
   if (level <= state.levelSeen) return;
   // One popup at a time: wait until the trip report or a trip story is closed
   if (!document.getElementById("report-popup").hidden || !document.getElementById("event-popup").hidden) return;

@@ -115,9 +115,14 @@ function selectFurniture(item) {
 
   // If the furniture can be used, send the character to use it (character.js)
   // (not while it's busy with a timed activity, like work or study)
+  // The mailbox is your mail: it opens Messages, busy or not (playtest: "the mailbox did nothing")
+  if (item.type === "mailbox") {
+    if (document.getElementById("phone").hidden) togglePhone();
+    return openApp("messages");
+  }
   if (getSpot(item) && state.activity) {
-    showMessage("Busy! You can only do one thing at a time. Wait for the timer (the card at the top).");
+    showMessage("Busy: " + activityLabel(state.activity) + ". You do one thing at a time; the card at the bottom shows the time left.");
   } else if (getSpot(item)) {
-    goUse(item);
+    goUse(item, true);
   }
 }

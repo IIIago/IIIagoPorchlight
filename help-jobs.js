@@ -63,7 +63,7 @@ function whyCantHelp(job) {
   const trait = getTrait(job.trait);
   if (myLevelFor(job) < job.level) return "Needs " + trait.name + " " + job.level + " (you're " + myLevelFor(job) + ")";
   if (tutorialActive()) return "Finish the tutorial first";
-  if (state.activity) return "Busy: one thing at a time";
+  if (state.activity) return "Busy: " + activityLabel(state.activity);   // activities.js
   return "";
 }
 

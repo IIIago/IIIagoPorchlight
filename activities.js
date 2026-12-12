@@ -74,7 +74,7 @@ function startActivity(activity) {
   // The tutorial's first craft and lesson are quick, its first trip takes exactly 1 minute (tutorial.js)
   const cap = tutorialTimeCap(activity);
   if (cap) activity.endsAt = Math.min(activity.endsAt, now + cap * 1000);
-  if (tutorialFirstTrip() && activity.type === "gather") activity.endsAt = now + RULES.tutorial.firstTrip.seconds * 1000;
+  if (tutorialFirstTrip() && activity.type === "gather") activity.endsAt = now + RULES.tutorial.firstTrip.seconds * 1000;   // one minute
 
   state.activity = activity;
   saveState();
@@ -208,6 +208,29 @@ function secondsLeft() {
 function activityProgress() {
   const { startedAt, endsAt } = state.activity;   // shortcut to read two fields
   return Math.min(100, ((Date.now() - startedAt) / (endsAt - startedAt)) * 100);
+}
+
+// What you're busy with, in words, with the time left: "on a trip (0:40 left)".
+// (playtest 2026-12-12: "one activity at a time is never explained": every "busy" message says it now)
+const ACTIVITY_WORDS = { work: "working", study: "studying", gather: "on a trip", craft: "crafting",
+  help: "helping a neighbor", street: "building for the street" };
+function activityLabel(activity) {
+  const left = Math.max(0, Math.ceil((activity.endsAt - Date.now()) / 1000));
+  return (ACTIVITY_WORDS[activity.type] || "busy") + " (" + formatTime(left) + " left)";
+}
+
+// ONE way to say how long something takes, in REAL time (playtest 2026-12-12: "2h shift · 0:02",
+// "Full in 2:00 · holds 12 game hours" mixed game hours and clock times). 20 -> "20 sec",
+// 150 -> "2 min", 5400 -> "1h 30m", 7200 -> "2h". gameHoursText(2) = how long 2 game hours really take.
+function durationText(seconds) {
+  seconds = Math.max(0, Math.round(seconds));
+  if (seconds < 60) return seconds + " sec";
+  if (seconds < 3600) return Math.round(seconds / 60) + " min";
+  const h = Math.floor(seconds / 3600), m = Math.round((seconds % 3600) / 60);
+  return m ? h + "h " + m + "m" : h + "h";
+}
+function gameHoursText(hours) {
+  return durationText(hours * RULES.secondsPerGameHour);
 }
 
 // Turns seconds into a clock-like text: 75 -> "1:15", 3725 -> "1:02:05"

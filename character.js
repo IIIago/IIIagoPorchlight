@@ -364,14 +364,28 @@ function goAndStay(spot, stateName) {
 }
 
 // Walks to a furniture's spot, then does its activity.
-function goUse(item) {
+// A short word when YOU asked for it (playtest 2026-12-12: "watering gave no feedback")
+const USE_MESSAGES = {
+  waterPlants: "💧 Watered! It looks happier already.",
+  feedFish: "🐟 The fish love their snack.",
+};
+
+// byPlayer: you clicked it (a word of feedback); the character's own idle use stays quiet
+function goUse(item, byPlayer = false) {
   const spot = getSpot(item);
   const alreadyThere = character.x === spot.x && character.y === spot.y;
-  if (alreadyThere) {
+  const use = () => {
     doActivity(spot.action, item);
-  } else {
-    walkTo(spot.x, spot.y, () => doActivity(spot.action, item));
-  }
+    if (!byPlayer) return;
+    if (USE_MESSAGES[spot.action]) showMessage(USE_MESSAGES[spot.action]);
+    // The mailbox opens your mail: the Messages app (the playtest: "clicking the mailbox did nothing")
+    if (spot.action === "checkMail") {
+      if (document.getElementById("phone").hidden) togglePhone();   // phone.js
+      openApp("messages");
+    }
+  };
+  if (alreadyThere) use();
+  else walkTo(spot.x, spot.y, use);
 }
 
 // Walks to a random free place on the floor, then rests.

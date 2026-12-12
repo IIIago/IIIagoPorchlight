@@ -151,7 +151,7 @@ function whyCantCraft(recipeId) {
 
   if (recipe.event) return "Only from Quests › Events";   // seasons.js: event items aren't crafted
   if (roomIsFull()) return "Room is full";
-  if (state.activity) return "Busy: one thing at a time";
+  if (state.activity) return "Busy: " + activityLabel(state.activity);   // activities.js
 
   if (!hasBlueprint(recipeId)) return "Needs its blueprint";   // blueprints.js
 

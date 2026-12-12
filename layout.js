@@ -43,6 +43,7 @@ function setupLayout() {
 
   // The color bar: one listener for all its swatches
   document.getElementById("edit-colors").addEventListener("click", (event) => {
+    if (event.target.closest("[data-colors-toggle]")) { colorBarFolded = !colorBarFolded; return drawColorBar(); }
     const style = event.target.closest("[data-style]");
     if (style) { setRoomStyle(style.dataset.style, style.dataset.id); return drawColorBar(); }   // room-styles.js
     const houseStyle = event.target.closest("[data-house-style]");
@@ -54,11 +55,17 @@ function setupLayout() {
   });
 }
 
+// The color bar can be folded up, to see the room while you move things
+// (the playtest: "the palette covers the top third of the room")
+let colorBarFolded = false;
+
 // The color bar: one row per part (wall, floor / walls, roof, door).
 function drawColorBar() {
+  const fold = `<button class="style-chip colors-toggle" data-colors-toggle>${colorBarFolded ? "🎨 Show colors and styles ▾" : "Hide ▴"}</button>`;
+  if (colorBarFolded) return void (document.getElementById("edit-colors").innerHTML = fold);
   const choices = SCENE_COLOR_CHOICES[currentScene];
   const colors = SCENES[currentScene].colors();
-  let html = "";
+  let html = fold;
   for (const part in choices) {
     let swatches = "";
     // The yard has extra colors that open with the house level (house-look.js): 🔒 until then

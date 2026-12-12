@@ -299,7 +299,11 @@ function updateMinigameButton() {
   const show = canPlayMinigame() && !minigameOpen();
   button.hidden = !show;
   if (show) {
-    const text = "🎮 Help out · up to +" + Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100) + "%";
+    // A game you started and closed early goes ON where you stopped (the playtest thought it was a 2nd try)
+    const left = RULES.minigame.rounds - minigamePlayed(state.activity);
+    const text = state.activity.minigame
+      ? "🎮 Continue your game · " + left + " round" + (left === 1 ? "" : "s") + " left"
+      : "🎮 Help out · up to +" + Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100) + "%";
     if (button.textContent !== text) button.textContent = text;
   }
 }

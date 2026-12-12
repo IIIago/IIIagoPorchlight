@@ -435,7 +435,11 @@ function hitHouse(houseId, type) {
   state.neighborhood.damage[houseId] = type;
   saveState();
   const who = house.mine ? "your house" : house.name + "'s house";
-  notify(RULES.disasters[type].name + " hit " + who + "! It needs repairs.");
+  // Say WHERE to repair (playtest: "the hurricane notification gave no button, I found Repair by chance")
+  notify(RULES.disasters[type].name + " hit " + who + "! " + (house.mine
+    ? "Go to your yard (🏠 button) and use the Repair panel at the top right."
+    : "Visit their house on the map: the Repair panel there earns you hearts."));
+  if (house.mine) showMessage("🌪️ " + RULES.disasters[type].name + " hit your house! Repair it from your yard.");
   devLog("Disaster: " + type + " -> " + houseId);
   redrawIfShowing(houseId);
 }
@@ -469,10 +473,13 @@ function repairHouse(houseId) {
   }
   saveState();
   updateHud();
-  notify(house.mine
-    ? "Your house is repaired!"
-    : house.name + " thanks you! +" + RULES.repairXp.xp + " " + getTrait(RULES.repairXp.trait).name
-      + " XP, +" + RULES.friendship.repair + " hearts");
+  const text = house.mine
+    ? "🔨 Repaired! Your house is as good as new."
+    : "🔨 " + house.name + " thanks you! +" + RULES.repairXp.xp + " " + getTrait(RULES.repairXp.trait).name
+      + " XP, +" + RULES.friendship.repair + " hearts";
+  notify(text);
+  showMessage(text);   // on screen too (the playtest: "repairing gave no feedback")
+  playSound("coins");
   redrawIfShowing(houseId);
 }
 
@@ -499,6 +506,8 @@ function redrawIfShowing(houseId) {
 // ---------------------------------------------------------
 function drawScenePanel() {
   const panel = document.getElementById("scene-panel");
+  // On the map the panel sits over the first road, not over the top row's name labels (playtest)
+  panel.classList.toggle("on-map", currentScene === "neighborhood");
   if (currentScene === "city") return drawCityPanel(panel);              // city-map.js
   if (currentScene === "neighborhood") return drawNeighborhoodPanel(panel);
   if (currentScene === "job") return drawJobPanel(panel);                 // help-jobs.js

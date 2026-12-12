@@ -1,0 +1,52 @@
+start Sat Dec 12 15:18:14     2026
+UX: tutorial box covers lower half of bus stop highlight
+UX: '⚠️ 3% 🤒' on trip panel - unexplained (sick chance?)
+BUG?: First trip button says 1:00, popup says 'for 2h...', timer 0:59
+D1 ~0:00 named Wren. Tutorial: door->bus stop->thrift market first trip (1 min real). Minigame Bargain pairs lost (0/8, timer ran out while I scripted). Got 10 cloth,1 silk,100XP, Thrifting Lv1, +2 snowflakes Christmas event. Player level shows 2.
+UX: chat repeats generic lines across NPCs ('Storm coming' by Ana then Diego; 'Good morning' at 15:20)
+BUG?: Ana gave a plant gift at start - no plant visible in room
+UX: durations like '2h shift · 0:02' ambiguous (h:mm? m:ss?)
+UX: '15 10 (-4% materials (your level))' nested parens; materials in cost shown as icons only w/o names in text
+UX: crate 'Full in 2:00 · holds 12 game hours' - mixes real and game time units
+BUG: tutorial 'Click Collect' step reappears after collecting+closing report (had to collect twice)
+TEXT: request flavor mismatched 'For science: I need this for a family dinner' / 'For science: ... to feed my cat'
+UX: phone clock shows REAL clock time (15:24) not game time; no visible game day/time in HUD -> day 2 arrived (welcome week day 2 popup at 15:24 real) without me noticing
+D1: tutorial: poster, studied tailoring L1, yoga mat, collected crate, friended Ana, asked Ana questions (good answers w/ action buttons), delivered Iris request (+41g, +2 hearts). Teen room set done. Gold 229.
+D2 starts ~15:24 real. Welcome week d2: 20 wood 10 metal 10 parts
+UX: Ana tip box covers the bus stop in the yard view -> clicking bus stop does nothing while tip open
+D2: farm 12h trip (12 real s), match-3 +35%: 58 crops,5 wool, farming L2, collection Speckled egg, +12 snowflakes, Sheepskin rug blueprint. NOTE: at beginner speed trip ends before minigame finishes (trip waits)
+UX: jumped Lv2->Lv4 in one trip: 6 features unlocked in one popup (overwhelming); skipped Lv3 popup
+D2: Timber minigame lost (timer ran out while I figured canvas). Cooking blocked while on trip ('You're out on a trip')
+UX: Adoption Center banner covers the 3rd pen's title (fish)
+D2 ~15:28: Lumber 12h: 54 wood, 6 oak, Woodworking L2, Giant pinecone, Fireplace blueprint, trip event (coin -> lost&found +3 hearts). Player Lv5 on day 2! beginner speed over.
+D3 starts ~15:28 real (day 2 lasted ~4 min). Welcome wk d3: 2 oak,2 wool,1 silk. Christmas event: 26->36 snowflakes after daily gift.
+BUG: Ana tip 'You can adopt a pet now! Open Pets' shown after I already adopted Kiwi. UX: yard items button says 'Buy' while it consumes materials (room says Craft)
+UX: no obvious way out of Adoption Center; the floor mat doesn't exit, had to press Room/Yard button
+UX: Ana is my 'friend' in Friends app but 'Stranger' (0 hearts) in Neighbors - two friendship systems confusing
+D3 15:31: Park 8h w/ Kiwi: +45% minigame: 28 herbs 19 flowers 3 rare seeds, Gardening L1, Garden gnome (rare find). Delivered Bruno request. Chatted+gifted Ana (hearts row didn't visibly change after +2 friendship). Gave 20 wood to Winter lights. Adopted cat Kiwi (100g).
+BUG?: two identical-looking NPC sprites in front of my yard at the same time (697 & 897)
+D4 starts ~15:32. WW d4: Candles. Crate gave 45g 5 herbs 7 flowers 7 cloth.
+D4: chatted all 8 neighbors; gifts to loved items -> Ana, Carla, Diego, Gabi now Acquaintance (each gave a small present). Nice loop.
+UX: active pancakes (+30% trip materials) not reflected in trip yield preview
+UX: neighborhood map is green/summer while my street is snowy winter; my own house label hidden behind 'Your neighborhood' banner
+BUG/UX: during a trip, the activity card (bottom center) covers the House-tour room switcher bar
+D4: Visited Iris (Mansion): raked 5 leaves (+hearts +gold +items), liked, House tour bedroom+library: inspiring
+D4 15:37: Pier 8h: 52 fish, 4 pearls, Fishing L1, Painting blueprint, pet event +2 bond. Diego dropped by w/ 3 cloth + 5 snowflakes.
+BUG/UX: when an Ana tip with an action button is up, clicks on the bus popup silently do nothing (had to dismiss tip first)
+--- RELAUNCH browser at 15:38:38 (my tooling) - reload test
+BUG(possible exploit): after page reload during a trip, 'Help out' minigame is offered again ('One game per trip!')
+D4/5: Scrapyard 8h: 21 metal 14 parts 4 copper wire, Recycling L1; pet dig event +1 pearl +1 oak. Merchant Marlo visited (3 deals) sold herbs+crops for 91g. Level 7 (2nd pet slot). 
+D5 started ~15:37 (welcome wk d5 = 200 XP best skill; saw only in notifications).
+TEXT BUG: notification '📖 New in your collection: Your pet starts digging and won't stop!!' (event sentence used as item name, double '!!'); also 'Your pet makes a new friend on the way.!'
+EVENT: 'Hurricane hit your house! It needs repairs.' notification at 15:40
+UX: no in-game day counter anywhere (Profile shows only real login time)
+D6 started ~15:41 (WW d6: +100 gold, Sheepskin rug). Marlo back w/ 3 new deals.
+D6: Timber bot PERFECT 47 logs +50%; lumber 4h gave 47 wood 4 oak but came back Exhausted. Claimed first steps (all 8 done: Blanket ladder). Repaired hurricane damage (30 wood 15 metal 5 parts 50g) - house visuals fixed, but no feedback message.
+UX: a mailbox bubble floats over my character in the yard; clicking it / the mailbox does nothing visible
+D6 15:43: delivered 3 board requests (+daily bonus), gold 1001 -> built Living room (800g, 12 game h). UX: phone in-app tabs scroll away (not sticky)
+D6: changed appearance (headphones, teal top) - reflected on character. Edit layout: wallpaper wood panels, stone floor, cottage window, sunny curtains -> 'Layout saved!'. Edit palette covers top third of room while editing. Watered flower bed (drop icon) - no feedback. Living room under construction w/ scaffolding visible in yard (nice).
+Chat: I asked 'anyone have metal to trade for fish?' -> Carla: 'Haha, true!' (canned, nonsensical); street chat = filler lines repeating
+D7 started ~15:45 (WW d7: +150 gold + Party hat). Pet second slot costs 300 gold (first was 100).
+BUG: Elections overview shows 'Leader Ana · 5 Votes' but candidate list shows Bruno 4 votes, Ana 2 votes
+D7: applied for Community Leader w/ campaign msg; could vote for myself (1 vote). Donated wood (capped to 4, finished wood), parts, herbs, metal to street projects. NPC progress on street projects stayed 24/40 for 6 days.
+END D7 ~15:48:40: board reset at day change - lost Iris Hard request (203g) that was ready to deliver; no warning.

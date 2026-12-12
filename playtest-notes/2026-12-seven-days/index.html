@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Playtest replay: 7 days (Wren)</title>
+<style>
+ body{margin:0;background:#2b2118;color:#fdf1dc;font:15px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center}
+ header{padding:10px;text-align:center} img{max-width:96vw;max-height:78vh;border:3px solid #7a4b2a;border-radius:6px;background:#000}
+ .bar{display:flex;gap:8px;align-items:center;margin:8px} button{font-size:15px;padding:4px 12px;cursor:pointer}
+ input[type=range]{width:50vw} .days button.on{background:#ffd35a}
+</style></head><body>
+<header><b>Porchlight playtest replay</b> — the AI player "Wren", 7 game days (1 game day = 4 real minutes).
+ Use ← → keys or the buttons. The report: <a style="color:#ffd35a" href="../2026-12-seven-days.md">2026-12-seven-days.md</a></header>
+<div class="days" id="days"></div>
+<img id="shot" alt="screenshot">
+<div class="bar"><button id="prev">◀</button><input type="range" id="slider" min="0" value="0"><button id="next">▶</button><button id="play">▶ Play</button></div>
+<div id="label"></div>
+<script>
+// The screenshots, in order: file, game day (from the time it was taken), real time
+const SHOTS = [{"f":"s001.png","day":1,"time":"15:18:09"},{"f":"s002.png","day":1,"time":"15:18:15"},{"f":"s003.png","day":1,"time":"15:18:23"},{"f":"s004.png","day":1,"time":"15:18:27"},{"f":"s005.png","day":1,"time":"15:18:32"},{"f":"s006.png","day":1,"time":"15:18:36"},{"f":"s007.png","day":1,"time":"15:18:40"},{"f":"s008.png","day":1,"time":"15:18:45"},{"f":"s009.png","day":1,"time":"15:18:49"},{"f":"s010.png","day":1,"time":"15:19:33"},{"f":"s011.png","day":1,"time":"15:19:44"},{"f":"s012.png","day":1,"time":"15:19:47"},{"f":"s013.png","day":1,"time":"15:19:51"},{"f":"s014.png","day":1,"time":"15:19:54"},{"f":"s015.png","day":1,"time":"15:20:00"},{"f":"s017.png","day":1,"time":"15:22:11"},{"f":"s018.png","day":2,"time":"15:22:17"},{"f":"s019.png","day":2,"time":"15:22:22"},{"f":"s020.png","day":2,"time":"15:22:53"},{"f":"s021.png","day":2,"time":"15:23:11"},{"f":"s022.png","day":2,"time":"15:23:28"},{"f":"s023.png","day":2,"time":"15:25:09"},{"f":"s024.png","day":2,"time":"15:25:17"},{"f":"s025.png","day":2,"time":"15:25:37"},{"f":"s026.png","day":2,"time":"15:25:56"},{"f":"s027.png","day":2,"time":"15:26:06"},{"f":"s028.png","day":2,"time":"15:26:12"},{"f":"s029.png","day":3,"time":"15:27:12"},{"f":"s030.png","day":3,"time":"15:27:52"},{"f":"s031.png","day":3,"time":"15:28:01"},{"f":"s032.png","day":3,"time":"15:28:17"},{"f":"s033.png","day":3,"time":"15:28:31"},{"f":"s034.png","day":3,"time":"15:28:55"},{"f":"s035.png","day":3,"time":"15:30:01"},{"f":"s036.png","day":4,"time":"15:30:20"},{"f":"s037.png","day":4,"time":"15:30:24"},{"f":"s038.png","day":4,"time":"15:31:31"},{"f":"s039.png","day":4,"time":"15:31:58"},{"f":"s040.png","day":4,"time":"15:32:35"},{"f":"s041.png","day":5,"time":"15:35:23"},{"f":"s042.png","day":5,"time":"15:35:32"},{"f":"s043.png","day":5,"time":"15:35:38"},{"f":"s044.png","day":5,"time":"15:35:45"},{"f":"s045.png","day":5,"time":"15:35:52"},{"f":"s046.png","day":5,"time":"15:35:59"},{"f":"s047.png","day":5,"time":"15:37:36"},{"f":"s048.png","day":5,"time":"15:37:44"},{"f":"s049.png","day":5,"time":"15:38:10"},{"f":"s050.png","day":6,"time":"15:39:33"},{"f":"s051.png","day":6,"time":"15:39:47"},{"f":"s052.png","day":6,"time":"15:39:52"},{"f":"s053.png","day":6,"time":"15:40:09"},{"f":"s054.png","day":6,"time":"15:40:28"},{"f":"s055.png","day":6,"time":"15:40:38"},{"f":"s056.png","day":6,"time":"15:40:47"},{"f":"s057.png","day":6,"time":"15:41:46"},{"f":"s058.png","day":7,"time":"15:42:17"},{"f":"s059.png","day":7,"time":"15:42:25"},{"f":"s060.png","day":7,"time":"15:43:04"},{"f":"s061.png","day":7,"time":"15:43:21"},{"f":"s062.png","day":7,"time":"15:43:29"},{"f":"s063.png","day":7,"time":"15:43:36"},{"f":"s064.png","day":7,"time":"15:43:47"},{"f":"s065.png","day":7,"time":"15:43:58"},{"f":"s066.png","day":7,"time":"15:44:03"},{"f":"s067.png","day":7,"time":"15:44:15"},{"f":"s068.png","day":7,"time":"15:44:38"},{"f":"s069.png","day":7,"time":"15:44:44"},{"f":"s070.png","day":7,"time":"15:45:19"},{"f":"s071.png","day":7,"time":"15:45:52"},{"f":"s072.png","day":7,"time":"15:46:14"},{"f":"s073.png","day":7,"time":"15:48:45"},{"f":"s074.png","day":7,"time":"15:48:53"}];
+let i = 0, timer = null;
+const $ = (id) => document.getElementById(id);
+function show(n) {
+  i = Math.max(0, Math.min(SHOTS.length - 1, n));
+  $("shot").src = SHOTS[i].f;
+  $("slider").value = i;
+  $("label").textContent = (i + 1) + " / " + SHOTS.length + " · Day " + SHOTS[i].day + " · " + SHOTS[i].time + " (real time)";
+  document.querySelectorAll(".days button").forEach((b) => b.classList.toggle("on", +b.dataset.day === SHOTS[i].day));
+}
+$("slider").max = SHOTS.length - 1;
+$("slider").oninput = (e) => show(+e.target.value);
+$("prev").onclick = () => show(i - 1);
+$("next").onclick = () => show(i + 1);
+$("play").onclick = () => { if (timer) { clearInterval(timer); timer = null; $("play").textContent = "▶ Play"; } else { timer = setInterval(() => show(i + 1), 1500); $("play").textContent = "⏸ Pause"; } };
+document.onkeydown = (e) => { if (e.key === "ArrowLeft") show(i - 1); if (e.key === "ArrowRight") show(i + 1); };
+for (const day of [...new Set(SHOTS.map((s) => s.day))]) {
+  const b = document.createElement("button"); b.textContent = "Day " + day; b.dataset.day = day;
+  b.onclick = () => show(SHOTS.findIndex((s) => s.day === day)); $("days").appendChild(b);
+}
+show(0);
+</script></body></html>

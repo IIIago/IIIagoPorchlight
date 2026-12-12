@@ -22,10 +22,12 @@ const STREETS = [
 
 // The background: grass, streets, hedges between the lots, the park.
 // parkStage: how much of the park is built (0-5, park.js). Other neighborhoods have a whole park.
-function drawNeighborhoodPicture(weather, parkStage = 5) {
+// seasonId: the map follows the season like the yards (playtest: "a green summer map, a snowy street")
+function drawNeighborhoodPicture(weather, parkStage = 5, seasonId = "summer") {
   const dark = weather === "rainy";   // everything looks a bit darker in the rain
-  return cachedPicture("neighborhood|" + weather + "|" + parkStage, WORLD.width, WORLD.height, (p) => {
-    const grass = dark ? "#6a9c4f" : "#7cb35b";
+  const season = SEASON_YARDS[seasonId] || SEASON_YARDS.summer;   // sprites-yard.js
+  return cachedPicture("neighborhood|" + weather + "|" + parkStage + "|" + seasonId, WORLD.width, WORLD.height, (p) => {
+    const grass = dark ? shade(season.lawn, -0.08) : season.lawn;
     p.rect(0, 0, 640, 400, grass);
     for (let y = 4; y < 400; y += 16) p.rect(0, y, 640, 8, shade(grass, 0.05));
     for (let i = 0; i < 300; i++) {
@@ -35,9 +37,10 @@ function drawNeighborhoodPicture(weather, parkStage = 5) {
     // Far trees along the top
     for (let x = -10; x < 660; x += 26) {
       const y = 18 - Math.floor(hash(x + 1) * 8);
-      const green = (x / 26) % 2 ? "#4f8a3c" : "#5c9a46";
+      const green = (x / 26) % 2 ? season.trees[0] : season.trees[1];
       p.ellipse(x, y, 18, 16, dark ? shade(green, -0.15) : green);
       p.ellipse(x - 5, y - 5, 8, 6, shade(green, 0.15));
+      if (season.snow) p.ellipse(x - 2, y - 10, 12, 4, "#f4f8fb");   // snow on top
     }
 
     // Low hedges between the lots

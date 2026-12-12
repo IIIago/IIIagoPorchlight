@@ -343,7 +343,8 @@ function drawElectionStatus() {
 
 function drawElectionHome() {
   const r = state.election.results;
-  const votes = (x) => (x ? " · " + x.votes + " votes" : "");
+  // These are the LAST election's winners (playtest: "Ana · 5 votes" next to a running count "Ana 2")
+  const votes = (x) => (x ? " · won with " + x.votes + " votes" : "");
   const candidacy = myCandidacy();
   return `
     <p class="small">${CITY.name} · ${neighborhoodName(MY_NEIGHBORHOOD)}</p>
@@ -353,6 +354,7 @@ function drawElectionHome() {
       <li><span>${pixelIcon("profession")} Your role</span> <b>${RULES.professions[state.profession].name}</b></li>
     </ul>
     ${candidacy ? `<p class="small">You're running for ${RULES.elections.roles[candidacy.role].name}.</p>` : ""}
+    ${campaignOpen() ? `<p class="small">🗳️ An election is running now: open a role to see this election's votes so far.</p>` : ""}
     ${Object.entries(RULES.elections.roles).map(([id, info]) =>
       sectionButton(info.name, pixelIcon(id === "mayor" ? "city" : "map"), campaignOpen() ? "Vote · Apply" : "Candidates")).join("")}
     <p class="small">Mandates last ${RULES.elections.mandateDays} game days. The election opens

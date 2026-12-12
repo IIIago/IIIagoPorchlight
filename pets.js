@@ -203,7 +203,8 @@ function drawShelterPopup() {
         <p class="small">${pet.name} is waiting for you at home.</p>
       </div>
       <div class="friend-buttons">
-        <button class="craft-button" data-shelter-again>Adopt another</button>
+        ${state.pets.length < petSlots()   // only when there's room for one more (the playtest saw it with no slot)
+          ? `<button class="craft-button" data-shelter-again>Adopt another (${pixelIcon("gold")} ${petCost()})</button>` : ""}
         <button class="craft-button" data-shelter-close>Close</button>
       </div>`;
     return;
@@ -325,6 +326,14 @@ function drawShelterExtras(roomEl) {
       roomEl.appendChild(el);
     }
   });
+  // The way out, by the front door (the playtest: "no way out of the Adoption Center")
+  const exit = document.createElement("button");
+  exit.className = "scene-extra tour-button";   // the same little sign as the house tour's (style.css)
+  exit.textContent = "🏠 Back home";
+  exit.style.left = worldX(282);
+  exit.style.top = worldY(352);
+  exit.addEventListener("click", () => enterScene("room"));
+  roomEl.appendChild(exit);
 }
 
 // ---------------------------------------------------------
@@ -487,7 +496,7 @@ function drawPetsApp() {
     <p class="small">Your pets live in your room. Click one there to pet it! (${state.pets.length} / ${petSlots()})</p>
     ${state.pets.length < petSlots()
       ? `<button class="craft-button" data-pet-go>Adopt another at the Adoption Center (${pixelIcon("gold")} ${petCost()})</button>`
-      : `<p class="small">${nextPetSlotLevel() ? "Another pet slot opens at player level " + nextPetSlotLevel() + "." : "Your home is full of pets!"}</p>`}
+      : `<p class="small">${nextPetSlotLevel() ? "Another pet slot opens at player level " + nextPetSlotLevel() + " (the next pet costs " + petCost() + " gold: each pet costs more)." : "Your home is full of pets!"}</p>`}
     ${rows}`;
 }
 

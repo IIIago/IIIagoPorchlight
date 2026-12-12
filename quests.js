@@ -36,8 +36,23 @@ function questDay() {
 function checkQuestDay() {
   const q = state.quests;
   if (q.day === questDay()) return;
+  if (Number.isInteger(q.day) && q.day < questDay()) deliverLeftQuests(q);   // playtest: don't lose a ready request
   state.quests = { day: questDay(), done: [false, false, false], variants: [0, 0, 0], swaps: 0, bonus: false };
   saveState();
+}
+
+// The day ended with requests you COULD deliver? They're delivered for you (playtest 2026-12-12:
+// a player lost a 203-gold request because the board changed while they were in another app).
+// Only requests that were posted and that you have everything for. No daily bonus for these.
+function deliverLeftQuests(q) {
+  const neighbors = myNeighbors().map((n) => n.id);
+  RULES.quests.tiers.forEach((tier, slot) => {
+    if (q.done[slot]) return;
+    const quest = { slot, ...getQuest(q.day, state.playerId, slot, q.variants[slot], neighbors), done: false, posted: true };
+    if (whyCantDeliver(quest)) return;
+    const gold = payQuest(quest);
+    notify("📦 The day ended, so you delivered " + neighborName(quest.from) + "'s request for them: +" + gold + " gold, +" + quest.hearts + " hearts.");
+  });
 }
 
 // How many game hours since today's board started (the 4am reset)
@@ -89,17 +104,8 @@ function deliverQuest(slot) {
   const quest = todaysQuests()[slot];
   if (whyCantDeliver(quest)) return showMessage(whyCantDeliver(quest));
 
-  for (const [thing, amount] of Object.entries(quest.needs)) {
-    if (thing === "gold") addGold(-amount);
-    else addResource(thing, -amount);
-  }
-  // A friend pays more: +10% per friendship level (neighbors.js, game-rules.js)
-  const gold = getFriendQuestGold(quest.gold, friendshipLevel(quest.from));
-  addGold(gold);
-  addFriendship(quest.hearts);   // ranking.js: helping = hearts
+  const gold = payQuest(quest);
   state.quests.done[slot] = true;
-  noteRequestDone();   // first-steps.js: "help a neighbor" counts it
-  state.tutorial.quest = true;   // tutorial.js: Ana's gift for your first request (ana-tips.js)
   const name = neighborName(quest.from);
   const thanks = questDeliveredTo(quest.from);   // neighbors.js: their way of saying thanks (+ friendship)
   let message = "🤝 " + name + ": \"" + thanks + "\" +" + gold + " gold" + (gold > quest.gold ? " (friend bonus!)" : "") + ", +" + quest.hearts + " hearts.";
@@ -122,6 +128,21 @@ function deliverQuest(slot) {
   updateHud();
   notify(message);
   devLog("Quest " + slot + " delivered to " + quest.from + ": " + JSON.stringify(quest.needs));
+}
+
+// Pays for a request: takes the things, gives gold (more from a friend) and hearts. Returns the gold.
+function payQuest(quest) {
+  for (const [thing, amount] of Object.entries(quest.needs)) {
+    if (thing === "gold") addGold(-amount);
+    else addResource(thing, -amount);
+  }
+  // A friend pays more: +10% per friendship level (neighbors.js, game-rules.js)
+  const gold = getFriendQuestGold(quest.gold, friendshipLevel(quest.from));
+  addGold(gold);
+  addFriendship(quest.hearts);   // ranking.js: helping = hearts
+  noteRequestDone();   // first-steps.js: "help a neighbor" counts it
+  state.tutorial.quest = true;   // tutorial.js: Ana's gift for your first request (ana-tips.js)
+  return gold;
 }
 
 // Swaps a request for a new one (once a day)
@@ -148,8 +169,8 @@ function questReason(quest) {
 
 // "2:31" until the next board
 function timeToNextBoard() {
-  const dayMs = RULES.quests.dayHours * RULES.secondsPerGameHour * 1000;
-  return formatTime(Math.ceil((dayMs - (Date.now() % dayMs)) / 1000));
+  // The same 4:00 reset as the board itself (the old count ignored your time zone and the 4:00)
+  return formatTime(Math.ceil((RULES.quests.dayHours - questHoursIntoDay()) * RULES.secondsPerGameHour));
 }
 
 // ---------------------------------------------------------
@@ -172,7 +193,7 @@ function drawQuestsApp() {
         <img class="dm-face" src="${getCharacterPicture("down", "stand", false, house.look, "healthy")}" alt=""></button>` : "";
     const needs = Object.entries(quest.needs).map(([thing, amount]) => {
       const have = amountOwned(thing);
-      return `<span class="cost ${have >= amount || quest.done ? "" : "short"}" title="${thingName(thing)}">${pixelIcon(thing)}${quest.done ? amount : Math.min(have, amount) + "/" + amount}</span>`;
+      return `<span class="cost ${have >= amount || quest.done ? "" : "short"}" title="${thingName(thing)}">${pixelIcon(thing)}${quest.done ? amount : Math.min(have, amount) + "/" + amount}${thingLabel(thing)}</span>`;
     }).join(" ");
     const reason = whyCantDeliver(quest);
     const button = quest.done
@@ -195,7 +216,7 @@ function drawQuestsApp() {
 
   const b = RULES.quests.bonus;
   return `
-    <p class="small">Today's requests from your neighbors. A new board in <b>${timeToNextBoard()}</b>.</p>
+    <p class="small">Today's requests from your neighbors. A new board in <b>${timeToNextBoard()}</b> (at 4:00 on the game clock). Ready requests are delivered for you if the day ends first.</p>
     ${cards}
     <div class="quest-bonus ${q.bonus ? "claimed" : ""}">
       🎁 <b>Daily bonus</b> ${doneCount} / 3

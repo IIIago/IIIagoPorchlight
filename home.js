@@ -84,6 +84,8 @@ function readyToCollect() {
   return ready;
 }
 
+let lastHomeCollect = 0;   // when you last emptied the crate (this session)
+
 // Empties the crate into your gold and resources.
 // Leftover fractions (0.4 of a herb) stay for next time.
 function collectHome() {
@@ -97,6 +99,7 @@ function collectHome() {
     state.home.stored[res] -= amount;
   }
   state.home.filledHours = 0;
+  lastHomeCollect = Date.now();   // tutorial.js: the "Collect" step is done (once is enough)
   saveState();
   updateHud();
   notify("📦 Collected " + haulText(ready) + " from your home!");
@@ -271,7 +274,7 @@ function drawHomeTab(report) {
     <div class="progress ${share >= 100 ? "full" : ""}"><div style="width: ${share}%"></div></div>
     <p class="small">${share >= 100
       ? "<b class='warn'>Full! Your home stopped making things.</b> Collect to start again."
-      : "Full in " + formatTime(secondsToFull) + " · holds " + cap + " game hours"}</p>
+      : "Full in " + durationText(secondsToFull) + " · holds " + gameHoursText(cap) + " of making"}</p>
     <div class="crate-stuff">${stored}</div>
     <button class="craft-button" data-home-collect ${Object.keys(ready).length ? "" : "disabled"}>Collect</button>
     <h3>Your home makes (per hour)</h3>
@@ -345,7 +348,7 @@ function drawComfortTab(report) {
 
 // The amounts, with icons: [gold]12 [herbs]3
 function haulHtml(amounts) {
-  return Object.entries(amounts).map(([res, n]) => `<span class="cost">${pixelIcon(res)}${n}</span>`).join(" ");
+  return Object.entries(amounts).map(([res, n]) => `<span class="cost">${pixelIcon(res)}${n}${thingLabel(res)}</span>`).join(" ");
 }
 
 function homeClick(event) {
