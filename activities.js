@@ -74,7 +74,10 @@ function startActivity(activity) {
   // The tutorial's first craft and lesson are quick, its first trip takes exactly 1 minute (tutorial.js)
   const cap = tutorialTimeCap(activity);
   if (cap) activity.endsAt = Math.min(activity.endsAt, now + cap * 1000);
-  if (tutorialFirstTrip() && activity.type === "gather") activity.endsAt = now + RULES.tutorial.firstTrip.seconds * 1000;   // one minute
+  if (tutorialFirstTrip() && activity.type === "gather") {
+    activity.endsAt = now + RULES.tutorial.firstTrip.seconds * 1000;   // one minute...
+    activity.firstTrip = true;                                          // ...with a big trip's haul (minigame.js)
+  }
 
   state.activity = activity;
   saveState();
@@ -139,7 +142,7 @@ function finishActivity() {
     levelUp(activity.trait, addTraitXp(activity.trait, xp));
     const help = finishMinigame(activity);      // minigame.js: did you play? (a perfect run = a gift)
     if (help) { report.notes.push({ text: help.text }); message += " " + help.text; }
-    message += rollTripFinds(activity.trait, activity.hours, walkBonus(activity, "blueprintChance"), 1 + foodEffect(activity, "luck"));   // blueprints.js
+    message += rollTripFinds(activity.trait, haulHours(activity), walkBonus(activity, "blueprintChance"), 1 + foodEffect(activity, "luck"));   // blueprints.js
     message += rollRareFind(activity, report);   // collection.js: maybe a rare find for your collection
     message += eventTripTokens(activity, report);   // seasons.js: holiday tokens (only during an event)
     const pet = petById(activity.pet);

@@ -151,7 +151,7 @@ function drawOutsideMenu() {
   if (tutorialFirstTrip()) {
     return `${header}
       <button class="shift first-trip" data-trip="${RULES.tutorial.firstTrip.hours}">
-        <b>First trip</b><span>${durationText(RULES.tutorial.firstTrip.seconds)} · cloth and a surprise or two</span>
+        <b>First trip</b><span>${durationText(RULES.tutorial.firstTrip.seconds)} · a big bag of cloth, maybe a surprise</span>
       </button>`;
   }
 

@@ -5,7 +5,7 @@
 //   - a HUD chip: "☀️ Day 3 · 14:00" (your day number since you moved in, and the game time)
 //   - the phone's clock shows the game time too
 //   - a banner when a new day starts, saying what's new
-// While testing, a game hour is RULES.secondsPerGameHour seconds (10), so a day is 4 minutes.
+// A game hour is RULES.secondsPerGameHour seconds: a real hour (?dev&fast on your computer: 10 s, a day = 4 min).
 // In the real game a game hour is a real hour, and the game clock = your real clock.
 // Nothing is saved here: it's all worked out from the time (game-rules.js getQuestDay).
 // =========================================================

@@ -66,9 +66,10 @@ const RULES = {
   },
 
   // How many REAL seconds one GAME hour lasts.
-  // 10 = fast, for testing (a 2h shift takes 20 seconds).
-  // When the game is real, this becomes 3600 (one real hour).
-  secondsPerGameHour: 10,
+  // 3600 = REAL TIME (decided 2026-12-12, before friends play): a game hour is a real hour,
+  // a new day starts at 4:00 your local time, evening in the game = evening outside.
+  // For testing on your computer: index.html?dev&fast makes it 10 again (see below).
+  secondsPerGameHour: 3600,
 
   // Work: everyone starts as a freelancer, working at the computer.
   work: {
@@ -582,7 +583,7 @@ const RULES = {
   // WEATHER: the same for everyone (it comes from the clock, not the save).
   // It changes every "hours" game hours. "chance" = how often each one comes.
   weather: {
-    hours: 6,   // 6 game hours = 1 minute while testing
+    hours: 6,   // the weather changes every 6 hours
     types: {
       sunny:  { name: "Sunny",  chance: 0.40 },
       cloudy: { name: "Cloudy", chance: 0.25 },
@@ -615,7 +616,7 @@ const RULES = {
   // THE QUEST BOARD (quests.js): the DAILY reason to log in.
   // Every day, neighbors post 3 requests. Bring what they ask for:
   // gold + hearts (helping = hearts). Finish all 3 for a daily bonus.
-  //   dayHours    -> a new board every N game hours (24 = 4 real minutes while testing)
+  //   dayHours    -> a new board every N game hours (24 = once a day)
   //   swapsPerDay -> you can swap a request you don't like for a new one
   //   tiers       -> request 1 is easy, 2 medium, 3 hard:
   //                  asks = how many different things, amount = [min, max] of each,
@@ -831,7 +832,7 @@ const RULES = {
   //   donations -> the amounts you can give at once (gold or any resource)
   //   startingStorage -> what's already in the storage (other citizens gave it)
   city: {
-    tax: { gold: 1, hours: 24 },    // 24 game hours = 4 minutes while testing
+    tax: { gold: 1, hours: 24 },    // once a day
     maxMissedTaxes: 3,
     donations: [1, 10, 100],
     startingStorage: { gold: 850, wood: 120, metal: 60, parts: 25, cloth: 40, herbs: 30, flowers: 15, fish: 10, crops: 35 },
@@ -1553,12 +1554,14 @@ const RULES = {
   // BEGINNER SPEED (decided 2026-12-12): while you're new, trips, crafts, study and work
   // go FASTER, so the first hours are full of small wins (cozy games like Hay Day do this:
   // the first crops take minutes). It fades as your PLAYER level grows:
-  //   level 1-2: ×10 (a 2h trip = 12 real minutes), level 3: ×5, level 4: ×2.5, level 5+: normal.
+  //   level 1-2: ×30 (a 1h trip = 2 real minutes), level 3: ×10, level 4: ×4, level 5+: normal.
+  //   (×30 since real time, 2026-12-12: right after the tutorial something must finish every few
+  //    minutes, or a new player runs out of things to do and closes the game)
   // Only TIME changes, never the rewards or the XP (trait level 5 still takes about a week).
   beginnerSpeed: [
-    { upToLevel: 2, speed: 10 },
-    { upToLevel: 3, speed: 5 },
-    { upToLevel: 4, speed: 2.5 },
+    { upToLevel: 2, speed: 30 },
+    { upToLevel: 3, speed: 10 },
+    { upToLevel: 4, speed: 4 },
   ],
 
   // THE FIRST DAY (decided 2026-12-12): 3 pieces of furniture in the tutorial, and a trait level.
@@ -1568,9 +1571,11 @@ const RULES = {
   //   gift2     -> cloth for the second craft (piece #3), a recipe the new level opens
   // firstTrip: ONE button at the bus stop (new-player notes 2026-12-12): long enough to read
   // and play the mini-game, short enough to stay fun. crateGold: so the first Collect has something.
+  // firstTrip.haulHours: it still takes 1 minute, but brings what an 8h trip brings (materials and the
+  // chance of a find; the XP stays a 2h trip's). maxSeconds: the first crafts and the lesson (seconds).
   // questGift: Ana's gift for your first daily request: it completes the Teen room set
   // (poster + carpet + lava lamp). blueprintGift: a blueprint you can use at Tailoring level 1.
-  tutorial: { maxSeconds: 20, firstTrip: { hours: 2, seconds: 60 }, houseGift: "plant", gift: { cloth: 10 },
+  tutorial: { maxSeconds: 8, firstTrip: { hours: 2, seconds: 60, haulHours: 8 }, houseGift: "plant", gift: { cloth: 10 },
               study: { trait: "tailoring", hours: 2 }, gift2: { cloth: 15 }, secondCraft: "yogaMat", crateGold: 5,
               reward: { gold: 50 }, questGift: "lavaLamp", questSet: "teenRoom", blueprintGift: "rug",
               // Ana's tips (playtest 2026-12-12: "a firehose of tips"): at least tipGapHours game hours
@@ -1635,6 +1640,14 @@ const RULES = {
   ],
 };
 
+// FAST MODE, for testing only: index.html?dev&fast on YOUR computer (file:// or localhost)
+// makes a game hour 10 seconds again (a day = 4 minutes). On the website it does nothing,
+// like the cheat panel (dev-panel.js has the same check).
+if (new URLSearchParams(location.search).has("fast") && new URLSearchParams(location.search).has("dev")
+    && (location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
+  RULES.secondsPerGameHour = 10;
+}
+
 // How much gold a work shift pays.
 // It's a function, so the formula can get smarter later
 // (bonuses for long shifts, the "Motivated" health state...).
@@ -1650,7 +1663,7 @@ function getStudyXp(hours) {
 }
 
 // How much faster things go for a player of this level (1 = normal speed)
-//   getBeginnerSpeed(1) = 10, getBeginnerSpeed(3) = 5, getBeginnerSpeed(9) = 1
+//   getBeginnerSpeed(1) = 30, getBeginnerSpeed(3) = 10, getBeginnerSpeed(9) = 1
 function getBeginnerSpeed(playerLevel) {
   const step = RULES.beginnerSpeed.find((s) => playerLevel <= s.upToLevel);
   return step ? step.speed : 1;
