@@ -58,7 +58,8 @@ setupTutorial();  // tutorial.js:  a neighbor shows new players around
 // online.js: the account button; still signed in? sync the cloud save.
 // title.js:  the title screen waits for it, then shows Sign in or Play.
 setupTitle(setupOnline());
-setupRealNeighbors();   // real-neighbors.js: friends' houses on your street (checks for changes now and then)
+setupRealNeighbors();
+setupStreetSocial();    // street-social.js: likes and gifts with friends   // real-neighbors.js: friends' houses on your street (checks for changes now and then)
 
 // The game "tick": runs every second (1000 milliseconds).
 function gameTick() {

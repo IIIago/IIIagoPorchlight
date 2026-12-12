@@ -71,15 +71,24 @@ function makeSupabaseBackend(config) {
     },
     async createStreet() { return check(await client.rpc("create_street")); },
     async joinStreet(code) { return check(await client.rpc("join_street", { street_code: code })); },
+    // Likes and gifts (M3, supabase/03-likes-gifts.sql)
+    async likeHouse(userId) { return check(await client.rpc("like_house", { target: userId })); },
+    async streetLikes() { return check(await client.rpc("street_likes")); },
+    async newLikes(since) { return check(await client.rpc("my_new_likes", { since })); },
+    async sendGift(userId, item, amount, note) {
+      check(await client.rpc("send_gift", { target: userId, gift_item: item, gift_amount: amount, gift_note: note }));
+    },
+    async claimGifts() { return check(await client.rpc("claim_gifts")); },
   };
 }
 
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   const now = () => new Date(Date.now() + fake.clockOffset).toISOString();
+  const sameStreet = (other) => { const a = fake.profiles[me()], b = fake.profiles[other]; return !!(a && b && a.street && a.street === b.street); };
   return {
     fake,
     async currentUser() { return fake.session; },
@@ -129,6 +138,38 @@ function makeFakeBackend() {
       const old = fake.profiles[id] || { snapshot: {}, updated_at: now() };
       fake.profiles[id] = { ...old, street: clean, joined_at: old.street === clean ? old.joined_at : now() };
       return clean;
+    },
+    // Likes and gifts: the same rules as supabase/03-likes-gifts.sql
+    async likeHouse(target) {
+      const id = me(), day = now().slice(0, 10);
+      if (target === id) throw new Error("That is your own house");
+      if (!sameStreet(target)) throw new Error("They are not on your street");
+      if (!fake.likes.some((l) => l.from === id && l.to === target && l.day === day)) fake.likes.push({ from: id, to: target, day, at: now() });
+      return fake.likes.filter((l) => l.to === target).length;
+    },
+    async streetLikes() {
+      const id = me(), code = fake.profiles[id] && fake.profiles[id].street, day = now().slice(0, 10);
+      return Object.entries(fake.profiles).filter(([, p]) => code && p.street === code).map(([user_id]) => ({
+        user_id, total: fake.likes.filter((l) => l.to === user_id).length,
+        liked_today: fake.likes.some((l) => l.to === user_id && l.from === id && l.day === day) }));
+    },
+    async newLikes(since) {
+      const id = me();
+      return fake.likes.filter((l) => l.to === id && l.at > since).map((l) => ({ from_user: l.from, created_at: l.at }));
+    },
+    async sendGift(target, item, amount, note) {
+      const id = me();
+      if (target === id) throw new Error("You can't send a gift to yourself");
+      if (!sameStreet(target)) throw new Error("They are not on your street");
+      if (fake.gifts.filter((g) => g.from_user === id && Date.now() - g.sent < 86400000).length >= 5) throw new Error("You already sent 5 gifts today. More tomorrow!");
+      if (!/^[a-z]{1,20}$/.test(item) || !(amount >= 1 && amount <= 20) || !(note >= 0 && note <= 9)) throw new Error("check constraint");
+      fake.gifts.push({ id: fake.gifts.length + 1, from_user: id, to_user: target, item, amount, note, sent: Date.now(), claimed: false });
+    },
+    async claimGifts() {
+      const id = me();
+      const mine = fake.gifts.filter((g) => g.to_user === id && !g.claimed);
+      mine.forEach((g) => { g.claimed = true; });
+      return mine.map(({ id: giftId, from_user, item, amount, note }) => ({ id: giftId, from_user, item, amount, note }));
     },
   };
 }

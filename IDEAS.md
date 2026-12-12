@@ -1352,6 +1352,16 @@ rest, so the street never feels empty.
       Security: friends' snapshots are rebuilt from scratch (real types, real colors, numbers in range, new
       ids); only street mates can read a profile; all writes go through database functions.
   M3. Likes (one per friend per day) and gifts in the mailbox (limits checked by the database).
+      **Done 2026-12-12** (street-social.js, supabase/03-likes-gifts.sql, RULES.online): on a friend's yard
+      sign, a real like count (once a day) and a gift button. Gifts = any material, even rare ones (a
+      specialist helps a friend: the social core), 1-20 at a time, 5 a day, with a note from a list (no
+      free text). They wait in the friend's mailbox and pop up next time they play ("Maya liked your house!"
+      in notifications too). The server hands a gift over and marks it taken in ONE step (never twice).
+      Honest limit: the server can't see your bag yet, so the daily limits are what stop a cheater.
+      **Gift toast (user's playtest: "I didn't see it"):** the popup opened behind the title screen. Now a
+      present WIGGLES in a small toast under the top bar ("Maya sent you a gift!") and stays until you click
+      Open: it shakes, bursts with sparkles, "+3 Coral" and the note. Gifts wait wrapped in the save
+      (state.mailbox) until opened, so a reload never loses one. Likes get a short toast that fades.
   M4. The shared request board: fill a friend's request (specialists really need each other).
   M5. "Online now" dots, an invite link for the street, deploy, launch checklist.
   Not in F8: live chat, elections, taxes, the Market (they stay with made-up neighbors for this test).
