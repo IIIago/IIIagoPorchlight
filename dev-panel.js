@@ -288,7 +288,7 @@ function setupDevPanel() {
     else if (data.action === "merchant-come") { state.merchant = null; merchantArrives(); }
     else if (data.action === "merchant-leave") { merchantLeaves(); devLog("Merchant: left"); }
     else if (data.action === "minigame-again") {
-      if (state.activity) { delete state.activity.minigame; delete state.activity.minigameChoices; }   // new games to pick from too
+      if (state.activity) delete state.activity.minigame;
       saveState();
       devLog(state.activity && state.activity.type === "gather" ? "Mini-game: you can play again" : "Mini-game: start a trip first");
     }

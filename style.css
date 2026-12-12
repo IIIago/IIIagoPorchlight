@@ -1794,21 +1794,16 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 @keyframes mg-pop { from { scale: 0.4; opacity: 0; } 60% { scale: 1.2; } }
 .mg-hit { width: 60%; font-size: 18px; padding: 8px; }
 
-/* "Pick a game": 3 cards (minigame.js) */
-.mg-choices { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-.mg-choice {
-  display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 6px;
-  align-items: center; text-align: left; padding: 6px 8px; cursor: pointer; font: inherit;
-  background: #fff6dc; border: 3px solid #c99a5b; border-radius: 6px;
-}
-.mg-choice:hover { background: #ffeab0; border-color: #9a6233; }
-.mg-choice-icon { grid-row: span 2; font-size: 26px; text-align: center; }
-.mg-choice .small { color: #7a5a3a; }
+/* The place's game: how to play + Start (minigame.js) */
+.mg-intro p { margin: 6px 0; }
+.mg-intro .mg-hit { margin-top: 8px; }
+.mg-two-buttons { display: flex; gap: 8px; justify-content: center; }
+.mg-two-buttons .mg-hit { width: 45%; }
 
-/* The action games (fly, catch): a small canvas shown twice as big, pixel-sharp */
+/* The action games (chop, catch): a small canvas shown twice as big, pixel-sharp */
 .mg-canvas { width: 384px; height: 192px; border: 2px solid #9a6233; image-rendering: pixelated; cursor: pointer; touch-action: none; }
 
-/* Sort the haul (match 3): a grid of tiles */
+/* Sort the harvest (match 3): a grid of tiles */
 .mg-match { display: grid; gap: 3px; width: 288px; margin: 4px auto; }
 .mg-tile {
   aspect-ratio: 1; padding: 0; cursor: pointer;
@@ -1822,6 +1817,28 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .mg-tile.fresh { animation: mg-tile-drop 0.25s ease-out; }
 @keyframes mg-tile-clear { to { scale: 0.2; opacity: 0; } }
 @keyframes mg-tile-drop { from { translate: 0 -12px; opacity: 0; } }
+
+/* Shoo the pests (whack): 9 flower beds */
+.mg-beds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 270px; margin: 6px auto; }
+.mg-bed {
+  height: 70px; padding: 0; cursor: pointer; font-size: 34px; line-height: 1;
+  background: radial-gradient(circle at 50% 75%, #b38a5e 0 30%, #7bb661 31%);   /* soil in the grass (light: the bugs stand out) */
+  border: 3px solid #5a9445; border-radius: 10px;
+}
+.mg-bed.busy span { display: inline-block; animation: mg-pop-up 0.15s ease-out; }
+.mg-bed.hit { animation: mg-flash-green 0.3s; }
+.mg-bed.oops { animation: mg-shake 0.3s; }
+@keyframes mg-pop-up { from { translate: 0 14px; opacity: 0; } }
+
+/* Bargain pairs (memory): 16 price tags */
+.mg-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; width: 260px; margin: 6px auto; }
+.mg-card {
+  height: 56px; padding: 0; cursor: pointer; font-size: 24px;
+  background: #e9c46a; border: 3px solid #9a6233; border-radius: 6px;
+}
+.mg-card.up { background: #fff6dc; }
+.mg-card.found { background: #d8f0c8; border-color: #5a9445; cursor: default; }
+.mg-card .px-icon { width: 32px; height: 32px; }
 .mg-end h3 { margin: 4px 0; font-size: 22px; color: #9a6233; }
 
 /* The "Help out!" button, just above the activity card */
@@ -1851,7 +1868,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 #merchant-button {
   position: fixed;
   left: 16px;
-  bottom: 96px;                /* just above the toolbar */
+  bottom: 140px;               /* above the toolbar AND the room buttons (they were on top of it) */
   z-index: 41;
   padding: 6px 12px;
   border: 10px solid transparent;
@@ -1928,6 +1945,9 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
   position: fixed; left: 14px; bottom: 84px; z-index: 50;
   display: flex; gap: 4px; align-items: center;
 }
+/* BUG FIX (2026-12-12): "display: flex" above wins over the hidden attribute, so the bar
+   never went away (e.g. after "Remove extra rooms"). This rule makes hidden really hide. */
+#room-bar[hidden] { display: none; }
 .room-tab {
   min-width: 40px; height: 40px; padding: 0 6px; font-size: 20px; cursor: pointer;
   border: 6px solid transparent; border-image: var(--px-button) 4 fill / 6px;

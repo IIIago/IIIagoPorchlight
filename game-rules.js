@@ -959,20 +959,32 @@ const RULES = {
     bonusPerPoint: 0.05,
     perfectRunSpecial: 1,
 
-    // MORE GAMES (2026-12-12): each trip offers "choices" of the games below, at random
-    // (saved on the trip, so closing the window doesn't re-roll them). Every game ends
-    // with 0-10 points, so the bonus above is the same whatever you play.
-    choices: 3,
-    games: ["timing", "match", "fly", "catch"],
-    //   match -> swap two tiles side by side to line up 3+ of the same material.
-    //            moves = swaps you get, tilesPerPoint = cleared tiles for 1 point
-    match: { size: 6, kinds: 5, moves: 12, tilesPerPoint: 6 },
-    //   fly   -> click to flap up between the posts and grab the materials. Bumping a post
-    //            drops one (no game over: cozy). items = how many to grab (1 point each)
-    fly: { seconds: 30, items: 10 },
-    //   catch -> move the basket to catch falling materials. Junk makes you drop one.
-    //            every = seconds between drops, perPoint = caught for 1 point
+    // ONE GAME PER PLACE (decided 2026-12-12 by the user): every place has its own mini-game,
+    // so each trip feels different. Every game ends with 0-10 points, so the bonus above
+    // is the same everywhere.
+    placeGames: {
+      fishing: "timing",       // the pier: time the catch (the bar above)
+      woodworking: "chop",     // the lumber yard: chop the trunk, dodge the branches
+      recycling: "catch",      // the scrapyard: catch the good parts in a basket
+      farming: "match",        // the farm: line up 3 crops
+      gardening: "whack",      // the park: shoo the pests before they hide
+      thrifting: "memory",     // the thrift market: find the matching bargains
+    },
+    //   chop   -> click left / right of the trunk to chop from that side. A branch above you
+    //             bonks you: you drop bonkLoses logs. logsPerPoint = logs for 1 point
+    chop: { seconds: 20, logsPerPoint: 4, bonkLoses: 2 },
+    //   catch  -> move the basket to catch falling parts. Junk makes you drop one.
+    //             every = seconds between drops, perPoint = caught for 1 point
     catch: { seconds: 24, every: 0.8, junkChance: 0.25, perPoint: 2 },
+    //   match  -> swap two tiles side by side to line up 3+ of the same.
+    //             moves = swaps you get, tilesPerPoint = cleared tiles for 1 point
+    match: { size: 6, kinds: 5, moves: 12, tilesPerPoint: 6 },
+    //   whack  -> pests pop up in the flower beds: click them before they hide. Not the bees!
+    //             every = seconds between pests, stay = how long one stays (shorter near the end)
+    whack: { seconds: 20, every: 0.6, stay: 1.2, beeChance: 0.2, perPoint: 2 },
+    //   memory -> flip price tags two at a time to find the 8 pairs before the time runs out.
+    //             points = pairs × 10 / pairs (all pairs = 10)
+    memory: { seconds: 45, pairs: 8 },
   },
 
   // THE WANDERING MERCHANT (merchant.js, 2026-12-12): now and then a merchant stops at

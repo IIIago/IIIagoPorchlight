@@ -183,9 +183,9 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   when you craft; more copies of a producer cost more; crafting traits make crafting faster and cheaper; a
   steeper level curve (level 10 = ×3.5); 1h and 12h trips; much less gold; pet slots 1 → 5 by level; many small
   fixes (second pet, comfort %, leaves, health at start, mini-game resume, quest reset at 4am, overlap).
-- More active play + a trader (2026-12-12): each trip offers 3 of 4 mini-games (Good timing, Sort the haul
-  (match 3), Bird's-eye help (flap between posts), Catch it! (a basket)); the timing game's green zone bug
-  fixed; Marlo the wandering merchant stops by now and then with 3 random deals (swap, buys your extras,
+- More active play + a trader (2026-12-12): every place has its own mini-game (pier: timing, lumber yard: chop
+  and dodge branches, scrapyard: catch, farm: match 3, park: shoo the pests, thrift market: memory pairs); the
+  timing game's green zone bug fixed; Marlo the wandering merchant stops by now and then with 3 random deals (swap, buys your extras,
   a special material, sometimes a blueprint).
 
 ## Vision
@@ -701,30 +701,35 @@ they hate feeling pushed to pay to finish a set.
 - Rules: RULES.minigame (rounds, zones, speed, points, bonus). Dev panel: "Mini-game again".
 - Security: the score is decided in the browser (a cheater could fake +50%): capped and once per trip.
   Later the server should check the click times.
-- **More games (built 2026-12-12, the user asked for more active play):** "Help out!" now shows **3 games
-  picked at random from 4** (rolled once per trip and saved: closing doesn't re-roll). All end with 0-10 points,
-  so the reward is the same whatever you pick:
-  - 🎯 **Good timing**: the game above. BUG FIX: the green zone sometimes stayed behind while the gold one moved
-    (the ★ ● ✕ row used the same class names as the zones).
-  - 🧩 **Sort the haul** (match 3): a 6×6 board of material icons (the place's own first). Click a tile, then one
-    next to it, to swap; 3+ in a row clear, tiles fall, combos chain. 12 moves; a swap with no line is free.
-    1 point per 6 tiles cleared.
-  - 🐦 **Bird's-eye help** (one button): click / Space to flap a little bird between wooden posts and grab the
-    material in each gap (10 in 30 seconds). Bumping a post drops one; no game over (cozy).
-  - 🧺 **Catch it!**: move a basket (mouse, finger or ← →) to catch the place's materials falling for 24 seconds;
-    grey rocks make you drop one. 1 point per 2 caught.
-  - The timing game can be continued if you close it; the other games end when you close them (no retry).
-- Rules: RULES.minigame.choices / games / match / fly / catch. Code: minigame.js (window, picker, timing) and
-  minigame-games.js (the 3 new games).
-- Later: more games in the pool (memory cards, a fishing tug of war, sorting scrap by size), each place's own
-  scenery in the action games, harder versions for higher trait levels, a best score in the Profile.
+- **One game per place (built 2026-12-12, decided by the user: "each place feels different").** "Help out!"
+  opens the place's game with a how-to and a **Start** button (the action games have a timer). All end with
+  0-10 points, so the reward is the same everywhere:
+  - ⚓ **The pier: Reel it in!** The timing game above (it looks like timing a catch). BUG FIX: the green zone
+    sometimes stayed behind while the gold one moved (the ★ ● ✕ row used the same class names as the zones).
+  - 🏗️ **The lumber yard: Timber!** A trunk with branches. Click left / right (or ← →) to chop from that side;
+    the trunk slides down. A branch on your side bonks you: -2 logs and a short pause (no game over). Never two
+    branches on opposite sides in a row, so there's always a safe way. 20 seconds, 1 point per 4 logs.
+  - 🚛 **The scrapyard: Catch it!** Move a basket (mouse, finger or ← →) to catch the good parts; grey rocks make
+    you drop one. 24 seconds, 1 point per 2 caught.
+  - 🚜 **The farm: Sort the harvest** (match 3). A 6×6 board (crops first); swap tiles side by side, 3+ in a row
+    clear, tiles fall, combos chain. 12 moves; a swap with no line is free. 1 point per 6 tiles.
+  - 🌳 **The park: Shoo the pests!** (whack-a-mole) 9 flower beds; bugs and snails pop up: click them before
+    they hide (faster near the end). Bees help the flowers: clicking one costs a point. 20 seconds, 1 point per 2.
+  - 🏪 **The thrift market: Bargain pairs** (memory). 16 price tags, 8 pairs of materials: flip two at a time.
+    45 seconds; all pairs = 10 points.
+  - The timing game can be continued if you close it; the others end when you close them (no retry).
+  - (A one-button bird game was tried for a day and removed: it didn't fit any place. It's in the Git history.)
+- Rules: RULES.minigame.placeGames / chop / catch / match / whack / memory. Code: minigame.js (window, Start,
+  timing) and minigame-games.js (the other 5 games).
+- Later: each place's own scenery in the action games (graphics pass), harder versions for higher trait levels,
+  a best score per game in the Profile, new places = new games.
 
 ## The wandering merchant (built 2026-12-12)
 - Idea from the user (a neighbor in the chat asked to trade herbs for wood): a **trading post that comes to you**.
 - **Marlo, the wandering merchant**, stops at your door now and then (6% each game hour, about 1-2 times a day;
   hours you were away count, so you may find Marlo when you come back) and stays **6 game hours**.
   Opens at player level 4 (after the Market). Not during the tutorial.
-- A **🧳 Merchant** button (bottom left) shows the deals left and the time left; a knock, a notification.
+- A **🧳 Merchant** button (bottom left, above the room buttons) shows the deals left and the time left; a knock, a notification.
 - **3 random deals, each once**, rolled from what's in your bag when Marlo arrives:
   - **Swap** (always one): give some of what you have MOST of, get what you have LEAST of, worth +25%.
   - **Marlo buys**: your extra materials for gold at 1.5 × the Market's sell price (a use for surplus).

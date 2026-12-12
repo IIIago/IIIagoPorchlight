@@ -98,7 +98,7 @@ function drawOutsideMenu() {
       <p>${place.icon} At ${thePlace(trait.id)} (${trait.name}) for ${activity.hours}h...</p>
       ${tripSceneHtml()}
       ${drawTimer()}
-      ${canPlayMinigame() ? `<button class="craft-button" data-minigame>🎮 Help out: ${MINIGAME_PLACES[trait.id].verb.replace("!", "")} (up to +${Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100)}%)</button>` : ""}
+      ${canPlayMinigame() ? `<button class="craft-button" data-minigame>🎮 Help out: ${MINIGAME_GAMES[placeGame(trait.id)].title} (up to +${Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100)}%)</button>` : ""}
       ${activity.minigame ? `<p class="small">🎮 Your help: +${Math.round(getMinigameBonus(minigamePoints(activity)) * 100)}% materials.</p>` : ""}
       <p>Bringing back <b>${haulText(tripHaul(activity))}</b>,
         <b>${specialOnTrip(trait.id, activity.hours)}</b> ${thingName(RULES.special.materials[trait.id].id)}
