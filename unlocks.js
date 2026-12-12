@@ -39,6 +39,7 @@ function whyLocked(need) {
   if (need.level && playerLevel() < need.level) return "Level " + need.level;
   if (need.collection && collectionProgress().percent < need.collection) return "Collection " + need.collection + "%";   // collection.js
   if (need.cooked && dishesCooked() < need.cooked) return "Cook " + need.cooked + " dishes";                              // food.js
+  if (need.welcome && welcomeDaysClaimed() < need.welcome) return "Welcome week, day " + need.welcome;                // welcome-week.js
   return "";
 }
 
@@ -79,6 +80,7 @@ function checkPlayerLevel() {
   if (!document.getElementById("report-popup").hidden || !document.getElementById("event-popup").hidden) return;
 
   const opened = RULES.unlocks.filter((unlock) => unlock.level <= level && !state.unlocked.includes(unlock.id));
+  const speedBefore = getBeginnerSpeed(state.levelSeen);   // game-rules.js: beginner speed (×10, ×5...)
   state.levelSeen = level;
   for (const unlock of opened) {
     state.unlocked.push(unlock.id);
@@ -90,6 +92,13 @@ function checkPlayerLevel() {
 
   // The popup (notifications.js): what opened, and what's next
   const notes = opened.map((unlock) => ({ picture: pixelIcon(unlock.icon, "big"), text: "New: " + unlock.name + "! " + unlock.text }));
+  // Beginner speed going down: say it kindly, so slower timers feel like growing up, not a punishment
+  const speedNow = getBeginnerSpeed(level);
+  if (speedNow < speedBefore) {
+    notes.push({ text: speedNow > 1
+      ? "🌱 Beginner speed is now ×" + speedNow + ": things take a bit longer as you grow."
+      : "🌳 You're all settled in! Beginner speed is over: from now on, timers are normal." });
+  }
   const next = nextUnlock();
   if (next) notes.push({ text: "Next: " + next.name + " at level " + next.level + "." });
   showReport({ title: "⭐ Level " + level + "!", gains: [], notes, sound: "levelup" });

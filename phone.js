@@ -18,6 +18,8 @@
 const PHONE_APPS = [
   { id: "myhome",   name: "My Home",  icon: "🏠", draw: drawHomeApp },   // the heart of the game
   { id: "quests",   name: "Quests",   icon: "📋", unlock: "quests", tabs: [            // the daily board
+    { id: "steps",     name: "🌱 Goals", draw: drawFirstStepsTab,   // first-steps.js: "First steps", gone when all done
+      hidden: firstStepsFinished, badge: () => redBadge(firstStepsReady()) },
     { id: "board",     name: "📋 Board",     draw: drawQuestsApp },
     { id: "neighbors", name: "🏘️ Neighbors", draw: drawNeighborsTab },                // neighbors.js: friendship
     { id: "events",    name: "🎉 Events",    draw: drawEventsApp, unlock: "events",      // seasons.js: holidays
@@ -70,7 +72,7 @@ const appTabs = {};
 // The open tab of an app (the first one if none yet)
 // (a locked tab can't be open: then the first open one)
 function currentTab(app) {
-  const open = app.tabs.filter((t) => isUnlocked(t.unlock));      // unlocks.js
+  const open = app.tabs.filter((t) => isUnlocked(t.unlock) && !(t.hidden && t.hidden()));   // unlocks.js; hidden = not now
   const tab = open.find((t) => t.id === appTabs[app.id]) || open[0];
   appTabs[app.id] = tab.id;
   return tab;
@@ -79,7 +81,7 @@ function currentTab(app) {
 // The row of tab buttons under the app's top bar
 function drawAppTabs(app, open) {
   // A locked tab shows a lock (clicking it says the level). A new one says NEW.
-  const buttons = app.tabs.map((tab) => isUnlocked(tab.unlock) ? `
+  const buttons = app.tabs.filter((tab) => !(tab.hidden && tab.hidden())).map((tab) => isUnlocked(tab.unlock) ? `
     <button class="look-tab ${tab === open ? "chosen" : ""}" data-app-tab="${tab.id}">
       ${tab.name}${tab.badge ? tab.badge() : ""}${tab.unlock && isNewUnlock(tab.unlock) ? ` <span class="new-tag">NEW</span>` : ""}
     </button>` : `
@@ -181,6 +183,11 @@ function setupPhone() {
 
     if (sectionButton) {
       appSection = sectionButton.dataset.section;  // open this section
+      refreshPhone();
+    }
+    const filterChip = event.target.closest("[data-craft-filter]");
+    if (filterChip && Object.hasOwn(CRAFT_FILTERS, filterChip.dataset.craftFilter)) {
+      craftFilter = filterChip.dataset.craftFilter;   // only real filters
       refreshPhone();
     }
     if (buyButton) {
@@ -421,6 +428,15 @@ function drawTraitList(clickable, skipGathering) {
   return html;
 }
 
+// With 100+ furniture, a section can be long on a small phone. These chips show only
+// some of it (2026-12-12). The filter stays while you play (not saved).
+const CRAFT_FILTERS = {
+  all:   { name: "All",      keep: () => true },
+  ready: { name: "✅ Ready", keep: (id) => whyCantCraft(id) === "" },   // you can craft it now
+  new:   { name: "✨ New",   keep: (id) => ownedCount(id) === 0 },      // you never made one (crafting.js)
+};
+let craftFilter = "all";
+
 // CRAFT, Room tab: first the sections (Beds & seats, Kitchen...),
 // then the recipes of the section you picked.
 function drawCraftApp() {
@@ -441,14 +457,19 @@ function drawCraftApp() {
     let html = roomCount;
     for (const section of RULES.crafting.sections) {
       const ids = inSection(section);
-      html += sectionButton(section, furnitureThumb(ids[0]), ids.length + " items");
+      const ready = ids.filter((id) => whyCantCraft(id) === "").length;   // how many you could make now
+      html += sectionButton(section, furnitureThumb(ids[0]), ids.length + " items" + (ready ? ` · <b>✅ ${ready}</b>` : ""));
     }
     return html;
   }
 
-  // 2. One section: its recipes
-  let html = `<h3>${appSection}</h3>${roomCount}`;
-  for (const id of inSection(appSection)) {
+  // 2. One section: the filter chips, then its recipes
+  const chips = Object.entries(CRAFT_FILTERS).map(([id, f]) =>
+    `<button class="look-chip ${id === craftFilter ? "chosen" : ""}" data-craft-filter="${id}">${f.name}</button>`).join("");
+  const shown = inSection(appSection).filter((id) => CRAFT_FILTERS[craftFilter].keep(id));
+  let html = `<h3>${appSection}</h3>${roomCount}${beginnerSpeedTag()}<div class="look-chips">${chips}</div>`;
+  if (!shown.length) html += `<p class="small">Nothing here with this filter. Try "All".</p>`;
+  for (const id of shown) {
     const recipe = recipes[id];
     const level = recipe.trait ? ` · ${getTrait(recipe.trait).icon} Lv ${recipe.level}` : "";
     const owned = countFurniture(id);
@@ -459,7 +480,7 @@ function drawCraftApp() {
           ${furnitureThumb(id)}
           <div class="recipe-name">
             <b>${recipe.name}</b>
-            <span class="small">⏱ ${formatTime(Math.round(craftHours(id) * RULES.secondsPerGameHour))}${level}${owned ? " · Owned " + owned : ""}</span>
+            <span class="small">⏱ ${formatTime(Math.round(activitySeconds(craftHours(id))))}${level}${owned ? " · Owned " + owned : ""}</span>
           </div>
         </div>
         ${homeInfoLine(id)}

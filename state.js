@@ -131,6 +131,8 @@ function createNewState() {
     blueprintCopies: undefined,   // copies you have now (used up when you craft): { piano: 2 }.
                                   // Left undefined: setupBlueprints sees "an old save" and fills it in.
     food: null,              // food.js: { have: { pancakes: 2 }, cooked, eaten: { dish, until } }
+    welcome: null,           // welcome-week.js: { claimed: 3, lastDay } (the first 7 days' gifts)
+    firstSteps: null,        // first-steps.js: { claimed: [], requests, told: [], finished } (first goals)
     merchant: null,          // merchant.js: the wandering merchant at your door: { until, deals, line }
     merchantRolledHour: null, // merchant.js: the last game hour we rolled for a visit
     leafHelp: null,          // leaves.js: neighbors' leaves that paid today: { day, count }

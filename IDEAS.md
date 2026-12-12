@@ -191,6 +191,14 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   styles in Edit layout (7 wallpapers, 6 floors, 4 window shapes, 7 curtain palettes, some locked); 7 hats and
   3 new tops, some locked; 6 dishes in Craft › Kitchen, each +30% materials at one place; a sound for every
   pet, many furniture actions and more (bark, meow, "ah ah!", bubbles, grill, arcade...).
+- The first day (2026-12-12): trait levels from a table, max 10 (level 5 = about a week); big furniture at level
+  4-5; the tutorial gives 3 furniture (a gift plant, the poster, a yoga mat) and Tailoring level 1; a welcome
+  week of 7 daily gifts with an exclusive Party hat.
+- 100+ furniture (2026-12-12): 61 new pieces (45 room, 16 yard), 11 room sections of 10 at most, filter chips
+  (All / Ready / New), 25 new sets (40 in all) as "moments of home life", 12 more blueprints.
+- No wall after the tutorial (2026-12-12): beginner speed (timers ×10 at levels 1-2, fading to normal at
+  level 5), 8 "First steps" goals with rewards in Quests › Goals (all done = a blanket ladder), unlocks spread
+  out (at most 3 per level: Collection + Kitchen + Yard at 3, Events + Market + Pets at 4, merchant at 5).
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -298,6 +306,40 @@ Everyone can see each player's **last login** (built). Then, step by step:
   your neighborhood, and you can click them to visit or say hi.
 - Ideas for later: paths, a car in the driveway, seasons and weather, a yard you can expand,
   removing or storing decorations, recoloring each decoration, friends leaving gifts in the mailbox.
+
+## Furniture catalog: 100+ things (built 2026-12-12)
+- **106 pieces** (75 for the room, 31 for the yard) + 21 holiday items. Researched what makes a home cozy
+  (hygge: warm light, soft textiles, wood, plants, reading nooks; outside: hammocks, fire pits, swings, string
+  lights) and how cozy games group furniture (Animal Crossing "themes": different things, one mood).
+- **New in the room:** armchair, rocking chair, floor cushions, hanging egg chair, dining table, dresser, toy
+  chest, side table, stove, counter with sink, teapot, fruit bowl, bread basket, candles, fairy lights, lava lamp,
+  lantern, fireplace, round mirror, wall shelf, photo frames, cuckoo clock, world map, round rug, sheepskin rug,
+  blanket ladder, drum kit, game console, jukebox, speaker, sewing machine, pottery wheel, telescope, globe,
+  typewriter, chess table, punching bag, treadmill, hanging plant, bonsai, monstera, terrarium, cat tree, pet bed,
+  birdcage. **In the yard:** apple tree, cherry blossom, vegetable patch, lavender, hammock, fire pit, swing set,
+  picnic table, sandbox, sun lounger, string lights, wind chime, birdhouse, fountain, stepping stones, rose arch.
+- **Rules so the catalog can grow to hundreds (decided 2026-12-12):**
+  - **Sections of 10 at most.** The room has 11 sections now (Beds & seats, Tables & storage, Kitchen, Lights,
+    Wall decor, Rugs & textiles, Music & games, Hobbies, Sport, Plants, Pets). A section that passes 10 is split.
+  - **Filters inside a section:** All / ✅ Ready (you can craft it now) / ✨ New (you never made one). The section
+    list says how many are ready ("9 items · ✅ 4"). Later, with hundreds: a search box and "themes" (e.g. a
+    "Cottage" style across sections).
+  - **Sets are moments of home life** ("Tea time", "Campfire night", "Fireside evening"): 3-4 things that make
+    sense together. **Every piece is in at least one set**, so nothing is useless. 40 sets now (31 room, 9 yard).
+    The Sets tab shows complete ones first, then the closest.
+  - **Every recipe has its own icon** (no two the same: notifications use them).
+  - **Levels follow the week curve:** small things need no level; big things level 4-5 (a week); the dream things
+    (fireplace, jukebox) level 6, so you hire a specialist for them.
+  - Some hobbies earn a little at home (sewing machine: cloth; pottery wheel, typewriter: gold), and new plants and
+    trees grow things (apple tree: crops and wood; vegetable patch: crops).
+  - 12 more blueprints (fireplace, cuckoo clock, jukebox, treadmill, bonsai, monstera, telescope, lava lamp,
+    hanging chair, sheepskin, sewing machine, typewriter): 27 in all.
+- **Adding a piece of furniture (checklist):** a recipe (RULES.crafting.recipes, or RULES.decorations.items for
+  the yard) with a unique icon; comfort (RULES.home.comfort); a default place and colors (FURNITURE_LOOKS in
+  crafting.js, DECORATION_LOOKS in yard.js); a sprite (sprites-furniture-cozy.js / sprites-yard-more.js); at
+  least one set; optionally an action spot (interactions.js, reusing an action gives its sound) and production.
+- The collection grew from 145 to 206 things, so the Collection % goals (round window 30%, crown 60%...) are
+  harder now. That's fine: they're long-term goals.
 
 ## Furniture unlocks interactions
 - Acquiring furniture is exciting because each piece unlocks new character interactions.
@@ -501,7 +543,23 @@ they hate feeling pushed to pay to finish a set.
 - **Knowledge & Utility:** Trading, Negotiation, Leadership.
 - Raise Crafting and Knowledge traits by studying at home on the computer: 1h, 2h, 4h, 8h.
 - Gathering traits can't be studied: they only gain XP by gathering.
-- Traits use XP. Level = √(XP ÷ 100): each level costs more than the last.
+- **Trait levels (decided 2026-12-12): max level 10**, from a table in game-rules.js (RULES.traitLevels).
+  The first levels come fast, then each one takes longer. With real time and an active player (two long trips
+  a day, about 900 XP a day in one trait):
+
+  | Level | Total XP | Active player | Meaning |
+  |---|---|---|---|
+  | 1 | 100 | the first trip | |
+  | 2 | 400 | half a day | |
+  | 3 | 1,200 | day 1-2 | |
+  | 4 | 3,000 | day 3-4 | |
+  | 5 | 6,000 | about 1 week | **skilled**: the big furniture (arcade, piano) |
+  | 10 | 30,000 | about 5 weeks | **master** (the max) |
+
+  A casual player (one trip a day) takes 2-3 weeks to reach level 5, and can hire a specialist meanwhile.
+  Mastering all 13 traits would take more than a year, so everyone specializes: that's what makes
+  neighbors need each other. XP after level 10 still counts for the player level.
+- Why: the user wanted "I need a level 5 engineer" to mean something you worked days for.
 
 ## Gathering
 - Click the door to go outside. Not in the phone. (The window is just for looking outside.)
@@ -569,8 +627,39 @@ they hate feeling pushed to pay to finish a set.
   Processing is one more specialty to be known for.
 - **Group bonus (later):** gathering at the same place as a friend at the same time gives more.
 - **Craft help:** a high-level friend speeds up your craft (see Neighborhood).
+- **Hire a specialist (decided 2026-12-12, to build: social core step S2):** a recipe needs a trait level you
+  don't have? Post "I need a level 5 Engineer for an arcade" on the street's **request board** (and friends get a
+  message). **You pay all the materials; the helper only brings their trait level** (helping never costs the
+  helper anything). The helper gets XP, hearts and a small gold tip, and a "helped 12 neighbors" count on their
+  profile, so being the street's engineer is something people want. Until multiplayer, the made-up neighbors
+  answer like players would (with their specialty and level, after a little wait).
+- **Rare materials by level (to build, S1):** a high level in a place's trait brings things only specialists
+  find (a level 5 fisher catches the rare fish a recipe needs). Trade becomes a need, not a bonus.
 - **Security:** once players trade, cheating hurts OTHER players. So trading only starts after the server
   step: the server keeps the real inventories and checks every trade.
+
+## Street projects: build the neighborhood together (decided 2026-12-12, to build: S3-S4)
+- The idea: the neighborhood grows because its people help. Each project is built in **stages**, and every
+  stage **changes the map** you see, so players see what they built together. Each stage needs materials from
+  DIFFERENT traits and sometimes a specialist's level (a level 4 Engineer to install the fountain's pump),
+  so projects use specialization too. Until multiplayer, the made-up neighbors give at a believable pace.
+- Where they show: the **neighborhood map** (the park at the bottom, lamps along the streets, the monument in
+  the middle), **your yard** (a street lamp on your sidewalk), and a **Street** tab in the phone (progress,
+  who gave what). A celebration when a stage is done ("The fountain is running!").
+- The projects:
+  - 🌳 **The park** (5 stages: clean the lot, paths and benches, playground, pond and fountain, dog park). A
+    scene you can visit: pets play together, sit on benches with neighbors, picnic (eat a dish together:
+    everyone gets its bonus).
+  - 💡 **Street lamps**: glow on the map at night, one in front of your yard. Safer night trips.
+  - 🌊 **Flood drains and windbreak trees**: fewer storm disasters ("security" against the danger the game has).
+  - 🥕 **Community garden**: free herbs and flowers every day for the street.
+  - 🚏 **Bus stop upgrade** (bench, roof, timetable): trips a little shorter for everyone.
+  - 📌 **Notice board**: where the specialist requests live (the request board is a real thing on the street).
+  - 🗽 **Monument** (a statue or a clock tower): pride. A plaque with the names of the top contributors.
+  - 🎃🎄 **Holiday decorations**: lights or pumpkins on every house and lamp, with the seasonal events.
+- When one is done, **the street votes for the next one**: a small election that really matters.
+- Everyone on the street gets the effect; contributors get personal rewards and their name on the plaque.
+  Nobody is punished for not helping.
 
 ## Ranking and friendship (built 2026-12-11)
 - **Hearts (friendship points)** are earned ONLY by helping others: cleaning a neighbor's leaves (+1),
@@ -668,15 +757,24 @@ they hate feeling pushed to pay to finish a set.
   Level L needs 50 × L × (L - 1) XP: level 2 = 100 (about one 2h trip), 3 = 300, 4 = 600, 5 = 1000, 6 = 1500, 8 = 2800.
 - **A new player sees only the basics:** the room, trips, crafting (Room tab), work on the computer, My Home,
   Notifications, Appearance and Profile. Fewer buttons = easy to learn; every level is a small surprise.
-- **What opens when:** 2 = Quests + Study · 3 = Market + Craft's Yard tab · 4 = Pets · 5 = Neighbors (map,
-  Friends, Messages, chat, the welcome message, friend requests, storms can hit your house) · 6 = City (city map,
-  City app, ranking, taxes) · 8 = Elections. Rules in game-rules.js: RULES.playerLevel and RULES.unlocks.
+- **What opens when (spread out 2026-12-12, at most 3 per level):** 2 = Quests + Study · 3 = Collection +
+  Kitchen + Craft's Yard tab · 4 = Events + Market + Pets · 5 = the merchant + Neighbors (map, Friends, Messages,
+  chat, the welcome message, friend requests, storms can hit your house) · 6 = City (city map, City app, ranking,
+  taxes) · 8 = Elections. Rules in game-rules.js: RULES.playerLevel and RULES.unlocks (sorted by level).
+  Why: level 2 used to open 4 things at once and then nothing for a while; now every early level is a small gift.
+- **Beginner speed (2026-12-12):** while you're new, every timer (trips, work, study, crafting) is faster:
+  ×10 at levels 1-2, ×5 at level 3, ×2.5 at level 4, normal from level 5 (about the end of day one / day two
+  with real-time hours). Without it, the first real hour after the tutorial was a wall: one 2h trip and nothing
+  to do. A green tag ("🌱 Beginner speed: everything is 10× faster until level 3!") shows next to the timers,
+  and the level-up popup says it kindly when it goes down ("You're all settled in!"), so slower timers feel like
+  growing up, not a punishment. Rules: RULES.beginnerSpeed + getBeginnerSpeed(). Code: activitySeconds() in
+  activities.js. Security: later the server applies the speed when it checks a timer.
 - Locked apps are hidden; locked tabs show a 🔒 (clicking says the level). Opening a locked thing from elsewhere
   (e.g. the hearts button) shows "🔒 City opens at level 6".
 - **Level up:** one popup with everything new and the next unlock (it waits for the trip report), a notification,
   and a "NEW" tag on each new app or tab until you open it.
 - Your level shows on your face in the top bar, in the Profile (with an XP bar) and on the phone's home screen
-  while there's a free row ("Next: Market at level 3").
+  while there's a free row ("Next: Collection at level 3").
 - Once open, a thing stays open (even if XP goes down). A pet from a trip story opens Pets early.
 - No taxes and no storms on your house before you can deal with them.
 - Dev panel: "+1 player level" and "Unlock everything (on/off)".
@@ -686,11 +784,31 @@ they hate feeling pushed to pay to finish a set.
 - Your next-door neighbor (always the first neighbor on your street, with their own face) shows you around
   in a speech bubble (bottom right). A pulsing ring shows WHERE to click; it follows you through the screens
   (door -> yard -> bus stop -> Thrift market -> 2h trip; phone -> Craft -> section -> the poster).
-- Steps: hello -> go out -> first trip (Thrift market) -> wait (the activity card) -> first craft (a Band poster;
-  the neighbor gives you 10 cloth) -> comfort -> My Home (the crate) -> Quests -> bye (+50 gold).
+- Steps: hello (a plant) -> go out -> first trip (Thrift market) -> wait (the activity card) -> first craft (a
+  Band poster; the neighbor gives you 10 cloth) -> study Tailoring 2h -> craft a Yoga mat (15 more cloth) ->
+  comfort -> My Home (the crate) -> Quests -> bye (+50 gold).
 - Most steps finish by themselves when you do the thing; explaining steps have a button. "Skip tutorial" any time.
+- **The first day (2026-12-12): gifts, not walls.** The tutorial now gives 3 pieces of furniture and a trait
+  level in a few minutes: a housewarming **plant** from your neighbor at "hello", the **Band poster** (your first
+  craft), then **study Tailoring** at the computer (level 1!) and craft the **Yoga mat** it opens. You see the
+  whole loop (trip -> materials -> skill -> new furniture) on day one. The bye says "come back tomorrow".
+- **Welcome week (2026-12-12):** a gift for each of the first 7 days you come back after your first day:
+  60 gold, common materials, special materials, **candles**, XP for your best skill, a **sheepskin rug** and gold,
+  and on day 7 the **Party hat** (only from the welcome week). The candles and the rug are 2 of the 4 pieces of
+  the **Hygge corner** set: the gifts point to a goal (craft the armchair and the blanket ladder to finish it). A report shows the 7 days and tomorrow's gift. A missed
+  day never resets anything: the next gift waits. Rules: RULES.welcomeWeek. Code: welcome-week.js.
+  Security: the day comes from the device clock (small gifts); later the server decides.
 - The first trip and the first craft take at most 20 real seconds (RULES.tutorial), even when an hour is real:
   the first reward comes fast (Hay Day does this too). The first trip also gives level 2 = Quests open.
+- **First steps (2026-12-12):** after the tutorial, the player must always know what to do next. Quests ›
+  🌱 Goals has 8 goals, each with a reward you claim with a button: trips to 3 places (30 gold), 10 furniture
+  (wood + cloth), finish a request on the Board (40 gold), any skill to level 2 (3 special materials), complete
+  a set (50 gold, with a tip: yoga mat + ball + dumbbells), something in the yard (flowers + herbs; locked until
+  level 3), cook a dish (crops; locked until level 3), player level 4 (100 gold). All 8: the **blanket ladder**,
+  a piece of the Hygge corner (like the welcome week's candles and rug). Then the tab goes away. A notification
+  ("First step done!") once per goal; the Quests badge counts rewards waiting. City Hall still opens the Board.
+  Progress is read from the game (not saved), except finished requests (the Board resets every day).
+  Rules: RULES.firstSteps. Code: first-steps.js. Security: claim checks the goal again; later the server.
 - The bubble hides while a report or a trip story is open (one thing at a time).
 - Saves from before the tutorial: players who already have XP skip it. Dev panel: restart, next step, skip.
 - Later: a second, short tutorial when each new thing unlocks (e.g. "This is the Market..."), voice-like blips
@@ -759,7 +877,7 @@ they hate feeling pushed to pay to finish a set.
 - Idea from the user (a neighbor in the chat asked to trade herbs for wood): a **trading post that comes to you**.
 - **Marlo, the wandering merchant**, stops at your door now and then (6% each game hour, about 1-2 times a day;
   hours you were away count, so you may find Marlo when you come back) and stays **6 game hours**.
-  Opens at player level 4 (after the Market). Not during the tutorial.
+  Opens at player level 5 (after the Market, 2026-12-12). Not during the tutorial.
 - A **🧳 Merchant** button (bottom left, above the room buttons) shows the deals left and the time left; a knock, a notification.
 - **Marlo stands at your door** (2026-12-12): a traveler in a purple feathered hat, grey beard, brown jacket and
   a big backpack (bedroll, pot, lantern). Click him in the yard to see the deals. In your room, the 🧳
@@ -807,7 +925,7 @@ they hate feeling pushed to pay to finish a set.
 ## Collection (built 2026-12-11, fun pass F5)
 - **Why:** many players play for the collection ("unlock everything"). It gives every system a long-term goal:
   craft every furniture, adopt every coat, visit every place, live every story.
-- **The Collection app** (unlocks at level 2) has 4 tabs: 🛋️ Room (30 furniture), 🌳 Yard (15 decorations),
+- **The Collection app** (unlocks at level 3) has 4 tabs: 🛋️ Room (30 furniture), 🌳 Yard (15 decorations),
   🐾 Pets (50 coats, 10 per species), ✨ Finds (18 rare finds + 16 trip stories). **129 things** in all.
 - It fills itself: anything you own (in any room, the yard, your pets) or any trip story you live is collected.
   Once collected, it stays forever (even if you sell the furniture).
@@ -902,7 +1020,7 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
   Disco ball, Fireworks box (fireworks in your yard all year!), Midnight clock 🏆. They count in the Collection
   (now 145 things) and give comfort. They are never crafted or sold in the Market.
 - **Where:** a third tab in the Quests app, **Quests › Events** (decided 2026-12-11: the phone stays on one page;
-  "things to do today" belong together). The Quests badge counts the daily gift and goals. Opens at level 2.
+  "things to do today" belong together). The Quests badge counts the daily gift and goals. Opens at level 4.
 - Rules: RULES.seasons, RULES.events (dates, tokens, prices, goals, greetings) in game-rules.js.
 - Dev panel: force a season and an event, +100 tokens, daily gift again, reset the event.
 - Security: the date comes from the player's computer clock, so a player can change it to get event items
@@ -971,6 +1089,23 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
    F8. The simplest real multiplayer (step 9): sign in, visit real friends' rooms, likes, gifts, and
        fill each other's quest requests. Live chat, elections and taxes need many players: they come later.
    Then ask again: "is this a game people would want to play?"
+
+   **THE SOCIAL CORE (decided 2026-12-12).** A concept review found the main promise ("specialists need each
+   other") wasn't real in the rules yet: anyone could get everything alone. So, before the graphics pass and
+   multiplayer, make the street need each other. NPCs stand in for players: anything a made-up neighbor does
+   must be something a real player could do. In this order:
+   S1. Real specialization + the first day: trait levels max 10 (level 5 = about a week), big furniture at
+       level 4-5, a first day full of gifts and a welcome week, beginner speed, First steps goals, unlocks spread over
+       levels 2-6 (done 2026-12-12); still to do: rare materials
+       only specialists find.
+   S2. Hire a specialist + the request board: you pay the materials, the helper brings their level.
+   S3. Street projects, part 1: the park (stages on the map, a scene to visit, the Street tab, the plaque).
+   S4. More projects + the street vote: lamps, drains, garden, bus stop, monument, holiday decorations.
+   S5. NPCs behave like players: quests become requests on the board, NPCs send gifts and trade offers,
+       NPCs level up over time.
+   S6. Simplify: the game's story is "my home and my street". Hide elections, taxes and the city until
+       multiplayer (parked, not deleted). Fewer progress meters; food buffs that do different things.
+   S7. Playtest with friends (F7 part 2). Then the graphics pass. Then multiplayer (F8).
    Later (after the fun pass): new places unlocked by level, a second floor.
    Later (graphics pass): replace the emoji "balloon" actions with real animations (the character really
    sits, plays, cooks...).

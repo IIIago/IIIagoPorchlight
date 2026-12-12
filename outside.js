@@ -133,7 +133,7 @@ function drawOutsideMenu() {
 
   let trips = "";
   for (const trip of RULES.gathering.trips) {
-    const realSeconds = trip.hours * RULES.secondsPerGameHour;
+    const realSeconds = activitySeconds(trip.hours);   // activities.js: faster while you're new
     trips += `
       <button class="shift" data-trip="${trip.hours}">
         <b>${trip.hours}h</b>
@@ -143,10 +143,11 @@ function drawOutsideMenu() {
 
   return `
     <h3>${place.icon} ${place.place} · ${trait.icon} ${trait.name} Lv ${level}</h3>
-    <p class="small">Your level ${level}: ×${getLevelBonus(level).toFixed(2)} materials (level ${level + 1}: ×${getLevelBonus(level + 1).toFixed(2)}).
+    <p class="small">Your level ${level}: ×${getLevelBonus(level).toFixed(2)} materials${level < maxTraitLevel() ? ` (level ${level + 1}: ×${getLevelBonus(level + 1).toFixed(2)})` : " (the max level!)"}.
       Short trips give a bit more per hour.${seasonTag(trait.id)}</p>
     ${tripRiskHtml(trait.id, level)}
     ${placeFindsHtml(trait.id)}
     ${petPickerHtml()}
+    ${beginnerSpeedTag()}
     ${trips}`;
 }

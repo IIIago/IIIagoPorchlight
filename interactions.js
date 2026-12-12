@@ -117,6 +117,47 @@ const FURNITURE_SPOTS = {
   pond:         { dx: 40,  dy: 48,  action: "feedFish" },     // just below the water
   birdbath:     { dx: 40,  dy: 34,  action: "watchBirds" },
   doghouse:     { dx: 24,  dy: 62,  action: "petDog" },
+  // New furniture (2026-12-12): they reuse the actions above (and their sounds)
+  armchair:       { dx: 26, dy: 50,  action: "sitOnSofa" },
+  rockingChair:   { dx: 20, dy: 52,  action: "readOnChair" },
+  floorCushion:   { dx: 14, dy: 18,  action: "sitOnBeanbag" },
+  hangingChair:   { dx: 34, dy: 80,  action: "sitOnBeanbag" },
+  dresser:        { dx: 32, dy: 64,  action: "changeClothes" },
+  mirror:         { dx: 16, dy: 120, action: "changeClothes" },   // on the floor, under the mirror
+  stove:          { dx: 24, dy: 80,  action: "grillFood" },       // smoke from the pot!
+  kitchenCounter: { dx: 40, dy: 72,  action: "grabSnack" },
+  teapot:         { dx: 8,  dy: 40,  action: "drinkCoffee" },
+  fruitBowl:      { dx: 10, dy: 40,  action: "grabSnack" },
+  breadBasket:    { dx: 10, dy: 40,  action: "grabSnack" },
+  candles:        { dx: 8,  dy: 42,  action: "useLamp" },          // lights them (or blows them out)
+  lavaLamp:       { dx: 6,  dy: 42,  action: "useLamp" },
+  lantern:        { dx: 7,  dy: 42,  action: "useLamp" },
+  fairyLights:    { dx: 64, dy: 128, action: "useLamp" },
+  fireplace:      { dx: 42, dy: 96,  action: "useLamp" },          // a big fire
+  drumKit:        { dx: 36, dy: 66,  action: "playMusic" },
+  gameConsole:    { dx: 12, dy: 40,  action: "playArcade" },
+  jukebox:        { dx: 24, dy: 84,  action: "playMusic" },
+  speakers:       { dx: 30, dy: 44,  action: "playMusic" },
+  potteryWheel:   { dx: 52, dy: 38,  action: "paint" },
+  punchingBag:    { dx: 36, dy: 78,  action: "liftWeights" },
+  treadmill:      { dx: 36, dy: 46,  action: "liftWeights" },
+  hangingPlant:   { dx: 15, dy: 124, action: "waterPlants" },
+  bonsai:         { dx: -10, dy: 34, action: "waterPlants" },
+  monstera:       { dx: -10, dy: 64, action: "waterPlants" },
+  terrarium:      { dx: -10, dy: 34, action: "waterPlants" },
+  birdcage:       { dx: 34, dy: 54,  action: "watchBirds" },
+  // New yard things
+  appleTree:      { dx: 40, dy: 120, action: "sitUnderTree" },
+  cherryTree:     { dx: 40, dy: 120, action: "sitUnderTree" },
+  vegetablePatch: { dx: -10, dy: 34, action: "waterPlants" },
+  lavender:       { dx: -10, dy: 24, action: "waterPlants" },
+  hammock:        { dx: 46, dy: 40,  action: "sitOnBench" },
+  firePit:        { dx: 56, dy: 36,  action: "grillFood" },        // roast marshmallows: the fire grows
+  swing:          { dx: 30, dy: 64,  action: "sitOnBench" },
+  picnicTable:    { dx: 38, dy: 40,  action: "sitOnBench" },
+  sunLounger:     { dx: 40, dy: 30,  action: "sitOnBench" },
+  birdhouse:      { dx: 24, dy: 58,  action: "watchBirds" },
+  fountain:       { dx: 56, dy: 56,  action: "watchBirds" },
 };
 
 // Where the character stands to use this furniture, or null.

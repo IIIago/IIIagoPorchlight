@@ -1477,6 +1477,7 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .gain b { font-size: 16px; color: #3f7a2f; }
 .gain small { font-size: 11px; }
 .report-note { display: flex; align-items: center; gap: 8px; margin: 4px 0; padding: 4px 6px; background: #fbefd0; text-align: left; font-size: 13px; }
+.report-note span:empty { display: none; }
 .report-note .thumb img, .report-pet { height: 34px; image-rendering: pixelated; }
 .report-story { font-weight: 600; color: #8a4f1f; }
 
@@ -2076,3 +2077,19 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .dish-buttons { display: flex; gap: 6px; }
 .dish-buttons .craft-button { flex: 1; }
 .food-now { padding: 4px 6px; background: #eaf6e4; border: 2px solid #9fd17a; border-radius: 4px; }
+
+/* WELCOME WEEK (welcome-week.js): the 7 days in the report */
+.welcome-strip { display: flex; gap: 3px; flex: 1; min-width: 0; margin: 4px 0; }
+.welcome-day { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; padding: 2px 0;
+  background: #f4ead5; border: 2px solid #d8c7a5; border-radius: 4px; font-size: 16px; }
+.welcome-day small { font-size: 9px; }
+.welcome-day.got { background: #eaf6e4; border-color: #9fd17a; color: #4a7a32; }
+.welcome-day.today { background: #fff3c4; border-color: #e9c46a; box-shadow: 0 0 0 2px #e9c46a; }
+
+/* BEGINNER SPEED (activities.js): "everything is 10× faster until level 3" */
+.beginner-tag { padding: 3px 6px; background: #eaf6e4; border: 2px solid #9fd17a; border-radius: 4px; color: #3f6b2a; }
+
+/* FIRST STEPS (first-steps.js): goals with a bar and a Claim button */
+.first-step.done { opacity: 0.6; }
+.first-step-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 4px; }
+.first-step-row .craft-button { width: auto; padding: 3px 10px; }
