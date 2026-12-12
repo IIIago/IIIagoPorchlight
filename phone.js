@@ -537,10 +537,13 @@ function drawProfileApp() {
       <li><span>⭐ Specialty</span> <b>${best ? best.icon + " " + best.name : "None yet"}</b></li>
       <li><span>${getHealth().icon} Health</span> <b>${getHealth().name}</b></li>
       <li><span>${pixelIcon("gold")} Gold</span> <b>${state.gold}</b></li>
-      <li><span>${pixelIcon("collection")} Collection</span> <b>${collectionProgress().found} / ${collectionProgress().total}${state.collection.claimed.includes("100") ? " · 🏆 " + RULES.collection.title : ""}</b></li>
       <li><span>${pixelIcon("profile")} Player id</span> <b>#${state.playerId}</b></li>
+      <li class="profile-group">🏠 My home</li>
+      <li><span>${pixelIcon("myhome")} House</span> <b>${houseLevelName(houseLevel())} · ${homeReport().comfort} comfort</b></li>
+      <li><span>${pixelIcon("collection")} Collection</span> <b>${collectionProgress().found} / ${collectionProgress().total}${state.collection.claimed.includes("100") ? " · 🏆 " + RULES.collection.title : ""}</b></li>
       <li><span>${pixelIcon("visits")} Visits</span> <b>${house.visits}</b></li>
       <li><span>${pixelIcon("like")} Likes</span> <b>${house.likes}</b></li>
+      <li class="profile-group">🏘️ My street</li>
       <li><span>${pixelIcon("heart")} Hearts</span> <b>${state.friendship} · #${myFriendRank()}</b></li>
       <li><span>${pixelIcon("profile")} Friends</span> <b>${state.friends.length}</b></li>
       <li><span>🔧 Neighbors helped</span> <b>${state.help.helped}</b></li>`)}

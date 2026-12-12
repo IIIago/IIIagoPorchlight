@@ -65,12 +65,12 @@ function startActivity(activity) {
   const now = Date.now();   // milliseconds since 1970: the usual way to store time
   activity.startedAt = now;
   activity.health = state.health.status;   // health.js: the state when you START counts for the reward
-  if (activity.type === "gather") {
-    const dish = dishForTrip(activity.trait);   // food.js: a dish you ate for THIS place?
-    if (dish) activity.food = dish;
-  }
+  const eaten = activeDish();                // food.js: the dish you ate helps what you START now
+  if (eaten) activity.food = eaten.dish;
   // Faster while you're new; trips are faster with the bus stop upgrade (street.js)
-  activity.endsAt = now + (activity.type === "gather" ? tripSeconds(activity.hours) : activitySeconds(activity.hours)) * 1000;
+  let seconds = activity.type === "gather" ? tripSeconds(activity.hours) : activitySeconds(activity.hours);
+  if (activity.type === "craft") seconds *= 1 - foodEffect(activity, "craftSpeed");   // food.js: a Garden salad
+  activity.endsAt = now + seconds * 1000;
   // The tutorial's first craft and lesson are quick, its first trip takes exactly 1 minute (tutorial.js)
   const cap = tutorialTimeCap(activity);
   if (cap) activity.endsAt = Math.min(activity.endsAt, now + cap * 1000);
@@ -101,6 +101,9 @@ function finishActivity() {
   const report = { title: "", notes: [] };
   let message = "";
 
+  // XP with the dish you ate (food.js: a Harvest pie gives more)
+  const withFood = (xp) => Math.round(xp * (1 + foodEffect(activity, "xp")));
+
   // Level up? Adds a note to the report and text to the message.
   const levelUp = (traitId, levelsGained) => {
     if (levelsGained <= 0) return;
@@ -117,7 +120,7 @@ function finishActivity() {
   }
 
   if (activity.type === "study") {
-    const xp = applyHealth(getStudyXp(activity.hours), "xp");
+    const xp = withFood(applyHealth(getStudyXp(activity.hours), "xp"));
     const trait = getTrait(activity.trait);
     report.title = "📚 Study done!";
     report.xp = { amount: xp, trait: trait.name };
@@ -128,19 +131,15 @@ function finishActivity() {
   if (activity.type === "gather") {
     const trait = getTrait(activity.trait);
     const haul = tripHaul(activity);            // minigame.js: your health + the mini-game bonus
-    const xp = applyHealth(getGatherXp(activity.hours), "xp");
+    const xp = withFood(applyHealth(getGatherXp(activity.hours), "xp"));
     for (const resource in haul) addResource(resource, haul[resource]);
     report.title = trait.icon + " Back from " + thePlace(activity.trait);   // blueprints.js
     report.xp = { amount: xp, trait: trait.name };
     message = trait.icon + " Back home with " + haulText(haul) + "! +" + xp + " " + trait.name + " XP.";
     levelUp(activity.trait, addTraitXp(activity.trait, xp));
-    if (RULES.food.dishes[activity.food]) {     // food.js: the dish you ate helped
-      const dish = RULES.food.dishes[activity.food];
-      report.notes.push({ text: dish.icon + " " + dish.name + ": +" + Math.round(RULES.food.bonus * 100) + "% materials." });
-    }
     const help = finishMinigame(activity);      // minigame.js: did you play? (a perfect run = a gift)
     if (help) { report.notes.push({ text: help.text }); message += " " + help.text; }
-    message += rollTripFinds(activity.trait, activity.hours, walkBonus(activity, "blueprintChance"));   // blueprints.js
+    message += rollTripFinds(activity.trait, activity.hours, walkBonus(activity, "blueprintChance"), 1 + foodEffect(activity, "luck"));   // blueprints.js
     message += rollRareFind(activity, report);   // collection.js: maybe a rare find for your collection
     message += eventTripTokens(activity, report);   // seasons.js: holiday tokens (only during an event)
     const pet = petById(activity.pet);
@@ -157,7 +156,7 @@ function finishActivity() {
     report.notes.push({ picture: furnitureThumb(activity.recipe), text: "It's in your room." });
     message = recipe.icon + " " + recipe.name + " crafted! It's in your room.";
     if (recipe.trait && recipe.xp > 0) {
-      const xp = applyHealth(recipe.xp, "xp");
+      const xp = withFood(applyHealth(recipe.xp, "xp"));
       report.xp = { amount: xp, trait: getTrait(recipe.trait).name };
       message += " +" + xp + " " + getTrait(recipe.trait).name + " XP.";
       levelUp(recipe.trait, addTraitXp(recipe.trait, xp));
@@ -171,6 +170,9 @@ function finishActivity() {
   if (activity.type === "help") {
     message = finishHelpJob(activity, report, levelUp);   // help-jobs.js: tip, XP, a thank-you
   }
+
+  const foodNote = foodReportNote(activity);   // food.js: what the dish you ate did
+  if (foodNote) report.notes.push({ text: foodNote });
 
   // A blueprint found on this trip? Show its furniture.
   for (const found of tripBlueprintsFound) {

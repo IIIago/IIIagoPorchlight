@@ -38,7 +38,7 @@ function whyLocked(need) {
   if (!need || (DEV_MODE && state.devUnlockAll)) return "";
   if (need.level && playerLevel() < need.level) return "Level " + need.level;
   if (need.collection && collectionProgress().percent < need.collection) return "Collection " + need.collection + "%";   // collection.js
-  if (need.cooked && dishesCooked() < need.cooked) return "Cook " + need.cooked + " dishes";                              // food.js
+  if (need.cooking && getLevel(state.traits.cooking) < need.cooking) return "Cooking level " + need.cooking;             // cook dishes (food.js) or study
   if (need.welcome && welcomeDaysClaimed() < need.welcome) return "Welcome week, day " + need.welcome;                // welcome-week.js
   if (need.house && houseLevel() < need.house) return "A " + houseLevelName(need.house) + " (" + need.house + " rooms)";   // house.js
   return "";

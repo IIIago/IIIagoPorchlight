@@ -1,13 +1,18 @@
 // =========================================================
-// FOOD (2026-12-12)
-// Cook dishes at home (Craft › Kitchen) from common materials, then EAT one
-// before a trip: every dish helps at ONE place (+30% materials) for a few hours.
-//   🥞 Lumberjack pancakes -> the lumber yard   🍲 Fisher's chowder -> the pier
-//   🥪 Scrapper's sandwich -> the scrapyard     🥗 Garden salad     -> the park
-//   🥧 Harvest pie         -> the farm          🍵 Bargain tea      -> the thrift market
-// One dish at a time: eating another one replaces it. The bonus counts for trips you
-// START while it lasts (saved on the trip, like your health).
-// Cooking is quick (no timer), but you must be home: not while you're out on a trip.
+// FOOD (2026-12-12; S6 "simplify": every dish does something different)
+// Cook dishes at home (Craft › Kitchen) from common materials, then EAT one:
+// it helps for a few game hours, each dish in its own way:
+//   🥞 Lumberjack pancakes -> more materials on trips
+//   🍲 Fisher's chowder    -> luck: rare finds and blueprints twice as likely
+//   🥪 Scrapper's sandwich -> safety: much less chance to come back sick or hurt
+//   🥗 Garden salad        -> crafting is faster
+//   🥧 Harvest pie         -> more XP from work, study, trips and crafting
+//   🍵 Bargain tea         -> more hearts when you help your street
+// Before, all six were "+30% materials at one place": six versions of the same
+// reward. Now each dish is a real choice ("what do I need today?").
+// One dish at a time: eating another one replaces it. It counts for activities
+// you START while it lasts (saved on the activity, like your health).
+// Cooking is quick (no timer), but you must be home, and it trains Cooking.
 // Opens at player level 3. The numbers are in game-rules.js (RULES.food).
 //
 // Saved: state.food = { have: { pancakes: 2 }, cooked: 7, eaten: { dish, until } or null }
@@ -16,7 +21,7 @@
 // and the save is cleaned on load. Later the server keeps your food and the bonus.
 // =========================================================
 
-// How many dishes you cooked in all (unlocks the chef hat, the Bistro curtains...)
+// How many dishes you cooked in all (the "Cook a dish" first step)
 function dishesCooked() {
   return state.food ? state.food.cooked : 0;
 }
@@ -59,10 +64,11 @@ function cookDish(id) {
   for (const [thing, amount] of Object.entries(dish.cost)) addResource(thing, -amount);
   state.food.have[id] = dishCount(id) + 1;
   state.food.cooked++;
+  const levels = addTraitXp("cooking", RULES.food.xp);   // cooking trains Cooking (the chef hat...)
   saveState();
   updateHud();
   playSound("sizzle");
-  showMessage(dish.icon + " You cooked " + dish.name + "! Eat it before a trip to " + thePlace(dish.place) + ".");
+  showMessage(dish.icon + " You cooked " + dish.name + "! +" + RULES.food.xp + " Cooking XP." + (levels > 0 ? " 🎉 Cooking level " + getLevel(state.traits.cooking) + "!" : "") + " Eat it for: " + dish.short + ".");
   devLog("Cooked " + id + " (" + state.food.cooked + " in all)");
 }
 
@@ -73,23 +79,40 @@ function eatDish(id) {
   state.food.eaten = { dish: id, until: Date.now() + RULES.food.hours * RULES.secondsPerGameHour * 1000 };
   saveState();
   playSound("sip");
-  showMessage(dish.icon + " Yum! +" + Math.round(RULES.food.bonus * 100) + "% materials on trips to " + thePlace(dish.place) + " for " + RULES.food.hours + " hours.");
+  showMessage(dish.icon + " Yum! " + dish.short + " for " + RULES.food.hours + " hours.");
   updateFoodChip();
 }
 
-// The dish that helps THIS trip (activities.js saves it when a trip starts), or null
-function dishForTrip(traitId) {
+// What a dish does to an activity: the value of this effect ("haul", "luck"...), or 0.
+// The dish is saved on the activity when it starts (activities.js), so eating
+// something else halfway doesn't change a trip that's already going.
+function foodEffect(activity, effect) {
+  const dish = activity ? getDish(activity.food) : null;   // getDish: a save can be edited
+  return dish && dish.effect === effect ? dish.value : 0;
+}
+
+// The same, for the dish you ate right now (hearts come any time, not from an activity)
+function foodNow(effect) {
   const eaten = activeDish();
-  return eaten && RULES.food.dishes[eaten.dish].place === traitId ? eaten.dish : null;
+  return eaten ? foodEffect({ food: eaten.dish }, effect) : 0;
 }
 
 // A trip's materials with the dish it started with (minigame.js: tripHaul uses this)
 function applyTripFood(haul, activity) {
-  const dish = getDish(activity.food);
-  if (!dish || dish.place !== activity.trait) return haul;   // a save can be edited
+  const bonus = foodEffect(activity, "haul");
+  if (!bonus) return haul;
   const result = {};
-  for (const thing in haul) result[thing] = Math.round(haul[thing] * (1 + RULES.food.bonus));
+  for (const thing in haul) result[thing] = Math.round(haul[thing] * (1 + bonus));
   return result;
+}
+
+// The report's line: what the dish did on this activity ("" if nothing)
+function foodReportNote(activity) {
+  const dish = getDish(activity.food);
+  if (!dish) return "";
+  const helps = { haul: activity.type === "gather", luck: activity.type === "gather", safe: true,
+    craftSpeed: activity.type === "craft", xp: ["study", "gather", "craft"].includes(activity.type), hearts: false };
+  return helps[dish.effect] ? dish.icon + " " + dish.name + ": " + dish.short + "." : "";
 }
 
 // ---------------------------------------------------------
@@ -100,18 +123,17 @@ function drawKitchenTab() {
   const now = eaten ? RULES.food.dishes[eaten.dish] : null;
   const hoursLeft = eaten ? Math.ceil((eaten.until - Date.now()) / (RULES.secondsPerGameHour * 1000)) : 0;
   let html = `
-    <p class="small">Cook a dish, then <b>eat it before a trip</b>: +${Math.round(RULES.food.bonus * 100)}% materials
-      at its place for ${RULES.food.hours} hours. One dish at a time. Dishes cooked: ${dishesCooked()}</p>
-    ${now ? `<p class="food-now">${now.icon} <b>${now.name}</b>: +${Math.round(RULES.food.bonus * 100)}% at ${thePlace(now.place)} · ${hoursLeft}h left</p>` : ""}`;
+    <p class="small">Cook a dish (+${RULES.food.xp} Cooking XP), then <b>eat it</b>: each one helps in its own way
+      for ${RULES.food.hours} hours. Pick what you need today! One dish at a time.</p>
+    ${now ? `<p class="food-now">${now.icon} <b>${now.name}</b>: ${now.short} · ${hoursLeft}h left</p>` : ""}`;
   for (const [id, dish] of Object.entries(RULES.food.dishes)) {
     const reason = whyCantCook(id);
     const have = dishCount(id);
-    const place = RULES.gathering.places[dish.place];
     html += `
       <div class="recipe">
         <div class="recipe-top">
           <span class="dish-icon">${dish.icon}</span>
-          <div class="recipe-name"><b>${dish.name}</b><br><span class="small">${place.icon} +${Math.round(RULES.food.bonus * 100)}% at ${thePlace(dish.place)}</span></div>
+          <div class="recipe-name"><b>${dish.name}</b><br><span class="small">${dish.short}</span></div>
         </div>
         <div class="small">${costHtml(dish.cost)}</div>
         <div class="dish-buttons">
@@ -135,7 +157,7 @@ function updateFoodChip() {
   const hours = Math.ceil((eaten.until - Date.now()) / (RULES.secondsPerGameHour * 1000));
   const text = dish.icon + " " + hours + "h";
   if (chip.textContent !== text) chip.textContent = text;
-  chip.title = dish.name + ": +" + Math.round(RULES.food.bonus * 100) + "% materials on trips to " + thePlace(dish.place) + " (" + hours + " hours left)";
+  chip.title = dish.name + ": " + dish.short + " (" + hours + " hours left)";
 }
 
 // ---------------------------------------------------------
@@ -155,7 +177,14 @@ function setupFood() {
     have,
     cooked: Number.isInteger(saved.cooked) && saved.cooked >= 0 ? saved.cooked : 0,
     eaten: eatenOk ? { dish: e.dish, until: e.until } : null,
+    cookXp: saved.cookXp === true,
   };
+  // Older saves: dishes cooked before cooking trained Cooking become Cooking XP, once
+  // (so a chef hat you had doesn't lock again)
+  if (!state.food.cookXp) {
+    state.traits.cooking = (state.traits.cooking || 0) + state.food.cooked * RULES.food.xp;
+    state.food.cookXp = true;
+  }
   // The Kitchen's buttons (one listener for the phone's screen, like phone.js)
   document.getElementById("phone-screen").addEventListener("click", (event) => {
     const cook = event.target.closest("[data-cook]");

@@ -88,7 +88,7 @@ const ANA_CHAPTERS = {
     "Everything you ever made, found or adopted lands here: furniture, yard things, pets and rare finds. Filling it opens special looks and room styles. No rush, just enjoy it 📖"),
   food: unlockTip("food", "craft", "kitchen",
     "Hungry? Open <b>Craft</b> › <b>Kitchen</b>.",
-    "Cook a dish, eat it before a trip, and you bring back more from that place for a few hours. A warm meal before a long day out!"),
+    "Every dish helps in its own way for a few hours: pancakes for a big haul, chowder for luck, a sandwich to stay safe, salad to craft faster, pie for XP, tea for hearts. Pick what you need today!"),
   yard: unlockTip("yard", "craft", "yard",
     "Your yard could use some love! Open <b>Craft</b> › <b>Yard</b>.",
     "Flowers, trees, a bench... Yard decorations go in front of your house, where the whole street can see them. Some even make things for you!"),

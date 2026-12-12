@@ -292,7 +292,7 @@ const TOPS = {
   crop:     { name: "Crop top",     sleeves: "short", crop: true },
   polo:     { name: "Polo",         sleeves: "short", collar: true, buttons: true },
   sundress: { name: "Sundress",     straps: true, skirt: 8 },
-  // Locked ones (2026-12-12, RULES.lockedLooks): they need a level or dishes cooked
+  // Locked ones (2026-12-12, RULES.lockedLooks): they need a level or a Cooking level
   cardigan:   { name: "Cardigan",    sleeves: "long", open: true, buttons: true },
   trenchCoat: { name: "Trench coat", sleeves: "long", collar: true, buttons: true, skirt: 6 },   // the coat's tail covers the legs a bit
   chefJacket: { name: "Chef jacket", sleeves: "long", collar: true, buttons: true },

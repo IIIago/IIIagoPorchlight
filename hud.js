@@ -19,8 +19,9 @@ function updateHud() {
 
   // Hearts: your friendship points (ranking.js), and your place in the ranking
   const hearts = document.getElementById("hearts");
-  hearts.innerHTML = pixelIcon("heart") + " " + Number(state.friendship);
-  hearts.title = state.friendship + " hearts · #" + myFriendRank() + " Neighborhood Friend (click for the ranking)";
+  hearts.innerHTML = pixelIcon("heart") + ` <small>Street</small> ` + Number(state.friendship);
+  hearts.title = "How is your street? " + state.friendship + " hearts · #" + myFriendRank() + " Neighborhood Friend."
+    + " Helping neighbors, requests, repairs, leaves and street projects raise it. Click for the ranking.";
 
   document.getElementById("bag-button").innerHTML = pixelIcon("bag") + " Bag";
   if (!document.getElementById("bag-panel").hidden) drawBag();   // open? keep its numbers right

@@ -13,15 +13,18 @@
 <body>
   <!-- HUD: always visible at the top. hud.js fills in the numbers. -->
   <header id="hud">
-    <!-- Left: you. Your face (opens your Profile), gold, hearts -->
+    <!-- Left: you. Your face (opens your Profile), gold, and the game's TWO big
+         questions (S6): how is my home (comfort) and how is my street (hearts)? -->
     <div class="hud-left">
       <button id="face-button" class="hud-chip" title="Your profile"><img id="face-img" alt="You"><span id="face-level"></span></button>
       <div class="gold" id="gold-box"><img class="px-icon" id="gold-icon" alt="gold"> <span id="gold">0</span></div>
-      <button id="hearts" class="hud-chip"></button>
+      <div class="hud-scores">
+        <button id="comfort" class="hud-chip" title="Home"></button>
+        <button id="hearts" class="hud-chip"></button>
+      </div>
     </div>
-    <!-- Right: your home and your day. Comfort, health, weather, and the Bag -->
+    <!-- Right: your day. Health, the dish you ate, weather, sound, and the Bag -->
     <div class="hud-right">
-      <button id="comfort" class="hud-chip" title="Comfort"></button>
       <div id="health"></div>
       <div id="food-chip" class="hud-chip" hidden></div>
       <div id="weather" class="hud-chip"></div>

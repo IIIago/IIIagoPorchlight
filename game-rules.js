@@ -813,6 +813,7 @@ const RULES = {
     maxCopies: 3,              // up to 3 of each kind produce (F7: was 5, too much gold)
     comfortPerPoint: 0.005,    // each comfort point = +0.5% production (F7: was +1%, too much gold)
     petComfort: 5,
+    collectionComfort: 5,      // S6: every Collection reward you claim adds comfort (the Collection feeds "my home")
     storage: [
       { hours: 12 },
       { hours: 16, cost: { wood: 40, metal: 20, gold: 100 } },
@@ -1321,7 +1322,8 @@ const RULES = {
   // A "need" is one of:
   //   { level: 5 }       -> your player level
   //   { collection: 20 } -> % of the Collection found
-  //   { cooked: 5 }      -> dishes you cooked (food.js)
+  //   { cooking: 2 }     -> your Cooking level (cooking dishes trains it, food.js)
+  //   { house: 3 }       -> your house level (house.js)
   // No need = free for everyone.
 
   // ROOM STYLES (room-styles.js): pick them in Edit layout, for each room.
@@ -1363,7 +1365,7 @@ const RULES = {
       sunny:  { name: "Sunny",  frame: "#2b2d42", curtain: "#e9c46a", need: { level: 4 } },
       rose:   { name: "Rose",   frame: "#fbe3ea", curtain: "#ef476f", need: { level: 7 } },
       royal:  { name: "Royal",  frame: "#d4a017", curtain: "#5b3a6e", need: { collection: 50 } },
-      chef:   { name: "Bistro", frame: "#264653", curtain: "#f1faee", need: { cooked: 10 } },
+      chef:   { name: "Bistro", frame: "#264653", curtain: "#f1faee", need: { cooking: 2 } },
       manor:  { name: "Manor",  frame: "#f4f1ea", curtain: "#2d6a4f", need: { house: 3 } },
       velvet: { name: "Velvet", frame: "#d4a017", curtain: "#9d0208", need: { house: 5 } },
     },
@@ -1406,26 +1408,33 @@ const RULES = {
   lockedLooks: {
     hat: {
       strawHat: { level: 3 }, headphones: { level: 6 }, flowerCrown: { collection: 20 },
-      chefHat: { cooked: 5 }, crown: { collection: 60 }, partyHat: { welcome: 7 },
+      chefHat: { cooking: 2 }, crown: { collection: 60 }, partyHat: { welcome: 7 },
     },
-    top: { cardigan: { level: 4 }, trenchCoat: { level: 7 }, chefJacket: { cooked: 15 } },
+    top: { cardigan: { level: 4 }, trenchCoat: { level: 7 }, chefJacket: { cooking: 3 } },
   },
 
-  // FOOD (food.js, 2026-12-12): cook at home (Craft › Kitchen), eat it before a trip.
-  // Every dish helps at ONE place: +bonus materials on trips you START in the next "hours" game hours.
+  // FOOD (food.js, 2026-12-12; S6 "simplify": every dish does something DIFFERENT, 2026-12-12).
+  // Cook at home (Craft › Kitchen), then eat ONE dish: it helps for "hours" game hours.
+  // It counts for activities you START while it lasts (saved on the activity), and hearts live.
   // One dish at a time (eating another replaces it). Cooking is quick: no timer, but you must be home.
-  //   cost  -> common materials (never special ones)
-  //   place -> the trip it helps (a gathering trait)
+  // Cooking a dish gives "xp" Cooking XP (the chef hat, the chef jacket and the Bistro curtains
+  // need a Cooking level: no separate "dishes cooked" counter to learn).
+  //   cost   -> common materials (never special ones)
+  //   effect -> what it does:  haul  = +value materials on trips      luck  = +value chance of rare
+  //             finds and blueprints on trips   safe = -value chance of bad health (sick, tired...)
+  //             craftSpeed = crafting takes -value time   xp = +value XP from work, study, trips, crafting
+  //             hearts = +value hearts from helping your street
+  //   short  -> a few words for buttons and chips
   food: {
-    bonus: 0.3,
     hours: 8,
+    xp: 50,
     dishes: {
-      pancakes: { name: "Lumberjack pancakes", icon: "🥞", place: "woodworking", cost: { crops: 12, flowers: 4 } },
-      chowder:  { name: "Fisher's chowder",    icon: "🍲", place: "fishing",     cost: { fish: 6, crops: 8 } },
-      sandwich: { name: "Scrapper's sandwich", icon: "🥪", place: "recycling",   cost: { crops: 8, fish: 4, herbs: 2 } },
-      salad:    { name: "Garden salad",        icon: "🥗", place: "gardening",   cost: { herbs: 8, crops: 6 } },
-      pie:      { name: "Harvest pie",         icon: "🥧", place: "farming",     cost: { crops: 10, wood: 6, flowers: 2 } },
-      tea:      { name: "Bargain tea & cookies", icon: "🍵", place: "thrifting", cost: { herbs: 6, crops: 6, flowers: 4 } },
+      pancakes: { name: "Lumberjack pancakes",   icon: "🥞", effect: "haul",       value: 0.3,  short: "+30% materials on trips",      cost: { crops: 12, flowers: 4 } },
+      chowder:  { name: "Fisher's chowder",      icon: "🍲", effect: "luck",       value: 1,    short: "2× rare finds & blueprints",    cost: { fish: 6, crops: 8 } },
+      sandwich: { name: "Scrapper's sandwich",   icon: "🥪", effect: "safe",       value: 0.75, short: "-75% chance to get sick or hurt", cost: { crops: 8, fish: 4, herbs: 2 } },
+      salad:    { name: "Garden salad",          icon: "🥗", effect: "craftSpeed", value: 0.3,  short: "Crafting 30% faster",           cost: { herbs: 8, crops: 6 } },
+      pie:      { name: "Harvest pie",           icon: "🥧", effect: "xp",         value: 0.25, short: "+25% XP",                      cost: { crops: 10, wood: 6, flowers: 2 } },
+      tea:      { name: "Bargain tea & cookies", icon: "🍵", effect: "hearts",     value: 0.5,  short: "+50% hearts from your street",  cost: { herbs: 6, crops: 6, flowers: 4 } },
     },
   },
 
@@ -1498,7 +1507,7 @@ const RULES = {
     { id: "quests",    level: 2, icon: "quests",  name: "Quests",          text: "Neighbors post 3 requests every day. Deliver them for gold and hearts." },
     { id: "study",     level: 2, icon: "study",   name: "Study",           text: "Study on your computer to level up a trait without going out." },
     { id: "collection", level: 3, icon: "collection", name: "Collection",  text: "Everything you can collect: furniture, yard things, pets and rare finds. Fill it for rewards!" },
-    { id: "food",      level: 3, icon: "craft",   name: "Kitchen",         text: "Craft › Kitchen: cook dishes. Each one helps on trips to one place for a few hours!" },
+    { id: "food",      level: 3, icon: "craft",   name: "Kitchen",         text: "Craft › Kitchen: cook dishes. Each one helps differently for a few hours: bigger trips, luck, safety, speed, XP or hearts!" },
     { id: "yard",      level: 3, icon: "craft",   name: "Yard decorations", text: "Craft › Yard: decorate the front of your house." },
     { id: "events",    level: 4, icon: "events",  name: "Events",          text: "Quests › Events: seasons and holidays! During Halloween, Christmas and New Year, collect tokens for limited items." },
     { id: "market",    level: 4, icon: "market",  name: "Market",          text: "Buy and sell materials. Rich? Buy ready-made furniture." },
@@ -1696,12 +1705,13 @@ function countTypes(types) {
 //                            (bond = the pet's bond level from walks: +10% to its job per level)
 // Returns:
 //   comfort    -> the total comfort score
-//   parts      -> where it comes from: { room, yard, pets, sets }
+//   parts      -> where it comes from: { room, yard, pets, sets, rooms, collection }
 //   sets       -> the ids of the COMPLETE sets
 //   effects    -> { gold, xp, resources, craft } extra from sets (0.1 = +10%)
 //   perHour    -> what the home makes per game hour, AFTER comfort and set bonuses
 // extraRooms = how many rooms you built (house.js): each one adds comfort
-function getHomeReport(roomTypes, yardTypes, pets, extraRooms = 0) {
+// collectionRewards = how many Collection rewards you claimed (collection.js): each one adds comfort
+function getHomeReport(roomTypes, yardTypes, pets, extraRooms = 0, collectionRewards = 0) {
   const h = RULES.home;
   const room = countTypes(roomTypes);
   const yard = countTypes(yardTypes);
@@ -1715,7 +1725,8 @@ function getHomeReport(roomTypes, yardTypes, pets, extraRooms = 0) {
     }
     return total;
   };
-  const parts = { room: comfortOf(room), yard: comfortOf(yard), pets: pets.length * h.petComfort, sets: 0, rooms: extraRooms * RULES.house.comfortPerRoom };
+  const parts = { room: comfortOf(room), yard: comfortOf(yard), pets: pets.length * h.petComfort, sets: 0, rooms: extraRooms * RULES.house.comfortPerRoom,
+    collection: collectionRewards * h.collectionComfort };
 
   // 2. Complete sets: every piece is there (in the right place)
   const sets = [];
@@ -1735,7 +1746,7 @@ function getHomeReport(roomTypes, yardTypes, pets, extraRooms = 0) {
       }
     }
   }
-  const comfort = Math.round(parts.room + parts.yard + parts.pets + parts.sets + parts.rooms);
+  const comfort = Math.round(parts.room + parts.yard + parts.pets + parts.sets + parts.rooms + parts.collection);
 
   // 3. Production: the house + up to maxCopies of each producer + pets' jobs
   const base = {};
