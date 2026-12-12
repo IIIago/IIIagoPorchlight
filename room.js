@@ -99,6 +99,9 @@ function selectFurniture(item) {
 
   document.getElementById(item.id).classList.add("selected");
 
+  // A house tour: look, don't touch (it's someone else's furniture)
+  if (currentScene === "tour") return showMessage("🏠 " + item.name);
+
   // The computer: work and study happen there (computer.js).
   // While you work or study, it opens on that tab, with the timer.
   if (item.type === "desk") {

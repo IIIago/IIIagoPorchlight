@@ -183,6 +183,11 @@ function needThings() {
       if (style.need) list.push({ key: "house:" + field + ":" + id, open: () => !whyLocked(style.need), name: style.name + (field === "roof" ? " roof" : " walls"), where: "Edit layout ✏️ in your yard" });
     }
   }
+  for (const [part, paints] of Object.entries(RULES.house.paints)) {   // house-look.js: paint colors
+    for (const paint of paints) {
+      list.push({ key: "paint:" + part + ":" + paint.color, open: () => !whyLocked({ house: paint.house }), name: "a new " + part + " color", where: "Edit layout ✏️ in your yard" });
+    }
+  }
   for (const [id, decor] of Object.entries(RULES.decorations.items)) {
     if (decor.need) list.push({ key: "decor:" + id, open: () => !whyLocked(decor.need), name: decor.name, where: "Craft › Yard" });
   }
@@ -245,7 +250,7 @@ function updateNewDots() {
     dot.textContent = "NEW";
     button.appendChild(dot);
   }
-  dot.hidden = !hasNewLook("style:") && !hasNewLook("house:");
+  dot.hidden = !hasNewLook("style:") && !hasNewLook("house:") && !hasNewLook("paint:");
 }
 
 // Setup (main.js, after setupUnlocks). SECURITY: only real keys, once each.

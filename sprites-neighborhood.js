@@ -79,7 +79,7 @@ function miniHousePicture(house) {
   // The picture's "key" lists everything that changes how it looks,
   // so a new roof color or a new tree draws a new picture
   const decorKey = house.decorations.map((d) => d.type + JSON.stringify(d.colors) + Math.round(d.x / 40)).join(",");
-  const key = ["mini", look.walls, look.roof, look.door, look.level, look.siding, look.roofStyle, look.building, house.leaves, house.damage, decorKey].join("|");
+  const key = ["mini", look.walls, look.roof, look.door, look.level, look.siding, look.roofStyle, look.building, look.secondFloor, house.leaves, house.damage, decorKey].join("|");
   const o = MINI_OFFSET;   // the cottage starts this far from the left
 
   return cachedPicture(key, MINI_HOUSE.w, MINI_HOUSE.h, (p) => {

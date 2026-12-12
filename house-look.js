@@ -6,6 +6,7 @@
 //   3 Big house    -> + a left wing (the kitchen, with a flower box)
 //   4 Villa        -> + a studio dormer on the roof and a porch with columns
 //   5 Mansion      -> + a library tower, a balcony and lanterns
+//   + second floor -> (upstairs rooms, mansion extras) the wings get a second story
 // The same levels show in your yard, when friends visit, on the neighborhood
 // map (mini houses) and on the city map. Storms damage every part of it.
 //
@@ -40,6 +41,7 @@ function houseLook(player) {
     level: Math.max(1, Math.min(5, player.houseLevel || 1)),
     siding: style.siding, roofStyle: style.roof,
     building: !!player.building,
+    secondFloor: !!player.secondFloor && (player.houseLevel || 1) >= 5,
   };
 }
 
@@ -81,6 +83,20 @@ function houseStyleRows() {
     }).join("");
     return `<div class="color-row style-row"><span>${title}</span>${chips}</div>`;
   }).join("");
+}
+
+// ---------------------------------------------------------
+// PAINT COLORS that open with the house level (RULES.house.paints)
+// ---------------------------------------------------------
+// Every color for a part of the house: [{ color, house }] (house = the level it needs, 1 = always)
+function yardPaints(part) {
+  const base = SCENE_COLOR_CHOICES.yard[part].map((color) => ({ color, house: 1 }));   // scenes.js
+  return base.concat(RULES.house.paints[part] || []);
+}
+
+// The colors you can use now (setSceneColor checks this)
+function openYardColors(part) {
+  return yardPaints(part).filter((paint) => !whyLocked(paint.house > 1 ? { house: paint.house } : null)).map((paint) => paint.color);
 }
 
 // Setup (main.js, after setupHouse): keep only real, open styles
@@ -203,9 +219,10 @@ function drawYardHouse(p, look, snow) {
   const level = look.level;
   const parts = YARD_HOUSE_PARTS;
 
-  // ---------- WINGS (behind the main house) ----------
-  if (level >= 2) drawYardWing(p, parts.right, look, "living", snow);
-  if (level >= 3) drawYardWing(p, parts.left, look, "kitchen", snow);
+  // ---------- WINGS (behind the main house): two stories with a second floor ----------
+  const tall = (part) => (look.secondFloor ? { ...part, y: part.y - 44, h: part.h + 44 } : part);
+  if (level >= 2) drawYardWing(p, tall(parts.right), look, "living", snow);
+  if (level >= 3) drawYardWing(p, tall(parts.left), look, "kitchen", snow);
 
   // ---------- MAIN HOUSE ----------
   const m = parts.main;
@@ -255,6 +272,11 @@ function drawYardWing(p, part, look, kind, snow) {
   p.rect(outer, part.y, 5, part.h, kind === "living" ? "#e3ddd0" : "#f4f1ea");
   drawStyledRoof(p, part.x + part.w / 2, part.y - 30, part.y + 2, 12, 56, look.roof, look.roofStyle);
   if (snow) p.rect(part.x - 6, part.y - 32, part.w + 12, 4, "#f4f8fb");
+  if (part.h > 100) {                                                  // the second story: two windows and a ledge
+    p.rect(part.x, part.y + 40, part.w, 3, shade(look.walls, -0.2));
+    drawHouseWindow(p, part.x + 14, part.y + 8, 28, 24, look.door);
+    drawHouseWindow(p, part.x + 54, part.y + 8, 28, 24, look.door);
+  }
   if (kind === "living") {
     drawHouseWindow(p, part.x + 18, 160, 60, 40);                       // a big picture window
   } else {
@@ -416,15 +438,18 @@ function drawMiniHouseBody(p, look) {
   };
   const roofColor = look.roofStyle === "copper" ? "#4f9a83" : look.roof;
   // Wings behind the main house
+  const up = look.secondFloor ? 14 : 0;   // a second floor: taller wings
   if (level >= 2) {
-    wall(o + 76, 48, 22, 25);
-    drawRoof(p, o + 87, 40, 49, 4, 13, roofColor);
+    wall(o + 76, 48 - up, 22, 25 + up);
+    drawRoof(p, o + 87, 40 - up, 49 - up, 4, 13, roofColor);
+    if (up) p.rect(o + 82, 38, 10, 6, "#7fbfdc");
     p.rect(o + 81, 56, 12, 8, "#7fbfdc");
     p.rect(o + 81, 56, 12, 1, "#f4f1ea");
   }
   if (level >= 3) {
-    wall(o - 10, 48, 18, 25);
-    drawRoof(p, o - 1, 40, 49, 4, 12, roofColor);
+    wall(o - 10, 48 - up, 18, 25 + up);
+    drawRoof(p, o - 1, 40 - up, 49 - up, 4, 12, roofColor);
+    if (up) p.rect(o - 6, 38, 8, 6, "#7fbfdc");
     p.rect(o - 6, 56, 9, 7, "#7fbfdc");
     p.rect(o - 7, 63, 11, 2, "#e63946");
   }

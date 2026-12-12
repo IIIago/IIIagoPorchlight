@@ -477,6 +477,42 @@ const PIXEL_ICONS = {
     p.px(4, 5, "#ffffff");
     p.px(10, 10, "#e09af0");
   },
+  // RARE materials (S1): only specialists find them
+  amber(p) {       // a golden drop of amber with a tiny leaf inside
+    p.ellipse(8, 9, 6, 6, "#d98e04");
+    p.ellipse(8, 9, 5, 5, "#f4b400");
+    p.ellipse(6, 7, 2, 2, "#ffe08a");
+    p.rect(8, 9, 3, 1, "#6a994e"); p.px(9, 8, "#6a994e");
+  },
+  gears(p) {       // two brass gears
+    p.ellipse(6, 9, 5, 5, "#b8860b");
+    for (const [x, y] of [[6, 3], [6, 15], [0, 9], [11, 9]]) p.rect(x - 1, y - 1, 2, 2, "#b8860b");
+    p.ellipse(6, 9, 2, 2, "#5c4400");
+    p.ellipse(12, 4, 3, 3, "#d4a017");
+    p.px(12, 4, "#5c4400");
+  },
+  orchid(p) {      // a purple orchid flower
+    for (const [x, y] of [[8, 4], [4, 8], [12, 8], [6, 12], [10, 12]]) p.ellipse(x, y, 3, 3, "#c77dff");
+    p.ellipse(8, 9, 2, 2, "#ffd6ff");
+    p.px(8, 9, "#ffd35a");
+  },
+  coral(p) {       // a branch of red coral
+    p.rect(7, 6, 2, 9, "#e5383b");
+    p.rect(3, 4, 2, 6, "#e5383b"); p.rect(3, 9, 5, 2, "#e5383b");
+    p.rect(11, 2, 2, 7, "#e5383b"); p.rect(9, 8, 4, 2, "#e5383b");
+    p.px(3, 3, "#ff8fa3"); p.px(11, 1, "#ff8fa3"); p.px(7, 5, "#ff8fa3");
+  },
+  honey(p) {       // a jar of golden honey
+    p.rect(4, 5, 8, 10, "#f4b400");
+    p.rect(4, 5, 8, 2, "#ffd35a");
+    p.rect(3, 2, 10, 3, "#8a5a33");
+    p.rect(6, 9, 4, 3, "#fff3c4");
+  },
+  lace(p) {        // a doily of antique lace
+    p.ellipse(8, 8, 7, 7, "#f4f1ea");
+    for (let i = 0; i < 8; i++) p.px(8 + Math.round(Math.cos(i * 0.785) * 5), 8 + Math.round(Math.sin(i * 0.785) * 5), "#c9bfa8");
+    p.ellipse(8, 8, 2, 2, "#c9bfa8");
+  },
   blueprint(p) {   // a rolled-out blue plan
     p.rect(1, 3, 14, 11, "#3d7dd1");
     p.rect(1, 3, 14, 1, "#5b9be6");

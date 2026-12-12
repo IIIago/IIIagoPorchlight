@@ -130,6 +130,7 @@ function makePlayer(i, id, name, neighborhood, lot, hoursAway) {
     baseHouse: street ? STREET_HOUSES[i] : 1 + Math.floor(hash(i * 2.7 + 9) * 4),
     get houseLevel() { return npcHouseLevel(this); },
     get houseStyle() { return npcHouseStyle(this); },   // house-look.js: walls and roof that fit their house
+    get secondFloor() { return this.houseLevel >= 5 && hash(this.playerId * 1.7) > 0.5; },   // some mansions have one
     hearts: 4 + Math.floor(hash(i * 5.1 + 2) * 60),
     baseVisits: 3 + Math.floor(hash(i * 2.2 + 1) * 80),   // visits from other (made-up) players
     baseLikes: Math.floor(hash(i * 4.4 + 3) * 30),
@@ -184,6 +185,7 @@ function myPlayer() {
     houseLevel: houseLevel(),                    // house.js: 1 Cottage ... 5 Mansion
     houseStyle: state.yard.style,                // house-look.js: walls and roof
     building: !!state.house.building,            // scaffolding while a room is built
+    secondFloor: hasSecondFloor(),               // house.js: upstairs rooms
     decorations: state.yard.objects,
     mine: true,
   };

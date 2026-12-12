@@ -108,7 +108,7 @@ const SEASON_YARDS = {
 //   holiday -> null, "halloween", "christmas" or "newyear": decorations on the house
 // Your yard AND your neighbors' yards use this, with different colors.
 function drawYardPicture(house, weather = "sunny", damage = null, seasonId = "summer", holiday = null) {
-  const key = ["yard", house.walls, house.roof, house.door, house.level, house.siding, house.roofStyle, house.building, weather, damage, seasonId, holiday].join("|");
+  const key = ["yard", house.walls, house.roof, house.door, house.level, house.siding, house.roofStyle, house.building, house.secondFloor, weather, damage, seasonId, holiday].join("|");
   const sky = YARD_SKIES[weather] || YARD_SKIES.sunny;
   const season = SEASON_YARDS[seasonId] || SEASON_YARDS.summer;
 
