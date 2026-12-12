@@ -12,7 +12,9 @@
 // =========================================================
 
 // The name our save uses inside localStorage
-const SAVE_KEY = "iiiago-first-game-save";
+const SAVE_KEY = "porchlight-save";
+// The game's old name. Saves made before the rename move to the new key once.
+const OLD_SAVE_KEY = "iiiago-first-game-save";
 
 // Change this number when the shape of the state changes.
 // Old saves with a different version get replaced by a fresh game,
@@ -328,6 +330,15 @@ function createStartingTraits() {
   return traits;
 }
 
+// The game was renamed to Porchlight: copies a save from its old key
+// to the new one (only if the new one is empty), then removes the old one.
+function moveOldKey(oldKey, newKey) {
+  const old = localStorage.getItem(oldKey);
+  if (old === null) return;
+  if (localStorage.getItem(newKey) === null) localStorage.setItem(newKey, old);
+  localStorage.removeItem(oldKey);
+}
+
 // Writes the state into localStorage as text (JSON).
 function saveState() {
   localStorage.setItem(SAVE_KEY, JSON.stringify(state));
@@ -337,6 +348,7 @@ function saveState() {
 // if it's broken, or if it's from an older version.
 function loadState() {
   try {
+    moveOldKey(OLD_SAVE_KEY, SAVE_KEY);
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
     // Old saves get upgraded step by step instead of erased: 2 -> 3 -> 4 -> 5
     if (saved && saved.version === 2) upgradeFromVersion2(saved);
