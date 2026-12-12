@@ -8,6 +8,7 @@
 //   "city"         the whole city seen from above (city-map.js)
 //   "shelter"      inside the Adoption Center (pets.js)
 //   "job"          inside a neighbor's house, while you help them (help-jobs.js adds it)
+//   "park"         the street's park (park.js adds it)
 // The character goes where you look (except the two maps).
 //
 // Each scene says:
@@ -71,7 +72,7 @@ const SCENES = {
   neighborhood: {
     outdoor: true,
     info: () => "Your neighborhood. Click a house to visit!",
-    picture: () => drawNeighborhoodPicture(currentWeather()),
+    picture: () => drawNeighborhoodPicture(currentWeather(), mapParkStage()),   // park.js: how much park is built
     objects: () => [],
     colors: () => ({}),
     hotspots: [],
@@ -173,7 +174,9 @@ function enterScene(name) {
   const scene = SCENES[name];
   const activity = state.activity;
   let spot = scene.entrySpot;
-  if (activity && activity.type === "help") spot = name === "job" ? scene.entrySpot : scene.exitSpot;   // at a neighbor's
+  if (activity && (activity.type === "help" || activity.type === "park")) {   // at a neighbor's / building the park
+    spot = name === (activity.type === "help" ? "job" : "park") ? scene.entrySpot : scene.exitSpot;
+  }
   else if (activity && activity.type === "gather") spot = scene.exitSpot;
   else if (activity && name !== "room") spot = scene.doorSpot;
 

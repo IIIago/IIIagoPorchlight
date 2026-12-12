@@ -162,6 +162,10 @@ function finishActivity() {
     }
   }
 
+  if (activity.type === "park") {
+    message = finishParkBuild(activity, report, levelUp);   // park.js: a stage of the park
+  }
+
   if (activity.type === "help") {
     message = finishHelpJob(activity, report, levelUp);   // help-jobs.js: tip, XP, a thank-you
   }

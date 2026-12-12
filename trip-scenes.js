@@ -417,6 +417,7 @@ function activityTitle(activity) {
   if (activity.type === "work") return "💼 Working";
   if (activity.type === "study") return "📚 Studying " + getTrait(activity.trait).name;
   if (activity.type === "craft") return "🔨 Crafting: " + RULES.crafting.recipes[activity.recipe].name;
+  if (activity.type === "park") return "🌳 Building the park";   // park.js
   if (activity.type === "help" && helpingAt()) return "🔧 Helping " + helpingAt().name + ": " + RULES.crafting.recipes[activity.recipe].name;   // help-jobs.js
   return "Busy";
 }
@@ -448,7 +449,8 @@ function openActivity() {
   if (!activity) return;
   if (activity.type === "gather") return openOutside();   // outside.js
   if (activity.type === "work" || activity.type === "study") return openComputer(activity.type);   // computer.js
-  if (activity.type === "help") { closePhoneIfOpen(); return enterScene("job"); }   // help-jobs.js: go to their house
+  if (activity.type === "help") { closePhoneIfOpen(); return enterScene("job"); }
+  if (activity.type === "park") { closePhoneIfOpen(); return enterScene("park"); }      // park.js   // help-jobs.js: go to their house
   openAppTab("craft", "room");   // phone.js: the Craft app
 }
 

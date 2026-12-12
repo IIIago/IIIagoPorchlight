@@ -602,6 +602,45 @@ const RULES = {
     hearts: 3,
   },
 
+  // STREET PROJECTS: the street builds something together (park.js, social core step S3)
+  // The first one is the park, on the empty lot at the bottom of your street's map.
+  // Each stage needs materials from different traits. Your neighbors chip in over time, but
+  // only up to "npcShare" of each material: the rest needs YOU (helping always matters).
+  // Stages with "build" also need a specialist: you (if you have the level), or a neighbor.
+  //   npcFillHours -> game hours for the neighbors to give their whole share
+  //   giveSteps    -> the "Give" buttons
+  //   rewardGold   -> when a stage is done: gold back for each point you gave (a point = what
+  //                   the material costs in the Market), so giving costs you something, but not all
+  //   heartsPer    -> +1 heart for every this many points you gave (at most maxHearts)
+  //   buildPoints / buildXpPerHour -> building a stage yourself
+  //   visit        -> once a day in the park: +friendship with each neighbor there, +hearts
+  streetProjects: {
+    npcShare: 0.6,
+    npcFillHours: 72,
+    giveSteps: [5, 20],
+    rewardGold: 0.3,
+    heartsPer: 40,
+    maxHearts: 10,
+    buildPoints: 150,
+    buildXpPerHour: 50,
+    visit: { friendship: 1, hearts: 1 },
+    park: {
+      name: "The park",
+      stages: [
+        { id: "clean",      name: "Clean the lot",     icon: "🧹", needs: { metal: 40, parts: 20 },
+          text: "Haul away the old tires and junk. Everyone can help!" },
+        { id: "paths",      name: "Paths and benches", icon: "🪑", needs: { wood: 120, metal: 30, herbs: 30 },
+          build: { trait: "carpentry", level: 3, hours: 4 }, text: "Stone paths, grass and benches to sit with neighbors." },
+        { id: "playground", name: "Playground",        icon: "🛝", needs: { wood: 80, metal: 80, parts: 60 },
+          build: { trait: "engineering", level: 4, hours: 6 }, text: "A slide and swings. The street gets louder (in a good way)." },
+        { id: "pond",       name: "Pond and fountain", icon: "⛲", needs: { metal: 60, parts: 80, flowers: 60, fish: 30 },
+          build: { trait: "engineering", level: 5, hours: 8 }, text: "A pond with fish and a fountain in the middle." },
+        { id: "dogpark",    name: "Dog park",          icon: "🐕", needs: { wood: 150, crops: 60, cloth: 40 },
+          build: { trait: "carpentry", level: 5, hours: 8 }, text: "A fenced corner where pets play together." },
+      ],
+    },
+  },
+
   // HIRE A HELPER: you hire a specialist to build what you can't (hire.js, S2 part 2)
   // You pay the materials + a tip when you post (held, never lost: refunded if nobody comes).
   //   tipSteps     -> the tips you can offer: the minimum (helpJobs.minTipPerHour) × these
@@ -1328,6 +1367,7 @@ const RULES = {
     { id: "pets",      level: 4, icon: "pets",    name: "Pets",            text: "Adopt a pet. Pets help at home and on trips." },
     { id: "merchant",  level: 5, icon: "market",  name: "Wandering merchant", text: "Now and then a merchant stops at your door with deals: trade what you have too much of!" },
     { id: "social",    level: 5, icon: "friends", name: "Neighbors",       text: "The neighborhood map, friends, messages and the chat." },
+    { id: "street",    level: 5, icon: "street",  name: "Street projects", text: "Build a park with your neighbors, stage by stage. Watch it grow on the map!" },
     { id: "city",      level: 6, icon: "city",    name: "City",            text: "The city map, city storage, taxes and the ranking." },
     // More room for pets (F7): goals after level 10 too (keep this list in level order)
     { id: "pet2",      level: 7,  icon: "pets",   name: "2nd pet slot",    text: "Your home has room for a 2nd pet. Visit the Adoption Center!" },

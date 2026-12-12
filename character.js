@@ -272,6 +272,12 @@ function rest() {
     else goAndStay(scene.exitSpot, "away");
     return;
   }
+  // Building the park? Same: hammer there, or be away from home (park.js)
+  if (state.activity && state.activity.type === "park") {
+    if (currentScene === "park") goAndStay(PARK_BUILD_SPOT, "crafting");
+    else goAndStay(scene.exitSpot, "away");
+    return;
+  }
   // Gathering? Go out into the city (or stay there) until the timer ends.
   if (state.activity && state.activity.type === "gather") {
     goAndStay(scene.exitSpot, "away");

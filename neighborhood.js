@@ -264,6 +264,7 @@ function drawNeighborhoodExtras(roomEl) {
   });
 
   drawCloudShadows(roomEl);
+  drawParkOnMap(roomEl);   // park.js: the park at the bottom (click to go there)
 }
 
 // One house on the map, with its owner's name and some chimney smoke
@@ -485,7 +486,8 @@ function drawScenePanel() {
   const panel = document.getElementById("scene-panel");
   if (currentScene === "city") return drawCityPanel(panel);              // city-map.js
   if (currentScene === "neighborhood") return drawNeighborhoodPanel(panel);
-  if (currentScene === "job") return drawJobPanel(panel);                 // help-jobs.js
+  if (currentScene === "job") return drawJobPanel(panel);
+  if (currentScene === "park") return drawParkPanel(panel);              // park.js                 // help-jobs.js
 
   const house = currentScene === "visit" ? visitedHouse()
     : currentScene === "yard" ? findHouse("me") : null;

@@ -205,6 +205,9 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Hire a helper (2026-12-12, S2 part 2): "Find a helper" on recipes above your level; you pay materials + a
   tip you choose, a street specialist comes to your room and builds it (faster if you're home together);
   the furniture is signed "Built with ...". Street neighbors have fixed specialties and levels.
+- The park (2026-12-12, S3): the junk lot at the bottom of the street becomes a park in 5 stages; neighbors
+  give up to 60%, you give the rest and build (or ask a specialist); the map and a park scene change each
+  stage; daily visit with neighbors; the City app became the Street app (Park, Plaque, City...).
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -701,6 +704,20 @@ they hate feeling pushed to pay to finish a set.
   - 📌 **Notice board**: where the specialist requests live (the request board is a real thing on the street).
   - 🗽 **Monument** (a statue or a clock tower): pride. A plaque with the names of the top contributors.
   - 🎃🎄 **Holiday decorations**: lights or pumpkins on every house and lamp, with the seasonal events.
+- **Built 2026-12-12 (S3, the park):** the strip at the bottom of your street's map starts as a junk lot
+  (tires, boxes, a "park soon" sign) and grows with each stage: 🧹 clean the lot (metal, parts), 🪑 paths
+  and benches (wood, metal, herbs + Carpentry 3), 🛝 playground (wood, metal, parts + Engineering 4),
+  ⛲ pond and fountain (metal, parts, flowers, fish + Engineering 5), 🐕 dog park (wood, crops, cloth +
+  Carpentry 5). Each stage: neighbors give over time (3 game days) but only up to 60% of each material, so
+  YOUR help is always needed ("Give 5" / "Give 20"). Then a specialist builds it: you (an activity, you
+  hammer in the park, XP and +150 points) or you ask the street's best (they hammer there). Done: a
+  celebration, 30% of what you gave back as gold, +1 heart per 40 points, and the map + the park change.
+  **The park scene** (click the strip on the map): the junk lot, or the park with what's built, and a few
+  street neighbors hanging out (more as it grows). Once a day: +1 friendship with each, +1 heart.
+  **The Street app** (it was the City app: same place, so the phone stays on one page; opens at level 5):
+  🌳 Park (stages, materials, build) and 🏆 Plaque (who built each stage, who gave the most), then the
+  City, Elections and Ranking tabs (they still open at levels 6 and 8). Rules: RULES.streetProjects.
+  Code: park.js, sprites-park.js.
 - When one is done, **the street votes for the next one**: a small election that really matters.
 - Everyone on the street gets the effect; contributors get personal rewards and their name on the plaque.
   Nobody is punished for not helping.
@@ -1146,6 +1163,7 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
        Done 2026-12-12: part 1, neighbors hire YOU (Help wanted on the Board); part 2, you hire them
        (Find a helper in Craft: they build in your room, signed furniture).
    S3. Street projects, part 1: the park (stages on the map, a scene to visit, the Street tab, the plaque).
+       Done 2026-12-12 (the City app became the Street app).
    S4. More projects + the street vote: lamps, drains, garden, bus stop, monument, holiday decorations.
    S5. NPCs behave like players: quests become requests on the board, NPCs send gifts and trade offers,
        NPCs level up over time.

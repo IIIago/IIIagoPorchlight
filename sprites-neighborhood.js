@@ -21,9 +21,10 @@ const STREETS = [
 ];
 
 // The background: grass, streets, hedges between the lots, the park.
-function drawNeighborhoodPicture(weather) {
+// parkStage: how much of the park is built (0-5, park.js). Other neighborhoods have a whole park.
+function drawNeighborhoodPicture(weather, parkStage = 5) {
   const dark = weather === "rainy";   // everything looks a bit darker in the rain
-  return cachedPicture("neighborhood|" + weather, WORLD.width, WORLD.height, (p) => {
+  return cachedPicture("neighborhood|" + weather + "|" + parkStage, WORLD.width, WORLD.height, (p) => {
     const grass = dark ? "#6a9c4f" : "#7cb35b";
     p.rect(0, 0, 640, 400, grass);
     for (let y = 4; y < 400; y += 16) p.rect(0, y, 640, 8, shade(grass, 0.05));
@@ -62,23 +63,8 @@ function drawNeighborhoodPicture(weather) {
       }
     }
 
-    // The park: a path, a pond, trees and benches
-    p.rect(0, 360, 640, 8, "#d9c9a3");
-    p.rect(0, 360, 640, 1, "#c4b48e");
-    p.ellipse(470, 382, 46, 12, "#3f88c5");
-    p.ellipse(470, 381, 42, 10, dark ? "#5b8fb8" : "#5fa8d3");
-    p.rect(450, 378, 14, 1, "#a9def9");
-    for (const x of [60, 150, 250, 340, 590]) {
-      p.rect(x - 2, 378, 4, 12, "#6d4c33");
-      p.ellipse(x, 372, 14, 12, "#3f7d32");
-      p.ellipse(x - 4, 368, 6, 5, "#5ea04a");
-    }
-    for (const x of [200, 400]) {   // benches
-      p.rect(x, 350, 22, 3, "#a0673a");
-      p.rect(x, 346, 22, 2, "#8b5a2b");
-      p.rect(x + 2, 353, 2, 4, "#3d3d3d");
-      p.rect(x + 18, 353, 2, 4, "#3d3d3d");
-    }
+    // The park at the bottom: it grows with every stage your street builds (sprites-park.js)
+    drawParkStrip(p, parkStage, dark);
   });
 }
 

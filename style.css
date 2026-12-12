@@ -2101,3 +2101,17 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 
 /* Hire a helper (hire.js) */
 .hire-helper { animation: bob 0.6s steps(2) infinite; }
+
+/* The park (park.js) */
+.park-area { position: absolute; background: none; border: 0; padding: 0; cursor: pointer; z-index: 500; }
+.park-area:hover { background: rgba(255, 255, 255, 0.12); }
+.park-label {
+  position: absolute; left: 50%; top: 4px; translate: -50% 0; white-space: nowrap;
+  background: #fff8e7; border: 2px solid #6b4f3a; border-radius: 6px; padding: 1px 6px; font-size: 12px;
+}
+.park-steps { display: flex; gap: 4px; margin: 6px 0; }
+.park-step { flex: 1; text-align: center; padding: 4px 0; border-radius: 6px; background: #e9dcc4; opacity: 0.6; }
+.park-step.done { background: #b5d99c; opacity: 1; }
+.park-step.now { background: #ffd166; opacity: 1; outline: 2px solid #e09f3e; }
+.park-need { margin: 6px 0; }
+.park-plaque li.me { font-weight: bold; color: #b5523b; }
