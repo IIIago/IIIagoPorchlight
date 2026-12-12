@@ -158,6 +158,11 @@ const FURNITURE_SPOTS = {
   sunLounger:     { dx: 40, dy: 30,  action: "sitOnBench" },
   birdhouse:      { dx: 24, dy: 58,  action: "watchBirds" },
   fountain:       { dx: 56, dy: 56,  action: "watchBirds" },
+  // House level yard things (house-look.js)
+  porchSwing:     { dx: 36, dy: 86,  action: "sitOnBench" },
+  topiary:        { dx: -10, dy: 56, action: "waterPlants" },
+  gazebo:         { dx: 60, dy: 116, action: "sitOnBench" },
+  grandFountain:  { dx: 116, dy: 66, action: "watchBirds" },
 };
 
 // Where the character stands to use this furniture, or null.

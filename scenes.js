@@ -54,7 +54,7 @@ const SCENES = {
     editable: true,
     outdoor: true,
     info: () => "Your yard",
-    picture: () => drawYardPicture(state.yard.colors, weatherLook(), damageOf("me"), currentSeason(), currentEventId()),   // seasons.js
+    picture: () => drawYardPicture(myHouseLook(), weatherLook(), damageOf("me"), currentSeason(), currentEventId()),   // seasons.js
     objects: () => state.yard.objects,
     colors: () => state.yard.colors,
     hotspots: [
@@ -120,7 +120,7 @@ const SCENES = {
   visit: {
     outdoor: true,
     info: () => "Visiting " + visitedHouse().name + "'s house",
-    picture: () => drawYardPicture(visitedHouse().colors, weatherLook(), visitedHouse().damage, currentSeason(), currentEventId()),
+    picture: () => drawYardPicture(houseLook(visitedHouse()), weatherLook(), visitedHouse().damage, currentSeason(), currentEventId()),
     objects: () => visitedHouse().decorations,
     colors: () => visitedHouse().colors,
     hotspots: [],

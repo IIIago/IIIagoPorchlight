@@ -40,6 +40,7 @@ function whyLocked(need) {
   if (need.collection && collectionProgress().percent < need.collection) return "Collection " + need.collection + "%";   // collection.js
   if (need.cooked && dishesCooked() < need.cooked) return "Cook " + need.cooked + " dishes";                              // food.js
   if (need.welcome && welcomeDaysClaimed() < need.welcome) return "Welcome week, day " + need.welcome;                // welcome-week.js
+  if (need.house && houseLevel() < need.house) return "A " + houseLevelName(need.house) + " (" + need.house + " rooms)";   // house.js
   return "";
 }
 
@@ -176,6 +177,15 @@ function needThings() {
       if (style.need) list.push({ key: "style:" + field + ":" + id, open: () => !whyLocked(style.need), name: style.name, where: "Edit layout ✏️" });
     }
   }
+  // The outside of your house (house-look.js) and yard decorations for bigger houses
+  for (const [field, styles] of Object.entries(RULES.houseStyles)) {
+    for (const [id, style] of Object.entries(styles)) {
+      if (style.need) list.push({ key: "house:" + field + ":" + id, open: () => !whyLocked(style.need), name: style.name + (field === "roof" ? " roof" : " walls"), where: "Edit layout ✏️ in your yard" });
+    }
+  }
+  for (const [id, decor] of Object.entries(RULES.decorations.items)) {
+    if (decor.need) list.push({ key: "decor:" + id, open: () => !whyLocked(decor.need), name: decor.name, where: "Craft › Yard" });
+  }
   // Furniture that needs a skill level (crafting.js): open when your level is high enough
   for (const [id, recipe] of Object.entries(RULES.crafting.recipes)) {
     if (recipe.trait && recipe.level > 0) {
@@ -235,7 +245,7 @@ function updateNewDots() {
     dot.textContent = "NEW";
     button.appendChild(dot);
   }
-  dot.hidden = !hasNewLook("style:");
+  dot.hidden = !hasNewLook("style:") && !hasNewLook("house:");
 }
 
 // Setup (main.js, after setupUnlocks). SECURITY: only real keys, once each.

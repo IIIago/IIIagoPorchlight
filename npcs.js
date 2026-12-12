@@ -27,6 +27,14 @@ const SPECIALTY_GOODS = {
   woodworking: "wood", recycling: "metal", gardening: "herbs", fishing: "fish", farming: "crops", thrifting: "cloth",
 };
 
+// A neighbor's house level today (1-5): they build a room every RULES.npcs.houseUpDays days.
+// Players who are away don't build (their house stays as it was when they left).
+function npcHouseLevel(player) {
+  const days = typeof state !== "undefined" && state && state.npcs ? Math.max(0, questDay() - state.npcs.firstDay) : 0;
+  const away = (Date.now() - player.lastLogin) / 86400000 >= RULES.activity.awayDays;
+  return Math.min(RULES.house.levels.length - 1, player.baseHouse + (away ? 0 : Math.floor(days / RULES.npcs.houseUpDays)));
+}
+
 // A neighbor's level in their specialty today: it grows with the days since you started
 function npcSkillLevel(player) {
   const n = RULES.npcs;

@@ -2143,3 +2143,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 /* The name box in Ana's first bubble (tutorial.js) */
 #tutorial .name-row { margin: 6px 0; }
 #tutorial .name-row input { flex: 1; min-width: 0; }
+
+/* House level (house.js): your house as seen from the map, in My Home › House */
+.house-level { display: flex; gap: 10px; align-items: center; margin: 6px 0; }
+.house-level-pic { width: 116px; height: 96px; image-rendering: pixelated; background: #7cb35b; border-radius: 6px; }

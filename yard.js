@@ -45,6 +45,12 @@ const DECORATION_LOOKS = {
   fountain:       { x: 300, y: 236, colors: { stone: "#c9c2b5" } },
   stonePath:      { x: 280, y: 296, colors: { stone: "#a39c8f" } },
   gardenArch:     { x: 260, y: 216, colors: { wood: "#f4f1ea", roses: "#e63946" } },
+  // House level decorations (house-look.js draws them)
+  porchSwing:     { x: 400, y: 236, colors: { wood: "#f4f1ea", cushion: "#e07a5f" } },
+  topiary:        { x: 140, y: 240, colors: { leaves: "#3f7d32", pot: "#c9c2b5" } },
+  gazebo:         { x: 40,  y: 196, colors: { wood: "#f4f1ea", roof: "#6b4f3a" } },
+  statue:         { x: 210, y: 228, colors: { stone: "#d9d4c7" } },
+  grandFountain:  { x: 250, y: 244, colors: { stone: "#e3ddd0", water: "#7fbfdc" } },
   // Event decorations (seasons.js, sprites-events.js)
   scarecrow:   { x: 140, y: 230, colors: { shirt: "#c0392b", hat: "#8d6e63" } },
   snowman:     { x: 140, y: 248, colors: { scarf: "#e63946" } },
@@ -74,6 +80,8 @@ function decorCost(decorId) {
 function whyCantBuy(decorId) {
   const decor = RULES.decorations.items[decorId];
   if (decor.event) return "Only from Quests › Events";   // seasons.js: event items aren't sold here
+  const locked = whyLocked(decor.need);                   // unlocks.js: a bigger house opens some
+  if (locked) return "🔒 Needs " + locked;
   if (yardDecorations().length >= RULES.decorations.max) return "Yard is full";
   const cost = decorCost(decorId);
   for (const thing in cost) {
@@ -144,7 +152,8 @@ function drawCraftYard() {
   if (!appSection || !sections.includes(appSection)) {
     for (const section of sections) {
       const ids = inSection(section);
-      html += sectionButton(section, furnitureThumb(ids[0]), ids.length + " items");
+      const fresh = ids.some((id) => isNewLook("decor:" + id)) ? ` <span class="new-tag">NEW</span>` : "";   // unlocks.js
+      html += sectionButton(section, furnitureThumb(ids[0]), ids.length + " items" + fresh);
     }
     return html;
   }
@@ -153,12 +162,13 @@ function drawCraftYard() {
   html += `<h3>${appSection}</h3>`;
   for (const id of inSection(appSection)) {
     const decor = items[id];
+    seeLater("decor:" + id);   // unlocks.js: the NEW tag goes when you leave this page
     const reason = whyCantBuy(id);
     html += `
       <div class="recipe">
         <div class="recipe-top">
           ${furnitureThumb(id)}
-          <div class="recipe-name"><b>${decor.name}</b></div>
+          <div class="recipe-name"><b>${decor.name}</b>${isNewLook("decor:" + id) ? ` <span class="new-tag">NEW</span>` : ""}</div>
         </div>
         ${homeInfoLine(id)}
         <div class="small">${costHtml(decorCost(id))}${costNote(id, decor.cost)}</div>
