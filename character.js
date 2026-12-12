@@ -266,6 +266,12 @@ function setCharacterState(stateName) {
 function rest() {
   const scene = SCENES[currentScene];   // scenes.js
 
+  // Helping a neighbor? Build at their house, or be away from yours (help-jobs.js)
+  if (state.activity && state.activity.type === "help") {
+    if (currentScene === "job") goAndStay(CRAFT_SPOT, "crafting");
+    else goAndStay(scene.exitSpot, "away");
+    return;
+  }
   // Gathering? Go out into the city (or stay there) until the timer ends.
   if (state.activity && state.activity.type === "gather") {
     goAndStay(scene.exitSpot, "away");

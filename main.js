@@ -40,7 +40,8 @@ setupMinigame();  // minigame.js:  the "Help out!" game during trips
 setupMerchant();  // merchant.js:  is the wandering merchant still here? (checks the save)
 setupFood();      // food.js:      your dishes, and the one you ate
 setupWelcomeWeek();   // welcome-week.js: a gift for each of your first 7 days
-setupFirstSteps();    // first-steps.js:  goals with rewards for your first day
+setupFirstSteps();
+setupHelpJobs();      // help-jobs.js:    neighbors hire you as a specialist    // first-steps.js:  goals with rewards for your first day
 checkLook();      // appearance.js: a locked look in the save? Back to the default
 setupHome();      // home.js:      the storage crate (catch up on time away), comfort chip
 setupCharacter(); // character.js: create the character and start it

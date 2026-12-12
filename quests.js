@@ -179,7 +179,8 @@ function drawQuestsApp() {
       🎁 <b>Daily bonus</b> ${doneCount} / 3
       <div class="progress"><div style="width: ${(doneCount / 3) * 100}%"></div></div>
       <div class="small">${q.bonus ? "Claimed! Come back tomorrow for a new board." : "Finish all 3 for +" + b.gold + " gold and " + b.specials + " special materials."}</div>
-    </div>`;
+    </div>
+    ${drawHelpJobsSection()}`;
 }
 
 function questsClick(event) {

@@ -6,6 +6,7 @@
 //   { type: "study", trait: "cooking", hours: 1, startedAt: ..., endsAt: ... }
 //   { type: "gather", trait: "recycling", hours: 2, startedAt: ..., endsAt: ... }
 //   { type: "craft", recipe: "chair", hours: 1, startedAt: ..., endsAt: ... }
+//   { type: "help", recipe: "arcade", from: "n2", tip: 70, ... }   (help-jobs.js: at a neighbor's)
 // or null when the character is free.
 //
 // We save WHEN it ends (a timestamp), not "seconds left".
@@ -161,6 +162,10 @@ function finishActivity() {
     }
   }
 
+  if (activity.type === "help") {
+    message = finishHelpJob(activity, report, levelUp);   // help-jobs.js: tip, XP, a thank-you
+  }
+
   // A blueprint found on this trip? Show its furniture.
   for (const found of tripBlueprintsFound) {
     const name = RULES.crafting.recipes[found.recipeId].name;
@@ -176,6 +181,7 @@ function finishActivity() {
   }
 
   state.activity = null;
+  if (currentScene === "job") enterScene("yard");   // help-jobs.js: the job is done, walk home
   notify(message);                     // notifications.js: the line + the app (also saves)
   devLog("Activity finished: " + message);
   report.gains = gainsSince(before);

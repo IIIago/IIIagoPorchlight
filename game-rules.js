@@ -577,6 +577,31 @@ const RULES = {
     bonus: { gold: 30, specials: 3 },
   },
 
+  // HELP WANTED: neighbors hire a specialist (help-jobs.js, social core step S2)
+  // Every day, 3 neighbors post a job on the board: "Build my arcade, I need Engineering 5".
+  // THEY pay the materials; you bring your trait LEVEL and your TIME (the job is your one activity).
+  //   tiers        -> one job per tier each day: the recipe's level is in "levels" [min, max]
+  //                   (the Expert job is often above your level: something to grow toward)
+  //   minTipPerHour-> the smallest tip anyone may offer (gold per game hour of work)
+  //   tipExtra     -> neighbors offer the minimum + up to 50% more
+  //   xpShare      -> your XP = the recipe's XP × this (like crafting it yourself, without the materials)
+  //   fasterPerLevel / maxFaster -> each level ABOVE the one needed: 10% faster (at most 50%)
+  //   friendship / hearts -> what helping gives you with that neighbor and in the ranking
+  helpJobs: {
+    tiers: [
+      { name: "Small",  levels: [1, 2] },
+      { name: "Big",    levels: [3, 4] },
+      { name: "Expert", levels: [5, 6] },
+    ],
+    minTipPerHour: 10,
+    tipExtra: 0.5,
+    xpShare: 1,
+    fasterPerLevel: 0.1,
+    maxFaster: 0.5,
+    friendship: 3,
+    hearts: 3,
+  },
+
   // THE CITY (city.js)
   //   tax      -> the cost of living: gold paid every "hours" game hours.
   //               The MAYOR chooses it (fixed here until elections exist).
@@ -1591,6 +1616,42 @@ function getQuestDay(now, offsetMinutes = new Date(now).getTimezoneOffset()) {
   const hourMs = RULES.secondsPerGameHour * 1000;
   const local = now - offsetMinutes * 60000 - RULES.quests.resetHour * hourMs;
   return Math.floor(local / (RULES.quests.dayHours * hourMs));
+}
+
+// One "help wanted" job for the board (help-jobs.js). Like getQuest: the same day and
+// player always give the same job, so refreshing can't reroll it.
+//   neighbors -> [{ id, specialty }]: someone who ISN'T a specialist in that trait asks for help
+// Returns { from, recipe, trait, level, hours, tip, tier } or null.
+function getHelpJob(day, playerId, slot, neighbors) {
+  const h = RULES.helpJobs;
+  const tier = h.tiers[slot];
+  const rng = makeRng(day * 4241 + playerId * 17 + slot * 7727 + 99991);
+  const [min, max] = tier.levels;
+  const recipes = Object.keys(RULES.crafting.recipes).filter((id) => {
+    const r = RULES.crafting.recipes[id];
+    return r.trait && !r.event && r.level >= min && r.level <= max;
+  });
+  if (!recipes.length) return null;
+  const recipeId = recipes[Math.floor(rng() * recipes.length)];
+  const recipe = RULES.crafting.recipes[recipeId];
+  const askers = neighbors.filter((n) => n.specialty !== recipe.trait);   // they can't do it themselves
+  const pool = askers.length ? askers : neighbors;
+  const from = pool.length ? pool[Math.floor(rng() * pool.length)].id : null;
+  const tip = Math.round(recipe.hours * h.minTipPerHour * (1 + rng() * h.tipExtra));
+  return { from, recipe: recipeId, trait: recipe.trait, level: recipe.level, hours: recipe.hours, tip, tier: tier.name };
+}
+
+// The smallest tip allowed for a job of "hours" game hours (S2 hiring uses it too)
+function getMinHelpTip(hours) {
+  return Math.round(hours * RULES.helpJobs.minTipPerHour);
+}
+
+// How long a help job takes for a helper at "level" when the job needs "needed":
+// each level above makes it faster (game hours). e.g. 6h, needs 5, you're 7 -> 6 × 0.8 = 4.8h
+function getHelpHours(hours, level, needed) {
+  const h = RULES.helpJobs;
+  const faster = Math.min(h.maxFaster, Math.max(0, level - needed) * h.fasterPerLevel);
+  return Math.round(hours * (1 - faster) * 100) / 100;
 }
 
 // A "random" number generator that always gives the SAME numbers for the same seed.

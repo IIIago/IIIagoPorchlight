@@ -7,6 +7,7 @@
 //   "visit"        a neighbor's yard
 //   "city"         the whole city seen from above (city-map.js)
 //   "shelter"      inside the Adoption Center (pets.js)
+//   "job"          inside a neighbor's house, while you help them (help-jobs.js adds it)
 // The character goes where you look (except the two maps).
 //
 // Each scene says:
@@ -172,7 +173,8 @@ function enterScene(name) {
   const scene = SCENES[name];
   const activity = state.activity;
   let spot = scene.entrySpot;
-  if (activity && activity.type === "gather") spot = scene.exitSpot;
+  if (activity && activity.type === "help") spot = name === "job" ? scene.entrySpot : scene.exitSpot;   // at a neighbor's
+  else if (activity && activity.type === "gather") spot = scene.exitSpot;
   else if (activity && name !== "room") spot = scene.doorSpot;
 
   character.x = spot.x;
