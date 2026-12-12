@@ -233,7 +233,7 @@ function drawNpcBoardSection() {
   const offers = todaysTrades().map((o) => {
     const p = PLAYERS.find((n) => n.id === o.from);
     const why = whyCantTakeOffer(o);
-    const pair = (things) => Object.entries(things).map(([t, n]) => `${pixelIcon(t)} ${n}`).join(" ");
+    const pair = (things) => Object.entries(things).map(([t, n]) => `${pixelIcon(t)} ${n}${thingLabel(t)}`).join(" ");
     return `
       <div class="quest-card ${o.done ? "done" : ""}">
         <b>${escapeHtml(p.name)}</b> <span class="small">· ${getTrait(p.specialty).icon} has extra ${thingName(Object.keys(o.give)[0])}</span>

@@ -48,7 +48,8 @@ function catalog() {
     hint: "A " + rarity + " find on trips to " + placeName(place),
   })));
   const stories = RULES.trips.events.map((event) => ({
-    id: event.id, name: event.text, section: "📜 Trip stories",
+    // The story's sentence, without its end mark ("...won't stop!" + "!" read "!!" in the playtest)
+    id: event.id, name: event.text.replace(/[.!?]+$/, ""), section: "📜 Trip stories",
     // The picture: the place's special material (oak for the lumber yard...), a map or a paw
     picture: () => `<span class="thumb">${pixelIcon(event.where === "any" ? "map" : event.where === "pet" ? "pets" : RULES.special.materials[event.where].id, "big")}</span>`,
     hint: event.where === "any" ? "Happens on any trip" : event.where === "pet" ? "Happens on a walk with a pet"

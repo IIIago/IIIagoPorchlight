@@ -72,7 +72,7 @@ const SCENES = {
   neighborhood: {
     outdoor: true,
     info: () => "Your neighborhood. Click a house to visit!",
-    picture: () => drawNeighborhoodPicture(currentWeather(), mapParkStage()),   // street.js: how much park is built
+    picture: () => drawNeighborhoodPicture(currentWeather(), mapParkStage(), currentSeason()),   // street.js: how much park is built
     objects: () => [],
     colors: () => ({}),
     hotspots: [],

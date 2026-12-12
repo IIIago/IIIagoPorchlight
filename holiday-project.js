@@ -107,7 +107,8 @@ function drawHolidayProjectHtml() {
       `<button class="look-chip" data-holiday-give="${thing}:${n}" ${full || amountOwned(thing) <= 0 ? "disabled" : ""}>Give ${n}</button>`).join("");
     return `
       <div class="park-need">
-        <div>${pixelIcon(thing)} <b>${have} / ${need}</b> ${thingName(thing)} <span class="small">(you gave ${h.given[thing] || 0}, you have ${amountOwned(thing)})</span></div>
+        <div>${pixelIcon(thing)} <b>${have} / ${need}</b> ${thingName(thing)} <span class="small">(neighbors gave ${holidayNpcGiven(thing)}, you gave ${h.given[thing] || 0}, you have ${amountOwned(thing)})</span></div>
+        ${npcShareNote(holidayNpcGiven(thing), need, have >= need, HP().npcShare)}
         <div class="progress"><div style="width: ${(have / need) * 100}%"></div></div>
         ${full ? `<div class="small">✅ Enough!</div>` : `<div class="look-chips">${buttons}</div>`}
       </div>`;

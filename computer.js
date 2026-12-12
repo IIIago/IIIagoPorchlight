@@ -54,7 +54,7 @@ function drawWorkApp() {
   // Already working: show the progress
   if (state.activity && state.activity.type === "work") {
     return `
-      <p>Working a ${state.activity.hours}h shift at the computer...</p>
+      <p>Working a shift at the computer...</p>
       ${drawTimer()}
       <p>You'll earn <b>🪙 ${applyHealth(getWorkReward(state.activity.hours, state.profession), "gold")}</b></p>`;
   }
@@ -66,8 +66,8 @@ function drawWorkApp() {
     const realSeconds = activitySeconds(hours);   // activities.js: faster while you're new
     buttons += `
       <button class="shift" data-shift="${hours}">
-        <b>${hours}h shift</b>
-        <span>🪙 +${applyHealth(getWorkReward(hours, state.profession), "gold")} · ${formatTime(realSeconds)}</span>
+        <b>${durationText(realSeconds)} shift</b>
+        <span>🪙 +${applyHealth(getWorkReward(hours, state.profession), "gold")}</span>
       </button>`;
   }
   return `<p>You're a ${RULES.professions[state.profession].name.toLowerCase()}. Pick a shift:</p>${beginnerSpeedTag()}${buttons}`;

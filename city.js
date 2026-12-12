@@ -103,7 +103,7 @@ function drawStorage() {
   // What's in the storage
   let stock = "";
   for (const thing of things) {
-    stock += `<span class="cost" title="${thing}">${pixelIcon(thing)}${city.storage[thing] || 0}</span> `;
+    stock += `<span class="cost" title="${thing}">${pixelIcon(thing)}${city.storage[thing] || 0}${thingLabel(thing)}</span> `;
   }
 
   // One row per thing, with a button per donation amount
@@ -142,7 +142,7 @@ function drawTaxes() {
   return `
     <h3>${pixelIcon("taxes")} Cost of living</h3>
     <ul class="profile-list">
-      <li><span>Tax</span> <b>${pixelIcon("gold")} ${tax.gold} every ${tax.hours} game hours</b></li>
+      <li><span>Tax</span> <b>${pixelIcon("gold")} ${tax.gold} every ${gameHoursText(tax.hours)}</b></li>
       <li><span>Next payment</span> <b>${formatTime(left)}</b></li>
       <li><span>Total you paid</span> <b>${pixelIcon("gold")} ${city.taxPaid}</b></li>
       <li><span>You owe</span> <b class="${city.taxDebt ? "debt" : ""}">${pixelIcon("gold")} ${city.taxDebt}</b></li>

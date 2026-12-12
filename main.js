@@ -68,6 +68,8 @@ function gameTick() {
   updateMinigameButton(); // minigame.js: "Help out!" while you're on a trip
   checkHealth();    // health.js:     has the health state run out?
   updateHealthChip(); // hud.js:      count down the time left
+  updateClockChip();  // game-clock.js: "☀️ Day 3 · 14:00"
+  checkNewDay();      // game-clock.js: a new day? a banner says what's new
   updateFoodChip();   // food.js:     the dish you ate (hours left)
   checkWelcomeWeek(); // welcome-week.js: a new day = a gift (the first 7 days)
   checkFirstSteps();  // first-steps.js:  a goal done? Say so (once)

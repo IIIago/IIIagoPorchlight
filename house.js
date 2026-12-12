@@ -114,7 +114,7 @@ function buildRoom(roomId) {
   saveState();
   updateHud();
   if (currentScene === "yard") drawRoom();   // scaffolding goes up on the house (house-look.js)
-  notify("🔨 Building your " + RULES.house.rooms[roomId].name + "! It's ready in " + RULES.house.rooms[roomId].hours + " game hours.");
+  notify("🔨 Building your " + RULES.house.rooms[roomId].name + "! It's ready in " + gameHoursText(RULES.house.rooms[roomId].hours) + ".");
   playSound("knock");
   devLog("House: building " + roomId);
 }
@@ -207,7 +207,7 @@ function drawHouseTab() {
       action = `<div class="progress"><div style="width: ${done}%"></div></div>
         <div class="small">🔨 Ready in ${formatTime(Math.max(0, Math.ceil((state.house.building.endsAt - Date.now()) / 1000)))}</div>`;
     } else {
-      action = `<div class="small">Level ${room.level} · ${costHtml(room.cost)} · 🔨 ${room.hours} game hours</div>
+      action = `<div class="small">Level ${room.level} · ${costHtml(room.cost)} · 🔨 ${gameHoursText(room.hours)}</div>
         <button class="craft-button" data-room-build="${id}" ${reason ? "disabled" : ""}>${reason || "Build it!"}</button>`;
     }
     const upstairs = room.floor === 2 && id === Object.keys(RULES.house.rooms).find((r) => RULES.house.rooms[r].floor === 2)

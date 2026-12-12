@@ -69,6 +69,16 @@ function thingValue(thing) {
   return RULES.market.prices[thing] ? RULES.market.prices[thing][0] : RULES.quests.specialValue;
 }
 
+// Under a material: are the neighbors still giving, or is the rest up to you? (playtest 2026-12-12:
+// "the project stayed at 24/40 for 6 days": the neighbors had given their whole part, 60%, and nobody said so)
+function npcShareNote(npc, need, full, share = SP().npcShare) {
+  if (full) return "";
+  const most = Math.floor(need * share);
+  return npc >= most
+    ? `<div class="small">🏘️ The neighbors gave all they can (${most}). <b>The rest is up to you!</b></div>`
+    : `<div class="small">🏘️ The neighbors are still giving, slowly (up to ${most}).</div>`;
+}
+
 // How much the neighbors gave to the current stage: it grows with time, up to their share
 function npcGiven(thing) {
   const stage = projectStage();
@@ -152,7 +162,7 @@ function whyCantBuildStage() {
   const level = getLevel(state.traits[stage.build.trait] || 0);
   if (level < stage.build.level) return "Needs " + getTrait(stage.build.trait).name + " " + stage.build.level + " (you're " + level + ")";
   if (tutorialActive()) return "Finish the tutorial first";
-  if (state.activity) return "Busy: one thing at a time";
+  if (state.activity) return "Busy: " + activityLabel(state.activity);   // activities.js
   return "";
 }
 
@@ -494,7 +504,8 @@ function drawStreetTab() {
         `<button class="look-chip" data-park-give="${thing}:${n}" ${full || amountOwned(thing) <= 0 ? "disabled" : ""}>Give ${n}</button>`).join("");
       return `
         <div class="park-need">
-          <div>${pixelIcon(thing)} <b>${have} / ${need}</b> ${thingName(thing)} <span class="small">(you gave ${state.street.given[thing] || 0}, you have ${amountOwned(thing)})</span></div>
+          <div>${pixelIcon(thing)} <b>${have} / ${need}</b> ${thingName(thing)} <span class="small">(neighbors gave ${npcGiven(thing)}, you gave ${state.street.given[thing] || 0}, you have ${amountOwned(thing)})</span></div>
+          ${npcShareNote(npcGiven(thing), need, full)}
           <div class="progress"><div style="width: ${(have / need) * 100}%"></div></div>
           ${full ? `<div class="small">✅ Enough!</div>` : `<div class="look-chips">${buttons}</div>`}
         </div>`;

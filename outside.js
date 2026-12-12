@@ -106,10 +106,10 @@ function drawOutsideMenu() {
     const trait = getTrait(activity.trait);
     const place = RULES.gathering.places[trait.id];
     return `
-      <p>${place.icon} At ${thePlace(trait.id)} (${trait.name}) for ${activity.hours}h...</p>
+      <p>${place.icon} At ${thePlace(trait.id)} (${trait.name}) for ${durationText((activity.endsAt - activity.startedAt) / 1000)}...</p>
       ${tripSceneHtml()}
       ${drawTimer()}
-      ${canPlayMinigame() ? `<button class="craft-button" data-minigame>🎮 Help out: ${MINIGAME_GAMES[placeGame(trait.id)].title} (up to +${Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100)}%)</button>` : ""}
+      ${canPlayMinigame() ? `<button class="craft-button" data-minigame>${activity.minigame ? "🎮 Continue your game (" + (RULES.minigame.rounds - minigamePlayed(activity)) + " rounds left)" : `🎮 Help out: ${MINIGAME_GAMES[placeGame(trait.id)].title} (up to +${Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100)}%)`}</button>` : ""}
       ${activity.minigame ? `<p class="small">🎮 Your help: +${Math.round(getMinigameBonus(minigamePoints(activity)) * 100)}% materials.</p>` : ""}
       <p>Bringing back <b>${haulText(tripHaul(activity))}</b>,
         <b>${specialOnTrip(trait.id, activity.hours)}</b> ${thingName(RULES.special.materials[trait.id].id)}
@@ -144,14 +144,14 @@ function drawOutsideMenu() {
   const level = getLevel(state.traits[trait.id]);
   // The health risk stays visible as a short chip (the playtest got Exhausted with no warning)
   const risks = (RULES.health.risks.gather[trait.id] || []).map(([status, chance]) =>
-    `<span class="risk-chip" title="Chance to come back ${RULES.health.states[status].name}. Higher levels are safer.">⚠️ ${Math.round(getRiskChance(status, chance, level) * 100)}% ${RULES.health.states[status].icon}</span>`).join(" ");
+    `<span class="risk-chip" title="Higher levels are safer.">⚠️ ${Math.round(getRiskChance(status, chance, level) * 100)}% chance: ${RULES.health.states[status].icon} ${RULES.health.states[status].name.toLowerCase()}</span>`).join(" ");
   const header = `<h3>${place.icon} ${place.place} <span class="small">${trait.icon} ${trait.name} Lv ${level}</span> ${risks}</h3>`;
 
   // The tutorial's first trip: one button, one minute (tutorial.js), nothing else to read
   if (tutorialFirstTrip()) {
     return `${header}
       <button class="shift first-trip" data-trip="${RULES.tutorial.firstTrip.hours}">
-        <b>First trip</b><span>${formatTime(RULES.tutorial.firstTrip.seconds)} · cloth and a surprise or two</span>
+        <b>First trip</b><span>${durationText(RULES.tutorial.firstTrip.seconds)} · cloth and a surprise or two</span>
       </button>`;
   }
 
@@ -160,8 +160,8 @@ function drawOutsideMenu() {
     const realSeconds = tripSeconds(trip.hours);   // street.js: faster while you're new, and with the bus stop upgrade
     trips += `
       <button class="shift" data-trip="${trip.hours}">
-        <b>${formatTime(realSeconds)}</b>
-        <span>+${haulText(getHealthyHaul(trait.id, trip.hours))} + ${specialOnTrip(trait.id, trip.hours)} · ${applyHealth(getGatherXp(trip.hours), "xp")} XP</span>
+        <b>${durationText(realSeconds)}</b>
+        <span>+${haulText(previewTripFood(getHealthyHaul(trait.id, trip.hours)))} + ${specialOnTrip(trait.id, trip.hours)} · ${applyHealth(getGatherXp(trip.hours), "xp")} XP</span>
       </button>`;
   }
 

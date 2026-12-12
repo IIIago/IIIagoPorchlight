@@ -234,6 +234,14 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   decorations as a street project (Halloween, Christmas, New Year: give materials, the street gets a garland);
   mansion extras: a second floor (Game room, Spa: the house gets taller), paint colors that open with the house
   level, and a house tour when you visit (every room of their house, look but don't touch).
+- Playtest fixes (2026-12-12, from the 7-day AI playtest, playtest-notes/2026-12-seven-days.md): a game clock
+  in the HUD ("☀️ Day 3 · 14:00") + a "Day N begins" banner, the phone shows game time; ready requests are
+  delivered for you when the day ends; one level popup at a time and a slower curve after level 2; Ana's tips
+  with a break between them, "Quiet for today", her box moves out of the way; material names next to icons;
+  one way to write durations (real time); clearer street projects, elections, trip risks, minigame "continue";
+  chat that answers what you say and fits the time and weather; hearts progress bars; the map follows the
+  season; mailbox opens Messages; feedback for watering and repairs; Adoption Center "Back home"; fold-up
+  edit palette; sticky phone tabs; the merchant leaves when sold out.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -905,7 +913,9 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
 
 ## Player level and unlocks (built 2026-12-11, fun pass F1)
 - **Player level** = ALL your trait XP added up (calculated, never saved, so it can't disagree with the traits).
-  Level L needs 50 × L × (L - 1) XP: level 2 = 100 (about one 2h trip), 3 = 300, 4 = 600, 5 = 1000, 6 = 1500, 8 = 2800.
+  Level L needs 50 × L × (L - 1) + 25 × (L - 1) × (L - 2) XP: level 2 = 100 (the first trip + lesson), 3 = 350,
+  4 = 750, 5 = 1300, 6 = 2000, 8 = 3850. **Changed 2026-12-12 (7-day playtest):** the old curve (50 × L × (L-1))
+  made a new player level 5 on day 2. Level-ups now show ONE level per popup, in order.
 - **A new player sees only the basics:** the room, trips, crafting (Room tab), work on the computer, My Home,
   Notifications, Appearance and Profile. Fewer buttons = easy to learn; every level is a small surprise.
 - **What opens when (spread out 2026-12-12, at most 3 per level):** 1 = the social side too (map, Friends,
@@ -1252,6 +1262,16 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
   finds, seasons on the neighborhood and city maps, event sets (like the home sets), seasonal music,
   a "time travel" check on the server.
 
+## Game clock and days (built 2026-12-12, from the 7-day playtest)
+- The game always had days (a new day at 4:00: new requests, neighbors chat again, the daily gift), but you
+  couldn't see them. Now the HUD shows "☀️ Day 3 · 14:00" (your day since you moved in + the game time, with a
+  morning/afternoon/evening/night icon) and a banner says "🌅 Day 4 begins!" with what's new.
+- In the real game a game hour = a real hour, so the game clock = your clock. While testing a day = 4 minutes.
+- Durations are written ONE way everywhere, in real time ("20 sec", "3 min", "2h"), never "game hours".
+- Requests you could deliver are delivered for you when the day ends (no lost rewards).
+- Neighbors' chat fits the moment (good morning/evening, the weather) and answers what you say (trading,
+  materials, questions -> Ana).
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1336,6 +1356,7 @@ economy analyst. Notes and screenshots: playtest-notes/. Decisions:
        top bar, food that does different things, one meter fewer (dishes cooked -> Cooking skill), the
        Collection feeds Home, the Profile is grouped. **Changed (user's decision):** elections, taxes and the
        city are NOT hidden: the multiplayer test version comes soon and they'll be tested there.
+   Playtest fixes (2026-12-12): everything the 7-day AI playtest found (clock, tips, pacing, wording). Done.
    S7. Playtest with friends (F7 part 2). Then the graphics pass. Then multiplayer (F8).
    Leftovers (2026-12-12): rare materials, holiday decorations, second floor, house paints, house tour. Done.
    Later (after the fun pass): new places unlocked by level.

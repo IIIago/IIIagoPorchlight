@@ -172,7 +172,7 @@ function drawCraftYard() {
         </div>
         ${homeInfoLine(id)}
         <div class="small">${costHtml(decorCost(id))}${costNote(id, decor.cost)}</div>
-        <button class="craft-button" data-decor="${id}" ${reason ? "disabled" : ""}>${reason || "Buy"}</button>
+        <button class="craft-button" data-decor="${id}" ${reason ? "disabled" : ""}>${reason || "Build"}</button>
       </div>`;
   }
   return html + `<p class="small">Move them with the pencil button in the yard.</p>`;
@@ -231,7 +231,8 @@ function addNeighbor() {
     y: Math.round(randomBetween(330, 348)),       // somewhere on the sidewalk
     speed: randomBetween(36, 60),                 // pixels per second
     facing: facing,
-    look: pickRandom(neighborLooks),
+    // never two twins on the sidewalk at once (playtest: "two identical people in front of my yard")
+    look: pickRandom(neighborLooks.filter((look) => !neighbors.some((other) => other.look === look))),
     el: document.createElement("div"),
   };
   n.el.className = "character neighbor";

@@ -1544,12 +1544,21 @@ const RULES = {
   // (poster + carpet + lava lamp). blueprintGift: a blueprint you can use at Tailoring level 1.
   tutorial: { maxSeconds: 20, firstTrip: { hours: 2, seconds: 60 }, houseGift: "plant", gift: { cloth: 10 },
               study: { trait: "tailoring", hours: 2 }, gift2: { cloth: 15 }, secondCraft: "yogaMat", crateGold: 5,
-              reward: { gold: 50 }, questGift: "lavaLamp", questSet: "teenRoom", blueprintGift: "rug" },
+              reward: { gold: 50 }, questGift: "lavaLamp", questSet: "teenRoom", blueprintGift: "rug",
+              // Ana's tips (playtest 2026-12-12: "a firehose of tips"): at least tipGapHours game hours
+              // between two tips; "Quiet for today" stops them until the next game day.
+              tipGapHours: 1,
+              // Where Ana puts her housewarming plant: in the middle, where you see it (the playtest
+              // found it hidden behind the chat box in the default corner)
+              houseGiftSpot: { x: 330, y: 150 } },
 
   // YOUR PLAYER LEVEL (decided 2026-12-11, the "fun pass"): ALL your trait XP added up.
   // Level L needs xpStep × L × (L - 1) XP in total:
-  //   level 2 = 100 XP (about one 2h trip), 3 = 300, 4 = 600, 5 = 1000, 6 = 1500, 8 = 2800
-  playerLevel: { xpStep: 50, max: 99 },
+  // + slowStep × (L - 1) × (L - 2) (playtest 2026-12-12, 7 days: a new player was level 5 on day 2
+  // and 6 things opened at once). Level 2 stays at 100 XP (the tutorial's first trip + lesson), and
+  // the later levels take longer: about one new thing a day, the Living room (level 6) around day 4-5.
+  //   level 2 = 100 XP, 3 = 350, 4 = 750, 5 = 1300, 6 = 2000, 8 = 3850
+  playerLevel: { xpStep: 50, slowStep: 25, max: 99 },
 
   // GRADUAL UNLOCKS: a new player only sees the basics (room, trips, crafting,
   // work, My Home, and the social side: friends, messages, chat, the map; decided
@@ -1643,9 +1652,10 @@ function getPlayerXp(traits) {
   return Object.values(traits).reduce((sum, xp) => sum + (Number(xp) > 0 ? Number(xp) : 0), 0);
 }
 
-// The total XP needed for a player level: 1 -> 0, 2 -> 100, 3 -> 300, 4 -> 600 ...
+// The total XP needed for a player level: 1 -> 0, 2 -> 100, 3 -> 350, 4 -> 750 ...
 function getPlayerLevelXp(level) {
-  return RULES.playerLevel.xpStep * level * (level - 1);
+  const p = RULES.playerLevel;
+  return p.xpStep * level * (level - 1) + (p.slowStep || 0) * Math.max(0, (level - 1) * (level - 2));
 }
 
 // Turns player XP into a player level (everyone starts at level 1)

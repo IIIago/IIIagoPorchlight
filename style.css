@@ -2158,7 +2158,31 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .swatch.new { box-shadow: 0 0 0 2px #ffd35a; }
 
 /* House tour (house-tour.js): the room buttons on top, and the "House tour" sign on a visit */
-.tour-bar { left: 50%; transform: translateX(-50%); top: 86%; color: #3b2a1a; display: flex; gap: 4px; align-items: center; z-index: 5;
+.tour-bar { left: 1%; top: 10%;   /* under the top bar; the trip card sits at the bottom */ color: #3b2a1a; display: flex; gap: 4px; align-items: center; z-index: 5;
   background: rgba(255, 248, 231, 0.92); padding: 3px 6px; border-radius: 6px; font-size: 13px; image-rendering: auto; }
 .tour-bar b { margin-right: 4px; font-size: 14px; white-space: nowrap; }
 .tour-button { z-index: 5; font-size: 13px; padding: 4px 8px; cursor: pointer; image-rendering: auto; }
+
+/* The game clock (game-clock.js): the HUD chip and the "new day" banner */
+#clock-chip { cursor: help; white-space: nowrap; font-size: 13px; }
+#day-banner { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 3000; pointer-events: none;
+  background: #fff8e7; color: #3b2a1a; border: 4px solid #7a4b2a; border-radius: 10px; padding: 12px 22px;
+  text-align: center; box-shadow: 0 6px 0 rgba(0,0,0,0.25); animation: day-banner 4s ease forwards; }
+#day-banner b { display: block; font-size: 22px; margin-bottom: 4px; }
+#day-banner span { font-size: 14px; }
+@keyframes day-banner { 0% { opacity: 0; transform: translate(-50%, -10px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+
+/* Ana's box moves to the left when it's over the thing to click (tutorial.js placeTutorialBox) */
+#tutorial.tutorial-left { right: auto; left: max(2vw, 10px); }
+
+/* The name next to a material's icon (phone.js thingLabel) */
+.cost-name { font-size: 0.85em; opacity: 0.8; }
+.colors-toggle { float: right; margin-left: 6px; }
+
+/* Points toward the next heart (neighbors.js friendshipRowHtml) */
+.heart-bar { display: inline-block; width: 40px; height: 6px; background: #e8d5b5; border: 1px solid #b08a5a; border-radius: 3px; vertical-align: middle; overflow: hidden; }
+.heart-bar span { display: block; height: 100%; background: #e76f51; }
+#scene-panel.on-map { top: 36.5%; }   /* over the first road */
+
+/* App tabs stay at the top of the phone while you scroll (playtest: "the My Home tabs scroll out of view") */
+#phone-screen .app-tabs { position: sticky; top: -2px; z-index: 3; background: #fff8e7; padding-bottom: 2px; }

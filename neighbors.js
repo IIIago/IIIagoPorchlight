@@ -99,7 +99,7 @@ const PERSONALITIES = {
     love: "{thing}! Exactly what my project needed! Thank you!", like: "Useful! Thanks!",
     neutral: "Thank you. I'll catalog it.", dislike: "{thing}... not very efficient, but thanks.",
     birthday: "It's my birthday! Technically I'm one orbit older.",
-    ask: "Hi! For science: I need this {reason}.", thanks: "Excellent! My calculations about you were right.",
+    ask: "Hi! Quick question: could you help? I need this {reason}. I made a list!", thanks: "Excellent! My calculations about you were right.",
     visit: "I calculated you'd be home. I was right!",
     levelUp: "Our friendship is at 100%! Here, a gift!", bye: "Farewell! Stay curious!",
     reply: ["Fascinating!", "Interesting point.", "Agreed, logically.", "Noted!"],
@@ -113,7 +113,7 @@ const GIFT_THINGS = ["wood", "metal", "parts", "herbs", "flowers", "fish", "crop
 // (Ana, the tutorial guide, is cheerful.) Everyone else gets one from their number.
 const STREET_PERSONALITIES = ["cheerful", "grumpy", "artsy", "sporty", "nerdy", "shy", "artsy", "grumpy", "sporty"];
 
-const FRIENDSHIP_NAMES = ["Stranger", "Acquaintance", "Friendly", "Good friend", "Close friend", "Best friend"];
+const FRIENDSHIP_NAMES = ["New neighbor", "Acquaintance", "Friendly", "Good friend", "Close friend", "Best friend"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 // A made-up player's character (neighborhood.js makePlayer calls this).
@@ -154,6 +154,19 @@ function friendshipLevel(id) {
 function friendshipHearts(id) {
   const level = friendshipLevel(id);
   return "♥".repeat(level) + "♡".repeat(RULES.neighbors.levels.length - 1 - level);
+}
+
+// The hearts AND the way to the next one (playtest 2026-12-12: "after chat + gift the row stayed
+// ♡♡♡♡♡, it looks like nothing happened"). A small bar shows the points toward the next heart.
+// And ONE friendship idea: someone on your Friends list (friends.js) says so here too.
+function friendshipRowHtml(id) {
+  const level = friendshipLevel(id);
+  const levels = RULES.neighbors.levels;
+  const points = Object.hasOwn(state.neighbors, id) ? state.neighbors[id].points : 0;
+  const next = levels[level + 1];
+  const bar = next === undefined ? "" : `<span class="heart-bar" title="${points - levels[level]} / ${next - levels[level]} points to ${FRIENDSHIP_NAMES[level + 1]}"><span style="width: ${Math.round(((points - levels[level]) / (next - levels[level])) * 100)}%"></span></span>`;
+  const listed = typeof isFriend === "function" && isFriend(id) ? " · 💛 on your Friends list" : "";
+  return `<span class="talk-hearts" title="${FRIENDSHIP_NAMES[level]} (${points} points)">${friendshipHearts(id)} ${bar} <small>${FRIENDSHIP_NAMES[level]}${listed}</small></span>`;
 }
 
 // Is it their birthday today (the real date)? (dev panel: pretend it is)
@@ -287,7 +300,7 @@ function drawTalk() {
     actions = things.length ? `
       <p class="small">Give ${RULES.neighbors.gift.common} of a material (or 1 special one):</p>
       <div class="gift-grid">${things.map((thing) => `
-        <button class="gift-option" data-gift="${thing}" title="${thingName(thing)}">${pixelIcon(thing)}<small>${giftSize(thing)}</small>
+        <button class="gift-option" data-gift="${thing}" title="${thingName(thing)}">${pixelIcon(thing)}<small>${giftSize(thing)} ${thingName(thing)}</small>
           ${known(thing) && player.loves.includes(thing) ? `<span class="gift-love">♥</span>` : ""}</button>`).join("")}</div>
       <button class="link-button" data-talk-back>Never mind</button>`
       : `<p class="small">You don't have enough of anything to give. Go on a trip!</p><button class="link-button" data-talk-back>OK</button>`;
@@ -306,7 +319,7 @@ function drawTalk() {
       <div>
         <b class="talk-name">${escapeHtml(player.name)}</b> <span class="talk-kind">${p.icon} ${p.name}</span>
         ${isBirthday(player) ? `<span class="talk-kind birthday">🎂 Birthday!</span>` : ""}
-        <div class="talk-hearts" title="${FRIENDSHIP_NAMES[level]} (${friend.points} points)">${friendshipHearts(player.id)} <small>${FRIENDSHIP_NAMES[level]}</small></div>
+        <div>${friendshipRowHtml(player.id)}</div>
         <div class="small">Loves: ${likes} · 🎂 ${birthdayText(player)}</div>
       </div>
     </div>
@@ -470,8 +483,8 @@ function drawNeighborsTab() {
         <img class="dm-face" src="${getCharacterPicture("down", "stand", false, player.look, "healthy")}" alt="">
         <span class="neighbor-info">
           <b>${escapeHtml(player.name)}</b> <small>${p.icon} ${p.name}</small>${isBirthday(player) ? " 🎂" : ""}${visitorHere(player.id) ? " 🚪" : ""}
-          <span class="talk-hearts">${friendshipHearts(player.id)}</span>
-          <small>Loves: ${known.length ? known.map((t) => pixelIcon(t)).join(" ") : ""}${"❓".repeat(2 - known.length)} · 🎂 ${birthdayText(player)}</small>
+          ${friendshipRowHtml(player.id)}
+          <small>Loves: ${known.length ? known.map((t) => pixelIcon(t) + thingLabel(t)).join(" ") : ""}${"❓".repeat(2 - known.length)} · 🎂 ${birthdayText(player)}</small>
         </span>
       </button>`;
   }).join("");

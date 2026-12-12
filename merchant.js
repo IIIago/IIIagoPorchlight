@@ -189,6 +189,11 @@ function takeDeal(index) {
   playSound("coins");
   notify("🧳 You traded with " + MERCHANT_NAME + ": you got " + got.join(" and ") + ".");
   devLog("Merchant deal " + index + " taken");
+  // All deals taken? Marlo packs up and moves on (the playtest saw "3 deals" on a merchant with nothing left)
+  if (state.merchant.deals.every((d) => d.done)) {
+    showMessage("🧳 " + MERCHANT_NAME + ": \"Sold out! See you on my next trip, friend!\"");
+    return merchantLeaves();
+  }
   drawMerchant();
   updateMerchantButton();   // one deal fewer on the button
 }

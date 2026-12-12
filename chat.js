@@ -39,7 +39,7 @@ const CHAT_LINES = {
     "Careful with the leaves, I haven't cleaned yet :)", "Want something to drink?", "Thanks for visiting, {me}!",
   ],
   neighborhood: [
-    "Good morning, {nh}!", "Anyone needs help with leaves? I have time.", "Storm coming, check your roofs!",
+    "{greet}, {nh}!", "Anyone needs help with leaves? I have time.", "{weatherLine}",
     "Who wants to trade wood for herbs?", "My garden finally has every flower color.", "Hi {me}, welcome to the street!",
     "Our leader should ask the mayor for a park.", "Who's running in the next election?",
   ],
@@ -94,10 +94,38 @@ function freshLine(channel, list) {
   return line;
 }
 
-// Fills in {nh}, {city}, {me}, {from}
+// Lines that fit the moment (playtest: "Good morning" in the afternoon, "Storm coming" on a sunny day)
+const GREETINGS = { morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening", night: "Still up" };
+function weatherLine() {
+  const weather = currentWeather();   // weather.js
+  if (weather === "windy") return "So windy! Check your roofs, storms can come with this.";
+  if (weather === "rainy") return "Rainy day... perfect for crafting inside.";
+  if (weather === "cloudy") return "Grey skies today. Good day to study!";
+  return "What a nice day for a trip!";
+}
+
+// Fills in {nh}, {city}, {me}, {from}, {greet} (game-clock.js), {weatherLine}
 function chatText(line, from) {
   return line.replaceAll("{nh}", neighborhoodName(MY_NEIGHBORHOOD)).replaceAll("{city}", CITY.name)
-    .replaceAll("{me}", state.name).replaceAll("{from}", from || CITY.name);
+    .replaceAll("{me}", state.name).replaceAll("{from}", from || CITY.name)
+    .replaceAll("{greet}", GREETINGS[partOfDay()]).replaceAll("{weatherLine}", weatherLine());
+}
+
+// A reply that answers what you SAID (playtest: "I asked about trading metal and got 'Haha, true!'").
+// Simple word matching: a material, trading, a question, a hello or a thanks. Otherwise a friendly line.
+function chatReplyFor(text) {
+  const t = text.toLowerCase();
+  const thing = Object.keys(state.resources).find((r) => t.includes(r) || t.includes(thingName(r).toLowerCase()));
+  const place = thing && Object.keys(SPECIALTY_GOODS).find((p) => SPECIALTY_GOODS[p] === thing && RULES.gathering.places[p]);   // npcs.js
+  if (thing && /trade|swap|sell|buy|need|want|have/.test(t)) {
+    return "I could use some " + thingName(thing) + " too! Post it with \"Ask the street\" on the Board and a neighbor brings it.";
+  }
+  if (thing && place) return thingName(thing) + "? " + RULES.gathering.places[place].icon + " " + getTrait(place).name + " trips bring lots of it!";
+  if (/trade|swap|sell|buy/.test(t)) return "Check the Board: \"Ask the street\" is how we trade here. The merchant has deals too!";
+  if (/\?|how|where|what|help/.test(t)) return "Good question! Ask Ana in Messages, she knows every corner of this town.";
+  if (/thank|thx|ty\b/.test(t)) return "Anytime, {me}!";
+  if (/^(hi|hey|hello|yo|oi|ol[aá])\b/.test(t)) return GREETINGS[partOfDay()] + ", {me}!";
+  return pickRandom(CHAT_REPLIES);
 }
 
 // Player text: no invisible control characters, trimmed, not too long
@@ -123,21 +151,23 @@ function sendChat(channel, rawText) {
   lastChatSent = Date.now();
   addChat(channel, { name: state.name, id: "me" }, text, channel === "local" ? chatPlace() : null);
   devLog("Chat " + channel + ": " + text);
-  maybeChatReply(channel);
+  maybeChatReply(channel, text);
   return true;
 }
 
 // Sometimes somebody answers you (always the host, in their own house)
-function maybeChatReply(channel) {
+function maybeChatReply(channel, said = "") {
   const place = chatPlace();
   const host = channel === "local" && currentScene === "visit" ? visitedHouse() : null;
   if (channel === "local" && !host) return;                  // nobody else in your house
-  if (!host && Math.random() > 0.4) return;
+  const answer = chatReplyFor(said);
+  if (!host && answer === null) return;
+  if (!host && CHAT_REPLIES.includes(answer) && Math.random() > 0.4) return;   // small talk: not always an answer
   const who = host || pickChatter(channel);
   if (!who) return;
   setTimeout(() => {
     if (channel === "local" && chatPlace() !== place) return;   // you left
-    addChat(channel, who, chatText(pickRandom(CHAT_REPLIES)), place);
+    addChat(channel, who, chatText(answer), place);
   }, 2000 + Math.random() * 3000);
 }
 

@@ -350,11 +350,9 @@ function refreshPhone() {
   if (phoneIsOpen && openAppId) openApp(openAppId);
 }
 
-// Shows the real time at the top of the phone, like a real phone.
+// Shows the GAME time at the top of the phone (game-clock.js), like the HUD clock
 function updatePhoneClock() {
-  const now = new Date();
-  document.getElementById("phone-clock").textContent =
-    now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  document.getElementById("phone-clock").textContent = "Day " + gameDayNumber() + " · " + gameClockText();
 }
 
 // ---------------------------------------------------------
@@ -363,13 +361,18 @@ function updatePhoneClock() {
 
 // Pieces shared by several apps ------------------------------
 
-// A cost as icons and numbers, e.g. { wood: 30, gold: 10 } -> [wood] 30 [coin] 10
-// A cost as icons + numbers. Hover one to see its name (the playtest mixed up cloth and metal).
+// The NAME next to a material's icon (playtest 2026-12-12: "I had to guess wool, pearls and parts").
+// Gold's coin needs no word. Used everywhere things are listed with amounts.
+function thingLabel(thing) {
+  return thing === "gold" ? "" : ` <span class="cost-name">${thingName(thing)}</span>`;   // blueprints.js
+}
+
+// A cost as icons, numbers and names, e.g. { wood: 30, gold: 10 } -> [wood] 30 wood [coin] 10
 function costHtml(cost) {
   const parts = [];
   for (const thing in cost) {
     const name = thing === "gold" ? "gold" : thingName(thing);   // blueprints.js: "oak" -> "oak planks"
-    parts.push(`<span class="cost" title="${cost[thing]} ${name}">${pixelIcon(thing)}${cost[thing]}</span>`);
+    parts.push(`<span class="cost" title="${cost[thing]} ${name}">${pixelIcon(thing)}${cost[thing]}${thingLabel(thing)}</span>`);
   }
   return parts.join(" ");
 }
@@ -379,7 +382,7 @@ function costNote(id, baseCost) {
   const notes = [];
   const level = RULES.crafting.recipes[id] ? recipeTraitLevel(id) : 0;
   const save = Math.round(Math.min(RULES.crafting.traitBonus.maxSave, level * RULES.crafting.traitBonus.savePerLevel) * 100);
-  if (save > 0 && Object.keys(baseCost).some((t) => Object.hasOwn(RULES.market.prices, t))) notes.push("-" + save + "% materials (your level)");
+  if (save > 0 && Object.keys(baseCost).some((t) => Object.hasOwn(RULES.market.prices, t))) notes.push("your level saves " + save + "%");
   const copies = ownedCount(id);
   if (isProducer(id) && copies > 0) notes.push("+" + Math.round(copies * RULES.crafting.copyCost * 100) + "%: you own " + copies);
   return notes.length ? ` <span class="cost-note">(${notes.join(", ")})</span>` : "";
@@ -406,14 +409,18 @@ const BUSY_TEXT = {
   study: "studying",
   gather: "out in the city",
   craft: "crafting",
+  help: "helping a neighbor",
+  street: "building for the street",
 };
 
 // Shown when the character is busy with a DIFFERENT activity.
 function drawBusy() {
   return `
     <p class="coming-soon">
-      Busy ${BUSY_TEXT[state.activity.type]}.<br>
-      <small>${formatTime(secondsLeft())} left</small>
+      Busy ${BUSY_TEXT[state.activity.type] || "with something"}.<br>
+      <small>${formatTime(secondsLeft())} left</small><br>
+      <small>You do one thing at a time: a trip, work, study, crafting or a job each take your time.
+        Your home, pets and neighbors keep going meanwhile.</small>
     </p>`;
 }
 

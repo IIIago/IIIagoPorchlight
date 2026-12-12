@@ -99,7 +99,7 @@ const ANA_CHAPTERS = {
     "The <b>Market</b> is open! Take a look.",
     "Sell what you have too much of, buy what you're missing. Saving up? It even sells ready-made furniture."),
   pets: {
-    when: () => openedFor("pets"),
+    when: () => openedFor("pets") && state.pets.length === 0,   // already adopted? no "you can adopt" tip
     steps: [
       { id: "open", text: () => "Guess what? You can adopt a <b>pet</b> now! 🐾 Open <b>Pets</b>.",
         target: () => appTarget("pets"),
@@ -140,7 +140,7 @@ const ANA_CHAPTERS = {
     ],
   },
   pet2: {
-    when: () => openedFor("pet2"),
+    when: () => openedFor("pet2") && state.pets.length < 2,
     steps: [{ id: "explain", next: "Yay!",
       text: () => "Your home has room for <b>one more pet</b> now! 🐾 Visit the Adoption Center whenever you feel like it.",
       target: () => appTarget("pets") }],
