@@ -82,6 +82,7 @@ function deliverQuest(slot) {
   addGold(gold);
   addFriendship(quest.hearts);   // ranking.js: helping = hearts
   state.quests.done[slot] = true;
+  noteRequestDone();   // first-steps.js: "help a neighbor" counts it
   const name = neighborName(quest.from);
   const thanks = questDeliveredTo(quest.from);   // neighbors.js: their way of saying thanks (+ friendship)
   let message = "🤝 " + name + ": \"" + thanks + "\" +" + gold + " gold" + (gold > quest.gold ? " (friend bonus!)" : "") + ", +" + quest.hearts + " hearts.";
@@ -192,9 +193,7 @@ function questsClick(event) {
 
 // The City Hall's board opens the app (city-map.js)
 function openQuestBoard() {
-  if (document.getElementById("phone").hidden) togglePhone();
-  appSection = null;
-  openApp("quests");
+  openAppTab("quests", "board");   // phone.js: the Board tab (not First steps)
 }
 
 // The app icon's badge: requests you can deliver right now,
@@ -202,7 +201,7 @@ function openQuestBoard() {
 function updateQuestBadge() {
   const icon = document.querySelector('.app-icon[data-app="quests"] .badge');
   if (!icon) return;
-  const n = deliverableQuests() + eventsWaiting();
+  const n = deliverableQuests() + eventsWaiting() + firstStepsReady();   // first-steps.js: rewards to claim
   icon.textContent = n;
   icon.hidden = n === 0;
 }

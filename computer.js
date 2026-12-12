@@ -63,14 +63,14 @@ function drawWorkApp() {
   // Free: one button per shift length from the rules
   let buttons = "";
   for (const hours of RULES.work.shifts) {
-    const realSeconds = hours * RULES.secondsPerGameHour;
+    const realSeconds = activitySeconds(hours);   // activities.js: faster while you're new
     buttons += `
       <button class="shift" data-shift="${hours}">
         <b>${hours}h shift</b>
         <span>🪙 +${applyHealth(getWorkReward(hours, state.profession), "gold")} · ${formatTime(realSeconds)}</span>
       </button>`;
   }
-  return `<p>You're a ${RULES.professions[state.profession].name.toLowerCase()}. Pick a shift:</p>${buttons}`;
+  return `<p>You're a ${RULES.professions[state.profession].name.toLowerCase()}. Pick a shift:</p>${beginnerSpeedTag()}${buttons}`;
 }
 
 // STUDY: pick a trait, then a session length. Or watch the current one.
@@ -101,11 +101,12 @@ function drawStudyApp() {
   const level = getLevel(xp);
   const levelStart = getXpForLevel(level);       // XP where this level began
   const levelEnd = getXpForLevel(level + 1);     // XP needed for the next one
-  const percent = ((xp - levelStart) / (levelEnd - levelStart)) * 100;
+  const isMax = level >= maxTraitLevel();         // level 10: a master, no next level
+  const percent = isMax ? 100 : ((xp - levelStart) / (levelEnd - levelStart)) * 100;
 
   let buttons = "";
   for (const hours of RULES.study.sessions) {
-    const realSeconds = hours * RULES.secondsPerGameHour;
+    const realSeconds = activitySeconds(hours);   // activities.js: faster while you're new
     buttons += `
       <button class="shift" data-study="${hours}">
         <b>${hours}h</b>
@@ -116,7 +117,8 @@ function drawStudyApp() {
   return `
     <h3>${trait.icon} ${trait.name} · Level ${level}</h3>
     <div class="progress"><div style="width: ${percent}%"></div></div>
-    <p class="small">${xp} / ${levelEnd} XP to level ${level + 1}</p>
+    <p class="small">${isMax ? "🏆 Max level: you're a master! (XP still counts for your player level)" : `${xp} / ${levelEnd} XP to level ${level + 1}`}</p>
+    ${beginnerSpeedTag()}
     ${buttons}`;
 }
 

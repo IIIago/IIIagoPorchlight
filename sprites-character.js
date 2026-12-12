@@ -353,6 +353,15 @@ const HATS = {
     for (const x of [9, 15, 21]) p.rect(x, 0, 2, 3, gold);             // the points
     p.px(12, 4, "#ef476f"); p.px(16, 4, "#3d5a80"); p.px(19, 4, "#2a9d8f");   // jewels
   } },
+  partyHat: { name: "Party hat", draw(p, dir) {   // the welcome week's day 7 gift
+    const colors = ["#9b5de5", "#ffd166", "#ef476f"];
+    for (let y = 0; y < 8; y++) {                                      // a cone: wider row by row
+      const half = 1 + Math.floor(y * 0.75);
+      p.rect(16 - half, y + 1, half * 2, 1, colors[Math.floor(y / 3) % 3]);
+    }
+    p.rect(13, 0, 6, 2, "#f1faee");                                     // the pompom
+    p.px(12, 5, "#f1faee"); p.px(18, 7, "#f1faee"); p.px(15, 3, "#f1faee");   // confetti dots
+  } },
 };
 
 // ---------------------------------------------------------

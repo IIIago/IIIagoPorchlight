@@ -45,6 +45,18 @@ function startGather(traitId, hours, petId) {
   startActivity(activity);
 }
 
+// How many REAL seconds an activity of "hours" game hours takes for you now
+// (faster while you're new: RULES.beginnerSpeed). Every timer on screen uses this too.
+function activitySeconds(hours) {
+  return (hours * RULES.secondsPerGameHour) / getBeginnerSpeed(playerLevel());   // unlocks.js: your level
+}
+
+// A small tag that says things are faster for now ("" when they aren't)
+function beginnerSpeedTag() {
+  const speed = getBeginnerSpeed(playerLevel());
+  return speed > 1 ? `<p class="small beginner-tag">🌱 Beginner speed: everything is ${speed}× faster until level ${RULES.beginnerSpeed.find((s) => playerLevel() <= s.upToLevel).upToLevel + 1}!</p>` : "";
+}
+
 // Shared by every activity: set the times, save, send the character.
 function startActivity(activity) {
   if (state.activity) return;   // already busy: one activity at a time
@@ -56,7 +68,7 @@ function startActivity(activity) {
     const dish = dishForTrip(activity.trait);   // food.js: a dish you ate for THIS place?
     if (dish) activity.food = dish;
   }
-  activity.endsAt = now + activity.hours * RULES.secondsPerGameHour * 1000;
+  activity.endsAt = now + activitySeconds(activity.hours) * 1000;   // faster while you're new
   // The tutorial's first trip and first craft are quick (tutorial.js)
   const cap = tutorialTimeCap(activity);
   if (cap) activity.endsAt = Math.min(activity.endsAt, now + cap * 1000);

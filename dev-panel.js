@@ -203,6 +203,17 @@ function setupDevPanel() {
         <button data-action="pet-walks">+5 walks (all pets)</button>
       </div>
 
+      <h3>Welcome week</h3>
+      <div class="dev-row">
+        <button data-action="welcome-next">Next day's gift now</button>
+        <button data-action="welcome-reset">Restart the week</button>
+      </div>
+      <h3>First steps</h3>
+      <div class="dev-row">
+        <button data-action="steps-reset">Restart first steps</button>
+        <button data-action="steps-request">+1 request done</button>
+      </div>
+
       <h3>Food</h3>
       <div class="dev-row">
         <button data-action="food-all">+1 of every dish</button>
@@ -288,10 +299,15 @@ function setupDevPanel() {
       const traitId = document.getElementById("dev-trait").value;   // the chosen trait
       const xp = state.traits[traitId];
       // +1 level = exactly the XP missing to reach the next level
-      const amount = data.action === "xp" ? 100 : getXpForLevel(getLevel(xp) + 1) - xp;
+      const next = getXpForLevel(getLevel(xp) + 1);   // Infinity at the max level
+      const amount = data.action === "xp" || next === Infinity ? 100 : next - xp;
       addTraitXp(traitId, amount);
       devLog(traitId + " +" + amount + " XP -> level " + getLevel(state.traits[traitId]));
     }
+    else if (data.action === "welcome-next") { state.welcome.lastDay = questDay() - 1; checkWelcomeWeek(); devLog("Welcome week: next gift"); }
+    else if (data.action === "steps-reset") { state.firstSteps = { claimed: [], told: [], requests: 0, finished: false }; saveState(); devLog("First steps restarted"); }
+    else if (data.action === "steps-request") { noteRequestDone(); saveState(); devLog("First steps: +1 request"); }
+    else if (data.action === "welcome-reset") { state.welcome = { claimed: 0, lastDay: questDay() }; saveState(); devLog("Welcome week restarted"); }
     else if (data.action === "food-all") { for (const id in RULES.food.dishes) state.food.have[id] = dishCount(id) + 1; saveState(); devLog("Food: +1 of every dish"); }
     else if (data.action === "food-cooked") { state.food.cooked += 5; saveState(); devLog("Food: " + state.food.cooked + " cooked"); }
     else if (data.action === "food-clear") { state.food.eaten = null; saveState(); updateFoodChip(); devLog("Food: no bonus"); }
