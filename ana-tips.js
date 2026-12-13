@@ -139,14 +139,14 @@ const ANA_CHAPTERS = {
         done: () => currentScene === "shelter" },
       { id: "pen", skipIf: () => state.pets.length > 0, allow: ['.hotspot[data-hotspot^="Adopt:"]'],   // any pen
         text: () => "Here we are! Each pen is a kind of pet: dogs, cats, fish, parrots and little birds. Each kind has its own <b>job</b> at home. Click a <b>pen</b> to meet them!",
-        target: () => (currentScene === "shelter" ? '.hotspot[data-hotspot^="Adopt:"]' : "[data-pet-go]"),
+        target: () => penTarget() || "[data-pet-go]",   // tutorial.js: the pen under your mouse
         done: () => !document.getElementById("shelter-popup").hidden },
       { id: "choose", skipIf: () => state.pets.length > 0,
         allow: ["#shelter-popup", '.hotspot[data-hotspot^="Adopt:"]'],   // wish, close, try another pen
         text: () => (document.getElementById("shelter-popup").hidden
           ? "Take your time: click any <b>pen</b> to meet that kind."
           : "Tap a coat to <b>wish</b> for it (its chance goes up). Want another kind? Close and pick another pen. Ready? Click <b>Adopt</b>: this one's free!"),
-        target: () => (document.getElementById("shelter-popup").hidden ? '.hotspot[data-hotspot^="Adopt:"]' : "[data-adopt]"),
+        target: () => (document.getElementById("shelter-popup").hidden ? penTarget() : "[data-adopt]"),
         // pets.js: the "Meet your pet!" screen (or the window was closed during the shuffle)
         done: () => state.pets.length > 0 && (justAdopted !== null || document.getElementById("shelter-popup").hidden) },
       { id: "meet", next: "Hello! 💕",
@@ -234,4 +234,14 @@ const ANA_CHAPTERS = {
   elections: unlockTip("elections", "city", "elections",
     "Election time! Open <b>Street</b> › <b>Elections</b>.",
     "Run for Mayor or Community Leader, or vote for a neighbor. Leaders help the whole town grow!"),
+
+  // Playtest 2c: Ana's GOODBYE comes after her last tip of the first day (pets, yard, Kitchen,
+  // Market...), not at the end of the tour. It's LAST in this list, so it only starts when no
+  // other tip is waiting. Here she explains the 💡 button.
+  farewell: {
+    when: () => (state.tutorial.seen || []).includes("pets") || state.pets.length > 0,   // (an old save: no list yet)
+    steps: [{ id: "bye", next: "Bye, Ana! 💛",
+      text: () => "That's everything for now! You know the basics: trips, crafting, your crate, helping neighbors and your first pet 🐾 Whenever something new opens, I'll pop by and show you. Prefer to explore on your own? The <b>💡</b> up here turns my tips off (and on again). Bye for now, and message me anytime 💛",
+      target: () => "#tips-button" }],
+  },
 };
