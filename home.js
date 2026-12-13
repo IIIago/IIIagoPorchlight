@@ -3,7 +3,7 @@
 //
 //   furniture + decorations + pets  ->  COMFORT  ->  faster PRODUCTION
 //                                              \->  SETS give bonuses
-//   PRODUCTION fills the STORAGE CRATE in your yard while you're away.
+//   PRODUCTION fills the STORAGE CRATE in your room while you're away.
 //   When the crate is full, production stops: come back and collect!
 //
 // The numbers are rules (game-rules.js: RULES.home, getHomeReport).
@@ -134,9 +134,16 @@ function upgradeStorage() {
 }
 
 // ---------------------------------------------------------
-// The crate in your yard (the yard scene's extras)
+// The crate in your ROOM (the room scene's extras)
+// Playtest 2c: "you spend most of your time inside, so put the crate inside, where it's easy
+// to click". It sits on the floor next to the bed; move it in edit mode (saved: home.crateSpot).
 // ---------------------------------------------------------
-const CRATE_SPOT = { x: 226, y: 196 };   // world pixels: on the lawn, left of the door
+const CRATE_SPOT = { x: 128, y: 146 };   // world pixels (top-left): on the floor, right of the bed
+
+// Where the crate is: the spot you dragged it to, or the default one
+function crateSpot() {
+  return state.home.crateSpot || CRATE_SPOT;
+}
 
 // How full, as a word: the picture and the bubble change with it
 function crateLevel() {
@@ -149,11 +156,9 @@ function drawHomeCrate(roomEl) {
   const el = document.createElement("div");
   el.className = "scene-extra home-crate " + level;
   el.dataset.crate = level;
-  el.style.left = worldX(CRATE_SPOT.x);
-  el.style.top = worldY(CRATE_SPOT.y);
+  placeCrate(el);
   el.style.width = worldX(CRATE_SIZE.w);
   el.style.height = worldY(CRATE_SIZE.h);
-  el.style.zIndex = CRATE_SPOT.y + CRATE_SIZE.h;
   el.style.backgroundImage = "url(" + cratePicture(level) + ")";
   el.title = "Storage crate: click to collect";
   if (level === "full" || level === "half") el.innerHTML = `<span class="crate-bubble">${level === "full" ? "FULL!" : "!"}</span>`;
@@ -163,9 +168,48 @@ function drawHomeCrate(roomEl) {
   roomEl.appendChild(el);
 }
 
-// Redraws what shows the crate: the yard (if the picture changed) and the phone
+function placeCrate(el) {
+  const spot = crateSpot();
+  el.style.left = worldX(spot.x);
+  el.style.top = worldY(spot.y);
+  el.style.zIndex = spot.y + CRATE_SIZE.h;   // its bottom: lower = in front
+}
+
+// Edit mode: drag the crate like furniture (it's not furniture: no ↔, no selling)
+let crateDrag = null;   // { el, grabX, grabY } while you drag it
+
+function startCrateDrag(event) {
+  const el = event.target.closest(".home-crate");
+  if (!el || !editingLayout || currentScene !== "room") return;
+  const point = toWorld(event);   // layout.js
+  const spot = crateSpot();
+  crateDrag = { el, grabX: point.x - spot.x, grabY: point.y - spot.y };
+  try { el.setPointerCapture(event.pointerId); } catch { /* (a pointer the browser doesn't know) */ }
+  el.classList.add("dragging");
+  event.preventDefault();
+}
+
+function moveCrateDrag(event) {
+  if (!crateDrag) return;
+  const point = toWorld(event);
+  const snap = (v) => Math.round(v / SNAP) * SNAP;
+  state.home.crateSpot = {   // its feet on the floor, inside the room
+    x: snap(Math.max(4, Math.min(WORLD.width - 4 - CRATE_SIZE.w, point.x - crateDrag.grabX))),
+    y: snap(Math.max(FLOOR_TOP - CRATE_SIZE.h, Math.min(WORLD.height - 2 - CRATE_SIZE.h, point.y - crateDrag.grabY))),
+  };
+  placeCrate(crateDrag.el);
+}
+
+function endCrateDrag() {
+  if (!crateDrag) return;
+  crateDrag.el.classList.remove("dragging");
+  crateDrag = null;
+  saveState();
+}
+
+// Redraws what shows the crate: the room (if the picture changed) and the phone
 function refreshHomeViews() {
-  if (currentScene === "yard") {
+  if (currentScene === "room") {
     const el = document.querySelector("#room .home-crate");
     if (!el || el.dataset.crate !== crateLevel()) {
       if (el) el.remove();
@@ -472,6 +516,13 @@ function setupHome() {
     if (!real || !Number.isFinite(amount) || amount < 0) delete home.stored[res];
   }
   // (a fuller check comes with the server: the crate can't hold more than "hours × production")
+  const spot = home.crateSpot;   // where you moved the crate: two numbers inside the room, or the default
+  if (spot && !(Number.isFinite(spot.x) && Number.isFinite(spot.y) && spot.x >= 0 && spot.x <= WORLD.width && spot.y >= 0 && spot.y <= WORLD.height)) delete home.crateSpot;
+  const room = document.getElementById("room");
+  room.addEventListener("pointerdown", startCrateDrag);   // edit mode: move the crate
+  room.addEventListener("pointermove", moveCrateDrag);
+  room.addEventListener("pointerup", endCrateDrag);
+  room.addEventListener("pointercancel", endCrateDrag);
 
   // Catch up on the time you were away, and tell the player
   const before = home.filledHours;

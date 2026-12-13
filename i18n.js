@@ -155,11 +155,14 @@ function translatePart(part, depth) {
 // Player names stay as they are. Bug (playtest 2b): a player called "test" made Ana's whole
 // welcome stay in English: "test" looked like an English word we couldn't translate.
 // (i18n.js loads before the game: "typeof" checks the game's parts exist yet.)
+// Bug (playtest 2c): numbers become "#" before the lookup, so "tes2" arrives here as "tes#".
+// We compare both ways (the "2" comes back later, with the other numbers).
 function isPlayerName(text) {
   if (typeof state === "undefined" || !state) return false;
-  if (text === state.name) return text !== "Player";   // the default name is translated ("Jogador")
+  const same = (name) => typeof name === "string" && (text === name || text === name.replace(NUMBER, "#"));
+  if (same(state.name)) return state.name !== "Player";   // the default name is translated ("Jogador")
   const friends = [...(typeof street !== "undefined" ? street.friends : []), ...(typeof realFriends !== "undefined" ? realFriends.friends : [])];
-  return friends.some((friend) => friend.name === text);
+  return friends.some((friend) => same(friend.name));
 }
 
 // "Golden · Dog", "Dec 1 – Dec 26": each piece on its own. null unless every piece worked.

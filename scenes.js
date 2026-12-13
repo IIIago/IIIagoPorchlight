@@ -48,7 +48,7 @@ const SCENES = {
     entrySpot: { x: 424, y: 148 },   // just inside the door
     exitSpot: { x: 424, y: 140 },    // the doormat
     doorSpot: { x: 424, y: 140 },
-    extras: (roomEl) => { drawPetsAtHome(roomEl); drawHireInRoom(roomEl); },   // your pets (pets.js), a helper at work (hire.js)
+    extras: (roomEl) => { drawHomeCrate(roomEl); drawPetsAtHome(roomEl); drawHireInRoom(roomEl); },   // + the crate (home.js)   // your pets (pets.js), a helper at work (hire.js)
   },
   yard: {
     editable: true,
@@ -67,7 +67,7 @@ const SCENES = {
     exitSpot: { x: 596, y: 344 },    // the bus stop
     doorSpot: { x: 320, y: 234 },    // going back inside (busy at home)
     // the storage crate (home.js), a visiting neighbor (neighbors.js), the wandering merchant (merchant.js)
-    extras: (roomEl) => { drawHomeCrate(roomEl); drawVisitor(roomEl); drawMerchantInYard(roomEl); drawStreetInYard(roomEl); },   // + street.js: bus stop, lamp
+    extras: (roomEl) => { drawVisitor(roomEl); drawMerchantInYard(roomEl); drawStreetInYard(roomEl); },   // + street.js: bus stop, lamp
   },
   neighborhood: {
     outdoor: true,

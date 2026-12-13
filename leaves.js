@@ -41,20 +41,21 @@ function growLeaves(houseId) {
   return room > 0;
 }
 
-// One fallen leaf, somewhere on the lawn
-function newLeaf(i) {
+// One fallen leaf, somewhere on the lawn (fromX, toX: a narrower strip, e.g. the middle)
+function newLeaf(i, fromX = 30, toX = 600) {
   return {
     id: "leaf-" + Date.now() + "-" + i + "-" + Math.floor(Math.random() * 1000),
-    x: Math.round(randomBetween(30, 600)),
+    x: Math.round(randomBetween(fromX, toX)),
     y: Math.round(randomBetween(246, 314)),
     kind: Math.floor(Math.random() * LEAF_COLORS.length),
   };
 }
 
-// At least "count" leaves in a yard (Ana's tour: her yard needs you!)
+// At least "count" leaves in a yard (Ana's tour: her yard needs you!). They land in the
+// middle of the lawn, away from the buttons and the chat at the screen's corners.
 function fillLeaves(houseId, count) {
   const place = leafPlace(houseId);
-  for (let i = place.leaves.length; i < Math.min(count, RULES.leaves.max); i++) place.leaves.push(newLeaf(i));
+  for (let i = place.leaves.length; i < Math.min(count, RULES.leaves.max); i++) place.leaves.push(newLeaf(i, 160, 460));
   saveState();
 }
 
@@ -76,6 +77,7 @@ function drawLeaves(roomEl) {
     el.className = "scene-extra leaf";
     el.src = leafPicture(leaf.kind);
     el.title = "Clean up";
+    el.dataset.leaf = leaf.id;   // (Ana's arrow points at one leaf: tutorial.js)
     el.style.left = worldX(leaf.x);
     el.style.top = worldY(leaf.y);
     el.addEventListener("click", () => cleanLeaf(houseId, leaf.id, el));

@@ -1520,6 +1520,20 @@ Feedback from the first live run of 2b, and the new ending:
   (saved as pet.bowl).
 - **Goals tab:** "Reward: 30 [gold icon]" instead of 🎁; the Claim button never wraps ("Resgatar!").
   Timers say "0:05 restante" in Portuguese.
+- **Second live run of 2c (fixes):**
+  - **Leaves always on top** of everything in a yard (they hid behind a bus stop, a mailbox, a fountain
+    and Ana's tour got stuck). Ana points at a leaf nothing covers, her leaves land in the middle of the
+    lawn, and the step also ends once 3 leaves are swept.
+  - **The crate lives in your room** (you spend most time inside): click it to collect, drag it in edit
+    mode (saved). Ana mentions it at her crate step.
+  - **Show, don't tell:** in a "place it" step the arrow points at the NEW piece until you drag it, then
+    at the ✓ (pressing ✓ right away is fine too).
+  - **Ana's bubble:** back on the right, just above the chat; with the phone open she moves to the middle
+    of the screen, next to it.
+  - **Lost clicks:** the phone redraws its buttons when numbers change (the crate fills every second), so
+    the lock now accepts any copy of the button Ana points at. A button you scrolled away comes back.
+  - Names with a number ("tes2") no longer leave Ana's lines in English; "Perfect run: +1 silk too!" is
+    translated.
 
 ## Roadmap (suggested order)
 1. Starter room (done).

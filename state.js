@@ -160,7 +160,7 @@ function createNewState() {
     leafHelp: null,          // leaves.js: neighbors' leaves that paid today: { day, count }
     blueprintLuck: {},
 
-    // Your home's production (home.js): the storage crate in your yard
+    // Your home's production (home.js): the storage crate in your room (crateSpot: where you moved it)
     //   stored       -> what's in it, with fractions: { gold: 12.4, herbs: 3.1 }
     //   filledHours  -> how many game hours of production are in it (full = its size)
     //   lastUpdate   -> when we last filled it (it keeps filling while you're away)

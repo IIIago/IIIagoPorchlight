@@ -890,7 +890,7 @@ const RULES = {
   // PRODUCTION: what your home makes per GAME hour, before comfort.
   //   The house itself makes a little gold. Some furniture, garden plants
   //   and pets make more. Up to "maxCopies" of each kind produce.
-  // STORAGE: production goes into a crate in your yard. When it holds
+  // STORAGE: production goes into a crate in your room. When it holds
   //   "hours" of production it's FULL and production stops until you collect.
   //   Upgrade the crate to hold more (so you can stay away longer).
   // SETS: put all the pieces of a set in your room (or yard) for a bonus.

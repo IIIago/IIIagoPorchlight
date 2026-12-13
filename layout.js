@@ -182,6 +182,7 @@ function moveDrag(event) {
 function endDrag() {
   if (!drag) return;
   drag.el.classList.remove("dragging");
+  if (state.toPlace.includes(drag.item.id)) placeDragged = true;   // crafting.js: you moved a new piece
   saveState();
   devLog("Moved " + drag.item.name + " to " + drag.item.x + ", " + drag.item.y);
   drag = null;

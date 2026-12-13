@@ -242,10 +242,15 @@ function anyWindowOpen() {
   return PLACE_BLOCKERS.some((id) => { const el = document.getElementById(id); return el && !el.hidden; });
 }
 
+// Did you drag a new piece since edit mode opened for it? (Ana points at the piece until you do,
+// then at the ✓: tutorial.js placeStep. layout.js sets it.)
+let placeDragged = false;
+
 // Opens edit mode for the new pieces
 function startPlacing() {
   const pieces = piecesToPlace();
   if (!pieces.length || editingLayout || (currentScene !== "room" && currentScene !== "yard")) return;
+  placeDragged = false;
   colorBarFolded = true;                  // layout.js: see the room, not the colors
   toggleEditLayout();
   pickedId = pieces[pieces.length - 1];   // the newest is picked: its ↔ shows

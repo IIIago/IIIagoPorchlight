@@ -280,7 +280,7 @@ function showMinigameResult(line = "") {
       <h3>${title}</h3>
       ${results}
       <p>Your help: <b>+${percent}%</b> materials on this trip.</p>
-      ${perfectRun ? `<p>${pixelIcon(special)} Perfect run: <b>+${RULES.minigame.perfectRunSpecial} ${thingName(special)}</b> too!</p>` : ""}
+      ${perfectRun ? `<p>${pixelIcon(special)} <span>Perfect run: <b>+${RULES.minigame.perfectRunSpecial} ${thingName(special)}</b> too!</span></p>` : ""}
       <p class="small">You get it when you're back home.</p>
       <button class="craft-button" data-minigame-close>Back to the trip</button>
     </div>`;

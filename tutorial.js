@@ -177,6 +177,17 @@ function quickVisitTarget() {
 
 const guideLeavesLeft = () => leafPlace(tutorialGuide().id).leaves.length;   // leaves.js
 
+// A leaf you can really click: nothing on top of it (a button, the chat, Ana's own bubble).
+// Bug fix (playtest 2c): the arrow pointed at a leaf hidden behind a fountain and the tour got stuck.
+function clickableLeafTarget() {
+  for (const el of document.querySelectorAll("#room .leaf:not(.swept)")) {
+    const box = el.getBoundingClientRect();
+    const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    if (top === el || top === document.getElementById("tutorial-ring")) return `#room .leaf[data-leaf="${el.dataset.leaf}"]`;
+  }
+  return "#room .leaf:not(.swept)";   // all covered? the first one (Ana's bubble moves away from it)
+}
+
 // "Place it yourself" (crafting.js): the way to the ✓ button with the new pieces in edit mode.
 // Windows first (their ✕), then home, then the room (edit mode opens by itself there).
 function placeTarget() {
@@ -194,13 +205,24 @@ function placeTarget() {
 // A "place it" step (the first day and Ana's gift tip use it).
 //   place: true -> placeTick (crafting.js) may open edit mode during this step
 //   allow       -> you can drag things in the room and use the edit bar
+// Playtest 2c: "don't only say it, show it": the ring and the arrow point at the NEW piece
+// until you drag it, then at the ✓ (you can also press ✓ right away if you like the spot).
+function newestPieceTarget() {
+  const pieces = piecesToPlace();   // crafting.js
+  return pieces.length ? "#" + CSS.escape(pieces[pieces.length - 1]) : null;
+}
+
 function placeStep(id, what) {
   return {
-    id, place: true, allow: ["#room", "#edit-colors"],
-    text: () => (editingLayout && piecesToPlace().length
-      ? `${what} Drag ${piecesToPlace().length > 1 ? "them" : "it"} anywhere you like (<b>↔</b> turns it around). Happy? Press the <b>✓</b> to save!`
-      : yardPiecesToPlace() ? `${what} Let's go to your yard to place it.` : `${what} Let's go to your room to place it.`),
-    target: placeTarget,
+    id, place: true, allow: ["#room", "#edit-colors", "#edit-button"],
+    text: () => {
+      if (!editingLayout || !piecesToPlace().length) {
+        return yardPiecesToPlace() ? `${what} Let's go to your yard to place it.` : `${what} Let's go to your room to place it.`;
+      }
+      if (!placeDragged) return `${what} Drag ${piecesToPlace().length > 1 ? "them" : "it"} anywhere you like (<b>↔</b> turns it around).`;
+      return "Looks good there! Happy? Press the <b>✓</b> to save!";
+    },
+    target: () => (editingLayout && piecesToPlace().length && !placeDragged ? newestPieceTarget() : placeTarget()),
     done: () => !editingLayout && state.toPlace.length === 0,
   };
 }
@@ -312,7 +334,7 @@ const TUTORIAL_STEPS = [
       saveState();
       refreshPhone();
     },
-    text: () => "This is your <b>storage crate</b>. It fills up by itself, so come back to empty it! Click <b>Collect</b>.",
+    text: () => "This is your <b>storage crate</b>. It fills up by itself, so come back to empty it! Click <b>Collect</b>. (Later you can also just click the <b>crate</b> in your room: move it anywhere in edit mode.)",
     target: () => (appTarget("myhome") || "[data-home-collect]"),
     // Done after ONE collect (the playtest: the crate refills every second, so "empty" never lasted)
     done: () => lastHomeCollect > 0 && reportsClosed() },
@@ -367,8 +389,9 @@ const TUTORIAL_STEPS = [
     done: () => currentScene === "visit" && visitingId === tutorialGuide().id },
   { id: "sweep", allow: [".leaf"],
     text: () => `Click the leaves to sweep them up (${guideLeavesLeft()} left). Helping a neighbor gives gold, materials and <b>hearts</b> 💛`,
-    target: () => (currentScene === "visit" ? "#room .leaf:not(.swept)" : guideHouseTarget()),
-    done: () => guideLeavesLeft() === 0 },
+    target: () => (currentScene === "visit" ? clickableLeafTarget() : guideHouseTarget()),
+    // (or enough leaves for the goal: one hiding somewhere can never block the tour)
+    done: () => guideLeavesLeft() === 0 || state.firstSteps.leaves >= RULES.firstSteps.goals.find((g) => g.id === "leaves").target },
   { id: "leavesClaim",
     text: () => "Thank you!! 💛 That was a goal too: open <b>Quests</b> and claim it.",
     target: () => goalTarget("leaves"),
@@ -431,18 +454,21 @@ function overlapsBox(a, b) {
 
 // The playtest found Ana's box covering the bus stop she asked you to click, and the trip list:
 // clicks there went to her box. Now the box moves to the other side when it's in the way.
-// Playtest 2c: "Ana talks on the right, the phone is on the left, and the chat covers her".
-// Now she sits on the LEFT: right next to the phone when it's open, above the buttons when not.
-// Only when she's in the way of what she points at does she move to the right.
+// Playtest 2c (second run): Ana stays on the RIGHT. With the phone open (bottom left) she moves
+// to the MIDDLE, close to it ("the right is too far from the phone"). She never hides behind the
+// chat: she sits just above it. Only when she covers what she points at does she move left.
 function placeTutorialBox(box, selector) {
-  box.classList.remove("tutorial-right");
+  box.classList.remove("tutorial-left");
   box.classList.toggle("by-phone", !document.getElementById("phone").hidden);
+  const chat = document.getElementById("chat");
+  const chatTop = chat && !chat.hidden ? chat.getBoundingClientRect().top : window.innerHeight;
+  box.style.bottom = box.classList.contains("by-phone") ? "" : Math.max(84, window.innerHeight - chatTop + 8) + "px";
   const target = selector ? document.querySelector(selector) : null;
   const windows = ["popup", "phone", "computer-popup", "minigame-popup", "shelter-popup", "report-popup"]
     .map((id) => document.getElementById(id)).filter((el) => el && !el.hidden);
   const inTheWay = () => [target, ...windows].some((el) => el && overlapsBox(box.getBoundingClientRect(), el.getBoundingClientRect()));
-  if (inTheWay()) box.classList.add("tutorial-right");
-  if (inTheWay()) box.classList.remove("tutorial-right");   // in the way on both sides? stay by the phone
+  if (inTheWay()) box.classList.add("tutorial-left");
+  if (inTheWay()) box.classList.remove("tutorial-left");   // in the way on both sides? the right is better known
 }
 
 // Goes to the step after this one (skipping the ones that don't apply),
@@ -563,21 +589,43 @@ function drawTutorial() {
   placeTutorialBox(box, target);
 }
 
+// Is this a step where you click the thing (not a "Next" or a waiting step)?
+function clickStep() {
+  const step = tutorialStep();
+  return !!step && !step.next && !step.wait;
+}
+
+// Is the element (partly) hidden by scrolling, in the list that scrolls around it?
+function scrolledAway(el) {
+  for (let box = el.parentElement; box && box !== document.body; box = box.parentElement) {
+    const scroll = getComputedStyle(box).overflowY;
+    if ((scroll !== "auto" && scroll !== "scroll") || box.scrollHeight <= box.clientHeight) continue;
+    const a = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+    return a.top < b.top - 1 || a.bottom > b.bottom + 1;
+  }
+  return false;
+}
+
 // Puts the pulsing ring around the thing to click (or hides it).
 // When the thing changes, it's scrolled into view once (e.g. the poster
 // far down the list). Only once: you can still scroll yourself.
 let lastRingTarget = null;
+let lastRingSelector = null;   // the same thing as a CSS selector (see clickAllowed)
 function placeTutorialRing(selector) {
   const ring = document.getElementById("tutorial-ring");
   const target = selector ? document.querySelector(selector) : null;
+  lastRingSelector = target ? selector : null;
   if (target && target !== lastRingTarget) target.scrollIntoView({ block: "nearest" });
+  // Playtest 2c: "I scrolled down and the arrow was lost". A button to click that got scrolled
+  // out of its list (the phone's screen) slides back into view by itself.
+  else if (target && clickStep() && scrolledAway(target)) target.scrollIntoView({ block: "nearest" });
   lastRingTarget = target;
   const box = target ? target.getBoundingClientRect() : null;
   const arrow = document.getElementById("tutorial-arrow");
   if (!box || box.width === 0) {
     ring.hidden = true;
     arrow.hidden = true;
-    if (!box || box.width === 0) lastRingTarget = null;   // not on screen: the lock doesn't wait for it
+    if (!box || box.width === 0) { lastRingTarget = null; lastRingSelector = null; }   // not on screen: the lock doesn't wait for it
     return;
   }
   ring.hidden = false;
@@ -626,6 +674,9 @@ function clickAllowed(element) {
   if (!(element instanceof Element)) return true;
   const step = tutorialStep();
   if (lastRingTarget && !step.wait && lastRingTarget.contains(element)) return true;
+  // Bug fix (playtest 2c: "my first 3 clicks on Collect failed"): the phone redraws its buttons
+  // every second, so the button under your finger can be a NEW copy of the one Ana points at.
+  if (lastRingSelector && !step.wait && element.closest(lastRingSelector)) return true;
   const open = [...LOCK_ALWAYS_OPEN, ...(step.allow || [])];
   if (state.tutorial.step === "done") open.push("#tips-button");   // a tip: you can turn tips off
   return open.some((selector) => element.closest(selector));
