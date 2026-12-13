@@ -386,8 +386,9 @@ async function afterSignIn(user) {
   online.status = "";
   updateAccountButton();
 
-  // 1. No game in the cloud yet: this device's game becomes your online game
-  if (!cloud) return claimThisGame();   // (it loads the street too)
+  // 1. No game in the cloud yet (or one from before a big reset, state.js GAME_RESET):
+  //    this device's game becomes your online game
+  if (!cloud || isOldGame(cloud.data)) return claimThisGame();   // (it loads the street too)
 
   // 2. This device's game is ANOTHER account's or a guest game: never overwrite
   //    something silently, ask (unless this device's game is brand new)
