@@ -1424,6 +1424,45 @@ language decides. Changing it reloads the page.
 - **Later:** when the rules move to the server, the dictionary can be split per screen; more languages
   are just one more dictionary file.
 
+## Playtest 2: 10 real players (built 2026-12-12)
+
+The first playtest with friends, on the online version. What they said, and what we decided:
+- **Stuck in a long trip or shift by accident** -> a red ✖ on the activity card (and "Come back now" on the
+  trip screen) stops it, after a yes/no question. Work, study and trips pay the SHARE you did (half the
+  time = half the gold or materials; no surprise finds when you come back early). Crafting gives back
+  everything you paid (blueprint too). Helping and street building give nothing. Not during the tutorial.
+  Rules: `RULES.stopActivity` in game-rules.js.
+- **"Rotate furniture"** -> pixel art can't turn 90° (it would need 4 drawings of every piece), so pieces
+  **flip** (mirror) instead: click a piece in edit mode, then its ↔ button. Friends see it flipped too.
+- **"I don't know where to get materials"** -> under any furniture you can't craft: "Missing: 30 cloth,
+  Woodworking Lv 2" and up to 3 buttons that take you there (the right trip, Study or Work).
+- **"A 1-minute trip"** -> a new 15-minute trip (the shortest). **Pushback:** a real 1-minute trip with
+  full rewards would make every other trip pointless. With beginner speed (×30) it takes 30 seconds, and
+  later it's the "I only have a minute" option with a small haul.
+- **Progression too fast to level 3, then far too slow** -> beginner speed stays ×30 until level 4, then
+  goes down slowly (×15 at 5, ×8, ×4, ×2, normal from level 9), and XP counts double until level 4 (×1.5
+  at 5). About 25 minutes of active play from level 1 to 5 (pets).
+- **Too many NPC messages** -> made-up chat lines and friend requests come much less often. Signed in, the
+  Neighborhood and Global channels are REAL players only.
+- **Hard to read font** -> Nunito (round and clear) for text; the pixel font only for the title.
+- **Tutorial skip removed** (players skipped it and were lost). Ana's later tips can still be skipped.
+- **Two clouds at the top** (the weather was cloudy, and the account button's icon was missing) -> the
+  account button shows a person and "Sign in" / "Online".
+- **Polka-dot wallpaper had no dots** -> bigger dots that contrast with any wall color.
+- **"Liked your house" repeated forever** -> the server keeps microseconds, the browser milliseconds: fixed.
+- **Outfit changes not seen** -> the new look is sent 3 seconds after the last change (friends online see
+  it at once, everybody else at their next refresh).
+- **Can't add friends** -> REAL friends (supabase/07-social.sql): find anyone by name or #id (Porch ›
+  Friends, or Friends › Find people), send a request, they accept. Friends visit, like and gift each other
+  even on different streets (a street is still the 9-house map). Limits: 100 friends, 20 requests waiting.
+  Search shows only name, #id and look until you're friends.
+- **Chat didn't work** -> real chat through the server: Neighborhood = your street, Global = everyone.
+  200 letters, one message every 2 seconds, messages kept one day. The name comes from the server, so
+  nobody can post as someone else. Local and City stay made up for now.
+- **Click a character for their profile** -> friends walking in your scene open their profile.
+- **WASD / arrow keys walk** -> after 1 minute without keys the character lives on its own again.
+- **Later:** reports and mutes in the chat, a bad-words filter, real Messages between friends.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1522,6 +1561,8 @@ language decides. Changing it reloads the page.
    G5. UI polish: pixel icons instead of emoji, bigger small text, one popup style (done).
    **New order (user's decision, 2026-12-12):** graphics pass -> multiplayer (F8, step 9) -> friends play
    (S7 / F7 part 2). The playtest with friends happens on the multiplayer version.
+   Playtest 2 (2026-12-12, 10 real players): stop button, flip, "what am I missing", quick trip, slower
+       beginner curve, real friends and chat, WASD, new font. Done (see "Playtest 2").
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

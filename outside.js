@@ -25,6 +25,7 @@ function setupOutside() {
     const tripButton = event.target.closest("[data-trip]");
     const backButton = event.target.closest("[data-back]");
     const walkButton = event.target.closest("[data-walk-pet]");
+    if (event.target.closest("[data-stop-activity]")) { stopActivity(); return refreshOutside(); }   // activities.js
 
     if (!traitButton && !tripButton && !backButton && !walkButton) return;   // a click on nothing special
     if (walkButton) walkPetId = walkButton.dataset.walkPet;   // trip-events.js: the pet coming along
@@ -113,8 +114,9 @@ function drawOutsideMenu() {
       ${activity.minigame ? `<p class="small">🎮 Your help: +${Math.round(getMinigameBonus(minigamePoints(activity)) * 100)}% materials.</p>` : ""}
       <p>Bringing back <b>${haulText(tripHaul(activity))}</b>,
         <b>${specialOnTrip(trait.id, activity.hours)}</b> ${thingName(RULES.special.materials[trait.id].id)}
-        and <b>${applyHealth(getGatherXp(activity.hours), "xp")} XP</b>. Maybe a blueprint too!</p>
-      ${activity.pet && petById(activity.pet) ? `<p class="small">🐾 ${escapeHtml(petById(activity.pet).name)} is with you.</p>` : ""}`;
+        and <b>${Math.round(applyHealth(getGatherXp(activity.hours), "xp") * getBeginnerXp(playerLevel()))} XP</b>. Maybe a blueprint too!</p>
+      ${activity.pet && petById(activity.pet) ? `<p class="small">🐾 ${escapeHtml(petById(activity.pet).name)} is with you.</p>` : ""}
+      ${tutorialActive() ? "" : `<button class="link-button" data-stop-activity>⏹ Come back now (you keep what you gathered so far)</button>`}`;
   }
   if (activity) return drawBusy();   // working or studying: can't go out
 
@@ -161,7 +163,7 @@ function drawOutsideMenu() {
     trips += `
       <button class="shift" data-trip="${trip.hours}">
         <b>${durationText(realSeconds)}</b>
-        <span>+${haulText(previewTripFood(getHealthyHaul(trait.id, trip.hours)))} + ${specialOnTrip(trait.id, trip.hours)} · ${applyHealth(getGatherXp(trip.hours), "xp")} XP</span>
+        <span>+${haulText(previewTripFood(getHealthyHaul(trait.id, trip.hours)))} + ${specialOnTrip(trait.id, trip.hours)} · ${Math.round(applyHealth(getGatherXp(trip.hours), "xp") * getBeginnerXp(playerLevel()))} XP</span>
       </button>`;
   }
 

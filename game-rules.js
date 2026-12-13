@@ -75,6 +75,16 @@ const RULES = {
   secondsPerGameHour: 3600,
 
   // Work: everyone starts as a freelancer, working at the computer.
+  // STOPPING an activity early (playtest 2: players clicked a long trip by accident and were stuck).
+  //   paysShare -> these give the share you already did: 40% of the time = 40% of the gold / XP / materials
+  //                (no blueprint, rare find, story or pet bonus: those need the whole trip)
+  //   refunds   -> crafting: you get back everything you paid, and nothing is built
+  //   Helping a neighbor or building for the street: stopping gives nothing.
+  stopActivity: {
+    paysShare: ["work", "study", "gather"],
+    refunds: ["craft"],
+  },
+
   work: {
     shifts: [2, 4, 8, 12],   // the shift lengths you can choose, in game hours
     goldPerHour: 10,
@@ -107,6 +117,7 @@ const RULES = {
     // (F7: a 1h trip for the first minutes, and long trips lose less, so players who
     //  can only check in 2-3 times a day in REAL time aren't punished too much)
     trips: [
+      { hours: 0.25, efficiency: 1.0 },   // playtest 2: a quick trip (30 sec-1 min while you're new, 15 min later)
       { hours: 1,  efficiency: 1.0 },
       { hours: 2,  efficiency: 1.0 },
       { hours: 4,  efficiency: 0.92 },
@@ -531,7 +542,9 @@ const RULES = {
     cooldownSeconds: 2,
     keep: 50,
     collapsedLines: 3,
-    npcSeconds: { local: 25, neighborhood: 30, city: 20, global: 12 },
+    // Playtest 2 ("too many NPC messages"): about 5× calmer than before. When you play online,
+    // the Neighborhood and Global channels are REAL players only (chat.js).
+    npcSeconds: { local: 60, neighborhood: 150, city: 120, global: 120 },
   },
 
   // DIRECT MESSAGES (messages.js)
@@ -556,7 +569,7 @@ const RULES = {
     max: 100,
     maxPendingSent: 20,
     answerSeconds: [5, 15],
-    npcRequestSeconds: 180,
+    npcRequestSeconds: 900,   // playtest 2: was 180 (too many pop-ups)
   },
 
   // PHARMACY (a section of the Market). Only if the city has a Pharmacy building.
@@ -1561,10 +1574,20 @@ const RULES = {
   //   (×30 since real time, 2026-12-12: right after the tutorial something must finish every few
   //    minutes, or a new player runs out of things to do and closes the game)
   // Only TIME changes, never the rewards or the XP (trait level 5 still takes about a week).
+  // Playtest 2: "fast until level 3, then way too slow" (×30 fell to ×10, then ×4: a wall).
+  // Now ×30 until level 4, then a gentle slope down to normal at level 9. With the
+  // double XP below, levels 1 -> 5 (pets) take about 25 minutes of active play.
   beginnerSpeed: [
-    { upToLevel: 2, speed: 30 },
-    { upToLevel: 3, speed: 10 },
-    { upToLevel: 4, speed: 4 },
+    { upToLevel: 4, speed: 30 },
+    { upToLevel: 5, speed: 15 },
+    { upToLevel: 6, speed: 8 },
+    { upToLevel: 7, speed: 4 },
+    { upToLevel: 8, speed: 2 },
+  ],
+  // BEGINNER XP: trips, study and crafting give more XP while you're new (× bonus)
+  beginnerXp: [
+    { upToLevel: 4, bonus: 2 },
+    { upToLevel: 5, bonus: 1.5 },
   ],
 
   // THE FIRST DAY (decided 2026-12-12): 3 pieces of furniture in the tutorial, and a trait level.
@@ -1666,10 +1689,16 @@ function getStudyXp(hours) {
 }
 
 // How much faster things go for a player of this level (1 = normal speed)
-//   getBeginnerSpeed(1) = 30, getBeginnerSpeed(3) = 10, getBeginnerSpeed(9) = 1
+//   getBeginnerSpeed(1) = 30, getBeginnerSpeed(5) = 15, getBeginnerSpeed(9) = 1
 function getBeginnerSpeed(playerLevel) {
   const step = RULES.beginnerSpeed.find((s) => playerLevel <= s.upToLevel);
   return step ? step.speed : 1;
+}
+
+// The XP bonus for a player of this level (1 = none): getBeginnerXp(2) = 2, getBeginnerXp(9) = 1
+function getBeginnerXp(playerLevel) {
+  const step = RULES.beginnerXp.find((s) => playerLevel <= s.upToLevel);
+  return step ? step.bonus : 1;
 }
 
 // The highest trait level (10)

@@ -403,7 +403,7 @@ function drawTutorial() {
         <input id="tutorial-name" maxlength="${RULES.playerName.maxLength}" placeholder="Your name" autocomplete="off" aria-label="Your name">
         <button class="craft-button" data-tutorial-name>That's me!</button></div>` : ""}
       <div class="tutorial-buttons">
-        <button class="tutorial-skip" data-tutorial-skip>${state.tutorial.step === "done" ? "Skip tip" : "Skip tutorial"}</button>
+        ${state.tutorial.step === "done" ? `<button class="tutorial-skip" data-tutorial-skip>Skip tip</button>` : ""}
         ${state.tutorial.step === "done" ? `<button class="tutorial-skip" data-tutorial-quiet title="No more tips until tomorrow (game day)">🔕 Quiet for today</button>` : ""}
         ${step.next ? `<button class="craft-button" data-tutorial-next>${step.next}</button>` : ""}
       </div>
@@ -492,8 +492,8 @@ function setupTutorial() {
       showMessage("🔕 " + tutorialGuide().name + " will be quiet until tomorrow. Ask her anything in Messages!");
     }
     if (event.target.closest("[data-tutorial-skip]")) {
-      if (state.tutorial.step !== "done") endTutorial(false);
-      else endTip();
+      // Playtest 2: no skipping the first-day tutorial (players who skipped got lost). Tips can be skipped.
+      if (state.tutorial.step === "done") endTip();
     }
   });
   box.addEventListener("keydown", (event) => {

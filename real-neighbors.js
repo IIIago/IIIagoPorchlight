@@ -39,7 +39,7 @@ let street = {
 // Your snapshot: what friends see of you
 // ---------------------------------------------------------
 function makeSnapshot() {
-  const piece = (o) => ({ type: o.type, x: o.x, y: o.y, colors: o.colors, on: !!o.on });
+  const piece = (o) => ({ type: o.type, x: o.x, y: o.y, colors: o.colors, on: !!o.on, flip: !!o.flip });
   const rooms = {};
   for (const id of builtRooms()) {                        // house.js
     const room = roomData(id);
@@ -117,6 +117,7 @@ function cleanPieces(list, max, idPrefix) {
         y: clampNumber(o.y, 0, WORLD.height - sprite.h, 0),
         colors: cleanColors(o.colors, looks.colors),
         on: o.on === true,
+        flip: o.flip === true,                              // turned around (layout.js)
       };
     });
 }
@@ -186,8 +187,9 @@ function isReplacedByFriend(player) {
   return street.friends.some((f) => f.replaces === player.id);
 }
 
+// A real friend: on your street, or a friend from anywhere (real-friends.js)
 function findFriend(id) {
-  return street.friends.find((f) => f.id === id);
+  return street.friends.find((f) => f.id === id) || realFriends.friends.find((f) => f.id === id);
 }
 
 // ---------------------------------------------------------
@@ -202,6 +204,7 @@ async function refreshStreet() {
     setFriends(others.map(cleanFriend).filter(Boolean));
     if (pendingInvite()) useInvite();                        // live.js: came from a friend's invite link
     await refreshSocial();                                   // street-social.js: likes and your mailbox
+    await refreshRealFriends().catch(() => {});              // real-friends.js (needs 07-social.sql)
   } catch (error) {
     // No internet for a moment: keep the friends we had
   }

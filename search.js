@@ -41,6 +41,7 @@ function runSearch() {
   searchQuery = input.value.slice(0, SEARCH_MAX_LENGTH);
   input.blur();          // stop typing, so the phone can redraw (phone.js)
   refreshPhone();
+  if (realFriendsOn()) searchRealPlayers(searchQuery).then(refreshPhone);   // real-friends.js: the server searches
 }
 
 // One result: portrait, name, id, where, last login, visit button
@@ -74,14 +75,22 @@ function drawSearchResult(player) {
 function drawSearchApp() {
   // A player's profile is open? ("player:n3", set by the click in phone.js)
   if (appSection && appSection.startsWith("player:")) {
-    const player = everyPlayer().find((p) => p.id === appSection.slice(7));   // find(): only real ids
+    const id = appSection.slice(7);
+    const player = everyPlayer().find((p) => p.id === id);   // find(): only real ids
     if (player) return drawPlayerProfile(player);
+    const person = findRealPerson(id);                         // real-friends.js: a real player
+    if (person) return drawRealProfile(person);
   }
   const results = searchPlayers(searchQuery);
   let list;
   if (!searchQuery.trim()) list = `<p class="small">Type a name or an id, like "Ana" or "#1003".</p>`;
   else if (!results.length) list = `<p class="small">Nobody found for "${escapeHtml(searchQuery)}".</p>`;
   else list = results.map(drawSearchResult).join("");
+  // Signed in: real players from the server too (real-friends.js)
+  if (realFriendsOn() && realFriends.results && realFriends.results.length && searchQuery.trim()) {
+    const town = results.length ? `<h3>🏘️ In town</h3>` + list : "";
+    list = `<h3>🌍 Real players</h3>` + realFriends.results.map((p) => realPersonRow(p)).join("") + town;
+  }
 
   return `
     <div class="name-row">

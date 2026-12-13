@@ -9,9 +9,11 @@
 // the last 3 messages; click it to open it and write. The phone has a
 // Messages app too (its Chat tab), with the same messages.
 //
-// For now the other players are made up: they say random things from the
-// lists below, and sometimes answer you. Messages are not saved (like a
-// real chat room, you see what was said while you're there).
+// Signed in (playtest 2, 2026-12-12): the Neighborhood (your street) and
+// Global channels are REAL players, through the server (supabase/07-social.sql,
+// "Real chat" at the bottom of this file). Local and City stay made up:
+// the made-up players say random things from the lists below, and
+// sometimes answer you.
 //
 // SECURITY: messages are PLAYER TEXT, the most dangerous kind:
 // - they are always shown with textContent / escapeHtml, never as HTML
@@ -149,6 +151,7 @@ function sendChat(channel, rawText) {
   const reason = whyCantChat(channel, text);
   if (reason) { showMessage(reason); return false; }
   lastChatSent = Date.now();
+  if (isRealChat(channel)) { sendRealChat(channel, text); return true; }   // real players: the server
   addChat(channel, { name: state.name, id: "me" }, text, channel === "local" ? chatPlace() : null);
   devLog("Chat " + channel + ": " + text);
   maybeChatReply(channel, text);
@@ -197,7 +200,9 @@ function chatTick() {
     if (currentScene === "visit") nextNpcChat.local = now + 1500;   // the host says hi soon
     drawChatBox();
   }
+  pollRealChat();                                            // real players (bottom of this file)
   for (const channel of Object.keys(CHAT_CHANNELS)) {
+    if (isRealChat(channel)) continue;                       // real players here: no made-up lines
     if (nextNpcChat[channel] === undefined) nextNpcChat[channel] = now + Math.random() * 6000;   // first lines come fast
     if (now < nextNpcChat[channel]) continue;
     nextNpcChat[channel] = now + RULES.chat.npcSeconds[channel] * 1000 * (0.5 + Math.random());
@@ -339,5 +344,66 @@ function sendChatFromPhone() {
     input.value = "";
     input.blur();               // so the phone can redraw with the new message
     refreshPhone();
+  }
+}
+
+// ---------------------------------------------------------
+// Real chat (signed in): Neighborhood = your street, Global = everybody
+// The server keeps the messages a day and checks the rules (length,
+// 2 seconds between messages, your name). We ask for new ones every
+// CHAT_POLL_SECONDS. (Polling is simple; a live channel would be faster
+// but uses the free plan's message count much more.)
+// ---------------------------------------------------------
+const CHAT_POLL_SECONDS = 5;        // technical, not a game rule
+const REAL_CHAT = { neighborhood: "street", global: "global" };   // our channel -> the server's
+const realChat = { ready: false, lastId: 0, lastPoll: 0, polling: false, userId: null };
+
+// Does this channel show real players right now?
+function isRealChat(channel) {
+  if (!realChat.ready || !online.user || !Object.hasOwn(REAL_CHAT, channel)) return false;
+  return channel === "global" || !!street.code;              // no street: the made-up one
+}
+
+async function sendRealChat(channel, text) {
+  try {
+    await online.backend.sendChat(REAL_CHAT[channel], text);
+    realChat.lastPoll = 0;                                    // show it right away
+    pollRealChat();
+  } catch (error) {
+    showMessage(String(error.message || error));
+  }
+}
+
+async function pollRealChat() {
+  if (!online.backend || !online.user) { realChat.ready = false; return; }
+  if (realChat.userId !== online.user.id) {                   // signed in (again): start over
+    Object.assign(realChat, { ready: false, lastId: 0, lastPoll: 0, userId: online.user.id });
+  }
+  if (realChat.polling || document.hidden || Date.now() - realChat.lastPoll < CHAT_POLL_SECONDS * 1000) return;
+  realChat.polling = true;
+  realChat.lastPoll = Date.now();
+  try {
+    const rows = await online.backend.recentChat(realChat.lastId);
+    if (!realChat.ready) {                                    // first time: the made-up lines go away
+      realChat.ready = true;
+      chatLog.global.length = 0;
+      if (street.code) chatLog.neighborhood.length = 0;
+    }
+    for (const row of Array.isArray(rows) ? rows : []) {
+      if (!(Number(row.id) > realChat.lastId)) continue;
+      realChat.lastId = Number(row.id);
+      const channel = row.channel === "global" ? "global" : "neighborhood";
+      const mine = row.from_user === online.user.id;
+      const person = mine ? null : findRealPerson("u-" + row.from_user)          // real-friends.js: known already
+        || meetPerson(cleanPerson(row.from_user, { name: row.name }, row.sent_at));
+      if (!mine && !person) continue;
+      // Player text: cleaned here, and chatLine shows it with textContent
+      addChat(channel, { name: mine ? state.name : cleanChatText(row.name, 20) || "Player", id: mine ? "me" : person.id },
+        cleanChatText(row.body, RULES.chat.maxLength));
+    }
+  } catch (error) {
+    // 07-social.sql not run yet, or no internet: the made-up chat keeps going
+  } finally {
+    realChat.polling = false;
   }
 }

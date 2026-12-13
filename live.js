@@ -21,7 +21,7 @@
 // nothing here ever gives gold or items.
 // =========================================================
 
-const LIVE_EVENTS = ["move", "emote"];        // the broadcast messages we listen to (online.js)
+const LIVE_EVENTS = ["move", "emote", "look"];        // the broadcast messages we listen to (online.js)
 const LIVE_TICK_MS = 100;                     // how often we check (and draw friends)
 const GHOST_SPEED = 90;                       // friends' characters walk this fast to catch up (pixels/second)
 const PLACE_PATTERN = /^(yard:[0-9a-f-]{36}|room:[0-9a-f-]{36}:[a-z]{1,20}|away)$/;
@@ -129,6 +129,11 @@ function onLiveMessage(event, payload) {
     other.dir = ["down", "up", "side"].includes(payload.dir) ? payload.dir : "down";
     other.facing = payload.facing === -1 ? -1 : 1;
   }
+  if (event === "look") {
+    // New clothes! cleanLook (real-neighbors.js) keeps only real options: never trust their data
+    const friend = findFriend("u-" + payload.from);
+    if (friend) friend.look = cleanLook(payload.look);
+  }
   if (event === "emote") {
     const emote = RULES.online.emotes[payload.e];      // an index into OUR list: never their text
     const ghost = live.ghosts[payload.from];
@@ -211,6 +216,9 @@ function makeGhost(friend, other) {
   el.className = "character live-friend";
   el.innerHTML = `<div class="sprite"></div><div class="live-name"></div>`;
   el.querySelector(".live-name").textContent = friend.name;   // player text: as TEXT
+  el.title = friend.name;
+  // Playtest 2: click a friend's character to open their profile (search.js)
+  el.addEventListener("click", () => { if (!editingLayout) openPlayerProfile(friend.id); });
   document.getElementById("room").appendChild(el);
   return { el, x: other.x, y: other.y };
 }
@@ -236,6 +244,11 @@ function showEmote(characterEl, emote) {
   bubble.textContent = emote;
   characterEl.appendChild(bubble);
   setTimeout(() => bubble.remove(), 2500);
+}
+
+// Tells friends online about our new look right away (they redraw us), see setLook in appearance.js
+function sendLook() {
+  if (live.channel) live.channel.send("look", { from: myUserId(), look: state.character.look });
 }
 
 function sendEmote(index) {

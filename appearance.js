@@ -101,7 +101,20 @@ function setLook(field, value) {
   state.character.look[field] = value;
   saveState();
   updateFaceButton();   // hud.js: your face in the HUD changes too
+  shareLookSoon();
   devLog("Look: " + field + " = " + value);
+}
+
+// Friends should see new clothes soon (playtest: "they didn't see my outfit").
+// We wait a few seconds so clicking through 10 styles sends only the last one.
+let shareLookTimer = null;
+function shareLookSoon() {
+  if (!online.user) return;
+  clearTimeout(shareLookTimer);
+  shareLookTimer = setTimeout(() => {
+    sendLook();                          // live.js: friends online now see it at once
+    publishProfile().catch(() => {});    // real-neighbors.js: everyone else on their next refresh
+  }, 3000);
 }
 
 // The arrows: the next (step 1) or previous (step -1) style, going round

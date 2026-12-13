@@ -179,10 +179,12 @@ function startCraft(recipeId) {
     if (thing === "gold") addGold(-cost[thing]);
     else addResource(thing, -cost[thing]);
   }
+  const usedBlueprint = !!blueprintPlace(recipeId) && blueprintCopies(recipeId) > 0;
   useBlueprint(recipeId);   // blueprints.js
   updateHud();
 
-  startActivity({ type: "craft", recipe: recipeId, hours: craftHours(recipeId) });
+  // "paid" and "usedBlueprint": what you get back if you stop it (activities.js stopActivity)
+  startActivity({ type: "craft", recipe: recipeId, hours: craftHours(recipeId), paid: cost, usedBlueprint });
 }
 
 // How long a craft takes: faster with your trait level (game-rules.js: getCraftHours)
@@ -295,4 +297,73 @@ function removeCraftedFurniture() {
   for (const room of Object.values(state.extraRooms)) room.objects = room.objects.filter((item) => item.id.startsWith("window-"));   // house.js
   saveState();
   drawRoom();
+}
+
+// ---------------------------------------------------------
+// "WHAT AM I MISSING?" (playtest 2: "getting materials isn't intuitive")
+// Under a furniture you can't craft: what's missing, and a button to WHERE you get it.
+// ---------------------------------------------------------
+
+// The trip place (a gathering trait id) where you find this thing, or null.
+// Common materials: the place that gives them. Special and rare ones: that place's trips.
+function placeForThing(thing) {
+  for (const [traitId, place] of Object.entries(RULES.gathering.places)) {
+    if (Object.hasOwn(place.gives, thing)) return traitId;
+    if (RULES.special.materials[traitId].id === thing) return traitId;
+    if (RULES.special.rare.materials[traitId] && RULES.special.rare.materials[traitId].id === thing) return traitId;
+  }
+  return null;
+}
+
+// One "go get it" button: { text, data } -> the click handler below knows what to open
+function getButton(text, data) {
+  return `<button class="link-button get-help" ${data}>${text}</button>`;
+}
+
+// The help under a recipe: "Missing: 12 wood, 3 oak planks" + up to 3 buttons. "" if nothing is missing.
+function missingHelpHtml(recipeId) {
+  const recipe = RULES.crafting.recipes[recipeId];
+  if (recipe.event) return "";   // event items come from Quests › Events
+  const missing = [], buttons = [];
+  if (recipe.trait && getLevel(state.traits[recipe.trait]) < recipe.level) {
+    const trait = getTrait(recipe.trait);
+    missing.push(trait.name + " Lv " + recipe.level);
+    buttons.push(isGatheringTrait(recipe.trait)
+      ? getButton("🚌 Train " + trait.name + " on trips to " + placeName(recipe.trait), `data-get-place="${recipe.trait}"`)
+      : getButton("📚 Study " + trait.name + " at your computer", `data-get-study="${recipe.trait}"`));
+  }
+  if (!hasBlueprint(recipeId)) {
+    const place = blueprintPlace(recipeId);
+    missing.push("its blueprint");
+    buttons.push(getButton("📘 Find the blueprint on trips to " + placeName(place), `data-get-place="${place}"`));
+  }
+  const cost = craftCost(recipeId);
+  for (const thing in cost) {
+    const short = cost[thing] - amountOwned(thing);
+    if (short <= 0) continue;
+    missing.push(short + " " + (thing === "gold" ? "gold" : thingName(thing)));
+    const place = thing === "gold" ? null : placeForThing(thing);
+    if (thing === "gold") buttons.push(getButton("💼 Earn gold at your computer", `data-get-work`));
+    else if (place) buttons.push(getButton("🚌 Get " + thingName(thing) + " at " + placeName(place), `data-get-place="${place}"`));
+  }
+  if (!missing.length) return "";
+  const unique = [...new Set(buttons)].slice(0, 3);
+  return `<div class="missing-help"><span class="small">Missing: <b>${missing.join(", ")}</b></span>${unique.join("")}</div>`;
+}
+
+// The buttons: close the phone and open the right place (one listener for the whole page)
+function setupMissingHelp() {
+  document.addEventListener("click", (event) => {
+    const place = event.target.closest("[data-get-place]");
+    const study = event.target.closest("[data-get-study]");
+    const work = event.target.closest("[data-get-work]");
+    if (!place && !study && !work) return;
+    closePhoneIfOpen();   // help-jobs.js
+    if (place) {
+      openOutside();                                    // outside.js: the bus stop menu...
+      if (!state.activity) { gatherTraitId = place.dataset.getPlace; refreshOutside(); }   // ...on that place
+    }
+    if (study) { studyTraitId = study.dataset.getStudy; openComputer("study"); }   // computer.js
+    if (work) openComputer("work");
+  });
 }

@@ -22,6 +22,7 @@ setupPhone();     // phone.js:     connect the phone buttons
 setupPhoneHome(); // phone-home.js: your app order, pages, dragging apps
 setupOutside();   // outside.js:   connect the bus stop menu
 setupComputer();  // computer.js:  the computer in your room (work and study)
+setupMissingHelp(); // crafting.js: "Missing: 12 wood" buttons take you there
 setupLayout();    // layout.js:    connect the Edit layout button
 setupScenes();    // scenes.js:    connect the Room / Yard button
 setupNeighborhood(); // neighborhood.js: the map button and repairs
@@ -29,6 +30,7 @@ setupCityMap();   // city-map.js:  the city button and clicks on the city
 checkElections(); // election.js:  count the votes if a new mandate started while you were away
 setupChat();      // chat.js:      the chat box on the right
 setupFriends();   // friends.js:   check saved friends and requests
+setupRealFriends();   // real-friends.js: Enter in the friend search
 setupMessages();  // messages.js:  check saved messages, a welcome from a neighbor
 setupPets();      // pets.js:      check saved pets, clicks on pets and the shelter
 setupBlueprints(); // blueprints.js: check saved blueprints

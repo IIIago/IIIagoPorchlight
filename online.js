@@ -110,16 +110,26 @@ function makeSupabaseBackend(config) {
       return check(await client.rpc("admin_send_gift", { target, gift_item: item, gift_amount: amount, gift_message: message }));
     },
     async claimAdminGifts() { return check(await client.rpc("claim_admin_gifts")); },
+    // Friends and chat (07-social.sql)
+    async searchPlayers(text) { return check(await client.rpc("search_players", { search_text: text })); },
+    async sendFriendRequest(userId) { return check(await client.rpc("send_friend_request", { target: userId })); },
+    async answerFriendRequest(userId, accept) { check(await client.rpc("answer_friend_request", { other: userId, accept })); },
+    async removeFriend(userId) { check(await client.rpc("remove_friend", { other: userId })); },
+    async myFriends() { return check(await client.rpc("my_friends")); },
+    async sendChat(channel, body) { check(await client.rpc("send_chat", { chat_channel: channel, chat_body: body })); },
+    async recentChat(afterId) { return check(await client.rpc("recent_chat", { after_id: afterId })); },
   };
 }
 
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], chat: [], session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   const now = () => new Date(Date.now() + fake.clockOffset).toISOString();
-  const sameStreet = (other) => { const a = fake.profiles[me()], b = fake.profiles[other]; return !!(a && b && a.street && a.street === b.street); };
+  const isFriend = (other) => fake.friendships.some((f) => f.accepted && ((f.from === me() && f.to === other) || (f.from === other && f.to === me())));
+  const friendCount = (who) => fake.friendships.filter((f) => f.accepted && (f.from === who || f.to === who)).length;
+  const sameStreet = (other) => { const a = fake.profiles[me()], b = fake.profiles[other]; return isFriend(other) || !!(a && b && a.street && a.street === b.street); };
   return {
     fake,
     async currentUser() { return fake.session; },
@@ -266,6 +276,60 @@ function makeFakeBackend() {
       const mine = fake.adminGifts.filter((g) => g.to_user === me() && !g.claimed);
       mine.forEach((g) => { g.claimed = true; });
       return mine.map(({ id, item, amount, message }) => ({ id, item, amount, message }));
+    },
+    // Friends and chat: the same rules as supabase/07-social.sql
+    async searchPlayers(text) {
+      const id = me(), q = String(text).trim();
+      if (!q || q.length > 20) return [];
+      const row = ([user_id, p]) => ({ user_id, name: p.snapshot.name, player_id: String(p.snapshot.playerId), look: p.snapshot.look, last_seen: p.updated_at });
+      const others = Object.entries(fake.profiles).filter(([u, p]) => u !== id && p.snapshot);
+      if (/^#?\d{1,9}$/.test(q)) return others.filter(([, p]) => String(p.snapshot.playerId) === q.replace("#", "")).slice(0, 10).map(row);
+      return others.filter(([, p]) => String(p.snapshot.name || "").toLowerCase().includes(q.toLowerCase())).slice(0, 10).map(row);
+    },
+    async sendFriendRequest(target) {
+      const id = me();
+      if (target === id) throw new Error("That is you!");
+      if (!fake.profiles[target]) throw new Error("Unknown player");
+      if (isFriend(target)) return "friends";
+      if (friendCount(id) >= 100) throw new Error("Your friends list is full");
+      const theirs = fake.friendships.find((f) => f.from === target && f.to === id);
+      if (theirs) { theirs.accepted = true; return "friends"; }
+      if (fake.friendships.filter((f) => f.from === id && !f.accepted).length >= 20) throw new Error("Too many requests waiting");
+      if (!fake.friendships.some((f) => f.from === id && f.to === target)) fake.friendships.push({ from: id, to: target, accepted: false });
+      return "sent";
+    },
+    async answerFriendRequest(other, accept) {
+      const id = me(), i = fake.friendships.findIndex((f) => f.from === other && f.to === id && !f.accepted);
+      if (i < 0) return;
+      if (accept) fake.friendships[i].accepted = true; else fake.friendships.splice(i, 1);
+    },
+    async removeFriend(other) {
+      const id = me();
+      fake.friendships = fake.friendships.filter((f) => !((f.from === id && f.to === other) || (f.from === other && f.to === id)));
+    },
+    async myFriends() {
+      const id = me();
+      return fake.friendships.filter((f) => f.from === id || f.to === id).map((f) => {
+        const other = f.from === id ? f.to : f.from, p = fake.profiles[other] || { snapshot: {} };
+        const s = p.snapshot || {};
+        return { user_id: other, status: f.accepted ? "friend" : f.from === id ? "sent" : "received",
+          snapshot: f.accepted ? s : { name: s.name, playerId: s.playerId, look: s.look }, updated_at: p.updated_at || now() };
+      });
+    },
+    async sendChat(channel, body) {
+      const id = me(), text = String(body).trim(), code = fake.profiles[id] && fake.profiles[id].street;
+      if (!text || text.length > 200) throw new Error("Too long");
+      if (channel !== "global" && channel !== "street") throw new Error("Unknown channel");
+      if (channel === "street" && !code) throw new Error("Join a street first");
+      const last = fake.chat.filter((m) => m.from_user === id).pop();
+      if (last && Date.now() - last.at < 2000) throw new Error("Slow down a little");
+      const name = (fake.profiles[id] && fake.profiles[id].snapshot && fake.profiles[id].snapshot.name) || "Player";
+      fake.chat.push({ id: fake.chat.length + 1, where: channel === "global" ? "global" : "street:" + code, from_user: id, name, body: text, at: Date.now(), sent_at: now() });
+    },
+    async recentChat(afterId) {
+      const id = me(), code = fake.profiles[id] && fake.profiles[id].street;
+      return fake.chat.filter((m) => m.id > (afterId || 0) && (m.where === "global" || m.where === "street:" + code)).slice(-40)
+        .map((m) => ({ id: m.id, channel: m.where === "global" ? "global" : "street", from_user: m.from_user, name: m.name, body: m.body, sent_at: m.sent_at }));
     },
   };
 }
@@ -418,7 +482,9 @@ Object.assign(PIXEL_ICONS, {
 function updateAccountButton() {
   const button = document.getElementById("account-button");
   button.hidden = !online.backend;
-  button.innerHTML = pixelIcon(online.user ? "cloudOn" : "cloud");
+  // A word, not just an icon: the playtest saw "two clouds" (this one and the weather) and a "?"
+  button.innerHTML = pixelIcon("profile") + `<span class="account-label">${online.user ? "Online" : "Sign in"}</span>`;
+  button.classList.toggle("signed-in", !!online.user);
   button.title = online.user ? "Signed in: your game is saved online" : "Play online: sign in";
 }
 
