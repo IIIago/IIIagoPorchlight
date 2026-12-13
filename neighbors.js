@@ -272,6 +272,8 @@ function openNeighborTalk(id) {
   devLog("Talk: " + id + " (" + player.personality + ")");
 }
 
+let quickVisits = 0;   // 🏡 Visit clicks since the page opened (tutorial.js waits for one)
+
 function closeTalk() {
   document.getElementById("talk-popup").hidden = true;
   if (talkingTo && visitorHere(talkingTo)) endVisit();   // a visitor leaves when you say bye
@@ -309,6 +311,7 @@ function drawTalk() {
       <div class="talk-buttons">
         <button class="craft-button" data-talk-chat>💬 Chat${friend.talked === day ? "" : " (+♥)"}</button>
         <button class="craft-button" data-talk-gift ${friend.gifted === day ? "disabled" : ""}>🎁 ${friend.gifted === day ? "Gift given today" : "Give a gift"}</button>
+        ${findHouse(player.id) ? `<button class="craft-button" data-talk-visit>🏡 Visit</button>` : ""}
         <button class="craft-button" data-talk-bye>👋 Bye</button>
       </div>`;
   }
@@ -538,6 +541,13 @@ function setupNeighbors() {
     if (event.target.closest("[data-talk-gift]")) { talkPicking = true; drawTalk(); }
     if (event.target.closest("[data-talk-back]")) { talkPicking = false; drawTalk(); }
     if (gift) giveGift(gift.dataset.gift);
+    // 🏡 Visit (playtest 2c): straight to their yard, no map needed (neighborhood.js)
+    if (event.target.closest("[data-talk-visit]")) {
+      const id = talkingTo;
+      closeTalk();
+      closePhoneIfOpen();   // help-jobs.js
+      if (PLAYERS.some((p) => p.id === id)) { quickVisits++; visitHouse(id); }   // (Ana's tour counts it)
+    }
     if (event.target.closest("[data-talk-bye]")) {
       const player = PLAYERS.find((p) => p.id === talkingTo);
       if (player) showMessage(player.name + ": \"" + sayLine(player, "bye") + "\"");

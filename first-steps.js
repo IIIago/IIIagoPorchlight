@@ -7,7 +7,7 @@
 // All done: a last reward, and the tab goes away.
 // The goals and rewards are in game-rules.js (RULES.firstSteps).
 //
-// Saved: state.firstSteps = { claimed: ["places"], requests: 1, told: ["places"], finished: false }
+// Saved: state.firstSteps = { claimed: ["places"], requests: 1, leaves: 3, told: ["places"], finished: false }
 //   requests -> requests you finished (the Board resets every day, so we count them here)
 //   told     -> goals we already said "done!" about (said only once)
 //
@@ -17,6 +17,8 @@
 
 // How far you are with each goal (read from the game, not saved, so it can't disagree)
 const FIRST_STEP_PROGRESS = {
+  tour:      () => (tutorialTourDone() ? 1 : 0),                                  // tutorial.js: Ana's tour
+  leaves:    () => state.firstSteps.leaves || 0,                                  // leaves.js counts them
   places:    () => Object.keys(RULES.gathering.places).filter((place) => state.traits[place] > 0).length,
   furniture: () => allRoomObjects().length,                                       // house.js: every room
   request:   () => state.firstSteps.requests,
@@ -45,6 +47,11 @@ function firstStepsReady() {
 // The tab hides when everything is done (phone.js asks this)
 function firstStepsFinished() {
   return state.firstSteps.finished;
+}
+
+// leaves.js calls this when you sweep a leaf in a NEIGHBOR's yard
+function noteLeafSwept() {
+  state.firstSteps.leaves++;
 }
 
 // quests.js calls this when you finish a request
@@ -84,7 +91,7 @@ function drawFirstStepsTab() {
     const done = state.firstSteps.claimed.includes(goal.id);
     const locked = !isUnlocked(goal.unlock);
     const progress = locked ? 0 : firstStepProgress(goal);
-    const reward = welcomeGiftText(goal.reward);   // welcome-week.js: "30 gold"
+    const reward = rewardHtml(goal.reward);   // welcome-week.js: "30 [gold]"
     const button = done ? `<span class="small">✅ Done</span>`
       : locked ? `<span class="small">${lockedText(goal.unlock)}</span>`
       : `<button class="craft-button" data-first-step="${goal.id}" ${firstStepReady(goal) ? "" : "disabled"}>${firstStepReady(goal) ? "Claim!" : progress + " / " + goal.target}</button>`;
@@ -92,10 +99,10 @@ function drawFirstStepsTab() {
       <div class="recipe first-step ${done ? "done" : ""}">
         <b>${goal.text}</b>
         <div class="progress"><div style="width: ${(progress / goal.target) * 100}%"></div></div>
-        <div class="first-step-row"><span class="small">🎁 ${reward}</span>${button}</div>
+        <div class="first-step-row"><span class="small">Reward: ${reward}</span>${button}</div>
       </div>`;
   }
-  html += `<p class="small">All done: 🎁 ${welcomeGiftText(RULES.firstSteps.finalReward)}.</p>`;
+  html += `<p class="small">All done: ${rewardHtml(RULES.firstSteps.finalReward)}</p>`;
   return html;
 }
 
@@ -121,6 +128,7 @@ function setupFirstSteps() {
     claimed: real(f.claimed),
     told: real(f.told),
     requests: Number.isInteger(f.requests) && f.requests >= 0 ? f.requests : 0,
+    leaves: Number.isInteger(f.leaves) && f.leaves >= 0 ? f.leaves : 0,   // neighbors' leaves you swept
     finished: false,
   };
   state.firstSteps.finished = state.firstSteps.claimed.length === RULES.firstSteps.goals.length;

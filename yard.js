@@ -103,8 +103,15 @@ function buyDecoration(decorId) {
     else addResource(thing, -cost[thing]);
   }
   updateHud();
-  placeDecoration(decorId);
-  notify(decor.icon + " " + decor.name + " placed in your yard!");
+  const id = placeDecoration(decorId);
+  // Place it yourself (crafting.js, playtest 2c): you step out into your yard, and the new
+  // decoration waits for you in edit mode. Drag it where you like, then ✓.
+  state.toPlace.push(id);
+  saveState();
+  closePhoneIfOpen();                       // help-jobs.js
+  if (currentScene !== "yard") enterScene("yard");   // scenes.js: out the door you go
+  playSound("pop");
+  notify(decor.icon + " " + decor.name + " is ready: place it in your yard!");
 }
 
 // Adds a decoration to the yard (when bought, or from the dev panel).
@@ -119,8 +126,9 @@ function placeDecoration(decorId) {
   const colors = { ...looks.colors };
   if (decorId === "flowers") colors.petals = pickRandom(PETAL_COLORS);
 
+  const id = decorId + "-" + Date.now() + "-" + sameKind;   // unique
   state.yard.objects.push({
-    id: decorId + "-" + Date.now() + "-" + sameKind,   // unique
+    id,
     name: RULES.decorations.items[decorId].name,
     type: decorId,
     x: x,
@@ -129,6 +137,7 @@ function placeDecoration(decorId) {
   });
   saveState();
   if (currentScene === "yard") drawRoom();
+  return id;
 }
 
 // Removes all decorations (dev panel). The mailbox stays.

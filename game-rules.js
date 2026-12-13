@@ -1041,6 +1041,7 @@ const RULES = {
     // (RULES.unlocks "pet2"..."pet5"), up to 5. Each pet you have makes the next one cost more:
     //   costs -> gold to adopt when you have 0, 1, 2, 3, 4 pets
     costs: [100, 300, 700, 1500, 3000],
+    firstFree: true,   // playtest 2c: your very FIRST adoption is free (Ana's pets tip). The next ones cost "costs".
     max: 5,
     wishBonus: 1.25,
     pityAfter: 15,
@@ -1478,6 +1479,10 @@ const RULES = {
   // you're one armchair away from the Hygge corner set).
   firstSteps: {
     goals: [
+      // Playtest 2c: the first two are Ana's tour (tutorial.js). Claiming them brings you to level 4,
+      // where pets open. levelUp: 4 -> the XP you still need to reach level 4 (never more).
+      { id: "tour",      text: "Finish Ana's tour of the neighborhood",             target: 1,  reward: { furniture: "armchair", xp: 100 } },
+      { id: "leaves",    text: "Help a neighbor: sweep the leaves in their yard",   target: 3,  reward: { gold: 20, levelUp: 4 } },
       { id: "places",    text: "Go on trips to 3 different places",                 target: 3,  reward: { gold: 30 } },
       { id: "furniture", text: "Have 10 pieces of furniture at home",               target: 10, reward: { wood: 20, cloth: 10 } },
       { id: "request",   text: "Help a neighbor: finish a request on the Board",    target: 1,  reward: { gold: 40 } },
@@ -1485,7 +1490,7 @@ const RULES = {
       { id: "set",       text: "Complete a set (tip: your yoga mat + a ball + dumbbells = Home gym)", target: 1, reward: { gold: 50 } },
       { id: "yard",      text: "Put something in your yard",                        target: 1,  unlock: "yard", reward: { flowers: 15, herbs: 10 } },
       { id: "cook",      text: "Cook a dish in Craft › Kitchen",                    target: 1,  unlock: "food", reward: { crops: 20 } },
-      { id: "level",     text: "Reach player level 4",                              target: 4,  reward: { gold: 100 } },
+      { id: "level",     text: "Reach player level 5",                              target: 5,  reward: { gold: 100 } },
     ],
     finalReward: { furniture: "blanketLadder" },
   },
@@ -1594,7 +1599,7 @@ const RULES = {
   //   houseGift  -> furniture your neighbor gives you at "hello" (piece #1)
   //   houseGifts -> more housewarming furniture that comes with it (playtest 2b, 2026-12-13: "make them
   //                 love the rewards"): a lamp, and an easel that MAKES gold (passive income on day 1)
-  //   byeGift    -> a piece of furniture with the reward at the end of the first day
+  //   (the armchair at the end is now the "tour" goal in RULES.firstSteps: claimed in Quests)
   //   gift      -> cloth for the first craft, the Band poster (piece #2)
   //   study     -> the trait and the session (game hours) you study: 2h = 100 XP = level 1
   //   gift2     -> cloth for the second craft (piece #3), a recipe the new level opens
@@ -1604,9 +1609,12 @@ const RULES = {
   // chance of a find; the XP stays a 2h trip's). maxSeconds: the first crafts and the lesson (seconds).
   // questGift: Ana's gift for your first daily request: it completes the Teen room set
   // (poster + carpet + lava lamp). blueprintGift: a blueprint you can use at Tailoring level 1.
-  tutorial: { maxSeconds: 8, firstTrip: { hours: 2, seconds: 60, haulHours: 8 }, houseGift: "plant", houseGifts: ["lamp", "easel"], byeGift: "armchair", gift: { cloth: 10 },
+  tutorial: { maxSeconds: 8, firstTrip: { hours: 2, seconds: 60, haulHours: 8 }, houseGift: "plant", houseGifts: ["lamp", "easel"], gift: { cloth: 10 },
               study: { trait: "tailoring", hours: 2 }, gift2: { cloth: 15 }, secondCraft: "yogaMat", crateGold: 5,
-              reward: { gold: 50 }, questGift: "lavaLamp", questSet: "teenRoom", blueprintGift: "rug",
+              reward: { gold: 50 }, questGift: "lavaLamp",
+              // Playtest 2c: Ana's yard is full of leaves (you sweep them: a goal), her yard tip
+              // brings what a flower bed costs, and the pets tip ends the first day at level 4.
+              guideLeaves: 4, yardGift: "flowers", questSet: "teenRoom", blueprintGift: "rug",
               // Ana's tips: a few seconds between two tips (playtest 2b: Ana talks about EVERY new
               // feature right when it opens; the 💡 button at the top turns her tips off).
               tipGapSeconds: 4,

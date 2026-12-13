@@ -33,6 +33,44 @@ function unlockTip(unlockId, appId, tabId, open, explain) {
   };
 }
 
+// The way to a yard decoration's Build button: phone, Craft › Yard, its section, the button
+function decorTarget(decorId) {
+  const toApp = appTarget("craft");
+  if (toApp) return toApp;
+  const section = RULES.decorations.items[decorId].section;
+  if (appTabs.craft !== "yard") return '[data-app-tab="yard"]';
+  if (appSection === null) return `[data-section="${section}"]`;
+  if (appSection !== section) return "[data-back]";
+  return `[data-decor="${decorId}"]`;
+}
+
+// Ana's gift for the yard tip: what a flower bed still needs (gold and flowers)
+function giveYardGift() {
+  const gift = {};
+  for (const [thing, amount] of Object.entries(decorCost(RULES.tutorial.yardGift))) {   // yard.js
+    const missing = amount - amountOwned(thing);
+    if (missing > 0) gift[thing] = missing;
+  }
+  for (const [thing, amount] of Object.entries(gift)) thing === "gold" ? addGold(amount) : addResource(thing, amount);
+  updateHud();
+  if (Object.keys(gift).length) notify("🎁 " + tutorialGuide().name + " gave you " + Object.entries(gift).map(([t, n]) => n + " " + thingName(t)).join(", ") + ".");
+}
+
+// What Ana says about your new pet: one line for its kind, one more if it's rare
+const PET_COMMENTS = {
+  dog: "A dog! Loyal, playful, and the best trip buddy in town.",
+  cat: "A cat! Independent, cozy... and secretly very cuddly.",
+  fish: "A fish! So calm. Watching it swim makes the whole house relax.",
+  parrot: "A parrot! Chatty, clever, and it loves shiny things.",
+  bird: "A little bird! Your mornings will have music now.",
+};
+function petComment(pet) {
+  const coat = coatOfPet(pet);   // pets.js
+  const rare = coat.rarity === "rare" || coat.rarity === "legendary";
+  return PET_COMMENTS[pet.species] + (rare ? ` And a <b>${RULES.pets.rarities[coat.rarity].name}</b> coat? Lucky you! ✨` : "");
+}
+const newestPet = () => state.pets[state.pets.length - 1];
+
 const ANA_CHAPTERS = {
   // Your first daily request: a gift that completes your first SET, then a blueprint
   firstQuest: {
@@ -85,39 +123,75 @@ const ANA_CHAPTERS = {
       text: () => "Your <b>computer</b> has a new tab: <b>Study</b>! Learn a skill without going out. Every skill level opens new furniture.",
       target: studyTarget }],
   },
+  // PLAYTEST 2c: the first day ends at level 4, where pets open. Ana's FIRST tip after it:
+  // your first pet (free!), chosen by you, and home to see it.
+  pets: {
+    when: () => openedFor("pets") && state.pets.length === 0,   // already adopted? no "you can adopt" tip
+    steps: [
+      { id: "intro", next: "Let's go! 🐾",
+        text: () => "Look at you, <b>level 4</b>! 🎉 I think you're ready to take care of your first <b>pet</b>. Let me take you to the <b>Adoption Center</b>... and your first pet is on me: it's <b>free</b> 💛" },
+      { id: "open", text: () => "Open <b>Pets</b> on your phone.",
+        target: () => (currentScene === "shelter" ? null : appTarget("pets")),
+        done: () => openAppId === "pets" || currentScene === "shelter" },
+      { id: "go", skipIf: () => state.pets.length > 0,
+        text: () => "Now <b>Go to the Adoption Center</b>!",
+        target: () => appTarget("pets") || "[data-pet-go]",
+        done: () => currentScene === "shelter" },
+      { id: "pen", skipIf: () => state.pets.length > 0, allow: ['.hotspot[data-hotspot^="Adopt:"]'],   // any pen
+        text: () => "Here we are! Each pen is a kind of pet: dogs, cats, fish, parrots and little birds. Each kind has its own <b>job</b> at home. Click a <b>pen</b> to meet them!",
+        target: () => (currentScene === "shelter" ? '.hotspot[data-hotspot^="Adopt:"]' : "[data-pet-go]"),
+        done: () => !document.getElementById("shelter-popup").hidden },
+      { id: "choose", skipIf: () => state.pets.length > 0,
+        allow: ["#shelter-popup", '.hotspot[data-hotspot^="Adopt:"]'],   // wish, close, try another pen
+        text: () => (document.getElementById("shelter-popup").hidden
+          ? "Take your time: click any <b>pen</b> to meet that kind."
+          : "Tap a coat to <b>wish</b> for it (its chance goes up). Want another kind? Close and pick another pen. Ready? Click <b>Adopt</b>: this one's free!"),
+        target: () => (document.getElementById("shelter-popup").hidden ? '.hotspot[data-hotspot^="Adopt:"]' : "[data-adopt]"),
+        // pets.js: the "Meet your pet!" screen (or the window was closed during the shuffle)
+        done: () => state.pets.length > 0 && (justAdopted !== null || document.getElementById("shelter-popup").hidden) },
+      { id: "meet", next: "Hello! 💕",
+        text: () => `Aww, meet <b>${escapeHtml(newestPet().name)}</b>! ${petComment(newestPet())}` },
+      { id: "unique", next: "So special!",
+        text: () => `Every pet is <b>one of a kind</b>: its coat (and how rare it is), its eyes and its name were picked just for you. And every ${RULES.pets.species[newestPet().species].name.toLowerCase()} has a <b>job</b>: it ${PET_JOBS[newestPet().species]}. Pets add comfort too, and dogs, cats, parrots and birds can come along on your trips!`,
+        target: () => ".pet-reveal .home-line" },
+      { id: "home",
+        text: () => `Let's take <b>${escapeHtml(newestPet().name)}</b> home! ` + (currentScene === "yard" ? "Click your <b>door</b>." : "Close this window, then the <b>house button</b> at the bottom."),
+        target: homeTarget,   // tutorial.js
+        done: () => currentScene === "room" },
+      { id: "homeBye", next: "💛",
+        text: () => `${escapeHtml(newestPet().name)} already feels at home! Click a pet to pet it.` +
+          (newestPet().species === "fish" ? " The bowl stays where you put it: move it in <b>edit mode</b> (the pencil)." : " Pets wander around your room on their own.") },
+    ],
+  },
+  // The yard (playtest 2c: "she asked me to decorate, but I had nothing to build with").
+  // Ana brings what a flower bed costs; you build it, step outside and place it.
+  yard: {
+    when: () => openedFor("yard"),
+    steps: [
+      { id: "gift", next: "Let's decorate!",
+        enter: giveYardGift,
+        text: () => `Your yard could use some love! 🌷 I brought you what a <b>${RULES.decorations.items[RULES.tutorial.yardGift].name}</b> needs. Yard things go in front of your house, where the whole street can see them.` },
+      { id: "build",
+        text: () => `Open <b>Craft</b> › <b>Yard</b> and build the <b>${RULES.decorations.items[RULES.tutorial.yardGift].name}</b>. Then we go outside to put it in!`,
+        target: () => decorTarget(RULES.tutorial.yardGift),
+        done: () => yardPiecesToPlace() },   // crafting.js: it's waiting in your yard
+      placeStep("place", "Here's your yard!"),   // tutorial.js: edit mode, then ✓
+      { id: "explain", next: "So pretty!",
+        text: () => "Lovely! 🌷 Some yard things (plants, trees, a pond) even <b>make things</b> for you. Find more in <b>Craft</b> › <b>Yard</b> whenever you like." },
+    ],
+  },
   collection: unlockTip("collection", "collection", null,
     "Have you seen your <b>Collection</b>? Open it!",
     "Everything you ever made, found or adopted lands here: furniture, yard things, pets and rare finds. Filling it opens special looks and room styles. No rush, just enjoy it 📖"),
   food: unlockTip("food", "craft", "kitchen",
     "Hungry? Open <b>Craft</b> › <b>Kitchen</b>.",
     "Every dish helps in its own way for a few hours: pancakes for a big haul, chowder for luck, a sandwich to stay safe, salad to craft faster, pie for XP, tea for hearts. Pick what you need today!"),
-  yard: unlockTip("yard", "craft", "yard",
-    "Your yard could use some love! Open <b>Craft</b> › <b>Yard</b>.",
-    "Flowers, trees, a bench... Yard decorations go in front of your house, where the whole street can see them. Some even make things for you!"),
   events: unlockTip("events", "quests", "events",
     "Something's happening in town! Open <b>Quests</b> › <b>Events</b>.",
     "Seasons and holidays live here. During Halloween, Christmas and New Year, collect tokens for things you can only get then 🎉"),
   market: unlockTip("market", "market", null,
     "The <b>Market</b> is open! Take a look.",
     "Sell what you have too much of, buy what you're missing. Saving up? It even sells ready-made furniture."),
-  pets: {
-    when: () => openedFor("pets") && state.pets.length === 0,   // already adopted? no "you can adopt" tip
-    steps: [
-      { id: "open", text: () => "Guess what? You can adopt a <b>pet</b> now! 🐾 Open <b>Pets</b>.",
-        target: () => appTarget("pets"),
-        done: () => openAppId === "pets" },
-      { id: "go", skipIf: () => state.pets.length > 0,
-        text: () => "Let's visit the <b>Adoption Center</b> together!",
-        target: () => appTarget("pets") || "[data-pet-go]",
-        done: () => currentScene === "shelter" },
-      { id: "pen", skipIf: () => state.pets.length > 0, allow: ['.hotspot[data-hotspot^="Adopt:"]'],   // any pen
-        text: () => "Each pen is a kind of pet, and each kind has its own job at home: cats, dogs, fish, birds... Click a <b>pen</b> to meet them.",
-        target: () => (currentScene === "shelter" ? '.hotspot[data-hotspot^="Adopt:"]' : null),
-        done: () => { const popup = document.getElementById("shelter-popup"); return !!popup && !popup.hidden; } },
-      { id: "wish", next: "I'll pick one!",
-        text: () => "A little secret: the shelter picks the pet for you, so it's always a surprise! Tap a coat to <b>wish</b> for it: its chance goes up. Dogs, cats, parrots and birds can even come along on your trips 💕" },
-    ],
-  },
   merchant: {
     when: () => openedFor("merchant"),
     steps: [{ id: "explain", next: "Ooh!",

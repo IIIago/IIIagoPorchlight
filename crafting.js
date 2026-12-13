@@ -220,10 +220,22 @@ function placeFurniture(recipeId) {
 const PLACE_BLOCKERS = ["phone", "popup", "computer-popup", "minigame-popup", "shelter-popup", "report-popup",
   "event-popup", "merchant-popup", "talk-popup", "bag-panel"];
 
-// The new pieces waiting in the room you're in (ids that still exist)
+// The things in the scene you're in: your room's furniture, or your yard's decorations
+// (playtest 2c: yard decorations are placed in edit mode too)
+function placeableHere() {
+  if (currentScene === "yard") return state.yard.objects;
+  return currentScene === "room" ? homeRoom().objects : [];
+}
+
+// The new pieces waiting in the room (or yard) you're in (ids that still exist)
 function piecesToPlace() {
-  const here = new Set(homeRoom().objects.map((item) => item.id));
+  const here = new Set(placeableHere().map((item) => item.id));
   return state.toPlace.filter((id) => here.has(id));
+}
+
+// Is something new waiting in the YARD? (Ana's "place it" step leads you there)
+function yardPiecesToPlace() {
+  return state.toPlace.some((id) => state.yard.objects.some((item) => item.id === id));
 }
 
 function anyWindowOpen() {
@@ -233,7 +245,7 @@ function anyWindowOpen() {
 // Opens edit mode for the new pieces
 function startPlacing() {
   const pieces = piecesToPlace();
-  if (!pieces.length || editingLayout || currentScene !== "room") return;
+  if (!pieces.length || editingLayout || (currentScene !== "room" && currentScene !== "yard")) return;
   colorBarFolded = true;                  // layout.js: see the room, not the colors
   toggleEditLayout();
   pickedId = pieces[pieces.length - 1];   // the newest is picked: its ↔ shows
@@ -245,9 +257,9 @@ function startPlacing() {
 // (During Ana's tutorial, only her "place it" steps open it: step.place)
 function placeTick() {
   if (!state.toPlace.length) return;
-  const all = new Set(allRoomObjects().map((item) => item.id));   // house.js: every room
+  const all = new Set([...allRoomObjects(), ...state.yard.objects].map((item) => item.id));   // house.js: every room
   state.toPlace = state.toPlace.filter((id) => all.has(id));      // forget pieces that are gone
-  if (currentScene !== "room" || editingLayout || anyWindowOpen()) return;
+  if ((currentScene !== "room" && currentScene !== "yard") || editingLayout || anyWindowOpen()) return;
   const step = tutorialStep();   // tutorial.js
   if (step && !step.place) return;
   startPlacing();
@@ -256,8 +268,8 @@ function placeTick() {
 // The banner on top of the edit bar: "New: Band poster. Drag it..."
 function placingBannerHtml() {
   const pieces = piecesToPlace();
-  if (!pieces.length || currentScene !== "room") return "";
-  const names = pieces.map((id) => homeRoom().objects.find((item) => item.id === id).name);
+  if (!pieces.length) return "";
+  const names = pieces.map((id) => placeableHere().find((item) => item.id === id).name);
   return `<div class="place-banner">✨ <b>New: ${names.join(", ")}</b><br>
     Drag ${pieces.length > 1 ? "them" : "it"} where you like (↔ turns it around), then press ✓ to save.</div>`;
 }

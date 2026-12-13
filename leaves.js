@@ -35,17 +35,27 @@ function growLeaves(houseId) {
   place.lastLeaf += fallen * everyMs;
 
   const room = rules.max - place.leaves.length;            // how many still fit
-  for (let i = 0; i < Math.min(fallen, room); i++) {
-    place.leaves.push({
-      id: "leaf-" + now + "-" + i + "-" + Math.floor(Math.random() * 1000),
-      x: Math.round(randomBetween(30, 600)),               // somewhere on the lawn
-      y: Math.round(randomBetween(246, 314)),
-      kind: Math.floor(Math.random() * LEAF_COLORS.length),
-    });
-  }
+  for (let i = 0; i < Math.min(fallen, room); i++) place.leaves.push(newLeaf(i));
   if (place.leaves.length >= rules.max) place.lastLeaf = now;   // full: start counting again
   saveState();
   return room > 0;
+}
+
+// One fallen leaf, somewhere on the lawn
+function newLeaf(i) {
+  return {
+    id: "leaf-" + Date.now() + "-" + i + "-" + Math.floor(Math.random() * 1000),
+    x: Math.round(randomBetween(30, 600)),
+    y: Math.round(randomBetween(246, 314)),
+    kind: Math.floor(Math.random() * LEAF_COLORS.length),
+  };
+}
+
+// At least "count" leaves in a yard (Ana's tour: her yard needs you!)
+function fillLeaves(houseId, count) {
+  const place = leafPlace(houseId);
+  for (let i = place.leaves.length; i < Math.min(count, RULES.leaves.max); i++) place.leaves.push(newLeaf(i));
+  saveState();
 }
 
 // The house whose yard is on screen ("me", a neighbor's id) or null
@@ -95,6 +105,7 @@ function cleanLeaf(houseId, leafId, el) {
   const helping = houseId !== "me";
   const paid = !helping || leafHelpToday() < RULES.leaves.dailyHelp;
   if (helping && paid) state.leafHelp.count++;
+  if (helping) noteLeafSwept();   // first-steps.js: the "sweep a neighbor's leaves" goal
   const table = !paid ? [] : helping ? RULES.leaves.reward.neighbor : RULES.leaves.reward.own;
   const got = [];   // what you got, e.g. [["flowers", 2], ["wood", 1]]
   for (const [thing, amount, chance] of table) {

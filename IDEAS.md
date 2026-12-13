@@ -1487,13 +1487,39 @@ And she told them to craft furniture without saying what furniture is FOR.
   as soon as you're in that room with nothing else open, EDIT MODE opens by itself, the new pieces glow,
   the newest is picked (↔ ready), and a banner says "drag it, then ✓ to save". In the tutorial Ana has a
   "place it" step after her gifts, the poster, the yoga mat and the lava lamp, with her arrow on the ✓.
-  (Yard decorations still appear right away: next step if players ask for it.)
+  (Playtest 2c: yard decorations too. Building one takes you out to your yard, in edit mode.)
 - **Fixes after the first live test:** every window's ✕ works during the tutorial (a player was stuck with
   the bus stop window open), the title screen and Sign in are never locked, and a lowercase player name
   ("test") no longer leaves Ana's sentences in English.
 - **The big reset (`GAME_RESET` in state.js):** raising the number makes every player start over (tutorial,
   level 1), in the browser and in the cloud, on their next visit. Accounts, friends and streets stay.
   Set to 1 on 2026-12-13 so playtest 3 starts everyone on the new tutorial.
+
+### Playtest 2c: the first day ends at level 4, with a pet (built 2026-12-13)
+Feedback from the first live run of 2b, and the new ending:
+- **Craft at home:** after the first trip Ana says "let's go home first" (door / house button), so you
+  see the hammer in your room instead of crafting from the street. Same for the second craft.
+- **Edit mode right away:** new furniture opens edit mode within a quarter second (it waited up to 1 s,
+  and Ana's goodbye armchair opened it "suddenly" later: that armchair is gone, see below).
+- **Ana on the left:** her bubble sits next to the phone (bottom left), away from the chat (bottom right).
+  She only moves right when she would cover what she points at.
+- **The tour is a goal:** Quests › Goals starts with "Finish Ana's tour". You claim it like any goal
+  (no more instant sofa when Quests opens): an armchair, placed in edit mode, and 100 XP.
+- **Helping a neighbor (user's idea):** Ana's yard is full of leaves. Her arrow leads to the map, her house,
+  each leaf. Sweeping 3 neighbor leaves is the next goal: its reward tops your XP up to **level 4**
+  (`levelUp: 4` = only the XP still missing). Then she shows the new **🏡 Visit** button (Quests ›
+  Neighbors › a neighbor): straight to their yard, no map. The "Reach level 4" goal became level 5.
+- **Level 4 = your first pet:** Ana's first tip after the tour. "Look at you, level 4! Let me take you to
+  the Adoption Center": you pick the pen and the wish, the **first adoption is free** (`RULES.pets.firstFree`,
+  counted with petLuck.adoptions: giving it back and adopting again costs the normal price). She
+  comments on your pet (its kind, a rare coat), explains that every pet is unique (coat, rarity, eyes,
+  name) and its job, and walks you home to see it.
+- **The yard tip builds something:** Ana brings what a flower bed costs, you build it in Craft › Yard,
+  step out into your yard and place it in edit mode.
+- **Fish bowls can be moved:** pets that walk can't be placed, but a bowl stays put: drag it in edit mode
+  (saved as pet.bowl).
+- **Goals tab:** "Reward: 30 [gold icon]" instead of 🎁; the Claim button never wraps ("Resgatar!").
+  Timers say "0:05 restante" in Portuguese.
 
 ## Roadmap (suggested order)
 1. Starter room (done).
@@ -1597,6 +1623,8 @@ And she told them to craft furniture without saying what furniture is FOR.
        beginner curve, real friends and chat, WASD, new font. Done (see "Playtest 2").
    Playtest 2b (2026-12-13): Ana's tutorial and tips lock the game and show a red arrow, a 💡 tips button,
        more furniture on day 1, "what is furniture for" + My Home › Furniture. Done.
+   Playtest 2c (2026-12-13): craft at home, Ana by the phone, the tour and Ana's leaves as goals, level 4
+       at the end, a free first pet, a real yard decoration, movable fish bowls. Done.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

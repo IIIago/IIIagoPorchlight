@@ -106,7 +106,7 @@ function toggleEditLayout() {
   // Done editing: you saw the new room styles, no more "NEW" (unlocks.js)
   if (!editingLayout && currentScene === "room") state.newLooks = state.newLooks.filter((key) => !key.startsWith("style:"));
   // Done: the new pieces in this room are placed (crafting.js "Place it yourself")
-  if (!editingLayout && currentScene === "room") {
+  if (!editingLayout && (currentScene === "room" || currentScene === "yard")) {
     const placed = new Set(piecesToPlace());
     state.toPlace = state.toPlace.filter((id) => !placed.has(id));
     saveState();

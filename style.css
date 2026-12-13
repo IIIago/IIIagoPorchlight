@@ -1370,6 +1370,9 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .pet.walking img { animation: pet-bounce 0.25s infinite alternate; }
 .pet.happy img { animation: pet-jump 0.4s 2; }
 .pet.bowl { background-size: 100% 100%; image-rendering: pixelated; }
+/* Edit mode: a fish bowl can be dragged like furniture (pets.js, playtest 2c) */
+#room.editing .pet.bowl { cursor: grab; outline: 2px dashed rgba(255, 255, 255, 0.7); outline-offset: 2px; touch-action: none; }
+#room.editing .pet.bowl.dragging { cursor: grabbing; }
 .pet.bowl .pet-fish {   /* the fish swims inside the bowl */
   position: absolute;
   width: 46%;
@@ -1751,8 +1754,8 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
    --------------------------------------------------------- */
 #tutorial {
   position: fixed;
-  right: max(2vw, 10px);
-  bottom: 84px;   /* above the chat box (open from level 1 since 2026-12-12) */
+  left: 14px;     /* playtest 2c: on the LEFT, by the phone (the chat is on the right) */
+  bottom: 84px;   /* above the buttons at the bottom */
   width: min(340px, 92vw);
   display: flex;
   gap: 8px;
@@ -2165,7 +2168,8 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 /* FIRST STEPS (first-steps.js): goals with a bar and a Claim button */
 .first-step.done { opacity: 0.6; }
 .first-step-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 4px; }
-.first-step-row .craft-button { width: auto; padding: 3px 10px; }
+.first-step-row .craft-button { width: auto; padding: 3px 10px; white-space: nowrap; flex-shrink: 0; }   /* "Resgatar!" on one line */
+.reward-part { white-space: nowrap; }   /* "30 [gold]": the number stays with its icon */
 
 /* Help wanted (help-jobs.js) */
 .help-need { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 12px; }
@@ -2245,8 +2249,10 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 #day-banner span { font-size: 14px; }
 @keyframes day-banner { 0% { opacity: 0; transform: translate(-50%, -10px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 
-/* Ana's box moves to the left when it's over the thing to click (tutorial.js placeTutorialBox) */
-#tutorial.tutorial-left { right: auto; left: max(2vw, 10px); }
+/* The phone is open: Ana stands right next to it (tutorial.js placeTutorialBox) */
+#tutorial.by-phone { left: max(14px, min(296px, calc(100vw - min(340px, 92vw) - 14px))); bottom: 88px; }   /* (small screens: as far right as it fits) */
+/* She's over the thing to click: she moves to the right side */
+#tutorial.tutorial-right { left: auto; right: max(2vw, 10px); }
 
 /* The name next to a material's icon (phone.js thingLabel) */
 .cost-name { font-size: 0.85em; opacity: 0.8; }

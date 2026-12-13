@@ -24,9 +24,21 @@ function welcomeGiftText(gift) {
   return Object.entries(gift).map(([key, value]) => {
     if (key === "furniture") return "a " + RULES.crafting.recipes[value].name;
     if (key === "xp") return value + " XP for your best skill";
+    if (key === "levelUp") return "XP up to level " + value;
     if (key === "hat") return "the " + HATS[value].name + " (only from the welcome week!)";
     return value + " " + (key === "gold" ? "gold" : thingName(key));
   }).join(", ");
+}
+
+// A reward with icons, for the Goals tab (playtest 2c: "30 [gold] 20 [wood]", no 🎁)
+function rewardHtml(gift) {
+  return Object.entries(gift).map(([key, value]) => {
+    if (key === "furniture") return "🛋️ " + RULES.crafting.recipes[value].name;
+    if (key === "xp") return "+" + value + " XP";
+    if (key === "levelUp") return "XP up to level " + value;
+    if (key === "hat") return "🎉 " + HATS[value].name;
+    return `<span class="reward-part">${value}${pixelIcon(key)}</span>`;
+  }).join(" ");
 }
 
 // The 7 days as little boxes: ✓ = got it, the gift of today shines
@@ -52,6 +64,14 @@ function giveRewards(gift) {
       const trait = bestTrait() || getTrait(RULES.tutorial.study.trait);   // phone.js: your best skill
       addTraitXp(trait.id, value);
       notes.push("📚 +" + value + " " + trait.name + " XP");
+    } else if (key === "levelUp") {
+      // Just the XP you still need to reach that level (nothing if you're already there)
+      const need = getPlayerLevelXp(value) - getPlayerXp(state.traits);   // game-rules.js
+      if (need > 0) {
+        const trait = bestTrait() || getTrait(RULES.tutorial.study.trait);
+        addTraitXp(trait.id, need);
+        notes.push("📚 +" + need + " " + trait.name + " XP");
+      }
     } else if (key === "hat") {
       notes.push("🎉 The " + HATS[value].name + " is yours: wear it in the Me app!");
     } else if (key === "gold") {

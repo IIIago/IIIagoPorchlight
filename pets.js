@@ -81,6 +81,12 @@ function petSlots() {
   return Math.min(RULES.pets.max, 1 + extra);
 }
 
+// Your very first adoption is free (playtest 2c: Ana's pets tip at level 4). Counted with
+// petLuck.adoptions, so giving a pet back and adopting again costs the normal price.
+function firstPetFree() {
+  return !!RULES.pets.firstFree && state.petLuck.adoptions === 0 && state.pets.length === 0;
+}
+
 // What your next pet costs (more for each pet you have: game-rules.js)
 function petCost() {
   return getPetCost(state.pets.length);
@@ -106,8 +112,9 @@ function whyCantAdopt(species, free = false) {
 
 // Adopts a random pet of this species. Returns the new pet, or null.
 // SECURITY: check everything again here, never trust the button.
-// "free" is only for the dev panel.
+// "free" is for the dev panel (and your first pet: firstPetFree).
 function adoptPet(species, free = false) {
+  free = free || firstPetFree();
   const problem = whyCantAdopt(species, free);
   if (problem) {
     showMessage(problem);
@@ -229,7 +236,8 @@ function drawShelterPopup() {
       </button>`;
   }).join("");
 
-  const problem = whyCantAdopt(species);
+  const free = firstPetFree();
+  const problem = whyCantAdopt(species, free);
   const left = RULES.pets.pityAfter - state.petLuck.sinceRare;
   content.innerHTML = `
     <p class="small">The shelter picks the pet for you: its colors and eyes are a surprise!
@@ -239,7 +247,7 @@ function drawShelterPopup() {
     <p class="small">${wish ? "🌠 Wishing for: <b>" + getPetCoats(species).find((c) => c.id === wish).name + "</b>" : "No wish yet."}</p>
     <p class="small">${pity ? "✨ This adoption is guaranteed <b>Rare or better</b>!" : "Rare or better guaranteed within <b>" + left + "</b> adoptions."}</p>
     <p class="small">Pets at home: ${state.pets.length} / ${petSlots()}${nextPetSlotLevel() ? " (another slot at level " + nextPetSlotLevel() + ")" : ""}</p>
-    <button class="craft-button adopt-button" data-adopt ${problem ? "disabled" : ""}>Adopt for ${pixelIcon("gold")} ${petCost()}</button>
+    <button class="craft-button adopt-button" data-adopt ${problem ? "disabled" : ""}>${free ? "Adopt for free 🎁" : `Adopt for ${pixelIcon("gold")} ${petCost()}`}</button>
     ${problem ? `<p class="small warn">${problem}</p>` : ""}`;
 }
 
@@ -347,8 +355,9 @@ function petSpot(pet) {
     // fish number 0, 1, 2... get bowls side by side, from the door to the left
     const fishBefore = state.pets.slice(0, state.pets.indexOf(pet)).filter((p) => p.species === "fish").length;
     const area = SCENES.room.wanderArea;
+    // (a bowl you moved in edit mode keeps its spot: pet.bowl, saved)
     petSpots[pet.id] = pet.species === "fish"
-      ? { x: 350 - fishBefore * 48, y: 160, bowl: true }
+      ? { x: pet.bowl ? pet.bowl.x : 350 - fishBefore * 48, y: pet.bowl ? pet.bowl.y : 160, bowl: true }
       : { x: area.x1 + Math.random() * (area.x2 - area.x1), y: area.y1 + Math.random() * (area.y2 - area.y1), left: false };
   }
   return petSpots[pet.id];
@@ -387,6 +396,43 @@ function placePet(el, spot) {
   el.style.left = worldX(spot.x);
   el.style.top = worldY(spot.y);
   el.style.zIndex = Math.round(spot.y);
+}
+
+// ---------------------------------------------------------
+// Moving a fish bowl (playtest 2c: "the fish doesn't move, so let me place it").
+// Pets that walk around can't be placed, but a bowl stays where you put it:
+// in edit mode, drag it like furniture. Its spot is saved on the pet (pet.bowl).
+// ---------------------------------------------------------
+let bowlDrag = null;   // { pet, el } while you drag a bowl
+
+function startBowlDrag(event) {
+  if (!editingLayout || currentScene !== "room") return;
+  const el = event.target.closest(".pet.bowl[data-pet]");
+  const pet = el && state.pets.find((p) => p.id === el.dataset.pet);
+  if (!pet) return;
+  bowlDrag = { pet, el };
+  try { el.setPointerCapture(event.pointerId); } catch { /* (a pointer the browser doesn't know: no capture) */ }
+  el.classList.add("dragging");
+  event.preventDefault();
+}
+
+function moveBowlDrag(event) {
+  if (!bowlDrag) return;
+  const point = toWorld(event);   // layout.js
+  const spot = petSpot(bowlDrag.pet);
+  // On the floor or a little up the wall (a shelf), never off the room
+  spot.x = Math.round(Math.max(20, Math.min(WORLD.width - 20, point.x)) / SNAP) * SNAP;
+  spot.y = Math.round(Math.max(WALL_BOTTOM - 40, Math.min(WORLD.height - 2, point.y)) / SNAP) * SNAP;
+  placePet(bowlDrag.el, spot);
+}
+
+function endBowlDrag() {
+  if (!bowlDrag) return;
+  const spot = petSpot(bowlDrag.pet);
+  bowlDrag.pet.bowl = { x: spot.x, y: spot.y };
+  bowlDrag.el.classList.remove("dragging");
+  bowlDrag = null;
+  saveState();
 }
 
 // Every second (main.js): now and then a pet walks somewhere else
@@ -484,6 +530,7 @@ function drawPetsApp() {
     return `
       <p>No pets yet.</p>
       <p class="small">Visit the <b>Adoption Center</b> in the city: pick a pen, make a wish, and a pet chooses you!</p>
+      ${firstPetFree() ? `<p class="small">🎁 Your first pet is <b>free</b>!</p>` : ""}
       <button class="craft-button" data-pet-go>Go to the Adoption Center</button>`;
   }
 
@@ -550,6 +597,10 @@ function setupPets() {
     if (!RULES.pets.names.includes(pet.name)) return false;
     if (!Number.isFinite(pet.adoptedAt)) pet.adoptedAt = Date.now();
     if (!Number.isInteger(pet.walks) || pet.walks < 0) pet.walks = 0;
+    // A moved fish bowl: two numbers inside the room, or no saved spot (an edited save)
+    const b = pet.bowl;
+    if (b && !(pet.species === "fish" && Number.isFinite(b.x) && Number.isFinite(b.y) &&
+      b.x >= 0 && b.x <= WORLD.width && b.y >= 0 && b.y <= WORLD.height)) delete pet.bowl;
     seen.add(pet.id);
     return true;
   }).slice(0, RULES.pets.max);
@@ -557,7 +608,12 @@ function setupPets() {
     if (!Number.isInteger(state.petLuck[key]) || state.petLuck[key] < 0) state.petLuck[key] = 0;
   }
 
-  document.getElementById("room").addEventListener("click", petClick);
+  const room = document.getElementById("room");
+  room.addEventListener("click", petClick);
+  room.addEventListener("pointerdown", startBowlDrag);   // edit mode: move a fish bowl
+  room.addEventListener("pointermove", moveBowlDrag);
+  room.addEventListener("pointerup", endBowlDrag);
+  room.addEventListener("pointercancel", endBowlDrag);
   document.getElementById("shelter-popup").addEventListener("click", shelterClick);
   document.getElementById("shelter-close").addEventListener("click", closeShelter);
   document.addEventListener("keydown", (event) => {

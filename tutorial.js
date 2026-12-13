@@ -4,10 +4,13 @@
 //   hello (a housewarming plant) -> go out (door, bus stop) -> first trip
 //   -> first craft (a poster) -> study Tailoring at the computer (level 1!)
 //   -> a craft that level opens (a yoga mat) -> comfort -> My Home (the crate)
-//   -> Quests -> bye (+50 gold)
+//   -> Quests: claim the "tour" goal (an armchair) -> sweep Ana's leaves (another goal:
+//   level 4!) -> the 🏡 Visit button -> bye (+50 gold). Then her pets tip: your first pet, free.
 // THE FIRST DAY (2026-12-12): 3 pieces of furniture and a trait level in a few
 // minutes. Gifts, not walls: the player should love the game from the start.
-// A speech bubble (bottom right) says what to do, a pulsing ring and a
+// PLAYTEST 2c (2026-12-13): crafting starts at home (you see the hammer), new furniture
+// opens edit mode right away, Ana sits on the LEFT by the phone, and the day ends at level 4.
+// A speech bubble (bottom left) says what to do, a pulsing ring and a
 // bouncing RED ARROW show WHERE to click. Most steps finish by themselves
 // when you do the thing; some have a "Next" button.
 //
@@ -59,8 +62,26 @@ function appTarget(appId) {
   return null;
 }
 
-// The way to a recipe's Craft button: phone, Craft, Room tab, its section, the button
+// The way home to your room (windows closed first): crafting happens in your room,
+// so you see the hammer (playtest: "we crafted from the street and missed it")
+function homeTarget() {
+  if (currentScene === "room") return null;
+  if (!document.getElementById("phone").hidden) return "#phone-close";
+  if (!document.getElementById("popup").hidden) return "#popup-close";
+  if (!document.getElementById("shelter-popup").hidden) return "#shelter-close";
+  if (currentScene === "yard") return '.hotspot[data-hotspot="Go inside"]';
+  return "#view-button";   // somewhere else: to your yard first
+}
+
+// "Let's go home" words for a step that needs your room
+const goHomeText = () => (currentScene === "yard"
+  ? "Let's go <b>home</b> first: click your <b>door</b>."
+  : "Let's go <b>home</b> first: click the <b>house button</b> at the bottom.");
+
+// The way to a recipe's Craft button: home, phone, Craft, Room tab, its section, the button
 function craftTarget(recipeId = "poster") {
+  const home = homeTarget();
+  if (home) return home;
   const toApp = appTarget("craft");
   if (toApp) return toApp;
   const section = RULES.crafting.recipes[recipeId].section;
@@ -127,15 +148,47 @@ function setsTarget() {
   return appSection === "Sets" ? ".set-card.complete" : '[data-home-tab="Sets"]';
 }
 
+// The way to a goal's Claim button: phone, Quests, the Goals tab, the button
+function goalTarget(goalId) {
+  return tabTarget("quests", "steps") || `[data-first-step="${goalId}"]`;
+}
+
+// Is Ana's tour done? (the "tour" goal in Quests › Goals: ready when she asks you to open Quests)
+function tutorialTourDone() {
+  if (!state.tutorial) return false;
+  if (state.tutorial.step === "done") return true;
+  const at = (id) => TUTORIAL_STEPS.findIndex((step) => step.id === id);
+  return at(state.tutorial.step) >= at("quests");   // (from "open Quests": its Claim button is ready when you get there)
+}
+
+// The way to Ana's yard on the map: windows closed, the map, her house
+function guideHouseTarget() {
+  if (!document.getElementById("phone").hidden) return "#phone-close";
+  if (currentScene !== "neighborhood") return "#map-button";
+  return `.mini-house[data-house="${tutorialGuide().id}"]`;
+}
+
+// The way to the 🏡 Visit button: phone, Quests › Neighbors, Ana's row, Visit
+function quickVisitTarget() {
+  const id = tutorialGuide().id;
+  if (!document.getElementById("talk-popup").hidden) return talkingTo === id ? "[data-talk-visit]" : "#talk-close";
+  return tabTarget("quests", "neighbors") || `[data-talk="${id}"]`;
+}
+
+const guideLeavesLeft = () => leafPlace(tutorialGuide().id).leaves.length;   // leaves.js
+
 // "Place it yourself" (crafting.js): the way to the ✓ button with the new pieces in edit mode.
 // Windows first (their ✕), then home, then the room (edit mode opens by itself there).
 function placeTarget() {
   if (!document.getElementById("phone").hidden) return "#phone-close";
   if (!document.getElementById("popup").hidden) return "#popup-close";
   if (!document.getElementById("computer-popup").hidden) return "#computer-close";
+  if (!document.getElementById("talk-popup").hidden) return "#talk-close";
+  const where = yardPiecesToPlace() ? "yard" : "room";   // crafting.js: a yard decoration waits outside
+  if (currentScene === where) return "#edit-button";
   if (currentScene === "yard") return '.hotspot[data-hotspot="Go inside"]';
-  if (currentScene !== "room") return "#view-button";
-  return "#edit-button";
+  if (currentScene === "room") return '.hotspot[data-hotspot="Go to the yard"]';
+  return "#view-button";   // somewhere else: to your yard first
 }
 
 // A "place it" step (the first day and Ana's gift tip use it).
@@ -144,9 +197,9 @@ function placeTarget() {
 function placeStep(id, what) {
   return {
     id, place: true, allow: ["#room", "#edit-colors"],
-    text: () => (currentScene === "room" && editingLayout
+    text: () => (editingLayout && piecesToPlace().length
       ? `${what} Drag ${piecesToPlace().length > 1 ? "them" : "it"} anywhere you like (<b>↔</b> turns it around). Happy? Press the <b>✓</b> to save!`
-      : `${what} Let's go to your room to place it.`),
+      : yardPiecesToPlace() ? `${what} Let's go to your yard to place it.` : `${what} Let's go to your room to place it.`),
     target: placeTarget,
     done: () => !editingLayout && state.toPlace.length === 0,
   };
@@ -205,7 +258,9 @@ const TUTORIAL_STEPS = [
     done: () => !state.activity && reportsClosed() },
   { id: "craft",
     enter: () => { closeOutside(); giveTutorialGift(RULES.tutorial.gift); },   // the bus stop window closes
-    text: () => "Welcome back! I put some cloth in your bag 🎁. Furniture makes your home cozier, and some pieces even <b>earn things for you</b>. Let's make one: open your <b>phone</b>, then <b>Craft</b>, and make a <b>Band poster</b> (in <b>" + RULES.crafting.recipes.poster.section + "</b>).",
+    text: () => currentScene !== "room"
+      ? "Welcome back! I put some cloth in your bag 🎁. Let's make your first piece of furniture! " + goHomeText()
+      : "Furniture makes your home cozier, and some pieces even <b>earn things for you</b>. Let's make one: open your <b>phone</b>, then <b>Craft</b>, and make a <b>Band poster</b> (in <b>" + RULES.crafting.recipes.poster.section + "</b>).",
     target: craftTarget,
     done: () => state.activity && state.activity.type === "craft" },
   { id: "crafting", wait: true,
@@ -233,6 +288,7 @@ const TUTORIAL_STEPS = [
     enter: () => giveTutorialGift(RULES.tutorial.gift2),
     text: () => {
       const recipe = RULES.crafting.recipes[RULES.tutorial.secondCraft];
+      if (currentScene !== "room") return `${getTrait(RULES.tutorial.study.trait).name} <b>level 1</b>! 🎉 Here's more cloth 🎁. ` + goHomeText();
       return `${getTrait(RULES.tutorial.study.trait).name} <b>level 1</b>! 🎉 That opens new furniture (look for the <b>NEW</b> tags). Here's more cloth 🎁: make a <b>${recipe.name}</b> (in <b>${recipe.section}</b>).`;
     },
     target: () => craftTarget(RULES.tutorial.secondCraft),
@@ -288,17 +344,44 @@ const TUTORIAL_STEPS = [
   { id: "looks", next: "I will!",
     text: () => `What a busy first day! Whenever you like, try new clothes: the <b>Me</b> app changes your hair, face and outfit, and new styles open as you play (look for <b>NEW</b>).`,
     target: () => appTarget("looks") },
+  // Playtest 2c: the end of the tour is a GOAL you claim in Quests (like any other), with a
+  // furniture gift. Then Ana's yard: sweep her leaves (another goal: the XP that brings you to
+  // level 4, where pets open), and the 🏡 Visit button for next time.
   { id: "quests", skipIf: () => !isUnlocked("quests"),
-    text: () => "Last thing: open <b>Quests</b>. Neighbors post requests on the <b>Board</b>. Finish your <b>first request</b> and I'll have another gift for you 🎁",
+    text: () => "Last stop: open <b>Quests</b>. Your <b>goals</b> live here, and neighbors post requests on the <b>Board</b>.",
     target: () => appTarget("quests"),
     done: () => openAppId === "quests" },
+  { id: "tourClaim", skipIf: () => !isUnlocked("quests"),
+    text: () => "See your first goal? <i>Finish Ana's tour</i>... that's you! Click <b>Claim</b> for my gift 🎁",
+    target: () => goalTarget("tour"),
+    done: () => state.firstSteps.claimed.includes("tour") && reportsClosed() },
+  placeStep("placeArmchair", "A comfy <b>armchair</b>, just for you!"),
+  { id: "leavesMap",
+    enter: () => fillLeaves(tutorialGuide().id, RULES.tutorial.guideLeaves),   // leaves.js: my yard needs you
+    text: () => "Oh no, with all this touring my yard is full of <b>leaves</b> 🍂 Neighbors help each other here! Open the <b>map</b> (bottom).",
+    target: guideHouseTarget,
+    done: () => currentScene === "neighborhood" || (currentScene === "visit" && visitingId === tutorialGuide().id) },
+  { id: "leavesVisit",
+    text: () => "That's our street! Click <b>my house</b> to visit.",
+    target: guideHouseTarget,
+    done: () => currentScene === "visit" && visitingId === tutorialGuide().id },
+  { id: "sweep", allow: [".leaf"],
+    text: () => `Click the leaves to sweep them up (${guideLeavesLeft()} left). Helping a neighbor gives gold, materials and <b>hearts</b> 💛`,
+    target: () => (currentScene === "visit" ? "#room .leaf:not(.swept)" : guideHouseTarget()),
+    done: () => guideLeavesLeft() === 0 },
+  { id: "leavesClaim",
+    text: () => "Thank you!! 💛 That was a goal too: open <b>Quests</b> and claim it.",
+    target: () => goalTarget("leaves"),
+    done: () => state.firstSteps.claimed.includes("leaves") && reportsClosed() },
+  { id: "quickVisit",
+    text: () => (document.getElementById("talk-popup").hidden
+      ? "Next time, skip the map: open <b>Quests</b> › <b>Neighbors</b> and click a neighbor..."
+      : "...then <b>🏡 Visit</b> takes you straight to their yard. Try it!"),
+    target: quickVisitTarget,
+    done: () => quickVisits > 0 },   // neighbors.js
   { id: "bye", next: "Thanks!",
-    enter: () => {
-      closePhoneIfOpen();
-      placeFurniture(RULES.tutorial.byeGift);   // one more piece, so the room feels lived in
-      playSound("pop");
-    },
-    text: () => `That's it for now! Here's a comfy <b>${RULES.crafting.recipes[RULES.tutorial.byeGift].name}</b> and ${RULES.tutorial.reward.gold} gold 🎁 Work at your <b>computer</b> for gold, go on trips, craft and level up: every level opens something new, and I'll show you each one. (Want to explore alone? The 💡 at the top turns my tips off.) I'm one message away 💛`,
+    enter: () => closePhoneIfOpen(),
+    text: () => `That's my tour! Here's ${RULES.tutorial.reward.gold} gold too 🎁 Trips, crafting, requests on the <b>Board</b> (finish one and I'll have another gift!): every level opens something new, and I'll show you each one. (Want to explore alone? The 💡 at the top turns my tips off.) I'm one message away 💛`,
     target: () => "#tips-button" },
 ];
 
@@ -348,14 +431,18 @@ function overlapsBox(a, b) {
 
 // The playtest found Ana's box covering the bus stop she asked you to click, and the trip list:
 // clicks there went to her box. Now the box moves to the other side when it's in the way.
+// Playtest 2c: "Ana talks on the right, the phone is on the left, and the chat covers her".
+// Now she sits on the LEFT: right next to the phone when it's open, above the buttons when not.
+// Only when she's in the way of what she points at does she move to the right.
 function placeTutorialBox(box, selector) {
-  box.classList.remove("tutorial-left");
+  box.classList.remove("tutorial-right");
+  box.classList.toggle("by-phone", !document.getElementById("phone").hidden);
   const target = selector ? document.querySelector(selector) : null;
   const windows = ["popup", "phone", "computer-popup", "minigame-popup", "shelter-popup", "report-popup"]
     .map((id) => document.getElementById(id)).filter((el) => el && !el.hidden);
   const inTheWay = () => [target, ...windows].some((el) => el && overlapsBox(box.getBoundingClientRect(), el.getBoundingClientRect()));
-  if (inTheWay()) box.classList.add("tutorial-left");
-  if (inTheWay()) box.classList.remove("tutorial-left");   // in the way on both sides? the right is better known
+  if (inTheWay()) box.classList.add("tutorial-right");
+  if (inTheWay()) box.classList.remove("tutorial-right");   // in the way on both sides? stay by the phone
 }
 
 // Goes to the step after this one (skipping the ones that don't apply),
@@ -597,6 +684,7 @@ function toggleTips() {
 
 // 4 times a second: did you do the step? Where's the thing to click now? A tip to start?
 function tutorialTick() {
+  placeTick();                    // crafting.js: new furniture? Edit mode right away (not up to 1 s later)
   const step = tutorialStep();
   if (step && step.done && reportsClosed() && step.done()) return nextTutorialStep();
   if (!step && reportsClosed()) checkTips();
