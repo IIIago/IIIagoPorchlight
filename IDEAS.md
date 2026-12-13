@@ -1482,6 +1482,9 @@ And she told them to craft furniture without saying what furniture is FOR.
   and what it makes (with the limits: 2 copies give comfort, 3 make things).
 - **Bug found:** in Portuguese, Ana's ring never found the door, the bus stop or the pet pens (their
   hover text was translated). Hotspots now carry a fixed English name (`data-hotspot`).
+- **The big reset (`GAME_RESET` in state.js):** raising the number makes every player start over (tutorial,
+  level 1), in the browser and in the cloud, on their next visit. Accounts, friends and streets stay.
+  Set to 1 on 2026-12-13 so playtest 3 starts everyone on the new tutorial.
 
 ## Roadmap (suggested order)
 1. Starter room (done).

@@ -487,11 +487,16 @@ function placeTutorialRing(selector) {
 //   step.wait  -> a waiting step: the ring shows the timer, nothing to click
 //   step.allow -> more things you may click in that step (CSS selectors)
 // ---------------------------------------------------------
-const LOCK_ALWAYS_OPEN = ["#tutorial", "#report-popup", "#event-popup", "#minigame-popup", "#dev-panel"];
+// (Bug fix 2026-12-13: the title screen and signing in were locked too: a new player couldn't
+// press Play or type, and a player on a new device couldn't sign in to load their game.)
+const LOCK_ALWAYS_OPEN = ["#tutorial", "#report-popup", "#event-popup", "#minigame-popup", "#dev-panel",
+  "#title-screen", "#account-button", "#account-panel", "#admin-button", "#admin-panel"];
 
 function tutorialLocked() {
   const step = tutorialStep();
   if (!step) return false;
+  const title = document.getElementById("title-screen");
+  if (title && !title.hidden) return false;               // the title screen first: nothing to lock yet
   if (state.tutorial.step === "done" && !state.tutorial.tips) return false;   // tips off
   if (!reportsClosed()) return true;                      // a report first (only it can be clicked)
   if (step.next || step.ask || step.wait) return true;    // a button in the bubble, or just waiting

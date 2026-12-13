@@ -21,6 +21,16 @@ const OLD_SAVE_KEY = "iiiago-first-game-save";
 // so they can't break the new code.
 const SAVE_VERSION = 5;   // 2: character. 3: pixel-art room. 4: present day. 5: 640 × 400 world
 
+// THE BIG RESET: raise this number to make EVERY player start over (tutorial,
+// level 1, a fresh room), in their browser AND in the cloud. Their account,
+// friends and street stay (those live on the server, not in the save).
+//   1 = 2026-12-13, before playtest 3 (the new locked tutorial)
+// A save with a smaller number is thrown away when it loads (here and in online.js).
+const GAME_RESET = 1;
+function isOldGame(save) {
+  return !save || !(save.gameReset >= GAME_RESET);
+}
+
 // The game's current state. Every other file reads and changes this.
 let state;
 
@@ -29,6 +39,7 @@ function createNewState() {
   return {
     mailbox: [],   // gifts from friends, still wrapped (street-social.js)
     version: SAVE_VERSION,
+    gameReset: GAME_RESET,   // see GAME_RESET above
     gold: RULES.startingGold,
     resources: { ...RULES.startingResources },   // "..." copies the object
 
@@ -364,7 +375,7 @@ function loadState() {
     if (saved && saved.version === 4) upgradeFromVersion4(saved);
     if (saved && saved.rebuildRoom) rebuildRoom(saved);
 
-    if (saved && saved.version === SAVE_VERSION) {
+    if (saved && saved.version === SAVE_VERSION && !isOldGame(saved)) {
       // Fill in fields that were added AFTER this save was made.
       // "..." copies fields: first all fields of a new game, then the
       // saved ones on top, so saved values win and missing ones get a default.
