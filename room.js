@@ -51,6 +51,12 @@ function createFurnitureElement(item) {
   const variant = item.on ? "on" : item.type === "window" ? weatherLook() + "-" + skyTime() : "normal";   // seasons.js: snow in winter
   el.style.backgroundImage = "url(" + furniturePicture(item, variant) + ")";
   if (item.on) el.classList.add("on");   // a lamp left on stays on
+  if (item.flip) el.classList.add("flipped");   // turned to face the other way (layout.js)
+  // Edit mode: the piece you touched last gets a "↔" button to turn it (layout.js)
+  if (editingLayout && item.id === pickedId) {
+    el.classList.add("picked");
+    el.insertAdjacentHTML("beforeend", `<span class="flip-button" role="button" title="Turn it around">↔</span>`);
+  }
 
   el.addEventListener("click", () => selectFurniture(item));
   return el;
@@ -62,6 +68,8 @@ function createHotspot(spot) {
   const el = document.createElement("div");
   el.className = "hotspot";
   el.title = spot.title;
+  // The English name, never translated: Ana finds the door by it (in Portuguese the title changes)
+  el.dataset.hotspot = spot.title;
   el.style.left = worldX(spot.x);
   el.style.top = worldY(spot.y);
   el.style.width = worldX(spot.w);

@@ -150,6 +150,67 @@ function setupCharacter() {
   placeCharacter();
   rest();                                  // start the state machine
   setInterval(characterLoop, 1000 / 60);   // start the animation loop: 60 times per second
+  setupKeyWalking();
+}
+
+// ---------------------------------------------------------
+// WALKING WITH THE KEYBOARD (playtest 2): W A S D or the arrows.
+// While you hold a key, YOU drive. Let go: the character waits, and after
+// a minute without keys it goes back to doing its own things.
+// ---------------------------------------------------------
+const KEY_DIRECTIONS = {
+  w: [0, -1], a: [-1, 0], s: [0, 1], d: [1, 0],
+  arrowup: [0, -1], arrowleft: [-1, 0], arrowdown: [0, 1], arrowright: [1, 0],
+};
+const KEYS_IDLE_SECONDS = 60;   // no keys for this long: back to wandering on its own
+const keysDown = new Set();
+
+// Can you drive the character now? Not while typing, editing, busy, or on a map.
+function canWalkWithKeys(event) {
+  const typing = event.target.closest && event.target.closest("input, textarea, select, [contenteditable]");
+  return !typing && !editingLayout && !state.activity
+    && SCENES[currentScene] && !["neighborhood", "city"].includes(currentScene) && !character.el.hidden;
+}
+
+function setupKeyWalking() {
+  document.addEventListener("keydown", (event) => {
+    const key = event.key.toLowerCase();
+    if (!Object.hasOwn(KEY_DIRECTIONS, key) || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!canWalkWithKeys(event)) return;
+    event.preventDefault();             // arrows don't scroll the page
+    if (!keysDown.size) {               // you take over: stop what it was doing
+      clearTimeout(character.timer);
+      character.target = null;
+      setCharacterState("walking");
+    }
+    keysDown.add(key);
+  });
+  document.addEventListener("keyup", (event) => {
+    const key = event.key.toLowerCase();
+    if (!keysDown.delete(key) || keysDown.size) return;
+    setCharacterState("idle");                 // let go: stand still...
+    waitThen(KEYS_IDLE_SECONDS, rest);         // ...then live on its own again
+  });
+  window.addEventListener("blur", () => keysDown.clear());   // switched windows: no stuck keys
+}
+
+// Every frame while keys are held: one step that way, inside the walkable area
+function walkWithKeys(seconds) {
+  if (!keysDown.size) return false;
+  if (state.activity || editingLayout) { keysDown.clear(); rest(); return false; }   // something started: give control back
+  let dx = 0, dy = 0;
+  keysDown.forEach((key) => { dx += KEY_DIRECTIONS[key][0]; dy += KEY_DIRECTIONS[key][1]; });
+  const length = Math.hypot(dx, dy);
+  if (!length) return true;
+  const a = SCENES[currentScene].walkArea;
+  const step = WALK_SPEED * seconds;
+  character.x = Math.max(a.x1, Math.min(a.x2, character.x + (dx / length) * step));
+  character.y = Math.max(a.y1, Math.min(a.y2, character.y + (dy / length) * step));
+  character.dir = Math.abs(dx) > Math.abs(dy) ? "side" : (dy < 0 ? "up" : "down");
+  if (dx !== 0) character.facing = dx < 0 ? -1 : 1;
+  if (character.state !== "walking") setCharacterState("walking");
+  placeCharacter();
+  return true;
 }
 
 // The looks are drawn from state.character.look every frame
@@ -176,7 +237,7 @@ function characterLoop() {
   const seconds = Math.min(0.1, (now - (character.lastTime || now)) / 1000);
   character.lastTime = now;
 
-  moveTowardTarget(seconds);
+  if (!walkWithKeys(seconds)) moveTowardTarget(seconds);   // the keys win over the character's own plans
   drawCharacter(now);
 }
 

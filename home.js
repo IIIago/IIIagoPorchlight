@@ -18,7 +18,7 @@
 // =========================================================
 
 // The tabs of the My Home app
-const HOME_SECTIONS = ["Home", "House", "Sets", "Comfort"];   // House: house.js
+const HOME_SECTIONS = ["Home", "Furniture", "House", "Sets", "Comfort"];   // House: house.js
 
 // Milliseconds in one game hour
 const gameHourMs = () => RULES.secondsPerGameHour * 1000;
@@ -240,7 +240,7 @@ function drawHomeApp() {
     <button class="look-tab ${name === section ? "chosen" : ""}" data-home-tab="${name}">${name}</button>`).join("");
   const report = homeReport();
   const body = section === "Sets" ? drawSetsTab(report) : section === "Comfort" ? drawComfortTab(report)
-    : section === "House" ? drawHouseTab() : drawHomeTab(report);
+    : section === "House" ? drawHouseTab() : section === "Furniture" ? drawFurnitureTab(report) : drawHomeTab(report);
   return `<div class="look-tabs app-tabs">${tabs}</div>${body}`;
 }
 
@@ -344,6 +344,96 @@ function drawComfortTab(report) {
       each Collection reward you claim ${RULES.home.collectionComfort}.</p>
     <h3>Best new things for comfort</h3>
     ${ideas || "<p class='small'>You have one of everything. Wow!</p>"}`;
+}
+
+// ---------------------------------------------------------
+// MY FURNITURE (playtest 2b, 2026-12-13): "is there a way to see the furniture
+// we own and what each one gives?" Three parts:
+//   1. what your home makes per hour, and WHICH things make it
+//   2. what NOTHING makes yet, and what would (so you know what to craft)
+//   3. every piece you own: its comfort and what it makes
+// The numbers come from the same rules as the crate (getHomeReport).
+// ---------------------------------------------------------
+
+// The name of a furniture / decoration type (null = not a thing you craft, like the door)
+function thingTypeName(type) {
+  const info = RULES.crafting.recipes[type] || RULES.decorations.items[type];
+  return info ? info.name : null;
+}
+
+// Where each resource comes from: { gold: [{ name, base }] } (before comfort and sets)
+function homeSources() {
+  const h = RULES.home;
+  const sources = {};
+  const add = (name, makes, times) => {
+    for (const [res, amount] of Object.entries(makes)) (sources[res] = sources[res] || []).push({ name, base: amount * times });
+  };
+  add("Your house", h.production.house, 1);
+  const counts = countTypes([...allRoomObjects(), ...state.yard.objects].map((item) => item.type));
+  for (const [type, count] of Object.entries(counts)) {
+    if (type === "house" || !Object.hasOwn(h.production, type) || !thingTypeName(type)) continue;
+    const n = Math.min(count, h.maxCopies);
+    add(thingTypeName(type) + (n > 1 ? " ×" + n : ""), h.production[type], n);
+  }
+  for (const pet of state.pets) {
+    add(pet.name + " (" + RULES.pets.species[pet.species].name + ")", h.petProduction[pet.species] || {},
+      1 + getPetBond(pet.walks || 0) * RULES.trips.bond.productionPerLevel);
+  }
+  return sources;
+}
+
+function drawFurnitureTab(report) {
+  const h = RULES.home;
+  const sources = homeSources();
+  // 1. What you make, biggest first. Each source's share of the real total (comfort and sets included)
+  const made = Object.entries(report.perHour).sort((a, b) => b[1] - a[1]).map(([res, total]) => {
+    const list = sources[res] || [];
+    const base = list.reduce((sum, src) => sum + src.base, 0) || 1;
+    const from = list.sort((a, b) => b.base - a.base)
+      .map((src) => `${escapeHtml(src.name)} <b>${shortNumber(total * src.base / base)}</b>`).join(" · ");
+    return `<div class="makes-row"><span class="cost">${pixelIcon(res)} <b>${shortNumber(total)}</b>/h ${thingName(res)}</span>
+      <div class="small">${from}</div></div>`;
+  }).join("");
+
+  // 2. The basic materials nothing at home makes, and up to 3 things that would
+  const missing = Object.keys(RULES.startingResources).filter((res) => !report.perHour[res]).map((res) => {
+    const makers = Object.entries(h.production).filter(([type, makes]) => type !== "house" && makes[res] && thingTypeName(type))
+      .sort((a, b) => b[1][res] - a[1][res]).slice(0, 3)
+      .map(([type, makes]) => `${thingTypeName(type)} <span class="small">(${RULES.crafting.recipes[type] ? "Craft › Room" : "Craft › Yard"}, ${makes[res]}/h)</span>`);
+    const pets = Object.entries(h.petProduction).filter(([, makes]) => makes[res]).map(([species]) => RULES.pets.species[species].name);
+    if (!makers.length && !pets.length) return "";   // only trips bring it
+    const parts = [...makers, ...(pets.length ? ["a pet: " + pets.join(", ")] : [])];
+    return `<div class="makes-row missing"><span class="cost">${pixelIcon(res)} ${thingName(res)}</span>
+      <div class="small">${parts.join(" · ")}</div></div>`;
+  }).join("");
+
+  // 3. Every piece you own: comfort (1st copy 100%, 2nd 50%, more 0) and what it makes
+  const counts = countTypes([...allRoomObjects(), ...state.yard.objects].map((item) => item.type));
+  const rows = Object.entries(counts).filter(([type]) => thingTypeName(type)).map(([type, count]) => {
+    const points = h.comfort[type] || 0;
+    const comfort = h.comfortCopies.slice(0, count).reduce((sum, share) => sum + points * share, 0);
+    const makes = h.production[type];
+    const making = makes ? Object.entries(makes).map(([res, n]) => `${pixelIcon(res)}${shortNumber(n * Math.min(count, h.maxCopies))}/h`).join(" ") : "";
+    const notes = [];
+    if (count > h.comfortCopies.length && points) notes.push(`copies after the ${h.comfortCopies.length}nd add no comfort`);
+    if (makes && count > h.maxCopies) notes.push(`only ${h.maxCopies} make things`);
+    return { comfort, makes: !!makes, html: `
+      <div class="idea-row furniture-row">${furnitureThumb(type)}
+        <span>${thingTypeName(type)}${count > 1 ? " ×" + count : ""}
+          <span class="small">${notes.join(" · ")}</span></span>
+        <span class="small">${comfort ? "+" + shortNumber(comfort) + " comfort" : ""} ${making ? "· makes " + making : ""}</span>
+      </div>` };
+  }).sort((a, b) => (b.makes - a.makes) || (b.comfort - a.comfort)).map((row) => row.html).join("");
+
+  return `
+    <p class="small">Furniture does two things: it adds <b>comfort</b> (+${Math.round(h.comfortPerPoint * 100)}% made per point),
+      and some pieces <b>make things every hour</b>, even while you're offline. It all goes to the crate.</p>
+    <h3 id="home-makes">${pixelIcon("storage")} Your home makes (per hour)</h3>
+    ${made || `<p class="small">Nothing yet.</p>`}
+    <h3 id="home-missing">🔍 Nothing makes these yet</h3>
+    ${missing || `<p class="small">Your home makes a bit of everything. Wow!</p>`}
+    <h3>🛋️ What you own</h3>
+    ${rows || `<p class="small">No furniture yet.</p>`}`;
 }
 
 // The amounts, with icons: [gold]12 [herbs]3

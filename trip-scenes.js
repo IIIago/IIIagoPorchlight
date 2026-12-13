@@ -435,7 +435,8 @@ function updateActivityCard() {
     card.innerHTML = `${isTrip ? tripSceneHtml() : ""}
       <span class="activity-title"></span>
       <span class="progress"><span></span></span>
-      <span class="activity-time"></span>`;
+      <span class="activity-time"></span>
+      <span class="activity-stop" role="button" data-stop-activity title="Stop">✖</span>`;   // a span: the card is a button already
   }
   card.querySelector(".activity-title").textContent = activityTitle(activity);
   card.querySelector(".progress span").style.width = activityProgress() + "%";
@@ -456,7 +457,10 @@ function openActivity() {
 
 // main.js calls this once
 function setupTripScenes() {
-  document.getElementById("activity-card").addEventListener("click", openActivity);
+  document.getElementById("activity-card").addEventListener("click", (event) => {
+    if (event.target.closest("[data-stop-activity]")) return stopActivity();   // activities.js: the ✖
+    openActivity();
+  });
   updateActivityCard();
   requestAnimationFrame(animateTripScenes);
 }

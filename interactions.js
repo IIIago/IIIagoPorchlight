@@ -220,7 +220,8 @@ function getSpot(item) {
   // is pushed into a corner (the floor, or the yard: scenes.js)
   const a = SCENES[currentScene].walkArea;
   return {
-    x: Math.max(a.x1, Math.min(a.x2, item.x + spot.dx)),
+    // A turned piece (item.flip): its spot is on the other side too
+    x: Math.max(a.x1, Math.min(a.x2, item.x + (item.flip ? FURNITURE_SPRITES[item.type].w - spot.dx : spot.dx))),
     y: Math.max(a.y1, Math.min(a.y2, item.y + spot.dy)),
     action: spot.action,
   };

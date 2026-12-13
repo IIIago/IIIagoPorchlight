@@ -94,6 +94,45 @@ function checkActivity() {
   }
 }
 
+// STOP the current activity (the ✖ on the activity card). Playtest 2: people clicked a long
+// trip by accident and were stuck. Work, study and trips pay the share already done;
+// crafting gives everything back; helping or building for the street gives nothing.
+const STOP_QUESTIONS = { work: "Stop working?", study: "Stop studying?", gather: "Come back home now?",
+  craft: "Stop crafting?", help: "Stop helping?", street: "Stop building?" };
+const STOP_DONE = { craft: "You stopped crafting: everything you paid is back.", help: "You stopped helping.", street: "You stopped building." };
+function stopActivity() {
+  const activity = state.activity;
+  if (!activity) return;
+  if (tutorialActive()) return showMessage("Let's finish this step of the tutorial first!");   // tutorial.js
+  if (minigameOpen()) return;   // minigame.js: finish the game first
+  const share = Math.min(1, Math.max(0, (Date.now() - activity.startedAt) / (activity.endsAt - activity.startedAt)));
+  const percent = Math.round(share * 100);
+  const rules = RULES.stopActivity;
+  const what = rules.paysShare.includes(activity.type) ? "You'll get " + percent + "% of the reward (the part you did)."
+    : rules.refunds.includes(activity.type) ? "You'll get back everything you paid. Nothing is built."
+    : "You won't get anything for it.";
+  if (!confirm(STOP_QUESTIONS[activity.type] + " " + what)) return;
+
+  if (rules.paysShare.includes(activity.type)) {
+    activity.share = share;
+    finishActivity();   // the normal ending, with only "share" of the reward
+    return;
+  }
+  if (rules.refunds.includes(activity.type)) {
+    const paid = activity.paid || {};
+    for (const thing in paid) {
+      if (thing === "gold") addGold(paid[thing]);
+      else addResource(thing, paid[thing]);
+    }
+    if (activity.usedBlueprint) state.blueprintCopies[activity.recipe] = blueprintCopies(activity.recipe) + 1;   // blueprints.js
+  }
+  state.activity = null;
+  if (currentScene === "job" || currentScene === "park") enterScene("yard");   // walk home
+  notify("⏹ " + STOP_DONE[activity.type]);   // notifications.js (also saves)
+  updateHud();
+  rest();   // character.js: free again
+}
+
 // Gives the reward and frees the character.
 // It builds two things: a one-line message (kept in the Notifications app)
 // and a report popup with everything you got (notifications.js).
@@ -104,8 +143,13 @@ function finishActivity() {
   const report = { title: "", notes: [] };
   let message = "";
 
-  // XP with the dish you ate (food.js: a Harvest pie gives more)
-  const withFood = (xp) => Math.round(xp * (1 + foodEffect(activity, "xp")));
+  // Stopped early (stopActivity below)? Only the share you did: 0.4 = 40%
+  const share = Number.isFinite(activity.share) ? activity.share : 1;
+  const early = share < 1;
+  if (early) report.notes.push({ text: "⏹ You stopped early: you got " + Math.round(share * 100) + "% of it." });
+
+  // XP with the dish you ate (food.js: a Harvest pie gives more), and the beginner bonus (unlocks.js)
+  const withFood = (xp) => Math.round(xp * share * (1 + foodEffect(activity, "xp")) * getBeginnerXp(playerLevel()));
 
   // Level up? Adds a note to the report and text to the message.
   const levelUp = (traitId, levelsGained) => {
@@ -116,7 +160,7 @@ function finishActivity() {
   };
 
   if (activity.type === "work") {
-    const gold = applyHealth(getWorkReward(activity.hours, state.profession), "gold");   // health.js
+    const gold = applyHealth(Math.round(getWorkReward(activity.hours, state.profession) * share), "gold");   // health.js
     addGold(gold);
     report.title = "💼 Work done!";
     message = "💼 Work done! +" + gold + " gold.";
@@ -134,6 +178,7 @@ function finishActivity() {
   if (activity.type === "gather") {
     const trait = getTrait(activity.trait);
     const haul = tripHaul(activity);            // minigame.js: your health + the mini-game bonus
+    for (const resource in haul) haul[resource] = Math.round(haul[resource] * share);
     const xp = withFood(applyHealth(getGatherXp(activity.hours), "xp"));
     for (const resource in haul) addResource(resource, haul[resource]);
     report.title = trait.icon + " Back from " + thePlace(activity.trait);   // blueprints.js
@@ -142,14 +187,16 @@ function finishActivity() {
     levelUp(activity.trait, addTraitXp(activity.trait, xp));
     const help = finishMinigame(activity);      // minigame.js: did you play? (a perfect run = a gift)
     if (help) { report.notes.push({ text: help.text }); message += " " + help.text; }
-    message += rollTripFinds(activity.trait, haulHours(activity), walkBonus(activity, "blueprintChance"), 1 + foodEffect(activity, "luck"));   // blueprints.js
-    message += rollRareFind(activity, report);   // collection.js: maybe a rare find for your collection
-    message += eventTripTokens(activity, report);   // seasons.js: holiday tokens (only during an event)
-    const pet = petById(activity.pet);
-    const petText = finishPetWalk(activity);    // trip-events.js: the pet's help and +1 walk
-    if (pet) report.notes.push({ picture: `<img class="report-pet" src="${petImage(pet)}" alt="">`, text: petText.trim() });
-    message += petText;
-    message += maybeStartTripEvent(activity);   // trip-events.js: maybe a little story
+    if (!early) {   // the surprises need the whole trip
+      message += rollTripFinds(activity.trait, haulHours(activity), walkBonus(activity, "blueprintChance"), 1 + foodEffect(activity, "luck"));   // blueprints.js
+      message += rollRareFind(activity, report);   // collection.js: maybe a rare find for your collection
+      message += eventTripTokens(activity, report);   // seasons.js: holiday tokens (only during an event)
+      const pet = petById(activity.pet);
+      const petText = finishPetWalk(activity);    // trip-events.js: the pet's help and +1 walk
+      if (pet) report.notes.push({ picture: `<img class="report-pet" src="${petImage(pet)}" alt="">`, text: petText.trim() });
+      message += petText;
+      message += maybeStartTripEvent(activity);   // trip-events.js: maybe a little story
+    }
   }
 
   if (activity.type === "craft") {

@@ -526,12 +526,17 @@ const WALLPAPERS = {
   plain(p, wall) {
     for (let i = 0; i < 500; i++) p.px(Math.floor(hash(i * 1.7) * 640), 10 + Math.floor(hash(i * 2.3) * 90), shade(wall, (hash(i) - 0.5) * 0.08));
   },
-  // Polka dots
+  // Polka dots. Playtest: "Bolinhas has no dots": 18% lighter vanished on light walls.
+  // Now bigger round dots that always stand out: darker on a light wall, lighter on a dark one.
   dots(p, wall) {
-    for (let y = 18; y < 100; y += 16) {
-      for (let x = 8 + ((y / 16) % 2) * 12; x < 640; x += 24) {
-        p.rect(x - 1, y - 2, 3, 5, shade(wall, 0.18));
-        p.rect(x - 2, y - 1, 5, 3, shade(wall, 0.18));
+    const n = parseInt(wall.slice(1), 16);
+    const light = ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 > 150;
+    const dot = shade(wall, light ? -0.28 : 0.35);
+    for (let y = 20; y < 100; y += 18) {
+      for (let x = 10 + ((y - 20) / 18 % 2) * 14; x < 640; x += 28) {
+        p.rect(x - 2, y - 3, 5, 7, dot);    // a round dot: a tall and a wide rectangle
+        p.rect(x - 3, y - 2, 7, 5, dot);
+        p.px(x - 1, y - 2, shade(dot, 0.3)); // a tiny shine
       }
     }
   },

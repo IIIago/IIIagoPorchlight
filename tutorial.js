@@ -7,9 +7,18 @@
 //   -> Quests -> bye (+50 gold)
 // THE FIRST DAY (2026-12-12): 3 pieces of furniture and a trait level in a few
 // minutes. Gifts, not walls: the player should love the game from the start.
-// A speech bubble (bottom right) says what to do, and a pulsing ring
-// shows WHERE to click. Most steps finish by themselves when you do
-// the thing; some have a "Next" button. "Skip" ends it any time.
+// A speech bubble (bottom right) says what to do, a pulsing ring and a
+// bouncing RED ARROW show WHERE to click. Most steps finish by themselves
+// when you do the thing; some have a "Next" button.
+//
+// PLAYTEST 2b (2026-12-13): "people skipped Ana because Skip was the only
+// button, then felt lost". Now:
+//   - THE LOCK: while Ana talks, ONLY her bubble and the thing she points
+//     at can be clicked (see "The lock" below). No Skip in the first day.
+//   - Her tips (each new feature) work the same way, with no Skip either:
+//     the 💡 button at the top turns tips on or off (on for everybody).
+//   - She explains what furniture is FOR (comfort + things it makes every
+//     hour) and shows My Home › Furniture.
 // The first trip and the first craft are extra quick (RULES.tutorial).
 //
 // NEW-PLAYER NOTES (2026-12-12): Ana asks your name first, every step has a ring,
@@ -31,8 +40,8 @@ const tutorialGuide = () => PLAYERS[0];
 // Where to click to go out: the room's door, then the yard's bus stop
 function goOutTarget() {
   if (!document.getElementById("popup").hidden) return tripTarget();
-  if (currentScene === "room") return '.hotspot[title="Go to the yard"]';
-  if (currentScene === "yard") return '.hotspot[title="Go out into the city"]';
+  if (currentScene === "room") return '.hotspot[data-hotspot="Go to the yard"]';
+  if (currentScene === "yard") return '.hotspot[data-hotspot="Go out into the city"]';
   return "#view-button";   // somewhere else: back home first
 }
 
@@ -65,7 +74,7 @@ function craftTarget(recipeId = "poster") {
 function studyTarget() {
   if (!document.getElementById("phone").hidden) return "#phone-button";   // close the phone first
   if (document.getElementById("computer-popup").hidden) {
-    if (currentScene === "yard") return '.hotspot[title="Go inside"]';
+    if (currentScene === "yard") return '.hotspot[data-hotspot="Go inside"]';
     if (currentScene !== "room") return "#view-button";
     const desk = homeRoom().objects.find((item) => item.type === "desk");
     return desk ? "#" + desk.id : null;
@@ -142,10 +151,12 @@ const TUTORIAL_STEPS = [
         saveState();
         drawRoom();
       }
+      RULES.tutorial.houseGifts.forEach((type) => placeFurniture(type));   // and a lamp and an easel
       playSound("pop");
-      notify("🎁 " + tutorialGuide().name + " gave you a " + RULES.crafting.recipes[gift].name + " for your room.");
+      const names = [gift, ...RULES.tutorial.houseGifts].map((type) => RULES.crafting.recipes[type].name);
+      notify("🎁 " + tutorialGuide().name + " gave you: " + names.join(", ") + ".");
     },
-    text: () => `Nice to meet you, <b>${escapeHtml(state.name)}</b>! I brought you a little housewarming gift: a <b>plant</b> for your room. Let me show you around, it only takes a few minutes.` },
+    text: () => `Nice to meet you, <b>${escapeHtml(state.name)}</b>! I brought you some housewarming gifts: a <b>plant</b>, a <b>lamp</b> and an <b>easel</b> 🎁 Let me show you around, it only takes a few minutes. Just follow my <b>red arrow</b>!` },
   { id: "door",
     text: () => currentScene === "yard"
       ? "Everything you make needs materials, and materials come from the city. Click the <b>bus stop</b> to go out."
@@ -159,6 +170,7 @@ const TUTORIAL_STEPS = [
     target: tripTarget,
     done: () => state.activity && state.activity.type === "gather" },
   { id: "away",
+    enter: () => closeOutside(),   // outside.js: the lock would keep the bus stop window open
     text: () => canPlayMinigame()
       ? "Off you go! While you wait, click <b>Help out</b> for a quick game: playing well brings back more!"
       : "The card at the bottom shows the time left. Your home keeps working while you're out.",
@@ -166,10 +178,10 @@ const TUTORIAL_STEPS = [
     done: () => !state.activity && reportsClosed() },
   { id: "craft",
     enter: () => giveTutorialGift(RULES.tutorial.gift),
-    text: () => "Welcome back! I put some cloth in your bag 🎁. Let's decorate: open your <b>phone</b>, then <b>Craft</b>, and make a <b>Band poster</b> (in <b>" + RULES.crafting.recipes.poster.section + "</b>).",
+    text: () => "Welcome back! I put some cloth in your bag 🎁. Furniture makes your home cozier, and some pieces even <b>earn things for you</b>. Let's make one: open your <b>phone</b>, then <b>Craft</b>, and make a <b>Band poster</b> (in <b>" + RULES.crafting.recipes.poster.section + "</b>).",
     target: craftTarget,
     done: () => state.activity && state.activity.type === "craft" },
-  { id: "crafting",
+  { id: "crafting", wait: true,
     text: () => "Hear that hammer? Crafting takes a little while. Your first one is quick!",
     target: () => "#activity-card",
     done: () => !state.activity && reportsClosed() },
@@ -184,7 +196,8 @@ const TUTORIAL_STEPS = [
     },
     target: studyTarget,
     done: () => state.activity && state.activity.type === "study" },
-  { id: "studying",
+  { id: "studying", wait: true,
+    enter: () => closeComputer(),  // computer.js: same, the computer window
     text: () => "Studying... Every level of a skill opens new furniture to craft.",
     target: () => "#activity-card",
     done: () => !state.activity && reportsClosed() },
@@ -196,13 +209,13 @@ const TUTORIAL_STEPS = [
     },
     target: () => craftTarget(RULES.tutorial.secondCraft),
     done: () => state.activity && state.activity.type === "craft" },
-  { id: "crafting2",
-    text: () => "Three pieces of furniture on your first day. Your home is coming together!",
+  { id: "crafting2", wait: true,
+    text: () => "Six pieces of furniture on your first day. Your home is coming together!",
     target: () => "#activity-card",
     done: () => !state.activity && reportsClosed() },
   { id: "comfort", next: "Got it",
     enter: () => closePhoneIfOpen(),
-    text: () => "Every new piece of furniture adds <b>Comfort</b> (up here). More comfort = your home makes more while you're away.",
+    text: () => "Why furniture? Two reasons! Every piece adds <b>Comfort</b> (up here): more comfort = your home makes <b>more</b> while you're away. And many pieces <b>make things</b> by themselves. Let me show you!",
     target: () => "#comfort" },
   { id: "home",
     text: () => "Your home makes things for you, even when you're offline. Open <b>My Home</b> to see them.",
@@ -218,6 +231,14 @@ const TUTORIAL_STEPS = [
     target: () => (appTarget("myhome") || "[data-home-collect]"),
     // Done after ONE collect (the playtest: the crate refills every second, so "empty" never lasted)
     done: () => lastHomeCollect > 0 && reportsClosed() },
+  // Playtest 2b: "Ana told us to craft furniture, but we didn't know what furniture is FOR"
+  { id: "furniture",
+    text: () => "Where does it all come from? Your <b>furniture</b>! Open the <b>Furniture</b> tab.",
+    target: () => (appTarget("myhome") || '[data-home-tab="Furniture"]'),
+    done: () => openAppId === "myhome" && appSection === "Furniture" },
+  { id: "furnitureExplain", next: "Now I get it!",
+    text: () => "Here's everything you own and what it gives you. The <b>desk</b> makes gold, the <b>plant</b> makes herbs, the <b>easel</b> sells paintings... even while you're offline! At the bottom: what <b>nothing makes yet</b>, and which furniture would.",
+    target: () => "#home-makes" },
   { id: "friend",
     enter: () => {
       state.welcomed = true;   // messages.js: Ana's request IS the welcome (no second one)
@@ -231,7 +252,7 @@ const TUTORIAL_STEPS = [
     text: () => `Yay, we're friends! If you ever have a question about the game, <b>message me</b>: I know every corner of this town. Open <b>Messages</b> and click my name.`,
     target: () => messageTarget(tutorialGuide().id),
     done: () => openAppId === "messages" && appSection === "dm:" + tutorialGuide().id },
-  { id: "ask", next: "Maybe later",
+  { id: "ask", next: "Maybe later", allow: ["[data-dm-send]"],
     text: () => `Try it: ask me something, like <i>"how do I get blueprints?"</i>. And the <b>Chat</b> tab is for the whole street: neighbors love to help too!`,
     target: () => messageTarget(tutorialGuide().id),
     done: () => conversation(tutorialGuide().id).some((m) => m.from === "me") },
@@ -243,14 +264,21 @@ const TUTORIAL_STEPS = [
     target: () => appTarget("quests"),
     done: () => openAppId === "quests" },
   { id: "bye", next: "Thanks!",
-    text: () => `That's it for now! Work at your <b>computer</b> for gold, go on trips, craft, and level up: every level opens something new, and I'll tell you about each one. Here are ${RULES.tutorial.reward.gold} gold for your next piece. I'm one message away 💛` },
+    enter: () => {
+      closePhoneIfOpen();
+      placeFurniture(RULES.tutorial.byeGift);   // one more piece, so the room feels lived in
+      playSound("pop");
+    },
+    text: () => `That's it for now! Here's a comfy <b>${RULES.crafting.recipes[RULES.tutorial.byeGift].name}</b> and ${RULES.tutorial.reward.gold} gold 🎁 Work at your <b>computer</b> for gold, go on trips, craft and level up: every level opens something new, and I'll show you each one. (Want to explore alone? The 💡 at the top turns my tips off.) I'm one message away 💛`,
+    target: () => "#tips-button" },
 ];
 
 // ---------------------------------------------------------
 // ANA'S TIPS (2026-12-12): after the first day, Ana keeps helping.
 // A "chapter" starts by itself when its moment comes (your first request
-// done, a new feature opened...) and uses the same bubble and ring.
-// Tips never block the game: "Skip tip" ends one any time.
+// done, a new feature opened...) and uses the same bubble, ring and arrow.
+// Playtest 2b: a tip locks the game like the first day (a few clicks);
+// the 💡 button at the top turns tips off (and ends the one running).
 //   state.tutorial.tip  -> { chapter, step } running now, or null
 //   state.tutorial.seen -> chapters already told (each one only once)
 // The chapters live in ana-tips.js (ANA_CHAPTERS).
@@ -354,7 +382,7 @@ function endTip() {
   const tip = state.tutorial.tip;
   if (tip && !state.tutorial.seen.includes(tip.chapter)) state.tutorial.seen.push(tip.chapter);
   state.tutorial.tip = null;
-  state.tutorial.nextTipAt = Date.now() + RULES.tutorial.tipGapHours * RULES.secondsPerGameHour * 1000;   // a break between tips
+  state.tutorial.nextTipAt = Date.now() + RULES.tutorial.tipGapSeconds * 1000;   // a short break between tips
   saveState();
   drawTutorial();
 }
@@ -362,7 +390,7 @@ function endTip() {
 // Is there a tip waiting to start? The first one in ANA_CHAPTERS order whose moment came.
 function checkTips() {
   if (state.tutorial.step !== "done" || state.tutorial.tip || !state.tutorial.tips) return;
-  if (Date.now() < state.tutorial.nextTipAt || questDay() < state.tutorial.quietUntilDay) return;   // a break, or "Quiet for today"
+  if (Date.now() < state.tutorial.nextTipAt) return;   // a short break between two tips
   if (DEV_MODE && state.devUnlockAll) return;   // "Unlock everything" would start them all
   const id = Object.keys(ANA_CHAPTERS).find((chapter) => !state.tutorial.seen.includes(chapter) && ANA_CHAPTERS[chapter].when());
   if (id) startTip(id);
@@ -403,9 +431,8 @@ function drawTutorial() {
         <input id="tutorial-name" maxlength="${RULES.playerName.maxLength}" placeholder="Your name" autocomplete="off" aria-label="Your name">
         <button class="craft-button" data-tutorial-name>That's me!</button></div>` : ""}
       <div class="tutorial-buttons">
-        <button class="tutorial-skip" data-tutorial-skip>${state.tutorial.step === "done" ? "Skip tip" : "Skip tutorial"}</button>
-        ${state.tutorial.step === "done" ? `<button class="tutorial-skip" data-tutorial-quiet title="No more tips until tomorrow (game day)">🔕 Quiet for today</button>` : ""}
-        ${step.next ? `<button class="craft-button" data-tutorial-next>${step.next}</button>` : ""}
+        ${step.next ? `<button class="craft-button" data-tutorial-next>${step.next}</button>`
+          : step.ask ? "" : `<span class="small tutorial-hint">👉 Follow the red arrow</span>`}
       </div>
     </div>`;
   if (box.dataset.lastHtml !== html) {   // only redraw if something changed (clicks stay safe)
@@ -430,8 +457,11 @@ function placeTutorialRing(selector) {
   if (target && target !== lastRingTarget) target.scrollIntoView({ block: "nearest" });
   lastRingTarget = target;
   const box = target ? target.getBoundingClientRect() : null;
+  const arrow = document.getElementById("tutorial-arrow");
   if (!box || box.width === 0) {
     ring.hidden = true;
+    arrow.hidden = true;
+    if (!box || box.width === 0) lastRingTarget = null;   // not on screen: the lock doesn't wait for it
     return;
   }
   ring.hidden = false;
@@ -439,6 +469,93 @@ function placeTutorialRing(selector) {
   ring.style.top = box.top - 6 + "px";
   ring.style.width = box.width + 12 + "px";
   ring.style.height = box.height + 12 + "px";
+  // The red arrow: above the thing, pointing down (below it, pointing up, near the top of the screen)
+  const below = box.top < 64;
+  arrow.hidden = false;
+  arrow.classList.toggle("up", below);
+  arrow.style.left = Math.max(4, Math.min(window.innerWidth - 48, box.left + box.width / 2 - 22)) + "px";
+  arrow.style.top = (below ? box.bottom + 8 : box.top - 62) + "px";
+}
+
+// ---------------------------------------------------------
+// THE LOCK (playtest 2b): while Ana talks, only her bubble and the thing
+// she points at work. Every other click or key does nothing, and the arrow
+// wiggles ("over here!"). Always open: reports, the trip mini-game, the
+// dev panel, and (during a tip) the 💡 button to turn tips off.
+// Safety: if the thing she points at isn't on screen, nothing is locked,
+// so a player can never get stuck.
+//   step.wait  -> a waiting step: the ring shows the timer, nothing to click
+//   step.allow -> more things you may click in that step (CSS selectors)
+// ---------------------------------------------------------
+const LOCK_ALWAYS_OPEN = ["#tutorial", "#report-popup", "#event-popup", "#minigame-popup", "#dev-panel"];
+
+function tutorialLocked() {
+  const step = tutorialStep();
+  if (!step) return false;
+  if (state.tutorial.step === "done" && !state.tutorial.tips) return false;   // tips off
+  if (!reportsClosed()) return true;                      // a report first (only it can be clicked)
+  if (step.next || step.ask || step.wait) return true;    // a button in the bubble, or just waiting
+  return !!lastRingTarget;                                // the thing to click is on screen
+}
+
+function clickAllowed(element) {
+  if (!(element instanceof Element)) return true;
+  const step = tutorialStep();
+  if (lastRingTarget && !step.wait && lastRingTarget.contains(element)) return true;
+  const open = [...LOCK_ALWAYS_OPEN, ...(step.allow || [])];
+  if (state.tutorial.step === "done") open.push("#tips-button");   // a tip: you can turn tips off
+  return open.some((selector) => element.closest(selector));
+}
+
+// A blocked click: the arrow and Ana's bubble wiggle
+let lastNudge = 0;
+function nudgeTutorial() {
+  if (Date.now() - lastNudge < 700) return;
+  lastNudge = Date.now();
+  for (const id of ["tutorial-arrow", "tutorial"]) {
+    const el = document.getElementById(id);
+    el.classList.remove("nudge");
+    void el.offsetWidth;                                 // restart the animation
+    el.classList.add("nudge");
+  }
+}
+
+function setupTutorialLock() {
+  // "capture" on window: we see the click BEFORE anything else in the game does
+  const block = (event) => {
+    if (!state.tutorial || !tutorialLocked() || clickAllowed(event.target)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.type === "pointerdown") nudgeTutorial();
+  };
+  for (const type of ["pointerdown", "mousedown", "mouseup", "click", "dblclick", "contextmenu", "touchstart"]) {
+    window.addEventListener(type, block, { capture: true, passive: false });
+  }
+  window.addEventListener("keydown", block, { capture: true });   // no WASD, Esc or shortcuts either
+}
+
+// ---------------------------------------------------------
+// The 💡 button at the top: Ana's tips on or off (everybody starts with them on)
+// ---------------------------------------------------------
+function updateTipsButton() {
+  const button = document.getElementById("tips-button");
+  if (!button) return;
+  button.hidden = state.tutorial.step !== "done";          // the first day can't be turned off
+  button.innerHTML = pixelIcon(state.tutorial.tips ? "tips" : "tipsOff");
+  button.classList.toggle("off", !state.tutorial.tips);
+  button.title = state.tutorial.tips ? "Ana's tips: on" : "Ana's tips: off";
+}
+
+function toggleTips() {
+  if (state.tutorial.step !== "done") return;
+  state.tutorial.tips = !state.tutorial.tips;
+  if (!state.tutorial.tips && state.tutorial.tip) endTip();   // the tip running now ends
+  state.tutorial.nextTipAt = 0;
+  saveState();
+  showMessage(state.tutorial.tips ? "💡 Ana's tips are on: she'll show you every new thing."
+    : "💡 Ana's tips are off. Turn them on again any time!");
+  updateTipsButton();
+  drawTutorial();
 }
 
 // 4 times a second: did you do the step? Where's the thing to click now? A tip to start?
@@ -447,6 +564,7 @@ function tutorialTick() {
   if (step && step.done && reportsClosed() && step.done()) return nextTutorialStep();
   if (!step && reportsClosed()) checkTips();
   drawTutorial();
+  updateTipsButton();             // the 💡 button shows once the first day is over
 }
 
 // ---------------------------------------------------------
@@ -471,7 +589,6 @@ function setupTutorial() {
   t.quest = t.quest === true;   // your first daily request is done (quests.js)
   if (typeof t.tips !== "boolean") t.tips = true;
   t.nextTipAt = Number.isFinite(t.nextTipAt) ? t.nextTipAt : 0;             // the break between tips
-  t.quietUntilDay = Number.isInteger(t.quietUntilDay) ? t.quietUntilDay : 0;   // "Quiet for today"
   saveState();
 
   const box = document.createElement("div");
@@ -482,19 +599,22 @@ function setupTutorial() {
   ring.id = "tutorial-ring";
   ring.hidden = true;
   document.body.appendChild(ring);
+  // The red arrow (a little pixel drawing: an SVG made of plain shapes)
+  const arrow = document.createElement("div");
+  arrow.id = "tutorial-arrow";
+  arrow.hidden = true;
+  arrow.innerHTML = `<svg viewBox="0 0 12 14" width="44" height="52" shape-rendering="crispEdges" aria-hidden="true">
+    <polygon points="4,1 8,1 8,7 11,7 6,13 1,7 4,7" fill="#e5484d" stroke="#7a1f2b" stroke-width="1" stroke-linejoin="round"/>
+    <rect x="5" y="2" width="1" height="4" fill="#ff9da1"/></svg>`;
+  document.body.appendChild(arrow);
+  setupTutorialLock();
+  const tipsButton = document.getElementById("tips-button");
+  if (tipsButton) tipsButton.addEventListener("click", toggleTips);
+  updateTipsButton();
 
   box.addEventListener("click", (event) => {
     if (event.target.closest("[data-tutorial-next]")) nextTutorialStep();
     if (event.target.closest("[data-tutorial-name]")) saveTutorialName();
-    if (event.target.closest("[data-tutorial-quiet]")) {   // no tips until the next game day
-      state.tutorial.quietUntilDay = questDay() + 1;
-      endTip();
-      showMessage("🔕 " + tutorialGuide().name + " will be quiet until tomorrow. Ask her anything in Messages!");
-    }
-    if (event.target.closest("[data-tutorial-skip]")) {
-      if (state.tutorial.step !== "done") endTutorial(false);
-      else endTip();
-    }
   });
   box.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && event.target.id === "tutorial-name") saveTutorialName();

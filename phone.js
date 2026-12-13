@@ -49,7 +49,7 @@ const PHONE_APPS = [
   { id: "porch",    name: "Porch",    icon: "🏮", tabs: [
     { id: "needs",   name: "💌 Needs",   draw: () => drawPorchNeeds(),
       badge: () => redBadge(onFriendStreet() ? fillableRequests() : 0) },
-    { id: "friends", name: "👥 Friends", draw: () => drawPorchFriends() },
+    { id: "friends", name: "👥 Friends", draw: () => drawPorchFriends(), badge: () => redBadge(realFriendBadge()) },
   ] },
   { id: "messages", name: "Messages", icon: "✉️", tabs: [
     { id: "Inbox",    name: "Inbox",    draw: () => drawMessagesApp("Inbox"),          // messages.js
@@ -167,6 +167,7 @@ function setupPhone() {
     chatPhoneClick(event);                                                  // chat.js
     messagesClick(event);                                                   // messages.js
     friendsClick(event);                                                    // friends.js
+    if (openAppId === "friends") realFriendsClick(event);                   // real-friends.js: real players in Find people
     petsClick(event);                                                       // pets.js
     homeClick(event);                                                       // home.js
     houseClick(event);                                                      // house.js: build rooms
@@ -529,6 +530,7 @@ function drawCraftApp() {
         <button class="craft-button" data-craft="${id}" ${reason ? "disabled" : ""}>
           ${reason || "Craft"}
         </button>
+        ${reason ? missingHelpHtml(id) : ""}
         ${hireButtonHtml(id)}
       </div>`;
   }

@@ -40,7 +40,8 @@ function drawMyAskStatus() {
 // 🏡 Friends
 // ---------------------------------------------------------
 function drawPorchFriends() {
-  if (!onFriendStreet()) return drawPorchNoStreet();
+  // Friends from anywhere first (real-friends.js), then your street
+  if (!onFriendStreet()) return drawRealFriends() + (realFriendsOn() ? "<h3>🏘️ Your street</h3>" : "") + drawPorchNoStreet();
   const rows = street.friends.map((f) => {
     const likes = friendLikes(f);   // street-social.js: { likes, liked } (liked = today)
     return `
@@ -58,7 +59,8 @@ function drawPorchFriends() {
         </div>
       </div>`;
   }).join("");
-  return `
+  return drawRealFriends() + `
+    <h3>🏘️ Your street</h3>
     <p class="small">Your street's code: <b>${escapeHtml(street.code)}</b>
       <button class="link-button" data-porch="copy">Copy invite</button></p>
     ${rows || `<p class="small">Nobody else lives here yet. Send the code to a friend: they type it in the ☁️ cloud menu.</p>`}`;
@@ -78,6 +80,7 @@ function drawPorchNoStreet() {
 // ---------------------------------------------------------
 function porchClick(event) {
   friendRequestsClick(event);   // street-requests.js: "Bring it"
+  realFriendsClick(event);      // real-friends.js: add, accept, visit...
   const button = event.target.closest("[data-porch]");
   const visit = event.target.closest("[data-porch-visit]");
   const like = event.target.closest("[data-porch-like]");
@@ -105,7 +108,7 @@ function porchClick(event) {
 function updatePorchBadge() {
   const icon = document.querySelector('.app-icon[data-app="porch"] .badge');
   if (!icon) return;
-  const n = onFriendStreet() ? fillableRequests() : 0;
+  const n = (onFriendStreet() ? fillableRequests() : 0) + realFriendBadge();   // + friend requests (real-friends.js)
   icon.textContent = n;
   icon.hidden = n === 0;
 }

@@ -70,7 +70,9 @@ async function checkNewLikes() {
     const name = friend ? friend.name : "A neighbor";
     notify(name + " liked your house!");                   // notifications.js (escapes the text)
     smallToasts.push({ icon: "heart", text: name + " liked your house!" });   // a little toast on screen too (below)
-    state.likesSeenAt = Math.max(state.likesSeenAt || 0, Date.parse(like.created_at) || 0);
+    // +1: the server keeps MICROseconds (…:00.123456), the browser only milliseconds (…:00.123).
+    // Without it, "after .123" still matched this same like, so it popped up again forever (playtest).
+    state.likesSeenAt = Math.max(state.likesSeenAt || 0, (Date.parse(like.created_at) || 0) + 1);
   }
   if (likes.length) saveState();
 }

@@ -22,6 +22,9 @@ let editingLayout = false;
 //   { item, el, grabX, grabY }  grab = where you grabbed it, from its corner
 let drag = null;
 
+// The piece you touched last in edit mode: it shows the "↔" turn button (room.js)
+let pickedId = null;
+
 // Where things can go, in world pixels (the room is 640 × 400)
 const WALL_TOP = 10;      // wall things: below the ceiling trim...
 const WALL_BOTTOM = 118;  // ...and above the baseboard
@@ -104,7 +107,7 @@ function toggleEditLayout() {
   if (!editingLayout && currentScene === "yard") state.newLooks = state.newLooks.filter((key) => !key.startsWith("house:") && !key.startsWith("paint:"));
   updateNewDots();
   showMessage(editingLayout
-    ? "Drag things to move them. Pick colors at the top. Click the check button when you're done."
+    ? "Drag things to move them, ↔ turns them around. Pick colors at the top. Click the check button when you're done."
     : "Layout saved!");
 
   if (editingLayout) {
@@ -131,6 +134,21 @@ function startDrag(event) {
   if (!el) return;
 
   const item = sceneObjects().find((obj) => obj.id === el.id);   // scenes.js
+  // The "↔" button: turn it to face the other way (playtest 2: "a button to rotate").
+  // Pixel art can't turn 90°, so it's a mirror, like most cozy pixel games.
+  if (event.target.closest(".flip-button")) {
+    item.flip = !item.flip;
+    saveState();
+    drawRoom();
+    event.preventDefault();
+    return;
+  }
+  pickedId = item.id;
+  document.querySelectorAll(".object.picked").forEach((other) => { if (other !== el) { other.classList.remove("picked"); other.querySelector(".flip-button")?.remove(); } });
+  if (!el.querySelector(".flip-button")) {
+    el.classList.add("picked");
+    el.insertAdjacentHTML("beforeend", `<span class="flip-button" role="button" title="Turn it around">↔</span>`);
+  }
   const point = toWorld(event);
   drag = { item, el, grabX: point.x - item.x, grabY: point.y - item.y };
 
