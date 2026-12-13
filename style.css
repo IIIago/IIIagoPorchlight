@@ -2659,3 +2659,32 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 @media (prefers-reduced-motion: reduce) {
   .status-dot.online, .emote-bubble { animation: none; }
 }
+
+/* =========================================================
+   The owner's panel (admin.js): like the gift window, but wider
+   ========================================================= */
+#admin-panel {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(520px, 94vw);
+  max-height: 86vh;
+  overflow-y: auto;
+  border: 15px solid transparent;
+  border-image: var(--px-panel) 5 fill / 15px;
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
+  color: #4a2c17;
+  z-index: 950;
+}
+#admin-panel[hidden] { display: none; }
+#admin-panel .popup-top { display: flex; justify-content: space-between; align-items: center; }
+#admin-panel h3 { margin: 10px 0 4px; }
+.admin-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.admin-form label { display: flex; flex-direction: column; font-size: 12px; gap: 2px; }
+.admin-form input, .admin-form select { font: inherit; padding: 3px; }
+.admin-form button { grid-column: 1 / -1; }
+.admin-players { max-height: 220px; overflow-y: auto; }
+.admin-players table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.admin-players th, .admin-players td { text-align: left; padding: 3px 4px; border-bottom: 1px solid #e3c79a; }
+.account-admin { margin-top: 8px; width: 100%; background: #ffe7a8; }

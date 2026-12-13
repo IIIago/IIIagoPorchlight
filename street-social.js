@@ -81,6 +81,7 @@ async function checkNewLikes() {
 // Is this a gift we accept? (the server can't know our materials: we check)
 // (A delivery, what a friend brought for your request, can be bigger: up to maxRequestAmount.)
 function isGoodGift(gift) {
+  if (gift && gift.kind === "admin") return isGoodAdminGift(gift);   // admin.js: from the game owner (gold too)
   const most = gift && gift.kind === "delivery" ? RULES.online.maxRequestAmount : RULES.online.maxGiftAmount;
   return !!gift && Object.hasOwn(RULES.startingResources, gift.item)
     && Number.isInteger(gift.amount) && gift.amount >= 1 && gift.amount <= most;
@@ -108,7 +109,8 @@ function cleanMailbox(list) {
   return list.filter((g) => isGoodGift(g) && typeof g.from === "string")
     .map((g) => ({ from: g.from.slice(0, RULES.playerName.maxLength), item: g.item, amount: g.amount,
       note: Number.isInteger(g.note) && g.note >= 0 && g.note < RULES.online.giftNotes.length ? g.note : 0,
-      ...(g.kind === "delivery" ? { kind: "delivery" } : {}) }))
+      ...(g.kind === "delivery" ? { kind: "delivery" } : {}),
+      ...(g.kind === "admin" ? { kind: "admin", message: String(g.message || "").slice(0, RULES.online.adminMessageLength) } : {}) }))
     .slice(-RULES.online.mailboxKept);
 }
 
@@ -140,7 +142,8 @@ function showGiftToast() {
     <div class="toast-present">${pixelIcon("gift")}</div>
     <div class="toast-text"><b class="toast-title"></b><small class="toast-more"></small></div>
     <button type="button" class="craft-button" data-toast-open>Open</button>`;
-  toast.querySelector(".toast-title").textContent = gift.from + (gift.kind === "delivery" ? " brought what you asked for!" : " sent you a gift!");   // a name: text only
+  toast.querySelector(".toast-title").textContent = gift.kind === "admin" ? "🏮 A gift from the Porchlight team!"
+    : gift.from + (gift.kind === "delivery" ? " brought what you asked for!" : " sent you a gift!");   // a name: text only
   toast.querySelector(".toast-more").textContent = more ? "and " + more + " more waiting" : "Click to unwrap it";
   toast.hidden = false;
   playSound("jingle");
@@ -151,7 +154,8 @@ function openGiftToast() {
   const toast = document.getElementById("gift-toast");
   if (!toast.classList.contains("wrapped") || !state.mailbox.length) return;
   const gift = state.mailbox.shift();
-  addResource(gift.item, gift.amount);                     // state.js: NOW it's yours
+  if (gift.item === "gold") addGold(gift.amount);           // only the owner's gifts can be gold
+  else addResource(gift.item, gift.amount);                // state.js: NOW it's yours
   saveState();
   toast.classList.remove("wrapped");
   toast.classList.add("opening");                          // style.css: shake, then burst
@@ -160,8 +164,9 @@ function openGiftToast() {
     toast.classList.replace("opening", "opened");
     toast.innerHTML = `
       <div class="toast-present">${pixelIcon(gift.item, "big")}</div>
-      <div class="toast-text"><b>+${gift.amount} ${thingName(gift.item)}</b><small class="toast-note"></small></div>`;
-    const note = gift.kind === "delivery" ? "Here you go, neighbor!" : RULES.online.giftNotes[gift.note];
+      <div class="toast-text"><b>+${gift.amount} ${gift.item === "gold" ? "gold" : thingName(gift.item)}</b><small class="toast-note"></small></div>`;
+    const note = gift.kind === "admin" ? (gift.message || "Thanks for playing!")
+      : gift.kind === "delivery" ? "Here you go, neighbor!" : RULES.online.giftNotes[gift.note];
     toast.querySelector(".toast-note").textContent = gift.from + ": \"" + note + "\"";
     sparkleAround(toast.querySelector(".toast-present"));  // juice.js
     playSound("reward");

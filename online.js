@@ -32,6 +32,7 @@ let online = {
   busy: false,
   status: "",           // a short line in the panel ("Wrong password", ...)
   choice: null,         // the cloud save waiting for the player to choose (see askWhichGame)
+  isAdmin: false,       // the game owner (the SERVER says so: supabase/06-admin.sql). Only shows the panel.
 };
 
 // ---------------------------------------------------------
@@ -102,13 +103,20 @@ function makeSupabaseBackend(config) {
         leave: () => client.removeChannel(channel),
       };
     },
+    // The owner's panel (supabase/06-admin.sql): the SERVER checks who is an admin
+    async isAdmin() { return check(await client.rpc("is_admin")) === true; },
+    async adminPlayers() { return check(await client.rpc("admin_players")); },
+    async adminSendGift(target, item, amount, message) {
+      return check(await client.rpc("admin_send_gift", { target, gift_item: item, gift_amount: amount, gift_message: message }));
+    },
+    async claimAdminGifts() { return check(await client.rpc("claim_admin_gifts")); },
   };
 }
 
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   const now = () => new Date(Date.now() + fake.clockOffset).toISOString();
   const sameStreet = (other) => { const a = fake.profiles[me()], b = fake.profiles[other]; return !!(a && b && a.street && a.street === b.street); };
@@ -239,6 +247,26 @@ function makeFakeBackend() {
         leave: async () => { mine.left = true; },
       };
     },
+    // The owner's panel: the same rules as supabase/06-admin.sql (tests put ids in fake.admins)
+    async isAdmin() { return fake.admins.includes(me()); },
+    async adminPlayers() {
+      if (!fake.admins.includes(me())) throw new Error("Only the game owner can do that");
+      return Object.entries(fake.users).map(([email, u]) => ({ user_id: u.id, email,
+        name: fake.profiles[u.id]?.snapshot?.name || null, street: fake.profiles[u.id]?.street || null,
+        last_played: fake.saves[u.id]?.updated_at || null }));
+    },
+    async adminSendGift(target, item, amount, message) {
+      if (!fake.admins.includes(me())) throw new Error("Only the game owner can do that");
+      if (!/^[a-z]{1,20}$/.test(item) || !(amount >= 1 && amount <= 100000) || String(message).length > 200) throw new Error("check constraint");
+      const to = target === null ? Object.values(fake.users).map((u) => u.id) : [target];
+      for (const id of to) fake.adminGifts.push({ id: fake.adminGifts.length + 1, to_user: id, item, amount, message: message || "", claimed: false });
+      return to.length;
+    },
+    async claimAdminGifts() {
+      const mine = fake.adminGifts.filter((g) => g.to_user === me() && !g.claimed);
+      mine.forEach((g) => { g.claimed = true; });
+      return mine.map(({ id, item, amount, message }) => ({ id, item, amount, message }));
+    },
   };
 }
 
@@ -274,6 +302,8 @@ async function onlineSignOut() {
   await uploadSave(false);   // the last changes first
   await online.backend.signOut();
   online.user = null;
+  online.isAdmin = false;                // admin.js: the owner's panel goes away too
+  document.getElementById("admin-panel").hidden = true;
   street.code = null;
   setFriends([]);                       // real-neighbors.js: friends' houses go back to the made-up neighbors
   online.status = "Signed out. You can keep playing on this device.";
@@ -286,6 +316,8 @@ async function onlineSignOut() {
 async function afterSignIn(user) {
   online.user = user;
   online.clockOffset = (await online.backend.serverTime()) - Date.now();
+  checkAdmin();         // admin.js: the game owner? (the server decides) Then the owner's panel button
+  checkAdminGifts();    // admin.js: gifts from the Porchlight team
   const cloud = await online.backend.loadSave();
   online.status = "";
   updateAccountButton();
@@ -402,7 +434,8 @@ function drawAccountPanel() {
       <p class="small">Your game is saved online every ${CLOUD_SAVE_SECONDS} seconds. Last save: <span class="account-ago"></span></p>
       <div class="account-street"></div>
       <p class="account-status small"></p>
-      <div class="account-buttons"><button type="button" data-account="save">Save now</button><button type="button" data-account="signout">Sign out</button></div>`;
+      <div class="account-buttons"><button type="button" data-account="save">Save now</button><button type="button" data-account="signout">Sign out</button></div>
+      ${online.isAdmin ? `<button type="button" class="account-admin" data-account="admin">🛠 Owner panel</button>` : ""}`;
     panel.querySelector(".account-email").textContent = online.user.email;
     panel.querySelector(".account-ago").textContent = ago;
     drawStreetBox(panel.querySelector(".account-street"));   // real-neighbors.js
@@ -485,6 +518,7 @@ async function setupOnline() {
     if (action === "copycode") copyStreetCode();
     if (action === "usecloud") loadCloudGame(online.choice);
     if (action === "usedevice") claimThisGame().then(() => { panel.hidden = true; });
+    if (action === "admin") { panel.hidden = true; openAdminPanel(); }   // admin.js
   });
 
   setInterval(() => uploadSave(false), CLOUD_SAVE_SECONDS * 1000);

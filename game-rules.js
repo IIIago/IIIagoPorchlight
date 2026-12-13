@@ -63,6 +63,9 @@ const RULES = {
     emoteCooldownSeconds: 2,   // one emote every 2 seconds at most
     liveSendMs: 500,           // send our position at most twice a second (only while a friend is with you)
     knockMinutes: 5,           // "Maya is visiting your yard!" at most once per 5 minutes per friend
+    // The owner's gifts (admin.js, supabase/06-admin.sql has the same limits): gold or a material
+    adminMaxAmount: 100000,    // the most in one gift
+    adminMessageLength: 200,   // the owner's message (shown as TEXT)
   },
 
   // How many REAL seconds one GAME hour lasts.

@@ -1393,6 +1393,11 @@ rest, so the street never feels empty.
       counts messages). Live messages are only for show: never gold or items. Invite link: Porch >
       "Copy invite" = the game's address + ?street=CODE; opening it shows "A friend invited you" on the
       title screen and moves you onto that street after you sign in. LAUNCH.md = the steps to go live.
+  Owner panel. **Done 2026-12-12** (admin.js, supabase/06-admin.sql): the game owner (a row in the
+      `admins` table, added by hand in Supabase) gets a "🛠 Owner panel" button in the account panel: the
+      list of players (name, email, street, last played) and a form to send gold or a material, with a
+      message, to one player or to everyone. The SERVER checks you're an owner (a player can't open it by
+      editing the page). Gifts wait in `admin_gifts` and pop up as "🏮 A gift from the Porchlight team!".
   Not in F8: live chat, elections, taxes, the Market (they stay with made-up neighbors for this test).
 - **Security:** the game's key is public by design; the secret key and database password never go in the code
   (online.js refuses a secret key). Each player can only touch their own rows. Player text is shown as text.
