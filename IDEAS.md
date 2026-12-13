@@ -1534,6 +1534,12 @@ Feedback from the first live run of 2b, and the new ending:
     to it (its real edge is measured, so she never covers it).
   - **Lost clicks:** the phone redraws its buttons when numbers change (the crate fills every second), so
     the lock now accepts any copy of the button Ana points at. A button you scrolled away comes back.
+  - **Scrolled lists:** when the button Ana wants is scrolled out of the phone's list, the ring hides and
+    the arrow waits INSIDE the list's edge, pointing up or down ("scroll this way"). The list is never
+    scrolled for you, and a finger can scroll the phone during the tutorial.
+  - **Any pen:** at the Adoption Center Ana points at the pen under your mouse (cats, fish, parrots...).
+  - **Ana's goodbye** (with the 💡 tips button) comes after her LAST tip of the first day (the
+    `farewell` chapter, last in ANA_CHAPTERS), not right after the leaves.
   - Names with a number ("tes2") no longer leave Ana's lines in English; "Perfect run: +1 silk too!" is
     "Rodada perfeita: +1 seda!" (no "também").
 

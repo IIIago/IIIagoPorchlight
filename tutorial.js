@@ -177,6 +177,14 @@ function quickVisitTarget() {
 
 const guideLeavesLeft = () => leafPlace(tutorialGuide().id).leaves.length;   // leaves.js
 
+// The Adoption Center: Ana points at the pen under your mouse (any pen works, not only the dogs)
+let hoveredPen = null;   // its data-hotspot, e.g. "Adopt: Cats"
+function penTarget() {
+  if (currentScene !== "shelter") return null;
+  const pen = hoveredPen && document.querySelector(`.hotspot[data-hotspot="${CSS.escape(hoveredPen)}"]`);
+  return pen ? `.hotspot[data-hotspot="${CSS.escape(hoveredPen)}"]` : '.hotspot[data-hotspot^="Adopt:"]';
+}
+
 // A leaf you can really click: nothing on top of it (a button, the chat, Ana's own bubble).
 // Bug fix (playtest 2c): the arrow pointed at a leaf hidden behind a fountain and the tour got stuck.
 // Things INSIDE the scene on top of a leaf don't matter (leaves.js: a leaf always wins the click),
@@ -413,8 +421,8 @@ const TUTORIAL_STEPS = [
     done: () => quickVisits > 0 },   // neighbors.js
   { id: "bye", next: "Thanks!",
     enter: () => closePhoneIfOpen(),
-    text: () => `That's my tour! Here's ${RULES.tutorial.reward.gold} gold too 🎁 Trips, crafting, requests on the <b>Board</b> (finish one and I'll have another gift!): every level opens something new, and I'll show you each one. (Want to explore alone? The 💡 at the top turns my tips off.) I'm one message away 💛`,
-    target: () => "#tips-button" },
+    // (her real goodbye, with the 💡 button, comes after her last tip: ANA_CHAPTERS.farewell)
+    text: () => `That's my tour! Thanks for helping with my leaves 🍂 Here's ${RULES.tutorial.reward.gold} gold too 🎁 Requests on the <b>Board</b> are a great way to earn more (finish one and I'll have another gift!). And every level opens something new...` },
 ];
 
 // ---------------------------------------------------------
@@ -607,15 +615,19 @@ function clickStep() {
   return !!step && !step.next && !step.wait;
 }
 
-// Is the element (partly) hidden by scrolling, in the list that scrolls around it?
+// Is the element hidden by scrolling, in the list that scrolls around it (the phone's screen)?
+// Returns { list, way: "up" | "down" } (scroll that way to find it), or null if you can see it.
 function scrolledAway(el) {
-  for (let box = el.parentElement; box && box !== document.body; box = box.parentElement) {
-    const scroll = getComputedStyle(box).overflowY;
-    if ((scroll !== "auto" && scroll !== "scroll") || box.scrollHeight <= box.clientHeight) continue;
-    const a = el.getBoundingClientRect(), b = box.getBoundingClientRect();
-    return a.top < b.top - 1 || a.bottom > b.bottom + 1;
+  for (let list = el.parentElement; list && list !== document.body; list = list.parentElement) {
+    const scroll = getComputedStyle(list).overflowY;
+    if ((scroll !== "auto" && scroll !== "scroll") || list.scrollHeight <= list.clientHeight) continue;
+    const a = el.getBoundingClientRect(), b = list.getBoundingClientRect();
+    const middle = (a.top + a.bottom) / 2;
+    if (middle < b.top + 8) return { list, way: "up" };
+    if (middle > b.bottom - 8) return { list, way: "down" };
+    return null;
   }
-  return false;
+  return null;
 }
 
 // Puts the pulsing ring around the thing to click (or hides it).
@@ -628,12 +640,21 @@ function placeTutorialRing(selector) {
   const target = selector ? document.querySelector(selector) : null;
   lastRingSelector = target ? selector : null;
   if (target && target !== lastRingTarget) target.scrollIntoView({ block: "nearest" });
-  // Playtest 2c: "I scrolled down and the arrow was lost". A button to click that got scrolled
-  // out of its list (the phone's screen) slides back into view by itself.
-  else if (target && clickStep() && scrolledAway(target)) target.scrollIntoView({ block: "nearest" });
   lastRingTarget = target;
   const box = target ? target.getBoundingClientRect() : null;
   const arrow = document.getElementById("tutorial-arrow");
+  // Playtest 2c: "I scrolled and the arrow pointed outside the phone". The thing is scrolled out
+  // of its list: no ring, and the arrow waits INSIDE the list's edge, pointing the way to scroll.
+  const away = box && box.width > 0 ? scrolledAway(target) : null;
+  if (away) {
+    const edge = away.list.getBoundingClientRect();
+    ring.hidden = true;
+    arrow.hidden = false;
+    arrow.classList.toggle("up", away.way === "up");
+    arrow.style.left = edge.left + edge.width / 2 - 22 + "px";
+    arrow.style.top = (away.way === "up" ? edge.top + 6 : edge.bottom - 58) + "px";
+    return;
+  }
   if (!box || box.width === 0) {
     ring.hidden = true;
     arrow.hidden = true;
@@ -711,6 +732,8 @@ function setupTutorialLock() {
   // "capture" on window: we see the click BEFORE anything else in the game does
   const block = (event) => {
     if (!state.tutorial || !tutorialLocked() || clickAllowed(event.target)) return;
+    // A finger on the phone's list may scroll it (taps are still blocked: pointerdown and click)
+    if (event.type === "touchstart" && event.target instanceof Element && event.target.closest("#phone-screen, #computer-popup, #shelter-popup")) return;
     // A step that wants leaves: a click on a leaf's spot always goes through (leaves.js leafUnder),
     // even when the transparent corner of a mailbox or a fountain is on top of it
     const step = tutorialStep();
@@ -816,5 +839,11 @@ function setupTutorial() {
     event.stopPropagation();   // typing your name doesn't trigger game keys
   });
   setInterval(tutorialTick, 250);
+  // Scrolling moves things: the ring and the arrow follow right away (not 250 ms later)
+  document.addEventListener("scroll", () => { if (tutorialStep()) drawTutorial(); }, true);
+  document.addEventListener("mouseover", (event) => {
+    const pen = event.target instanceof Element && event.target.closest('.hotspot[data-hotspot^="Adopt:"]');
+    if (pen) hoveredPen = pen.dataset.hotspot;
+  });
   drawTutorial();
 }
