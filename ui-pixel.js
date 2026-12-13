@@ -535,6 +535,21 @@ const PIXEL_ICONS = {
     p.rect(5, 5, 6, 6, "#ffd35a");
     p.rect(6, 6, 4, 4, "#fff6c8");
   },
+  // Ana's tips on/off (tutorial.js): a light bulb, lit or grey
+  tips(p) {
+    p.ellipse(8, 6, 5, 5, "#e8a427");
+    p.ellipse(8, 6, 4, 4, "#ffe066");
+    p.px(6, 4, "#ffffff");
+    p.rect(6, 11, 4, 2, "#8d99ae");
+    p.rect(7, 13, 2, 1, "#5c6678");
+  },
+  tipsOff(p) {
+    p.ellipse(8, 6, 5, 5, "#7d8590");
+    p.ellipse(8, 6, 4, 4, "#c5ced9");
+    p.rect(6, 11, 4, 2, "#8d99ae");
+    p.rect(7, 13, 2, 1, "#5c6678");
+    for (let i = 0; i < 12; i++) p.px(2 + i, 2 + i, "#e5484d");   // a red slash: off
+  },
   sound(p) {       // a speaker with sound waves (sound.js)
     p.rect(2, 6, 3, 4, "#8d99ae");
     p.rect(5, 5, 1, 6, "#5c677d");

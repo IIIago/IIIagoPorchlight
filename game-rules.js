@@ -1591,7 +1591,10 @@ const RULES = {
   ],
 
   // THE FIRST DAY (decided 2026-12-12): 3 pieces of furniture in the tutorial, and a trait level.
-  //   houseGift -> furniture your neighbor gives you at "hello" (piece #1)
+  //   houseGift  -> furniture your neighbor gives you at "hello" (piece #1)
+  //   houseGifts -> more housewarming furniture that comes with it (playtest 2b, 2026-12-13: "make them
+  //                 love the rewards"): a lamp, and an easel that MAKES gold (passive income on day 1)
+  //   byeGift    -> a piece of furniture with the reward at the end of the first day
   //   gift      -> cloth for the first craft, the Band poster (piece #2)
   //   study     -> the trait and the session (game hours) you study: 2h = 100 XP = level 1
   //   gift2     -> cloth for the second craft (piece #3), a recipe the new level opens
@@ -1601,12 +1604,12 @@ const RULES = {
   // chance of a find; the XP stays a 2h trip's). maxSeconds: the first crafts and the lesson (seconds).
   // questGift: Ana's gift for your first daily request: it completes the Teen room set
   // (poster + carpet + lava lamp). blueprintGift: a blueprint you can use at Tailoring level 1.
-  tutorial: { maxSeconds: 8, firstTrip: { hours: 2, seconds: 60, haulHours: 8 }, houseGift: "plant", gift: { cloth: 10 },
+  tutorial: { maxSeconds: 8, firstTrip: { hours: 2, seconds: 60, haulHours: 8 }, houseGift: "plant", houseGifts: ["lamp", "easel"], byeGift: "armchair", gift: { cloth: 10 },
               study: { trait: "tailoring", hours: 2 }, gift2: { cloth: 15 }, secondCraft: "yogaMat", crateGold: 5,
               reward: { gold: 50 }, questGift: "lavaLamp", questSet: "teenRoom", blueprintGift: "rug",
-              // Ana's tips (playtest 2026-12-12: "a firehose of tips"): at least tipGapHours game hours
-              // between two tips; "Quiet for today" stops them until the next game day.
-              tipGapHours: 1,
+              // Ana's tips: a few seconds between two tips (playtest 2b: Ana talks about EVERY new
+              // feature right when it opens; the 💡 button at the top turns her tips off).
+              tipGapSeconds: 4,
               // Where Ana puts her housewarming plant: in the middle, where you see it (the playtest
               // found it hidden behind the chat box in the default corner)
               houseGiftSpot: { x: 330, y: 150 } },

@@ -68,6 +68,8 @@ function createHotspot(spot) {
   const el = document.createElement("div");
   el.className = "hotspot";
   el.title = spot.title;
+  // The English name, never translated: Ana finds the door by it (in Portuguese the title changes)
+  el.dataset.hotspot = spot.title;
   el.style.left = worldX(spot.x);
   el.style.top = worldY(spot.y);
   el.style.width = worldX(spot.w);

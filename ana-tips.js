@@ -1,8 +1,9 @@
 // =========================================================
 // ANA'S TIPS (new-player notes, 2026-12-12)
 // After the first day, Ana keeps helping: every time something new
-// opens, she shows the way to it (with the ring) and says what it's
-// for, in a few cozy words. tutorial.js runs them, one at a time,
+// opens, she shows the way to it (with the ring and the red arrow) and
+// says what it's for, in a few cozy words. While she talks the game is
+// locked (tutorial.js); the 💡 button at the top turns tips off. tutorial.js runs them, one at a time,
 // in the same bubble. Each tip is told only once.
 //
 // A chapter:
@@ -108,9 +109,9 @@ const ANA_CHAPTERS = {
         text: () => "Let's visit the <b>Adoption Center</b> together!",
         target: () => appTarget("pets") || "[data-pet-go]",
         done: () => currentScene === "shelter" },
-      { id: "pen", skipIf: () => state.pets.length > 0,
+      { id: "pen", skipIf: () => state.pets.length > 0, allow: ['.hotspot[data-hotspot^="Adopt:"]'],   // any pen
         text: () => "Each pen is a kind of pet, and each kind has its own job at home: cats, dogs, fish, birds... Click a <b>pen</b> to meet them.",
-        target: () => (currentScene === "shelter" ? '.hotspot[title^="Adopt:"]' : null),
+        target: () => (currentScene === "shelter" ? '.hotspot[data-hotspot^="Adopt:"]' : null),
         done: () => { const popup = document.getElementById("shelter-popup"); return !!popup && !popup.hidden; } },
       { id: "wish", next: "I'll pick one!",
         text: () => "A little secret: the shelter picks the pet for you, so it's always a surprise! Tap a coat to <b>wish</b> for it: its chance goes up. Dogs, cats, parrots and birds can even come along on your trips 💕" },
@@ -145,6 +146,16 @@ const ANA_CHAPTERS = {
       text: () => "Your home has room for <b>one more pet</b> now! 🐾 Visit the Adoption Center whenever you feel like it.",
       target: () => appTarget("pets") }],
   },
+  // More pet slots later on (playtest 2b: Ana talks about EVERY new thing)
+  pet3: { when: () => openedFor("pet3"), steps: [{ id: "explain", next: "Yay!",
+    text: () => "Your home has room for a <b>3rd pet</b> now! 🐾 More pets, more comfort, and more things made at home.",
+    target: () => appTarget("pets") }] },
+  pet4: { when: () => openedFor("pet4"), steps: [{ id: "explain", next: "Yay!",
+    text: () => "Room for a <b>4th pet</b>! 🐾 Your house is getting lively.",
+    target: () => appTarget("pets") }] },
+  pet5: { when: () => openedFor("pet5"), steps: [{ id: "explain", next: "Yay!",
+    text: () => "Room for a <b>5th pet</b>: a full house! 🐾",
+    target: () => appTarget("pets") }] },
   elections: unlockTip("elections", "city", "elections",
     "Election time! Open <b>Street</b> › <b>Elections</b>.",
     "Run for Mayor or Community Leader, or vote for a neighbor. Leaders help the whole town grow!"),
