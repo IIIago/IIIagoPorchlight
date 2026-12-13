@@ -2977,7 +2977,7 @@ loadDictionary([
   ["{0} is ready: place it in your yard!", "{0} está pronto: coloque no seu quintal!"],
   ["Aww, meet <b>{0}</b>! {1} And a <b>{2}</b> coat? Lucky you! ✨", "Own, conheça <b>{0}</b>! {1} E ainda por cima <b>{2}</b>? Que sorte! ✨"],
   ["🏡 Visit", "🏡 Visitar"],
-  ["Perfect run: <b>+# {0}</b> too!", "Rodada perfeita: <b>+# {0}</b> também!"],
+  ["Perfect run: <b>+# {0}</b> too!", "Rodada perfeita: <b>+# {0}</b>!"],
   ["Perfect run:", "Rodada perfeita:"],
   ["too!", "também!"],
   ["Looks good there! Happy? Press the <b>✓</b> to save!", "Ficou ótimo aí! Gostou? Aperte o <b>✓</b> para salvar!"],

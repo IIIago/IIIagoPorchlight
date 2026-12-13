@@ -2252,9 +2252,9 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 #day-banner span { font-size: 14px; }
 @keyframes day-banner { 0% { opacity: 0; transform: translate(-50%, -10px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 
-/* The phone is open (bottom left): Ana moves to the middle of the screen, close to it,
+/* The phone is open (bottom left): Ana stands right next to it,
    never on top of it (tutorial.js placeTutorialBox) */
-#tutorial.by-phone { right: auto; left: max(296px, calc(50vw - 170px)); bottom: 88px; }
+#tutorial.by-phone { right: auto; bottom: 88px; }   /* "left": just past the phone's edge (tutorial.js measures it) */
 /* She's over the thing to click: she moves to the left side */
 #tutorial.tutorial-left { right: auto; left: max(2vw, 10px); }
 

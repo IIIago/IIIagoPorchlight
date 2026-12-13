@@ -85,6 +85,42 @@ function drawLeaves(roomEl) {
   }
 }
 
+// ---------------------------------------------------------
+// A LEAF ALWAYS WINS THE CLICK (playtest 2c, critical: the tour got stuck).
+// A picture's box is bigger than what you see: a mailbox's transparent corner can sit on top of
+// a leaf you can SEE, and your click went to the mailbox. Now a click anywhere on a visible
+// leaf's spot in the scene sweeps that leaf, whatever is on top of it.
+// ---------------------------------------------------------
+
+// The leaf under a point on the screen (a few pixels of slack), or null
+function leafUnder(x, y) {
+  if (!shownYardId() || editingLayout || !Number.isFinite(x)) return null;
+  for (const el of document.querySelectorAll("#room .leaf:not(.swept)")) {
+    const box = el.getBoundingClientRect();
+    if (x >= box.left - 4 && x <= box.right + 4 && y >= box.top - 4 && y <= box.bottom + 4) return el;
+  }
+  return null;
+}
+
+// Where an event happened (a touch has its point in "touches")
+function eventPoint(event) {
+  const touch = event.touches && event.touches[0];
+  return touch ? { x: touch.clientX, y: touch.clientY } : { x: event.clientX, y: event.clientY };
+}
+
+// "capture" on window: we see the click before the thing on top of the leaf does.
+// Real buttons (and windows) keep their clicks: only things inside the scene are skipped.
+window.addEventListener("click", (event) => {
+  const target = event.target;
+  if (!(target instanceof Element) || target.closest(".leaf, button") || !target.closest("#room")) return;
+  const { x, y } = eventPoint(event);
+  const leaf = leafUnder(x, y);
+  if (!leaf) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  leaf.click();   // the leaf's own click: cleanLeaf
+}, true);
+
 // How many neighbors' leaves paid a reward today (a new count every game day: quests.js's day)
 function leafHelpToday() {
   const day = getQuestDay(Date.now());

@@ -179,13 +179,22 @@ const guideLeavesLeft = () => leafPlace(tutorialGuide().id).leaves.length;   // 
 
 // A leaf you can really click: nothing on top of it (a button, the chat, Ana's own bubble).
 // Bug fix (playtest 2c): the arrow pointed at a leaf hidden behind a fountain and the tour got stuck.
+// Things INSIDE the scene on top of a leaf don't matter (leaves.js: a leaf always wins the click),
+// but a window, the chat or a button over it would: then the leaf moves to the middle of the lawn.
 function clickableLeafTarget() {
+  const room = document.getElementById("room");
+  let covered = null;
   for (const el of document.querySelectorAll("#room .leaf:not(.swept)")) {
     const box = el.getBoundingClientRect();
     const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-    if (top === el || top === document.getElementById("tutorial-ring")) return `#room .leaf[data-leaf="${el.dataset.leaf}"]`;
+    if (top && room.contains(top)) return `#room .leaf[data-leaf="${el.dataset.leaf}"]`;
+    covered = covered || el;
   }
-  return "#room .leaf:not(.swept)";   // all covered? the first one (Ana's bubble moves away from it)
+  if (covered && currentScene === "visit") {   // every leaf is under something: bring one to the middle
+    const leaf = leafPlace(visitingId).leaves.find((l) => l.id === covered.dataset.leaf);
+    if (leaf) { leaf.x = Math.round(randomBetween(260, 380)); leaf.y = Math.round(randomBetween(270, 300)); saveState(); drawRoom(); }
+  }
+  return "#room .leaf:not(.swept)";
 }
 
 // "Place it yourself" (crafting.js): the way to the ✓ button with the new pieces in edit mode.
@@ -455,7 +464,7 @@ function overlapsBox(a, b) {
 // The playtest found Ana's box covering the bus stop she asked you to click, and the trip list:
 // clicks there went to her box. Now the box moves to the other side when it's in the way.
 // Playtest 2c (second run): Ana stays on the RIGHT. With the phone open (bottom left) she moves
-// to the MIDDLE, close to it ("the right is too far from the phone"). She never hides behind the
+// right NEXT to it ("keep her close to the phone"). She never hides behind the
 // chat: she sits just above it. Only when she covers what she points at does she move left.
 function placeTutorialBox(box, selector) {
   box.classList.remove("tutorial-left");
@@ -463,6 +472,9 @@ function placeTutorialBox(box, selector) {
   const chat = document.getElementById("chat");
   const chatTop = chat && !chat.hidden ? chat.getBoundingClientRect().top : window.innerHeight;
   box.style.bottom = box.classList.contains("by-phone") ? "" : Math.max(84, window.innerHeight - chatTop + 8) + "px";
+  // With the phone open: 12 pixels past its right edge (small screens: as far right as fits)
+  const phone = document.getElementById("phone");
+  box.style.left = phone.hidden ? "" : Math.max(4, Math.min(phone.getBoundingClientRect().right + 12, window.innerWidth - box.offsetWidth - 4)) + "px";
   const target = selector ? document.querySelector(selector) : null;
   const windows = ["popup", "phone", "computer-popup", "minigame-popup", "shelter-popup", "report-popup"]
     .map((id) => document.getElementById(id)).filter((el) => el && !el.hidden);
@@ -699,6 +711,13 @@ function setupTutorialLock() {
   // "capture" on window: we see the click BEFORE anything else in the game does
   const block = (event) => {
     if (!state.tutorial || !tutorialLocked() || clickAllowed(event.target)) return;
+    // A step that wants leaves: a click on a leaf's spot always goes through (leaves.js leafUnder),
+    // even when the transparent corner of a mailbox or a fountain is on top of it
+    const step = tutorialStep();
+    if (step && (step.allow || []).includes(".leaf") && event.type !== "keydown") {
+      const { x, y } = eventPoint(event);
+      if (leafUnder(x, y)) return;
+    }
     event.preventDefault();
     event.stopImmediatePropagation();
     if (event.type === "pointerdown") nudgeTutorial();
