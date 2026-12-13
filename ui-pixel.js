@@ -781,6 +781,19 @@ const PIXEL_ICONS = {
     for (let i = 0; i < 6; i++) p.rect(2 + i, 13 - i * 2, 7 - i, 2, i % 2 ? "#ffd35a" : "#9b5de5");
     for (const [x, y, c] of [[11, 2, "#e63946"], [13, 5, "#4ea8de"], [9, 1, "#2a9d8f"], [14, 9, "#ffd35a"]]) p.rect(x, y, 2, 1, c);
   },
+
+  // Language flags (i18n.js): emoji flags don't show on Windows, so we draw them
+  flagUS(p) {            // red and white stripes, a blue corner with stars
+    for (let y = 3; y < 13; y++) p.rect(1, y, 14, 1, y % 2 ? "#d62839" : "#f4f1ea");
+    p.rect(1, 3, 7, 5, "#2b4c9b");
+    for (const [x, y] of [[2, 4], [4, 4], [6, 4], [3, 6], [5, 6]]) p.px(x, y, "#ffffff");
+  },
+  flagBR(p) {            // green, a yellow diamond, a blue globe
+    p.rect(1, 3, 14, 10, "#1f9d55");
+    for (let i = 0; i < 4; i++) p.rect(2 + i, 8 - i, 12 - i * 2, 1 + i * 2, "#ffd35a");   // the diamond: wide and flat, then taller and narrower
+    p.ellipse(8, 8, 3, 3, "#2b4c9b");
+    p.rect(5, 8, 6, 1, "#f4f1ea");   // the white band
+  },
 };
 
 // The icon as a picture (data URL), drawn once and remembered.

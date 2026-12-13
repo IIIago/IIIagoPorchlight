@@ -166,6 +166,7 @@ function setupTitle(onlineReady) {
       <h1 class="title-name">Porchlight</h1>
       <p class="title-tagline">A cozy street where neighbors need each other</p>
     </div>
+    <div class="title-lang">${languagePickerHtml()}</div>
     <div class="title-card"><p class="title-hello">...</p></div>`;
   screen.hidden = false;
   drawTitleScene(screen.querySelector(".title-scene"));

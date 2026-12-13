@@ -12,6 +12,7 @@ setupHouse();     // house.js:     your rooms (before the room is drawn)
 setupRoomStyles(); // room-styles.js: each room's wallpaper, floor and windows
 setupHouseLook();  // house-look.js:  your house's walls and roof style (outside)
 setupPixelUi();   // ui-pixel.js:  draw the pixel-art frames and icons
+setupI18n();      // i18n.js:     Portuguese? translate the screen (BEFORE emoji become icons)
 setupEmojiIcons();   // ui-polish.js: UI emoji become pixel icons
 setupDevPanel();  // dev-panel.js: only does something with ?dev
 drawRoom();       // room.js:      draw the room and furniture

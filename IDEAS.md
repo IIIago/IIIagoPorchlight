@@ -1406,6 +1406,24 @@ rest, so the street never feels empty.
   Anything that touches OTHER players (gifts, requests) goes through database functions with limits.
   Moving the game rules to the server is roadmap step 9, part 2, before any public launch.
 
+## Languages: English and Brazilian Portuguese (built 2026-12-12)
+
+The owner and the first players are Brazilian. Two flag buttons (🇺🇸 English / 🇧🇷 Português, drawn as pixel
+flags because Windows shows no emoji flags) sit at the top right of the title screen and at the bottom of
+Me › Profile. The choice is saved in the browser (`porchlight-lang`); the first time, the browser's own
+language decides. Changing it reloads the page.
+- **How (i18n.js + i18n-pt.js):** the code keeps writing English. When Portuguese is on, a watcher (like the
+  emoji icons one) translates what APPEARS on screen, using a dictionary of ~2800 texts made from the
+  game's code. Numbers stay ("+# gold"), names stay ("{0} is visiting your yard!"), sentences with
+  **bold** words are translated whole (word order differs), lists and "A · B" are translated piece by
+  piece, and an unknown sentence stays in English rather than half-and-half.
+- **Security:** only TEXT is changed, never turned into code; a player's text can't become HTML.
+- **Rule for new features:** a new English text needs its Portuguese line in i18n-pt.js
+  (`["English", "Português"]`). Claude's coverage test walks the tutorial, tips, every app and tab, trips,
+  pets, popups and the online panels in Portuguese and lists any English left (0 on 2026-12-12).
+- **Later:** when the rules move to the server, the dictionary can be split per screen; more languages
+  are just one more dictionary file.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.

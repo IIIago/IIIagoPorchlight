@@ -576,7 +576,9 @@ function drawProfileApp() {
     <textarea id="bio-input" maxlength="${RULES.bio.maxLength}" rows="4"
       placeholder="Tell other players about you (up to ${RULES.bio.maxLength} characters)">${escapeHtml(state.bio)}</textarea>
     <button class="craft-button" data-save-bio>Save</button>
-    <p class="small">Anyone who finds you (Friends > Find people) can read this.</p>`;
+    <p class="small">Anyone who finds you (Friends > Find people) can read this.</p>
+    <h3>Language</h3>
+    ${languagePickerHtml()}`;
 }
 
 // A profile's top part: the character on the left, facts on the right.
