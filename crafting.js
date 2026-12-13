@@ -195,15 +195,71 @@ function craftHours(recipeId) {
 }
 
 // Puts a new furniture in the room you're in (when crafting ends, or from the dev panel).
+// (2026-12-13: it also goes on the "to place" list: you choose its spot in edit mode, below)
 function placeFurniture(recipeId) {
   if (!Object.hasOwn(RULES.crafting.recipes, recipeId) || roomIsFull()) return;
 
   const item = createFurnitureItem(recipeId);
   if (recipeId === "window") applyWindowLook(item, roomLook(homeRoom()));   // room-styles.js
   homeRoom().objects.push(item);
+  state.toPlace.push(item.id);
   sparkleNext = item.id;   // juice.js: it twinkles when you see it
   saveState();
   drawRoom();
+}
+
+// ---------------------------------------------------------
+// PLACE IT YOURSELF (playtest 2b, 2026-12-13): "instead of the furniture
+// appearing somewhere, put me in edit mode so I can place it before saving".
+// A new piece (crafted, a gift, bought) goes into the room right away (so it's
+// never lost) AND on state.toPlace. When you're in that room with nothing else
+// open, edit mode opens by itself: the new pieces glow, the newest one is picked
+// (its ↔ button shows), and a banner says what to do. The ✓ button saves and
+// empties the list (layout.js).
+// ---------------------------------------------------------
+const PLACE_BLOCKERS = ["phone", "popup", "computer-popup", "minigame-popup", "shelter-popup", "report-popup",
+  "event-popup", "merchant-popup", "talk-popup", "bag-panel"];
+
+// The new pieces waiting in the room you're in (ids that still exist)
+function piecesToPlace() {
+  const here = new Set(homeRoom().objects.map((item) => item.id));
+  return state.toPlace.filter((id) => here.has(id));
+}
+
+function anyWindowOpen() {
+  return PLACE_BLOCKERS.some((id) => { const el = document.getElementById(id); return el && !el.hidden; });
+}
+
+// Opens edit mode for the new pieces
+function startPlacing() {
+  const pieces = piecesToPlace();
+  if (!pieces.length || editingLayout || currentScene !== "room") return;
+  colorBarFolded = true;                  // layout.js: see the room, not the colors
+  toggleEditLayout();
+  pickedId = pieces[pieces.length - 1];   // the newest is picked: its ↔ shows
+  drawRoom();
+  drawColorBar();
+}
+
+// main.js, every second: something to place, and a good moment?
+// (During Ana's tutorial, only her "place it" steps open it: step.place)
+function placeTick() {
+  if (!state.toPlace.length) return;
+  const all = new Set(allRoomObjects().map((item) => item.id));   // house.js: every room
+  state.toPlace = state.toPlace.filter((id) => all.has(id));      // forget pieces that are gone
+  if (currentScene !== "room" || editingLayout || anyWindowOpen()) return;
+  const step = tutorialStep();   // tutorial.js
+  if (step && !step.place) return;
+  startPlacing();
+}
+
+// The banner on top of the edit bar: "New: Band poster. Drag it..."
+function placingBannerHtml() {
+  const pieces = piecesToPlace();
+  if (!pieces.length || currentScene !== "room") return "";
+  const names = pieces.map((id) => homeRoom().objects.find((item) => item.id === id).name);
+  return `<div class="place-banner">✨ <b>New: ${names.join(", ")}</b><br>
+    Drag ${pieces.length > 1 ? "them" : "it"} where you like (↔ turns it around), then press ✓ to save.</div>`;
 }
 
 // A free place for a new piece: its default spot if nothing is there, else the closest free

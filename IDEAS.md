@@ -1482,6 +1482,15 @@ And she told them to craft furniture without saying what furniture is FOR.
   and what it makes (with the limits: 2 copies give comfort, 3 make things).
 - **Bug found:** in Portuguese, Ana's ring never found the door, the bus stop or the pet pens (their
   hover text was translated). Hotspots now carry a fixed English name (`data-hotspot`).
+- **Place it yourself (engine change, 2026-12-13):** new furniture (crafted, Ana's gifts, bought, event
+  rewards) no longer just appears somewhere. It goes into the room (never lost) and on a "to place" list:
+  as soon as you're in that room with nothing else open, EDIT MODE opens by itself, the new pieces glow,
+  the newest is picked (↔ ready), and a banner says "drag it, then ✓ to save". In the tutorial Ana has a
+  "place it" step after her gifts, the poster, the yoga mat and the lava lamp, with her arrow on the ✓.
+  (Yard decorations still appear right away: next step if players ask for it.)
+- **Fixes after the first live test:** every window's ✕ works during the tutorial (a player was stuck with
+  the bus stop window open), the title screen and Sign in are never locked, and a lowercase player name
+  ("test") no longer leaves Ana's sentences in English.
 - **The big reset (`GAME_RESET` in state.js):** raising the number makes every player start over (tutorial,
   level 1), in the browser and in the cloud, on their next visit. Accounts, friends and streets stay.
   Set to 1 on 2026-12-13 so playtest 3 starts everyone on the new tutorial.

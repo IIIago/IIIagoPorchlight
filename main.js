@@ -96,6 +96,7 @@ function gameTick() {
   checkTaxes();     // city.js:       time to pay city taxes?
   checkElections(); // election.js:   a new mandate? count the votes
   chatTick();       // chat.js:       made-up players talk
+  placeTick();      // crafting.js:   a new piece to place? edit mode opens
   friendsTick();    // friends.js:    now and then someone sends you a friend request
   petsTick();       // pets.js:       your pets walk around the room
   homeTick();       // home.js:       your home fills the storage crate

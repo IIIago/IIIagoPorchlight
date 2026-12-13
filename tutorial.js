@@ -127,6 +127,31 @@ function setsTarget() {
   return appSection === "Sets" ? ".set-card.complete" : '[data-home-tab="Sets"]';
 }
 
+// "Place it yourself" (crafting.js): the way to the ✓ button with the new pieces in edit mode.
+// Windows first (their ✕), then home, then the room (edit mode opens by itself there).
+function placeTarget() {
+  if (!document.getElementById("phone").hidden) return "#phone-close";
+  if (!document.getElementById("popup").hidden) return "#popup-close";
+  if (!document.getElementById("computer-popup").hidden) return "#computer-close";
+  if (currentScene === "yard") return '.hotspot[data-hotspot="Go inside"]';
+  if (currentScene !== "room") return "#view-button";
+  return "#edit-button";
+}
+
+// A "place it" step (the first day and Ana's gift tip use it).
+//   place: true -> placeTick (crafting.js) may open edit mode during this step
+//   allow       -> you can drag things in the room and use the edit bar
+function placeStep(id, what) {
+  return {
+    id, place: true, allow: ["#room", "#edit-colors"],
+    text: () => (currentScene === "room" && editingLayout
+      ? `${what} Drag ${piecesToPlace().length > 1 ? "them" : "it"} anywhere you like (<b>↔</b> turns it around). Happy? Press the <b>✓</b> to save!`
+      : `${what} Let's go to your room to place it.`),
+    target: placeTarget,
+    done: () => !editingLayout && state.toPlace.length === 0,
+  };
+}
+
 // The steps, in order.
 //   text   -> what the neighbor says (can change while you do it)
 //   target -> what to click (a CSS selector), or nothing
@@ -157,6 +182,8 @@ const TUTORIAL_STEPS = [
       notify("🎁 " + tutorialGuide().name + " gave you: " + names.join(", ") + ".");
     },
     text: () => `Nice to meet you, <b>${escapeHtml(state.name)}</b>! I brought you some housewarming gifts: a <b>plant</b>, a <b>lamp</b> and an <b>easel</b> 🎁 Let me show you around, it only takes a few minutes. Just follow my <b>red arrow</b>!` },
+  // Playtest 2b: new furniture comes in EDIT MODE: you choose where it goes, then ✓ saves
+  placeStep("placeGifts", "Your gifts are in <b>edit mode</b>."),
   { id: "door",
     text: () => currentScene === "yard"
       ? "Everything you make needs materials, and materials come from the city. Click the <b>bus stop</b> to go out."
@@ -177,7 +204,7 @@ const TUTORIAL_STEPS = [
     target: () => (canPlayMinigame() ? "#minigame-button" : "#activity-card"),
     done: () => !state.activity && reportsClosed() },
   { id: "craft",
-    enter: () => giveTutorialGift(RULES.tutorial.gift),
+    enter: () => { closeOutside(); giveTutorialGift(RULES.tutorial.gift); },   // the bus stop window closes
     text: () => "Welcome back! I put some cloth in your bag 🎁. Furniture makes your home cozier, and some pieces even <b>earn things for you</b>. Let's make one: open your <b>phone</b>, then <b>Craft</b>, and make a <b>Band poster</b> (in <b>" + RULES.crafting.recipes.poster.section + "</b>).",
     target: craftTarget,
     done: () => state.activity && state.activity.type === "craft" },
@@ -185,6 +212,7 @@ const TUTORIAL_STEPS = [
     text: () => "Hear that hammer? Crafting takes a little while. Your first one is quick!",
     target: () => "#activity-card",
     done: () => !state.activity && reportsClosed() },
+  placeStep("placePoster", "Your <b>poster</b> is ready!"),
   { id: "study",
     enter: () => closePhoneIfOpen(),   // help-jobs.js: the computer is in your room, not in the phone
     text: () => {
@@ -213,6 +241,7 @@ const TUTORIAL_STEPS = [
     text: () => "Six pieces of furniture on your first day. Your home is coming together!",
     target: () => "#activity-card",
     done: () => !state.activity && reportsClosed() },
+  placeStep("placeMat", "Your <b>yoga mat</b> is ready!"),
   { id: "comfort", next: "Got it",
     enter: () => closePhoneIfOpen(),
     text: () => "Why furniture? Two reasons! Every piece adds <b>Comfort</b> (up here): more comfort = your home makes <b>more</b> while you're away. And many pieces <b>make things</b> by themselves. Let me show you!",
@@ -490,7 +519,10 @@ function placeTutorialRing(selector) {
 // (Bug fix 2026-12-13: the title screen and signing in were locked too: a new player couldn't
 // press Play or type, and a player on a new device couldn't sign in to load their game.)
 const LOCK_ALWAYS_OPEN = ["#tutorial", "#report-popup", "#event-popup", "#minigame-popup", "#dev-panel",
-  "#title-screen", "#account-button", "#account-panel", "#admin-button", "#admin-panel"];
+  "#title-screen", "#account-button", "#account-panel", "#admin-button", "#admin-panel",
+  // Every window's ✕ works (playtest: "stuck with the bus stop window open"). Ana's steps
+  // find the way again from wherever you are.
+  "#popup-close", "#computer-close", "#phone-close", "#shelter-close", "#merchant-close", "#talk-close"];
 
 function tutorialLocked() {
   const step = tutorialStep();

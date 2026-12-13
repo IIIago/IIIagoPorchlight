@@ -136,6 +136,7 @@ function translatePart(part, depth) {
   const lead = (part.match(EDGE_START) || [""])[0], rest = part.slice(lead.length);
   const trail = (rest.match(EDGE_END) || [""])[0], core = rest.slice(0, rest.length - trail.length);
   if (!/[A-Za-z]/.test(core)) return part;
+  if (isPlayerName(core)) return part;   // "Nice to meet you, test!": a name, not an English word
   const whole = translateKey(core, depth);
   if (whole !== null && whole !== "") return lead + whole + trail;
   // A sentence used inside another one lost its "!" or ".": "It starts to pour" -> "It starts to pour!"
@@ -149,6 +150,16 @@ function translatePart(part, depth) {
   if (pieces !== null) return lead + pieces + trail;
   const words = translateWords(core, true);
   return words === null ? null : lead + words + trail;
+}
+
+// Player names stay as they are. Bug (playtest 2b): a player called "test" made Ana's whole
+// welcome stay in English: "test" looked like an English word we couldn't translate.
+// (i18n.js loads before the game: "typeof" checks the game's parts exist yet.)
+function isPlayerName(text) {
+  if (typeof state === "undefined" || !state) return false;
+  if (text === state.name) return text !== "Player";   // the default name is translated ("Jogador")
+  const friends = [...(typeof street !== "undefined" ? street.friends : []), ...(typeof realFriends !== "undefined" ? realFriends.friends : [])];
+  return friends.some((friend) => friend.name === text);
 }
 
 // "Golden · Dog", "Dec 1 – Dec 26": each piece on its own. null unless every piece worked.

@@ -51,7 +51,8 @@ function createFurnitureElement(item) {
   const variant = item.on ? "on" : item.type === "window" ? weatherLook() + "-" + skyTime() : "normal";   // seasons.js: snow in winter
   el.style.backgroundImage = "url(" + furniturePicture(item, variant) + ")";
   if (item.on) el.classList.add("on");   // a lamp left on stays on
-  if (item.flip) el.classList.add("flipped");   // turned to face the other way (layout.js)
+  if (item.flip) el.classList.add("flipped");
+  if (editingLayout && state.toPlace.includes(item.id)) el.classList.add("to-place");   // crafting.js: new, glowing   // turned to face the other way (layout.js)
   // Edit mode: the piece you touched last gets a "↔" button to turn it (layout.js)
   if (editingLayout && item.id === pickedId) {
     el.classList.add("picked");

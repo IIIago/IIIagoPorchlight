@@ -45,6 +45,7 @@ const ANA_CHAPTERS = {
           notify("🎁 " + tutorialGuide().name + " gave you a " + RULES.crafting.recipes[RULES.tutorial.questGift].name + "!");
         },
         text: () => `You finished your first request! 🎉 As promised, a gift: a <b>${RULES.crafting.recipes[RULES.tutorial.questGift].name}</b> for your room. And look: with your poster and your carpet, that's a whole <b>set</b>!` },
+      placeStep("place", "First, let's find it a spot!"),   // tutorial.js: edit mode, then ✓
       { id: "sets",
         text: () => "Let me show you. Open <b>My Home</b>, then <b>Sets</b>.",
         target: setsTarget,

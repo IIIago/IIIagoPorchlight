@@ -64,7 +64,8 @@ let colorBarFolded = false;
 
 // The color bar: one row per part (wall, floor / walls, roof, door).
 function drawColorBar() {
-  const fold = `<button class="style-chip colors-toggle" data-colors-toggle>${colorBarFolded ? "🎨 Show colors and styles ▾" : "Hide ▴"}</button>`;
+  const fold = placingBannerHtml() +   // crafting.js: "New: Band poster. Drag it..."
+    `<button class="style-chip colors-toggle" data-colors-toggle>${colorBarFolded ? "🎨 Show colors and styles ▾" : "Hide ▴"}</button>`;
   if (colorBarFolded) return void (document.getElementById("edit-colors").innerHTML = fold);
   const choices = SCENE_COLOR_CHOICES[currentScene];
   const colors = SCENES[currentScene].colors();
@@ -104,6 +105,13 @@ function toggleEditLayout() {
   document.getElementById("edit-button").innerHTML = pixelIcon(editingLayout ? "check" : "pencil");
   // Done editing: you saw the new room styles, no more "NEW" (unlocks.js)
   if (!editingLayout && currentScene === "room") state.newLooks = state.newLooks.filter((key) => !key.startsWith("style:"));
+  // Done: the new pieces in this room are placed (crafting.js "Place it yourself")
+  if (!editingLayout && currentScene === "room") {
+    const placed = new Set(piecesToPlace());
+    state.toPlace = state.toPlace.filter((id) => !placed.has(id));
+    saveState();
+    drawRoom();
+  }
   if (!editingLayout && currentScene === "yard") state.newLooks = state.newLooks.filter((key) => !key.startsWith("house:") && !key.startsWith("paint:"));
   updateNewDots();
   showMessage(editingLayout
