@@ -238,11 +238,20 @@ function finishActivity() {
     message += " " + healthNews;
   }
 
+  if (!early) noteDaily(activity.type === "gather" ? "trip" : activity.type);   // daily.js: "Go on a trip", "Craft..."
+
   state.activity = null;
   if (currentScene === "job") enterScene("yard");   // help-jobs.js: the job is done, walk home
   notify(message);                     // notifications.js: the line + the app (also saves)
   devLog("Activity finished: " + message);
   report.gains = gainsSince(before);
+  // New furniture: straight to edit mode (crafting.js placeTick). An open phone would block it,
+  // so close it, unless you're typing something in it (players' feedback 2026-12-15).
+  const typing = document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName);
+  if (activity.type === "craft" && !typing) {
+    closePhoneIfOpen();     // help-jobs.js
+    if (currentScene === "yard" && !editingLayout) enterScene("room");   // it's in your room: go in
+  }
   showReport(report);                  // notifications.js: the popup
   updateHud();
   rest();   // character.js: free again (comes back inside after gathering)

@@ -18,6 +18,11 @@ function getHealth() {
   return RULES.health.states[state.health.status];
 }
 
+// Sick, exhausted or injured: medicine can help (market.js)
+function isFeelingBad() {
+  return Object.values(RULES.pharmacy).some((medicine) => medicine.cures === state.health.status);
+}
+
 // The state that counts for an activity's reward: the one you had when it STARTED (F7).
 // Before, a 12h trip could "skip" a 4h state, and a state that began when you came back
 // spoiled a trip it had nothing to do with. Not doing anything? Your state now.
@@ -84,6 +89,8 @@ function rollHealth(activity) {
   const level = traitId ? getLevel(state.traits[traitId]) : 0;
 
   for (const [status, baseChance] of rolls) {
+    // No bad surprises before you can buy medicine (the Market, level 4): players' feedback 2026-12-15
+    if (status !== "motivated" && !isUnlocked("market")) continue;   // unlocks.js
     // You only get Motivated when you're Healthy (it can't cure Sick)
     if (status === "motivated" && state.health.status !== "healthy") continue;
 

@@ -92,12 +92,18 @@ function drawSearchApp() {
     list = `<h3>🌍 Real players</h3>` + realFriends.results.map((p) => realPersonRow(p)).join("") + town;
   }
 
+  // Not signed in: real players can't show up. Say so (players' feedback 2026-12-15: "I can't find my friends")
+  const offline = online.backend && !online.user
+    ? `<p class="small"><b>Looking for a real friend?</b> Sign in first (the cloud button at the top).</p>` : "";
+  const failed = realFriendsOn() && realFriends.error && searchQuery.trim() ? `<p class="small search-error">${realFriends.error}</p>` : "";
   return `
+    ${offline}
     <div class="name-row">
       <input id="search-input" maxlength="${SEARCH_MAX_LENGTH}" value="${escapeHtml(searchQuery)}"
         placeholder="Name or #id" aria-label="Search players" autocomplete="off">
       <button class="craft-button" data-search>${pixelIcon("search")}</button>
     </div>
+    ${failed}
     ${list}`;
 }
 

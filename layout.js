@@ -184,6 +184,7 @@ function endDrag() {
   drag.el.classList.remove("dragging");
   if (state.toPlace.includes(drag.item.id)) placeDragged = true;   // crafting.js: you moved a new piece
   saveState();
+  noteDaily("decorate");   // daily.js
   devLog("Moved " + drag.item.name + " to " + drag.item.x + ", " + drag.item.y);
   drag = null;
   drawRoom();   // redraw: small things on tables need their depth fixed

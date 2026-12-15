@@ -137,6 +137,7 @@ function cleanLeaf(houseId, leafId, el) {
   const leaf = place.leaves[index];
   place.leaves.splice(index, 1);
   playSound("rustle");   // sound.js
+  noteDaily("leaf");     // daily.js
 
   // Roll each possible reward: [thing, amount, chance]
   // Neighbors' leaves only pay RULES.leaves.dailyHelp times a day (F7): after that, it's just kind.

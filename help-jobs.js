@@ -1,7 +1,7 @@
 // =========================================================
 // HELP WANTED: neighbors hire YOU as a specialist (social core step S2, part 1)
 //
-// Every day, 3 neighbors post a job on the Board (Quests › Board, under the requests):
+// Every day, 3 neighbors post a job (Quests › Neighbors, shown one at a time):
 //   "Could you build my arcade? I need Engineering 5."
 // THEY pay the materials. You bring your trait LEVEL and your TIME:
 //   - you accept only when you're free; the job is your one activity (like a trip)
@@ -223,8 +223,12 @@ function drawJobPanel(panel) {
 // The Board: "Help wanted" under the requests (quests.js draws it)
 // ---------------------------------------------------------
 function drawHelpJobsSection() {
-  const jobs = todaysHelpJobs();
-  if (!jobs.length) return "";
+  // One job at a time (players' feedback 2026-12-15: too many NPC tasks). The one you're on,
+  // else the first you can do, else the easiest one left. Done jobs leave the list.
+  const open = todaysHelpJobs().filter((job) => !job.done);
+  const next = open.find(isMyCurrentJob) || open.find((job) => !whyCantHelp(job)) || open[0];
+  if (!next) return drawHireStatus() + `<h3>🔧 Help wanted</h3><p class="small">No more jobs today. Come back tomorrow!</p>`;
+  const jobs = [next];
   const cards = jobs.map((job) => {
     const player = PLAYERS.find((p) => p.id === job.from);
     const recipe = RULES.crafting.recipes[job.recipe];
@@ -233,12 +237,11 @@ function drawHelpJobsSection() {
     const why = whyCantHelp(job);
     const face = player ? `<button class="portrait-button" data-talk="${player.id}" title="Talk to ${escapeHtml(player.name)}">
         <img class="dm-face" src="${getCharacterPicture("down", "stand", false, player.look, "healthy")}" alt=""></button>` : "";
-    const button = job.done ? `<div class="quest-done">✅ Built. ${escapeHtml(player ? player.name : "They")} loves it!</div>`
-      : mine ? `<button class="craft-button" data-help-go>🔨 You're on it: go there</button>
+    const button = mine ? `<button class="craft-button" data-help-go>🔨 You're on it: go there</button>
                <button class="link-button" data-help-leave>Go home early</button>`
       : `<button class="craft-button" data-help-job="${job.slot}" ${why ? "disabled" : ""}>${why || "Go help! (" + formatTime(Math.round(activitySeconds(helpHours(job)))) + ")"}</button>`;
     return `
-      <div class="quest-card help-card ${job.done ? "done" : ""}">
+      <div class="quest-card help-card">
         <div class="quest-top">
           ${face}
           <div><b>${escapeHtml(player ? player.name : "A neighbor")}</b> <span class="quest-tier ${job.tier.toLowerCase()}">${job.tier}</span>

@@ -572,12 +572,70 @@ const RULES = {
     npcRequestSeconds: 900,   // playtest 2: was 180 (too many pop-ups)
   },
 
-  // PHARMACY (a section of the Market). Only if the city has a Pharmacy building.
+  // MEDICINE (Market › Meds). Always sold there (players' feedback 2026-12-15: before, the city
+  // needed a Pharmacy building, so a sick new player could only wait).
   // Each medicine cures one health state at once.
   pharmacy: {
-    medicine:    { name: "Medicine",     cures: "sick",      price: 40 },
-    energyDrink: { name: "Energy drink", cures: "exhausted", price: 25 },
-    bandage:     { name: "Bandage",      cures: "injured",   price: 30 },
+    medicine: { name: "Medicine", cures: "sick",      price: 20 },
+    vitamins: { name: "Vitamins", cures: "exhausted", price: 15 },   // ("Energy drink" before: now those speed up timers)
+    bandage:  { name: "Bandage",  cures: "injured",   price: 15 },
+  },
+  // With a Pharmacy in the city, medicine costs this share of the price (0.5 = half)
+  pharmacyPriceShare: 0.5,
+
+  // SPEED UP (speedup.js, players' feedback 2026-12-15): make what you're doing end sooner.
+  //   click: each click takes off "gameSeconds" (seconds of a real-time hour), but never more than
+  //     maxSharePerClick of the whole (so a 2-minute timer still needs about 50 clicks).
+  //     maxShare = all the clicks together take off at most half: drinks and games do the rest.
+  //     maxPerSecond: more clicks than this don't count (auto-clickers).
+  //   minigameSharePerPoint: 10 points (a perfect game) = 30% of the whole time.
+  //   drinks: "hours" off the timer. The price is 40+ gold an hour: MORE than most players can
+  //     earn in that hour, so buying drinks just to earn gold is never a money machine.
+  speedUp: {
+    click: { gameSeconds: 15, maxSharePerClick: 0.01, maxShare: 0.5, maxPerSecond: 12, sceneBoostMs: 250 },
+    minigameSharePerPoint: 0.03,
+    drinks: {
+      small:  { name: "Small energy drink", rarity: "common",    hours: 0.5, price: 25 },
+      medium: { name: "Energy drink",       rarity: "uncommon",  hours: 1,   price: 45 },
+      big:    { name: "Big energy drink",   rarity: "rare",      hours: 2,   price: 85 },
+      mega:   { name: "Mega energy drink",  rarity: "legendary", hours: 6,   price: 240 },
+    },
+  },
+
+  // DAILY MISSIONS (daily.js, players' feedback 2026-12-15): 3 easy things a day, one from each group.
+  //   target  -> how many times    unlock -> only when this part of the game is open (RULES.unlocks)
+  //   rewards -> for one mission of that group (like the first steps; drink = an energy drink)
+  //   bonus   -> when all 3 are done
+  dailyMissions: {
+    groups: {
+      play: [
+        { id: "trip",     icon: "🚌", text: "Go on a trip",                  target: 1 },
+        { id: "craft",    icon: "🔨", text: "Craft a piece of furniture",    target: 1 },
+        { id: "work",     icon: "💼", text: "Finish a work shift",           target: 1 },
+        { id: "minigame", icon: "🎮", text: "Play a mini-game",              target: 1 },
+        { id: "clicks",   icon: "👆", text: "Click to speed something up",   target: 30 },
+        { id: "study",    icon: "📚", text: "Finish a study session",        target: 1, unlock: "study" },
+      ],
+      home: [
+        { id: "collect",  icon: "📦", text: "Empty your storage crate",      target: 1 },
+        { id: "decorate", icon: "🛋️", text: "Move something in edit mode",   target: 1 },
+        { id: "look",     icon: "👕", text: "Change something in your look", target: 1 },
+        { id: "pet",      icon: "🐾", text: "Click your pet to pet it",      target: 3 },
+        { id: "cook",     icon: "🍳", text: "Cook a dish",                   target: 1, unlock: "food" },
+      ],
+      social: [
+        { id: "visit",    icon: "🏡", text: "Visit other people's houses",   target: 2 },
+        { id: "like",     icon: "❤️", text: "Like somebody's house",         target: 1 },
+        { id: "leaf",     icon: "🍂", text: "Sweep leaves in any yard",      target: 3 },
+        { id: "chat",     icon: "💬", text: "Say something in the chat",     target: 1 },
+      ],
+    },
+    rewards: {
+      play:   { gold: 10, drink: "small" },
+      home:   { gold: 20 },
+      social: { gold: 20 },
+    },
+    bonus: { gold: 30, drink: "medium" },
   },
 
   // Your name, shown over your house in the neighborhood.
@@ -814,7 +872,7 @@ const RULES = {
     requestHours: [0, 4, 9],
     giftChance: 0.5,
     giftAmount: [4, 3],
-    trades: { perDay: 2, amount: [10, 20], bonus: 0.2 },
+    trades: { perDay: 1, amount: [10, 20], bonus: 0.2 },
     ask: { amounts: [10, 20, 40], rareAmounts: [1, 2], priceShare: 0.8, waitHours: [1, 3] },   // rareAmounts: S1
   },
 
@@ -868,7 +926,7 @@ const RULES = {
     college:     { name: "College",         description: "Study much faster and unlock new traits.", cost: { wood: 900, metal: 300, cloth: 300, parts: 300, gold: 6000 }, days: 7 },
     research:    { name: "Research Center", description: "Discovers city buffs, like faster crafting.", cost: { metal: 700, parts: 600, gold: 6000 }, days: 7 },
     hospital:    { name: "Hospital",        description: "Heals sick and injured players faster. A new job: doctor.", cost: { wood: 500, metal: 500, cloth: 300, herbs: 300, gold: 5000 }, days: 6 },
-    pharmacy:    { name: "Pharmacy",        description: "Sells medicine made from herbs.", cost: { wood: 200, herbs: 300, gold: 1500 }, days: 3 },
+    pharmacy:    { name: "Pharmacy",        description: "Medicine costs half for everyone.", cost: { wood: 200, herbs: 300, gold: 1500 }, days: 3 },
     shopping:    { name: "Shopping Mall",   description: "Many shops in one place: clothes, furniture, gifts.", cost: { wood: 800, metal: 600, cloth: 400, gold: 7000 }, days: 7 },
     grocery:     { name: "Grocery Store",   description: "Fresh fish and crops from city players.", cost: { wood: 250, crops: 200, fish: 100, gold: 1200 }, days: 3 },
     bank:        { name: "Bank",            description: "Keep your gold safe and earn a little interest.", cost: { metal: 600, parts: 200, gold: 8000 }, days: 6 },
@@ -1402,6 +1460,15 @@ const RULES = {
       gardening: "whack",      // the park: shoo the pests before they hide
       thrifting: "memory",     // the thrift market: find the matching bargains
     },
+    // Not on a trip? There's a game too, once per activity. It only saves TIME (RULES.speedUp).
+    //   place -> whose materials the game shows
+    activityGames: {
+      craft:  { game: "chop",   place: "woodworking" },
+      help:   { game: "chop",   place: "woodworking" },
+      street: { game: "chop",   place: "woodworking" },
+      work:   { game: "memory", place: "thrifting" },
+      study:  { game: "match",  place: "farming" },
+    },
     //   chop   -> click left / right of the trunk to chop from that side. A branch above you
     //             bonks you: you drop bonkLoses logs. logsPerPoint = logs for 1 point
     chop: { seconds: 20, logsPerPoint: 4, bonkLoses: 2 },
@@ -1692,6 +1759,22 @@ if (new URLSearchParams(location.search).has("fast") && new URLSearchParams(loca
 function getWorkReward(hours, profession = "freelancer") {
   const pay = Object.hasOwn(RULES.professions, profession) ? RULES.professions[profession].pay : 1;
   return Math.round(hours * RULES.work.goldPerHour * pay);
+}
+
+// SPEED UP: how many ms ONE click takes off an activity that takes fullMs in all
+function getClickCut(fullMs) {
+  const click = RULES.speedUp.click;
+  return Math.min((click.gameSeconds / 3600) * RULES.secondsPerGameHour * 1000, fullMs * click.maxSharePerClick);
+}
+
+// The share of the time a mini-game with this many points takes off: 10 points = 0.3
+function getMinigameTimeShare(points) {
+  return points * RULES.speedUp.minigameSharePerPoint;
+}
+
+// What a medicine costs: half if the city has a Pharmacy
+function getMedicinePrice(id, hasPharmacy) {
+  return Math.ceil(RULES.pharmacy[id].price * (hasPharmacy ? RULES.pharmacyPriceShare : 1));
 }
 
 // How much XP a study session gives.

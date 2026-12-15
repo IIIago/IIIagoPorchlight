@@ -54,6 +54,7 @@ async function likeFriendHouse(houseId) {
     const total = await online.backend.likeHouse(userIdOf(houseId));
     streetLikes[userIdOf(houseId)] = { total: Number(total) || 0, likedToday: true };
     playSound("pop");
+    noteDaily("like");   // daily.js
     showMessage("You liked " + friend.name + "'s house!");
   } catch (error) {
     showMessage(String(error.message || error));

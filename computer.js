@@ -55,7 +55,7 @@ function drawWorkApp() {
   if (state.activity && state.activity.type === "work") {
     return `
       <p>Working a shift at the computer...</p>
-      ${drawTimer()}
+      ${drawTimerAndSpeed()}
       <p>You'll earn <b>🪙 ${applyHealth(getWorkReward(state.activity.hours, state.profession), "gold")}</b></p>`;
   }
   if (state.activity) return drawBusy();
@@ -82,7 +82,7 @@ function drawStudyApp() {
     const trait = getTrait(activity.trait);
     return `
       <p>Studying ${trait.icon} ${trait.name} for ${activity.hours}h...</p>
-      ${drawTimer()}
+      ${drawTimerAndSpeed()}
       <p>You'll gain <b>${applyHealth(getStudyXp(activity.hours), "xp")} XP</b></p>`;
   }
   if (activity) return drawBusy();

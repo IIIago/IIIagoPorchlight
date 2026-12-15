@@ -182,7 +182,8 @@ function drawQuestsApp() {
   const swapsLeft = RULES.quests.swapsPerDay - q.swaps;
   const doneCount = q.done.filter(Boolean).length;
 
-  const cards = quests.map((quest) => {
+  // Delivered requests leave the board (players' feedback 2026-12-15): only what's still to do
+  const cards = quests.filter((quest) => !quest.done).map((quest) => {
     if (!quest.posted) {   // someone will post it later today (npcs.js)
       const hours = Math.max(0, RULES.npcs.requestHours[quest.slot] - questHoursIntoDay());
       return `<div class="quest-card waiting"><span class="small">🕐 Another neighbor will post a request in about
@@ -193,15 +194,13 @@ function drawQuestsApp() {
         <img class="dm-face" src="${getCharacterPicture("down", "stand", false, house.look, "healthy")}" alt=""></button>` : "";
     const needs = Object.entries(quest.needs).map(([thing, amount]) => {
       const have = amountOwned(thing);
-      return `<span class="cost ${have >= amount || quest.done ? "" : "short"}" title="${thingName(thing)}">${pixelIcon(thing)}${quest.done ? amount : Math.min(have, amount) + "/" + amount}${thingLabel(thing)}</span>`;
+      return `<span class="cost ${have >= amount ? "" : "short"}" title="${thingName(thing)}">${pixelIcon(thing)}${Math.min(have, amount) + "/" + amount}${thingLabel(thing)}</span>`;
     }).join(" ");
     const reason = whyCantDeliver(quest);
-    const button = quest.done
-      ? `<div class="quest-done">✅ Delivered. Thank you!</div>`
-      : `<button class="craft-button" data-quest-deliver="${quest.slot}" ${reason ? "disabled" : ""}>${reason || "Deliver"}</button>
+    const button = `<button class="craft-button" data-quest-deliver="${quest.slot}" ${reason ? "disabled" : ""}>${reason || "Deliver"}</button>
          ${swapsLeft > 0 ? `<button class="link-button" data-quest-swap="${quest.slot}">Swap for another request (${swapsLeft} left today)</button>` : ""}`;
     return `
-      <div class="quest-card ${quest.done ? "done" : ""}">
+      <div class="quest-card">
         <div class="quest-top">
           ${face}
           <div><b>${escapeHtml(neighborName(quest.from))}</b> <span class="quest-tier ${quest.tier.toLowerCase()}">${quest.tier}</span>
@@ -216,16 +215,31 @@ function drawQuestsApp() {
 
   const b = RULES.quests.bonus;
   // (real friends' requests have their own app: porch.js)
+  // YOUR missions first, then real friends, then 3 short requests (players' feedback 2026-12-15:
+  // "too many NPC tasks"). Jobs and trades moved to the Neighbors tab (neighbors.js).
   return `
+    ${drawDailySection()}
+    ${drawFriendsOnBoard()}
+    <h3>🏘️ Neighbors' requests</h3>
     <p class="small">Today's requests from your neighbors. A new board in <b>${timeToNextBoard()}</b> (at 4:00 on the game clock). Ready requests are delivered for you if the day ends first.</p>
     ${cards}
     <div class="quest-bonus ${q.bonus ? "claimed" : ""}">
       🎁 <b>Daily bonus</b> ${doneCount} / 3
       <div class="progress"><div style="width: ${(doneCount / 3) * 100}%"></div></div>
       <div class="small">${q.bonus ? "Claimed! Come back tomorrow for a new board." : "Finish all 3 for +" + b.gold + " gold and " + b.specials + " special materials."}</div>
-    </div>
-    ${drawHelpJobsSection()}
-    ${drawNpcBoardSection()}`;
+    </div>`;
+}
+
+// Real players on the Board: what your friends need, or a nudge to visit them
+function drawFriendsOnBoard() {
+  if (!online.backend) return "";   // the offline game
+  const n = onFriendStreet() ? fillableRequests() : 0;   // street-requests.js
+  return `
+    <h3>👥 With friends</h3>
+    <div class="quest-card">
+      <div class="small">${n ? `Your friends need things you have: ${n}` : "Visit a friend, send a gift or ask them for help."}</div>
+      <button class="craft-button" data-board-friends="${n ? "needs" : "friends"}">${n ? "See what they need" : "My friends"}</button>
+    </div>`;
 }
 
 function questsClick(event) {
@@ -233,6 +247,8 @@ function questsClick(event) {
   const swap = event.target.closest("[data-quest-swap]");
   if (deliver) deliverQuest(Number(deliver.dataset.questDeliver));
   if (swap) swapQuest(Number(swap.dataset.questSwap));
+  const friends = event.target.closest("[data-board-friends]");
+  if (friends) openAppTab("porch", friends.dataset.boardFriends === "needs" ? "needs" : "friends");   // porch.js
   if (deliver || swap) refreshPhone();
   // (a click on a face opens the talk window: neighbors.js)
 }
@@ -247,7 +263,7 @@ function openQuestBoard() {
 function updateQuestBadge() {
   const icon = document.querySelector('.app-icon[data-app="quests"] .badge');
   if (!icon) return;
-  const n = deliverableQuests() + eventsWaiting() + firstStepsReady();   // first-steps.js: rewards to claim
+  const n = deliverableQuests() + missionsReady() + eventsWaiting() + firstStepsReady();   // first-steps.js: rewards to claim
   icon.textContent = n;
   icon.hidden = n === 0;
 }

@@ -120,10 +120,10 @@ function chatReplyFor(text) {
   const thing = Object.keys(state.resources).find((r) => t.includes(r) || t.includes(thingName(r).toLowerCase()));
   const place = thing && Object.keys(SPECIALTY_GOODS).find((p) => SPECIALTY_GOODS[p] === thing && RULES.gathering.places[p]);   // npcs.js
   if (thing && /trade|swap|sell|buy|need|want|have/.test(t)) {
-    return "I could use some " + thingName(thing) + " too! Post it with \"Ask the street\" on the Board and a neighbor brings it.";
+    return "I could use some " + thingName(thing) + " too! Post it with \"Ask the street\" in Quests › Neighbors and a neighbor brings it.";
   }
   if (thing && place) return thingName(thing) + "? " + RULES.gathering.places[place].icon + " " + getTrait(place).name + " trips bring lots of it!";
-  if (/trade|swap|sell|buy/.test(t)) return "Check the Board: \"Ask the street\" is how we trade here. The merchant has deals too!";
+  if (/trade|swap|sell|buy/.test(t)) return "Check Quests › Neighbors: \"Ask the street\" is how we trade here. The merchant has deals too!";
   if (/\?|how|where|what|help/.test(t)) return "Good question! Ask Ana in Messages, she knows every corner of this town.";
   if (/thank|thx|ty\b/.test(t)) return "Anytime, {me}!";
   if (/^(hi|hey|hello|yo|oi|ol[aá])\b/.test(t)) return GREETINGS[partOfDay()] + ", {me}!";
@@ -151,6 +151,7 @@ function sendChat(channel, rawText) {
   const reason = whyCantChat(channel, text);
   if (reason) { showMessage(reason); return false; }
   lastChatSent = Date.now();
+  noteDaily("chat");   // daily.js
   if (isRealChat(channel)) { sendRealChat(channel, text); return true; }   // real players: the server
   addChat(channel, { name: state.name, id: "me" }, text, channel === "local" ? chatPlace() : null);
   devLog("Chat " + channel + ": " + text);

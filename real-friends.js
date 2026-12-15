@@ -23,6 +23,7 @@ const realFriends = {
   received: [],
   results: null,     // the last search (null = no search yet)
   query: "",
+  error: "",         // why the last search didn't work ("" = it did)
   announced: {},     // requests we already told you about (not saved)
   people: {},        // everyone we've met (search, chat), to open their profile
 };
@@ -124,12 +125,16 @@ async function searchRealPlayers(text) {
   if (!realFriendsOn() || !realFriends.query) { realFriends.results = null; return; }
   try {
     const rows = await online.backend.searchPlayers(realFriends.query);
+    realFriends.error = "";
     realFriends.results = (Array.isArray(rows) ? rows : []).slice(0, 10)
       .map((r) => meetPerson(cleanPerson(r.user_id, { name: r.name, playerId: r.player_id, look: r.look }, r.last_seen)))
       .filter(Boolean);
   } catch (error) {
     realFriends.results = [];
-    showMessage("Search isn't ready yet: " + String(error.message || error));
+    // On the screen too: "Nobody found" made players think their friend doesn't exist.
+    // (Error PGRST202 = the server doesn't know the function: run supabase/07-social.sql.)
+    realFriends.error = "Friend search isn't working right now. It's not you: try again later.";
+    console.error("Friend search failed. Was supabase/07-social.sql run?", error);
   }
 }
 
@@ -173,6 +178,7 @@ function drawRealSearch() {
   let results = "";
   if (realFriends.results) {
     results = realFriends.results.length ? realFriends.results.map((p) => realPersonRow(p)).join("")
+      : realFriends.error ? `<p class="small search-error">${realFriends.error}</p>`
       : `<p class="small">Nobody found for "${escapeHtml(realFriends.query)}".</p>`;
   }
   return `

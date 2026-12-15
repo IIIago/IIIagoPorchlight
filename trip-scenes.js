@@ -373,6 +373,9 @@ const TRIP_SCENES = {
   },
 };
 
+// Clicking to speed up (speedup.js) moves the picture ahead: the character works faster
+let tripSceneBoost = 0;
+
 // Draws the trip happening right now on a <canvas class="trip-scene">
 function drawTripScene(canvas) {
   const activity = state.activity;
@@ -383,7 +386,7 @@ function drawTripScene(canvas) {
   const background = cachedPicture("trip-" + activity.trait, TRIP_W, TRIP_H, scene.background);
   ctx.clearRect(0, 0, TRIP_W, TRIP_H);
   drawPic(ctx, background, 0, 0);
-  scene.draw(ctx, Date.now(), activityProgress() / 100, petById(activity.pet));   // trip-events.js
+  scene.draw(ctx, Date.now() + tripSceneBoost, activityProgress() / 100, petById(activity.pet));   // trip-events.js
 }
 
 // The <canvas> for the trip menu (outside.js) and the activity card
@@ -436,11 +439,23 @@ function updateActivityCard() {
       <span class="activity-title"></span>
       <span class="progress"><span></span></span>
       <span class="activity-time"></span>
+      <span class="speed-row">
+        <span class="speed-chip" role="button" data-speed-click title="Each click makes it faster"></span>
+        <span class="speed-chip" role="button" data-speed-open title="Energy drinks"></span>
+      </span>
       <span class="activity-stop" role="button" data-stop-activity title="Stop">✖</span>`;   // a span: the card is a button already
   }
   card.querySelector(".activity-title").textContent = activityTitle(activity);
   card.querySelector(".progress span").style.width = activityProgress() + "%";
   card.querySelector(".activity-time").textContent = "⏳ " + formatTime(secondsLeft()) + " left";
+  // Speed up (speedup.js): click, or open the drinks window. Hidden in the first-day tutorial.
+  card.querySelector(".speed-row").hidden = !canSpeedUp();
+  const setText = (selector, text) => {   // only when it changes (it's an emoji: ui-polish.js turns it into a picture)
+    const el = card.querySelector(selector);
+    if (el.dataset.text !== text) { el.dataset.text = text; el.textContent = text; }
+  };
+  setText("[data-speed-click]", clickCutLeft(activity) > 0 ? "👆 Speed up" : "👍 Max clicks");
+  setText("[data-speed-open]", "🥤 " + allDrinks());
   card.title = isTrip ? "Click to see your trip" : "Click to see more";
 }
 
@@ -459,6 +474,8 @@ function openActivity() {
 function setupTripScenes() {
   document.getElementById("activity-card").addEventListener("click", (event) => {
     if (event.target.closest("[data-stop-activity]")) return stopActivity();   // activities.js: the ✖
+    if (event.target.closest("[data-speed-open]")) return openSpeedPopup();      // speedup.js: the drinks
+    if (event.target.closest(".speed-row")) return;                              // 👆: speedup.js counts it (pointerdown)
     openActivity();
   });
   updateActivityCard();

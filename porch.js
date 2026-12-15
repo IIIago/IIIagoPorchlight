@@ -27,8 +27,8 @@ function drawPorchNeeds() {
 function drawMyAskStatus() {
   const ask = state.npcs.ask;
   if (!ask) {
-    return `<p class="small">Need something? Ask on the Quests Board (Market ask): your friends see it here first.</p>
-      <button class="link-button" data-porch="board">Open the Board</button>`;
+    return `<p class="small">Need something? Ask the street in Quests › Neighbors: your friends see it here first.</p>
+      <button class="link-button" data-porch="ask">Ask the street</button>`;
   }
   const how = ask.friendTook ? "A friend is bringing it! 🎉"
     : ask.serverId ? "Your friends can see it now." : "Waiting for a neighbor...";
@@ -92,7 +92,7 @@ function porchClick(event) {
   if (like) likeFriendHouse(like.dataset.porchLike).then(refreshPhone);   // street-social.js: the server counts it
   if (gift) openGiftPanel(gift.dataset.porchGift);                    // street-social.js
   if (!button) return;
-  if (button.dataset.porch === "board") openQuestBoard();             // quests.js
+  if (button.dataset.porch === "ask") openAppTab("quests", "neighbors");   // npcs.js: "Ask the street"
   if (button.dataset.porch === "copy") {
     copyStreetCode();                                                  // real-neighbors.js
     showMessage((inviteLink() === street.code ? "Code " + street.code : "Invite link") + " copied: send it to your friends!");

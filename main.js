@@ -42,6 +42,8 @@ setupSeasons();   // seasons.js:   the season, and the holiday event's tokens (o
 setupTripEvents(); // trip-events.js: a story waiting for your choice?
 setupTripScenes(); // trip-scenes.js: the trip animation and the activity card
 setupMinigame();  // minigame.js:  the "Help out!" game during trips
+setupSpeedUp();   // speedup.js:   clicks, energy drinks and the Speed up window
+setupDaily();     // daily.js:     today's 3 missions
 setupMerchant();  // merchant.js:  is the wandering merchant still here? (checks the save)
 setupFood();      // food.js:      your dishes, and the one you ate
 setupWelcomeWeek();   // welcome-week.js: a gift for each of your first 7 days
@@ -77,6 +79,7 @@ function gameTick() {
   refreshComputer(); // computer.js:  same for the computer (the timers)
   updateActivityCard(); // trip-scenes.js: what you're doing + time left
   updateMinigameButton(); // minigame.js: "Help out!" while you're on a trip
+  drawSpeedPopup(); // speedup.js:    the Speed up window's time left
   checkHealth();    // health.js:     has the health state run out?
   updateHealthChip(); // hud.js:      count down the time left
   updateClockChip();  // game-clock.js: "☀️ Day 3 · 14:00"

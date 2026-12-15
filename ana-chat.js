@@ -69,7 +69,7 @@ const ANA_FAQ = [
   { words: ["pet", "dog", "cat", "adopt", "animal", "fish", "bird", "parrot"], open: "pets",
     answer: "Pets open at level 4! Visit the Adoption Center from the Pets app. Every kind of pet has a job at home, and some come along on trips 🐾" },
   { words: ["market", "sell", "buy", "trade", "shop"], open: "market",
-    answer: "The Market (from level 4) buys and sells materials, and even ready-made furniture. Neighbors also offer trades on the Board!" },
+    answer: "The Market (from level 4) buys and sells materials, and even ready-made furniture. Neighbors also offer trades in Quests › Neighbors!" },
   { words: ["clothes", "appearance", "hair", "hat", "outfit", "look", "face", "dress"], open: "looks",
     answer: "Open the Me app (Looks tab) to change your face, hair and clothes. Some styles open later: look for the NEW tag!" },
   { words: ["collection", "collect", "album", "finds"], open: "collection",

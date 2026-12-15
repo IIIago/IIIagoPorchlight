@@ -132,6 +132,7 @@ function showReport(report) {
 function closeReport() {
   document.getElementById("report-popup").hidden = true;
   if (state.tripEvent) showTripEvent();   // trip-events.js
+  placeTick();   // crafting.js: a new piece? Edit mode opens right away
 }
 
 // ---------------------------------------------------------

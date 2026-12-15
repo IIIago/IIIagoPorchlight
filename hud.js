@@ -30,14 +30,14 @@ function updateHud() {
 }
 
 // Your face: the top of your character, with today's look and health,
-// and a small star with your player level (unlocks.js).
+// and your player level next to it (unlocks.js).
 // The tooltip says your name, job and level. textContent-safe: the name is in a title.
 function updateFaceButton() {
   const img = document.getElementById("face-img");
   const picture = getCharacterPicture("down", "stand", false);   // sprites-character.js (cached)
   if (img.src !== picture) img.src = picture;
   const level = playerLevel();
-  document.getElementById("face-level").textContent = level;
+  document.getElementById("face-level").textContent = "Lvl: " + level;   // next to the face, never on it
   document.getElementById("face-button").title = state.name + " · " + RULES.professions[state.profession].name
     + " · Level " + level + " (click for your profile)";
 }
@@ -71,7 +71,10 @@ function drawBag() {
           ${pixelIcon(thing)} <span class="bag-name">${name}</span> <b>${Number(state.resources[thing]) || 0}</b>
         </span>`;
       }).join("")}
-    </div>`).join("");
+    </div>`).join("") + (allDrinks() ? `
+    <h4>Energy drinks</h4>
+    <div class="bag-items">${Object.keys(RULES.speedUp.drinks).filter(drinkCount).map((id) => `
+      <span class="bag-item" title="${RULES.speedUp.drinks[id].name}">⚡ <span class="bag-name">${RULES.speedUp.drinks[id].name}</span> <b>${drinkCount(id)}</b></span>`).join("")}</div>` : "");   // speedup.js
   const panel = document.getElementById("bag-panel");
   if (panel.dataset.lastHtml !== html) {   // only redraw if something changed
     panel.innerHTML = `<div class="popup-top"><b class="popup-title">${pixelIcon("bag")} Your bag</b></div>` + html;
@@ -144,6 +147,8 @@ function updateHealthChip() {
 // Setup (main.js calls this once, before the first updateHud)
 // ---------------------------------------------------------
 function setupHud() {
+  // Sick? A click on the health chip opens the Meds (players' feedback 2026-12-15)
+  document.getElementById("health").addEventListener("click", () => { if (isFeelingBad()) openAppTab("market", "pharmacy"); });
   document.getElementById("face-button").addEventListener("click", () => openAppTab("looks", "profile"));   // phone.js: the Me app's Profile tab
   document.getElementById("hearts").addEventListener("click", () => openAppTab("city", "ranking", "Neighborhood Friend"));
   document.getElementById("bag-button").addEventListener("click", (event) => {

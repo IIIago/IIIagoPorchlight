@@ -148,6 +148,8 @@ function createNewState() {
     blueprints: [],
     blueprintCopies: undefined,   // copies you have now (used up when you craft): { piano: 2 }.
                                   // Left undefined: setupBlueprints sees "an old save" and fills it in.
+    drinks: {},              // speedup.js: your energy drinks { small: 2, mega: 1 }
+    daily: null,             // daily.js: today's 3 missions { day, ids, counts, claimed, bonus }
     food: null,              // food.js: { have: { pancakes: 2 }, cooked, eaten: { dish, until } }
     welcome: null,           // welcome-week.js: { claimed: 3, lastDay } (the first 7 days' gifts)
     firstSteps: null,        // first-steps.js: { claimed: [], requests, told: [], finished } (first goals)

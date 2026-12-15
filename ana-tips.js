@@ -71,6 +71,11 @@ function petComment(pet) {
 }
 const newestPet = () => state.pets[state.pets.length - 1];
 
+// The medicine for how you feel now (once you're cured, any name will do: the step is ending)
+function medicineForMe() {
+  return Object.keys(RULES.pharmacy).find((id) => RULES.pharmacy[id].cures === state.health.status) || "medicine";
+}
+
 const ANA_CHAPTERS = {
   // Your first daily request: a gift that completes your first SET, then a blueprint
   firstQuest: {
@@ -113,10 +118,34 @@ const ANA_CHAPTERS = {
     ],
   },
 
+  // The first time you feel bad (players' feedback 2026-12-15: "diseases are too punishing"):
+  // Ana pays for your first medicine and shows where to buy it
+  medicine: {
+    when: () => isFeelingBad() && isUnlocked("market"),
+    steps: [
+      { id: "intro", next: "Thank you, Ana!",
+        enter: () => {
+          addGold(getMedicinePrice(medicineForMe(), cityHasPharmacy()));   // market.js
+          updateHud();
+        },
+        text: () => "Oh no, you don't look so good! Don't worry, it goes away by itself in a few hours. But there's a faster way: the <b>Market</b> sells medicine. Here's the gold for your first one 🎁" },
+      { id: "open", skipIf: () => !isFeelingBad(),
+        text: () => "Open <b>Market</b> › <b>Meds</b>.",
+        target: () => tabTarget("market", "pharmacy"),
+        done: () => !isFeelingBad() || (openAppId === "market" && appTabs.market === "pharmacy") },
+      { id: "buy", skipIf: () => !isFeelingBad(),
+        text: () => `Here it is: <b>${RULES.pharmacy[medicineForMe()].name}</b>. Buy it and you'll feel better at once!`,
+        target: () => tabTarget("market", "pharmacy") || `[data-medicine="${medicineForMe()}"]`,
+        done: () => !isFeelingBad() },
+      { id: "bye", next: "All better! 💛",
+        text: () => "There you go, good as new! 🎉 Next time, just click your <b>health</b> at the top of the screen: it takes you straight to the medicine." },
+    ],
+  },
+
   // A new thing opened: Ana shows the way (in the order of RULES.unlocks)
   quests: unlockTip("quests", "quests", "board",
     "Neighbors need you! Open <b>Quests</b> › <b>Board</b>.",
-    "Every day, neighbors post <b>3 requests</b> here. Bring what they ask for: gold for you, hearts for them. Some come later in the day, so peek in now and then!"),
+    "Every day: <b>3 little missions</b> just for you, with rewards. Below them, neighbors post <b>requests</b>: bring what they ask for, and get gold and hearts. Some come later in the day, so peek in now and then!"),
   study: {
     when: () => openedFor("study"),
     steps: [{ id: "explain", next: "Got it",

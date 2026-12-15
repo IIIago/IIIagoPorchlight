@@ -690,7 +690,7 @@ const LOCK_ALWAYS_OPEN = ["#tutorial", "#report-popup", "#event-popup", "#miniga
   "#title-screen", "#account-button", "#account-panel", "#admin-button", "#admin-panel",
   // Every window's ✕ works (playtest: "stuck with the bus stop window open"). Ana's steps
   // find the way again from wherever you are.
-  "#popup-close", "#computer-close", "#phone-close", "#shelter-close", "#merchant-close", "#talk-close"];
+  "#popup-close", "#computer-close", "#phone-close", "#shelter-close", "#speed-close", "#merchant-close", "#talk-close"];
 
 function tutorialLocked() {
   const step = tutorialStep();

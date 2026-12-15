@@ -99,6 +99,7 @@ function collectHome() {
     state.home.stored[res] -= amount;
   }
   state.home.filledHours = 0;
+  noteDaily("collect");           // daily.js
   lastHomeCollect = Date.now();   // tutorial.js: the "Collect" step is done (once is enough)
   saveState();
   updateHud();
