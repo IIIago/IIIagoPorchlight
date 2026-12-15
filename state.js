@@ -26,7 +26,7 @@ const SAVE_VERSION = 5;   // 2: character. 3: pixel-art room. 4: present day. 5:
 // friends and street stay (those live on the server, not in the save).
 //   1 = 2026-12-13, before playtest 3 (the new locked tutorial)
 // A save with a smaller number is thrown away when it loads (here and in online.js).
-const GAME_RESET = 1;
+const GAME_RESET = 2;
 function isOldGame(save) {
   return !save || !(save.gameReset >= GAME_RESET);
 }
@@ -148,6 +148,8 @@ function createNewState() {
     blueprints: [],
     blueprintCopies: undefined,   // copies you have now (used up when you craft): { piano: 2 }.
                                   // Left undefined: setupBlueprints sees "an old save" and fills it in.
+    drinks: {},              // speedup.js: your energy drinks { small: 2, mega: 1 }
+    daily: null,             // daily.js: today's 3 missions { day, ids, counts, claimed, bonus }
     food: null,              // food.js: { have: { pancakes: 2 }, cooked, eaten: { dish, until } }
     welcome: null,           // welcome-week.js: { claimed: 3, lastDay } (the first 7 days' gifts)
     firstSteps: null,        // first-steps.js: { claimed: [], requests, told: [], finished } (first goals)

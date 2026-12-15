@@ -499,7 +499,9 @@ function drawNeighborsTab() {
   return `
     <p class="small">Chat once a day, give one gift a day, and help with their requests. Friends send you
       letters with gifts, pay ${Math.round(RULES.neighbors.questGoldPerLevel * 100)}% more per level for quests, and drop by with presents.</p>
-    ${rows}`;
+    ${rows}
+    ${drawHelpJobsSection()}
+    ${drawNpcBoardSection()}`;
 }
 
 // ---------------------------------------------------------

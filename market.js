@@ -1,10 +1,11 @@
 // =========================================================
-// MARKET (phone app), 4 tabs:
+// MARKET (phone app), 5 tabs:
 //   Goods     -> buy and sell materials for gold, in lots (e.g. 10 wood at a time)
 //   Room, Yard -> the SHOP: ready-made furniture and decorations, gold only,
 //                 3× what they're worth (crafting at home is much cheaper).
 //                 Same sections as the Craft app. Blueprint furniture: never sold.
-//   Meds      -> medicine (only if the city built a Pharmacy)
+//   Meds      -> medicine (half price if the city built a Pharmacy)
+//   Drinks    -> energy drinks, to speed up timers (speedup.js)
 //
 // Buying costs MORE than selling gives back: the market keeps the
 // difference. Otherwise you could buy and sell forever for free gold.
@@ -181,29 +182,33 @@ function marketClick(event) {
 
 // ---------------------------------------------------------
 // PHARMACY: medicine cures a health state at once.
-// Only open if the city has built a Pharmacy (the mayor builds it).
+// Always sold here (players' feedback 2026-12-15). A Pharmacy in the city (the mayor builds it)
+// makes it cheaper: game-rules.js getMedicinePrice.
 // ---------------------------------------------------------
+function cityHasPharmacy() {
+  return Object.hasOwn(state.city.buildings, "pharmacy");
+}
+
 function whyCantBuyMedicine(id) {
   if (!Object.hasOwn(RULES.pharmacy, id)) return "Not sold here";
-  if (!Object.hasOwn(state.city.buildings, "pharmacy")) return "No pharmacy in the city";
   const medicine = RULES.pharmacy[id];
   if (state.health.status !== medicine.cures) return "You're not " + RULES.health.states[medicine.cures].name.toLowerCase();
-  if (state.gold < medicine.price) return "Need 🪙 " + medicine.price;
+  const price = getMedicinePrice(id, cityHasPharmacy());
+  if (state.gold < price) return "Need 🪙 " + price;
   return "";
 }
 
 function buyMedicine(id) {
   if (whyCantBuyMedicine(id) !== "") return;   // check again: never trust the click
   const medicine = RULES.pharmacy[id];
-  addGold(-medicine.price);
+  addGold(-getMedicinePrice(id, cityHasPharmacy()));
   setHealth("healthy");                        // health.js
   notify("You took the " + medicine.name.toLowerCase() + ". You feel healthy again!");
 }
 
 function drawPharmacy() {
-  const open = Object.hasOwn(state.city.buildings, "pharmacy");
   let html = `
-    <p class="small">${open ? "Medicine cures you at once." : "The city has no Pharmacy yet. The mayor can build one with the city storage."}</p>`;
+    <p class="small">Feeling bad goes away by itself, but medicine cures you at once! ${cityHasPharmacy() ? "Your city has a Pharmacy: half price." : "A Pharmacy in the city makes it half price."}</p>`;
   for (const [id, medicine] of Object.entries(RULES.pharmacy)) {
     const cures = RULES.health.states[medicine.cures];
     const reason = whyCantBuyMedicine(id);
@@ -214,7 +219,7 @@ function drawPharmacy() {
           <span class="small">Cures ${cures.icon} ${cures.name}</span>
         </div>
         <button class="craft-button" data-medicine="${id}" ${reason ? "disabled" : ""}
-          >${reason || `Buy and use ${pixelIcon("gold")} ${medicine.price}`}</button>
+          >${reason || `Buy and use ${pixelIcon("gold")} ${getMedicinePrice(id, cityHasPharmacy())}`}</button>
       </div>`;
   }
   return html;

@@ -244,15 +244,15 @@ let askThing = "wood";      // the form (not saved)
 let askAmount = 20;
 
 function drawNpcBoardSection() {
-  const offers = todaysTrades().map((o) => {
+  const offers = todaysTrades().filter((o) => !o.done).map((o) => {
     const p = PLAYERS.find((n) => n.id === o.from);
     const why = whyCantTakeOffer(o);
     const pair = (things) => Object.entries(things).map(([t, n]) => `${pixelIcon(t)} ${n}${thingLabel(t)}`).join(" ");
     return `
-      <div class="quest-card ${o.done ? "done" : ""}">
+      <div class="quest-card">
         <b>${escapeHtml(p.name)}</b> <span class="small">· ${getTrait(p.specialty).icon} has extra ${thingName(Object.keys(o.give)[0])}</span>
         <div class="small">"I'll give you ${pair(o.give)} for ${pair(o.want)}. Deal?"</div>
-        ${o.done ? `<div class="quest-done">✅ Traded!</div>` : `<button class="craft-button" data-trade="${o.slot}" ${why ? "disabled" : ""}>${why || "🔄 Trade"}</button>`}
+        <button class="craft-button" data-trade="${o.slot}" ${why ? "disabled" : ""}>${why || "🔄 Trade"}</button>
       </div>`;
   }).join("");
 
@@ -277,7 +277,7 @@ function drawNpcBoardSection() {
   }
   return `
     <h3>🔄 Trade offers</h3>
-    ${offers || `<p class="small">No offers today.</p>`}
+    ${offers || `<p class="small">No more offers today.</p>`}
     <h3>📌 Ask the street</h3>
     ${askHtml}`;
 }

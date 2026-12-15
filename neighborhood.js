@@ -396,6 +396,7 @@ function visitHouse(id) {
   const visits = state.neighborhood.visits;
   visits[id] = (Object.hasOwn(visits, id) ? visits[id] : 0) + 1;
   saveState();
+  noteDaily("visit");                                 // daily.js
   growLeaves(id);                                     // leaves fell while you were away (leaves.js)
   if (currentScene === "visit") currentScene = null;  // so enterScene redraws for the new house
   enterScene("visit");
@@ -407,7 +408,7 @@ function toggleLike(id) {
   if (findFriend(id)) return likeFriendHouse(id);     // a real friend: once a day, on the server (street-social.js)
   const likes = state.neighborhood.likes;
   if (Object.hasOwn(likes, id)) delete likes[id];
-  else likes[id] = true;
+  else { likes[id] = true; noteDaily("like"); }   // daily.js
   saveState();
   drawScenePanel();
 }

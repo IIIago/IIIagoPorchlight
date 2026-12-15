@@ -37,6 +37,7 @@ const PHONE_APPS = [
     { id: "room",      name: "Room",      draw: drawShopRoom },                     // ready-made furniture
     { id: "yard",      name: "Yard",      draw: drawShopYard },                     // ready-made decorations
     { id: "pharmacy",  name: "Meds",      draw: drawPharmacy },
+    { id: "drinks",    name: "Drinks",    draw: () => drawDrinksShop() },           // speedup.js: energy drinks
   ] },
   { id: "pets",     name: "Pets",     icon: "🐾", draw: drawPetsApp, unlock: "pets" },
   // Apps with TABS: several small apps in one (decided 2026-12-11, fewer icons)
@@ -404,7 +405,7 @@ function costNote(id, baseCost) {
 function sectionButton(name, picture, note) {
   return `
     <button class="trait-row section-row" data-section="${name}">
-      <span>${picture} ${name}</span> <span class="small">${note}</span>
+      ${picture} <span class="section-info"><span>${name}</span> <span class="small">${note}</span></span>
     </button>`;
 }
 
@@ -413,6 +414,11 @@ function drawTimer() {
   return `
     <div class="progress"><div style="width: ${activityProgress()}%"></div></div>
     <p class="time-left">⏳ ${formatTime(secondsLeft())} left</p>`;
+}
+
+// The timer + the 👆 button, for the places where you wait (speedup.js)
+function drawTimerAndSpeed() {
+  return drawTimer() + speedButtonHtml();
 }
 
 // What the character is doing, for the "busy" screens
@@ -467,8 +473,8 @@ function drawTraitList(clickable, skipGathering) {
 // some of it (2026-12-12). The filter stays while you play (not saved).
 const CRAFT_FILTERS = {
   all:   { name: "All",      keep: () => true },
-  ready: { name: "✅ Ready", keep: (id) => whyCantCraft(id) === "" },   // you can craft it now
-  new:   { name: "✨ New",   keep: (id) => ownedCount(id) === 0 },      // you never made one (crafting.js)
+  ready: { name: "✅ Can craft", keep: (id) => whyCantCraft(id) === "" },   // you can craft it now
+  new:   { name: "✨ Don't own", keep: (id) => ownedCount(id) === 0 },   // you have none, in any room (crafting.js)
 };
 let craftFilter = "all";
 
@@ -478,7 +484,7 @@ function drawCraftApp() {
   // Crafting right now: show the progress
   if (state.activity && state.activity.type === "craft") {
     const recipe = RULES.crafting.recipes[state.activity.recipe];
-    return `<p>Building a ${recipe.name}...</p>${furnitureThumb(state.activity.recipe)}${drawTimer()}`;
+    return `<p>Building a ${recipe.name}...</p>${furnitureThumb(state.activity.recipe)}${drawTimerAndSpeed()}`;
   }
 
   // The "Find a helper" form for one recipe (hire.js)
@@ -490,11 +496,20 @@ function drawCraftApp() {
   const roomCount = `<p class="small">Furniture in this room (${RULES.house.rooms[currentRoomId].name}): ${homeRoom().objects.length} / ${RULES.room.maxFurniture}
     · ${pixelIcon("blueprint")} Blueprints: ${blueprints.found} / ${blueprints.total}</p>`;
 
+  // The filter chips (players' feedback 2026-12-15: also on the list of sections, so you can
+  // look for "what don't I own?" everywhere at once). Ana needs to point at things: no filter then.
+  if (tutorialStep()) craftFilter = "all";
+  const chips = `<div class="look-chips">` + Object.entries(CRAFT_FILTERS).map(([id, f]) =>
+    `<button class="look-chip ${id === craftFilter ? "chosen" : ""}" data-craft-filter="${id}">${f.name}</button>`).join("") + `</div>`;
+  const filtered = (section) => inSection(section).filter((id) => CRAFT_FILTERS[craftFilter].keep(id));
+
   // 1. No section picked: the list of sections
   if (!appSection || !RULES.crafting.sections.includes(appSection)) {
-    let html = drawHireStatus() + roomCount;   // hire.js: your job post, if you have one
-    for (const section of RULES.crafting.sections) {
-      const ids = inSection(section);
+    let html = drawHireStatus() + roomCount + chips;   // hire.js: your job post, if you have one
+    const sections = RULES.crafting.sections.filter((section) => filtered(section).length);
+    if (!sections.length) html += `<p class="small">Nothing here with this filter. Try "All".</p>`;
+    for (const section of sections) {
+      const ids = filtered(section);
       const ready = ids.filter((id) => whyCantCraft(id) === "").length;   // how many you could make now
       const fresh = ids.some((id) => isNewLook("recipe:" + id)) ? ` <span class="new-tag">NEW</span>` : "";   // unlocks.js
       html += sectionButton(section, furnitureThumb(ids[0]), ids.length + " items" + (ready ? ` · <b>✅ ${ready}</b>` : "") + fresh);
@@ -503,10 +518,8 @@ function drawCraftApp() {
   }
 
   // 2. One section: the filter chips, then its recipes
-  const chips = Object.entries(CRAFT_FILTERS).map(([id, f]) =>
-    `<button class="look-chip ${id === craftFilter ? "chosen" : ""}" data-craft-filter="${id}">${f.name}</button>`).join("");
-  const shown = inSection(appSection).filter((id) => CRAFT_FILTERS[craftFilter].keep(id));
-  let html = `<h3>${appSection}</h3>${drawHireStatus()}${roomCount}${beginnerSpeedTag()}<div class="look-chips">${chips}</div>`;
+  const shown = filtered(appSection);
+  let html = `<h3>${appSection}</h3>${drawHireStatus()}${roomCount}${beginnerSpeedTag()}${chips}`;
   if (!shown.length) html += `<p class="small">Nothing here with this filter. Try "All".</p>`;
   // You saw the new furniture of this section: no more "NEW" next time (unlocks.js)
   shown.forEach((id) => seeLater("recipe:" + id));

@@ -109,7 +109,7 @@ function drawOutsideMenu() {
     return `
       <p>${place.icon} At ${thePlace(trait.id)} (${trait.name}) for ${durationText((activity.endsAt - activity.startedAt) / 1000)}...</p>
       ${tripSceneHtml()}
-      ${drawTimer()}
+      ${drawTimerAndSpeed()}
       ${canPlayMinigame() ? `<button class="craft-button" data-minigame>${activity.minigame ? "🎮 Continue your game (" + (RULES.minigame.rounds - minigamePlayed(activity)) + " rounds left)" : `🎮 Help out: ${MINIGAME_GAMES[placeGame(trait.id)].title} (up to +${Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100)}%)`}</button>` : ""}
       ${activity.minigame ? `<p class="small">🎮 Your help: +${Math.round(getMinigameBonus(minigamePoints(activity)) * 100)}% materials.</p>` : ""}
       <p>Bringing back <b>${haulText(tripHaul(activity))}</b>,

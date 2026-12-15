@@ -36,6 +36,7 @@ function rewardHtml(gift) {
     if (key === "furniture") return "🛋️ " + RULES.crafting.recipes[value].name;
     if (key === "xp") return "+" + value + " XP";
     if (key === "levelUp") return "XP up to level " + value;
+    if (key === "drink") return "⚡ " + RULES.speedUp.drinks[value].name;
     if (key === "hat") return "🎉 " + HATS[value].name;
     return `<span class="reward-part">${value}${pixelIcon(key)}</span>`;
   }).join(" ");
@@ -72,6 +73,9 @@ function giveRewards(gift) {
         addTraitXp(trait.id, need);
         notes.push("📚 +" + need + " " + trait.name + " XP");
       }
+    } else if (key === "drink") {
+      addDrink(value, 1);   // speedup.js
+      notes.push("⚡ " + RULES.speedUp.drinks[value].name + " (-" + durationText(drinkSeconds(value)) + "): use it to speed up what you're doing.");
     } else if (key === "hat") {
       notes.push("🎉 The " + HATS[value].name + " is yours: wear it in the Me app!");
     } else if (key === "gold") {

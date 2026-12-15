@@ -247,6 +247,8 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   fade), street life (neighbors doing chores, dog walkers, cars with headlights) and UI polish (pixel icons for
   UI emoji, bigger small text). Then every fun furniture piece got its own action, pose and sound (drums,
   treadmill, chess, dining, dancing...), and music keeps playing while you use it. See "Graphics pass".
+- Playtest 3 (2026-12-15): speed up timers (clicks, energy drinks, mini-games for every activity), daily missions,
+  medicine without a Pharmacy (Ana's lesson), a cleaner Board, craft filters, level next to the face.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -430,8 +432,8 @@ Everyone can see each player's **last login** (built). Then, step by step:
 - **Injured:** from recycling (cuts from scrap metal).
 - Activities outside home carry higher risk.
 - Higher trait level lowers the risk. Example: good recyclers get hurt less.
-- Recover with medicine, bought at a pharmacy (if the city has one). Built: the Market's Pharmacy section,
-  open only when the city has a Pharmacy building.
+- Recover with medicine from Market › Meds. **Changed 2026-12-15:** always sold there (a city Pharmacy makes it
+  half price), and no bad health rolls before the Market opens (level 4). The first time, Ana pays and shows where.
 - Detailed buffs and states to be designed later.
 - **Prototype rules (step 8):**
   - One state at a time. Each lasts some game hours, then back to Healthy (medicine later).
@@ -1543,6 +1545,28 @@ Feedback from the first live run of 2b, and the new ending:
   - Names with a number ("tes2") no longer leave Ana's lines in English; "Perfect run: +1 silk too!" is
     "Rodada perfeita: +1 seda!" (no "também").
 
+### Playtest 3: 2 days of real players (built 2026-12-15)
+Their 13 requests are in FEEDBACK.md. What changed in the design:
+- **Speed up timers** (speedup.js, `RULES.speedUp`): the biggest pain point. Three ways, for every activity:
+  - **Click** the 👆 button (or your character while they craft or work): 15 seconds a click, one more hammer
+    strike each time. Together, clicks take off at most **half** of the time, and more than 12 a second don't
+    count: otherwise everything would be free and an auto-clicker would win.
+  - **Energy drinks**: 30 min, 1h, 2h, 6h (common to legendary), in Market › Drinks and from daily missions.
+    They stack. They cost 40+ gold per hour saved, more than most players earn in that hour.
+  - **Mini-games**: each point = 3% of the time (a perfect game = 30%). Crafting, work, study and helping
+    have one now too, once per activity. Trips keep their extra materials.
+  - The old "Energy drink" (cured Exhausted) is called **Vitamins** now.
+- **Daily missions** (daily.js, `RULES.dailyMissions`): 3 easy ones a day: one to play, one at home, one social.
+  Gold and a small drink, plus a bonus for all 3. Finished but not claimed? You get it the next day anyway.
+- **The Board is about YOU:** daily missions, then real friends, then the neighbors' requests still to do
+  (delivered ones disappear). Jobs, trades and "Ask the street" moved to Quests › Neighbors: one job at a time,
+  one trade offer a day (it was 3 and 2).
+- **After crafting**, the phone closes and edit mode opens as soon as you close the report.
+- **Craft filters** on the list of sections too: All / Can craft / Don't own.
+- **Top bar:** "Lvl: 5" next to your face, not on it. **Marlo's** button stays still.
+- **Friend search:** it never worked because `supabase/07-social.sql` was not run on the server. The game now says
+  when the search is broken, or that you need to sign in, instead of "Nobody found".
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1647,6 +1671,9 @@ Feedback from the first live run of 2b, and the new ending:
        more furniture on day 1, "what is furniture for" + My Home › Furniture. Done.
    Playtest 2c (2026-12-13): craft at home, Ana by the phone, the tour and Ana's leaves as goals, level 4
        at the end, a free first pet, a real yard decoration, movable fish bowls. Done.
+   Playtest 3 (2026-12-15, real players for 2 days): speed ups, energy drinks, daily missions, medicine from
+       level 4, a Board about the player, craft filters. Done (see "Playtest 3"). Maybe later: speed ups for
+       building a room and for a hired helper (they have their own timers).
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

@@ -488,6 +488,7 @@ function petClick(event) {
   const pet = state.pets.find((p) => p.id === el.dataset.pet);
   if (!pet) return;
   showMessage("You pet " + pet.name + ". " + pet.name + " " + PET_REACTIONS[pet.species] + " 💕");
+  noteDaily("pet");    // daily.js
   playSound(PET_SOUNDS[pet.species]);   // sound.js: woof, meow, "ah ah!", bubbles, tweet
 
   // A little jump and a heart (style.css animations)

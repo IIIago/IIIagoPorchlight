@@ -101,6 +101,7 @@ function setLook(field, value) {
   state.character.look[field] = value;
   saveState();
   updateFaceButton();   // hud.js: your face in the HUD changes too
+  noteDaily("look");    // daily.js
   shareLookSoon();
   devLog("Look: " + field + " = " + value);
 }

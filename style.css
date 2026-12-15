@@ -41,7 +41,9 @@ button { font-family: inherit; }
   top: 6px;
   left: 50%;
   transform: translateX(-50%);   /* center it horizontally */
-  width: min(820px, 98vw);      /* the materials live in the Bag now, so it can be smaller */
+  width: max-content;           /* as wide as its chips (Portuguese words are longer)... */
+  min-width: min(820px, 98vw);  /* ...but never tiny */
+  max-width: 98vw;
   box-sizing: border-box;
   display: flex;               /* put children side by side */
   justify-content: space-between;
@@ -466,6 +468,10 @@ button { font-family: inherit; }
   text-align: left;
 }
 .trait-row { text-transform: capitalize; }   /* "woodcraft" shows as "Woodcraft" */
+.trait-row.section-row { text-transform: none; }   /* "Camas e assentos", not "Camas E Assentos" */
+.trait-row.section-row { justify-content: flex-start; gap: 6px; text-align: left; }
+.section-info { display: flex; flex-direction: column; min-width: 0; }   /* the name, and under it "8 items" */
+.section-info > span { white-space: nowrap; }   /* always one line */
 .shift, button.trait-row { cursor: pointer; }
 .shift:hover, button.trait-row:hover { border-image-source: var(--px-buttonHover); }
 .section-row { min-height: 52px; }
@@ -500,7 +506,7 @@ button { font-family: inherit; }
    POPUP (the bus stop's "go out into the city" menu)
    Centered on the screen with "fixed" + translate(-50%, -50%).
    ========================================================= */
-#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup, #merchant-popup {
+#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup, #merchant-popup, #speed-popup {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -1603,7 +1609,8 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 #hud button.hud-chip:hover { filter: brightness(1.1); }
 #hearts { font-weight: 600; }
 /* Your face: the character picture, big, inside a small box that only shows the head */
-#face-button { width: 40px; height: 34px; padding: 0; overflow: hidden; justify-content: center; align-items: flex-start; }
+#face-button { height: 34px; padding: 0 5px 0 0; gap: 2px; }
+.face-crop { display: block; width: 36px; height: 30px; overflow: hidden; }
 #face-img { width: 40px; height: 60px; margin-top: -1px; image-rendering: pixelated; flex-shrink: 0; }
 #weather { padding: 0 1px; cursor: help; }
 
@@ -1699,14 +1706,8 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 /* A tab that isn't open yet: grey, still clickable (it says the level you need) */
 .look-tab.locked { opacity: 0.55; cursor: help; }
 
-/* Your level: a small star number on the corner of your face (HUD) */
-#face-button { position: relative; }
-#face-level {
-  position: absolute; right: 0; bottom: 0;
-  min-width: 14px; padding: 0 2px;
-  font-size: 10px; line-height: 13px; text-align: center;
-  color: #4a2c00; background: #ffd93d; border: 1px solid #a3761a; border-radius: 4px;
-}
+/* Your level, next to your face (HUD). Feedback 2026-12-15: it used to cover the face */
+#face-level { font-size: 13px; font-weight: 800; white-space: nowrap; }
 
 /* ---------------------------------------------------------
    Music and sounds (sound.js): the speaker in the HUD and its panel
@@ -1950,6 +1951,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
   cursor: pointer;
   animation: mg-wiggle 2.4s ease-in-out infinite;   /* a little nudge: "play me!" */
 }
+#minigame-button.at-home { bottom: 136px; }   /* no trip picture in the card: lower, so it never covers you crafting */
 #minigame-button[hidden] { display: none; }
 #minigame-button:hover { border-image-source: var(--px-buttonHover); }
 @keyframes mg-wiggle { 0%, 80%, 100% { rotate: 0deg; } 85% { rotate: -3deg; } 90% { rotate: 3deg; } 95% { rotate: -2deg; } }
@@ -1970,8 +1972,9 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
   font-weight: 700;
   color: #4a2c17;
   cursor: pointer;
-  animation: mg-wiggle 3s ease-in-out infinite;
+  animation: merchant-arrive 0.8s ease-out;   /* fades in once, then stays still (feedback: it moved too much) */
 }
+@keyframes merchant-arrive { from { opacity: 0; } }
 #merchant-button[hidden] { display: none; }
 #merchant-button:hover { border-image-source: var(--px-buttonHover); }
 #merchant-popup { width: 380px; z-index: 66; image-rendering: pixelated; }
@@ -2777,3 +2780,38 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 #room.editing .object.to-place { filter: drop-shadow(0 0 3px #ffd35a) drop-shadow(0 0 6px rgba(255, 211, 90, 0.8)); animation: to-place-glow 1.2s ease-in-out infinite; }
 @keyframes to-place-glow { 50% { filter: drop-shadow(0 0 1px #ffd35a) drop-shadow(0 0 3px rgba(255, 211, 90, 0.5)); } }
 .place-banner { background: #fff6dc; border: 2px solid #e8a427; border-radius: 8px; padding: 4px 8px; margin-bottom: 4px; font-size: 13px; }
+
+/* ---------------------------------------------------------
+   Speed up (speedup.js): the buttons on the activity card, the window, the drinks
+   --------------------------------------------------------- */
+.speed-row { display: flex; gap: 4px; margin-top: 2px; }
+.speed-row[hidden] { display: none; }
+.speed-chip {
+  padding: 3px 8px; border: 2px solid #9a6233; border-radius: 6px;
+  background: #ffd35a; color: #4a2c17; font-weight: 700; white-space: nowrap;
+  cursor: pointer; user-select: none; touch-action: manipulation;   /* fast taps don't zoom on a phone */
+}
+.speed-chip:hover { filter: brightness(1.08); }
+.speed-button { touch-action: manipulation; user-select: none; }
+#speed-popup { z-index: 62; }
+#speed-popup[hidden] { display: none; }
+.drink-info { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.drink-info .craft-button { width: auto; margin: 0; white-space: nowrap; }
+#speed-close { border: none; background: none; font-size: 18px; color: inherit; cursor: pointer; }
+/* A narrow window: the clock gives its place in the top bar (the phone shows the time too) */
+@media (max-width: 960px) { #clock-chip { display: none; } }
+.speed-float {
+  position: fixed; z-index: 90; pointer-events: none; translate: -50% -100%;
+  font-weight: 800; color: #fff; text-shadow: 0 0 3px #4a2c17, 0 0 3px #4a2c17, 0 1px 2px #4a2c17;
+  animation: speed-float 0.7s ease-out forwards;
+}
+@keyframes speed-float { to { translate: -50% -50px; opacity: 0; } }
+/* Your character is clickable while busy at home (each click = one more hammer strike) */
+.character.crafting, .character.useComputer { pointer-events: auto; cursor: pointer; }
+/* Feeling bad: a click on the health chip opens the medicine */
+#health.sick, #health.exhausted, #health.injured { cursor: pointer; }
+
+/* Daily missions (daily.js), at the top of the Board */
+.mission-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.mission-row .craft-button { width: auto; margin: 0; white-space: nowrap; }
+.search-error { color: #b23a2a; font-weight: 700; }

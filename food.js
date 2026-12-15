@@ -67,6 +67,7 @@ function cookDish(id) {
   const levels = addTraitXp("cooking", RULES.food.xp);   // cooking trains Cooking (the chef hat...)
   saveState();
   updateHud();
+  noteDaily("cook");   // daily.js
   playSound("sizzle");
   showMessage(dish.icon + " You cooked " + dish.name + "! +" + RULES.food.xp + " Cooking XP." + (levels > 0 ? " 🎉 Cooking level " + getLevel(state.traits.cooking) + "!" : "") + " Eat it for: " + dish.short + ".");
   devLog("Cooked " + id + " (" + state.food.cooked + " in all)");
