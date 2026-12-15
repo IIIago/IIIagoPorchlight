@@ -11,9 +11,8 @@ Work happens on the branch `playtest-3-feedback`. Players see nothing until it i
 
 ## High
 - [x] 5. **Notice board**: fewer neighbor (NPC) tasks, more player-focused activities
-- [ ] 6. **Friend search**: finding a friend by username or id doesn't work.
-      Cause found: `supabase/07-social.sql` was never run on the server. The game's side is ready.
-      **Still to do (only the owner can):** Supabase > SQL Editor > paste that file > Run
+- [x] 6. **Friend search**: finding a friend by username or id doesn't work.
+      Cause found: `supabase/07-social.sql` was never run on the server. Run on 2026-12-15.
 - [x] 7. **Edit mode after crafting**: the open phone blocks it. Close the phone and go straight to placing
 - [x] 8. **Energy drinks in the Market**
 

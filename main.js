@@ -43,6 +43,7 @@ setupTripEvents(); // trip-events.js: a story waiting for your choice?
 setupTripScenes(); // trip-scenes.js: the trip animation and the activity card
 setupMinigame();  // minigame.js:  the "Help out!" game during trips
 setupSpeedUp();   // speedup.js:   clicks, energy drinks and the Speed up window
+setupRankings();  // ranking.js:   your best scores (checks the save)
 setupDaily();     // daily.js:     today's 3 missions
 setupMerchant();  // merchant.js:  is the wandering merchant still here? (checks the save)
 setupFood();      // food.js:      your dishes, and the one you ate

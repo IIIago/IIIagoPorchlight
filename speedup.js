@@ -10,7 +10,7 @@
 // How it works: an activity ends at state.activity.endsAt (activities.js). We just move
 // that moment closer. So the progress bar, the "time left" and the reward keep working.
 //   state.activity.cut      -> ms taken off so far, by anything
-//   state.activity.clickCut -> ms taken off by clicks (they have a limit)
+//   state.clicks            -> all the clicks that counted, ever (a ranking: ranking.js)
 //   state.drinks            -> { small: 2, big: 1 } the drinks you have
 //
 // The numbers are in game-rules.js (RULES.speedUp).
@@ -44,11 +44,6 @@ function cutActivity(ms) {
 let lastSpeedClick = 0;      // when the last click counted
 let speedSaveTimer = null;   // saving 10 times a second would be slow: we save once, a bit later
 
-// How many ms clicks can still take off this activity
-function clickCutLeft(activity) {
-  return Math.max(0, fullActivityMs(activity) * RULES.speedUp.click.maxShare - (Number(activity.clickCut) || 0));
-}
-
 // One click. x, y = where (for the little "-15 sec")
 function speedClick(x, y) {
   if (!canSpeedUp()) return;
@@ -56,14 +51,8 @@ function speedClick(x, y) {
   if (now - lastSpeedClick < 1000 / RULES.speedUp.click.maxPerSecond) return;   // faster than a hand: an auto-clicker
   lastSpeedClick = now;
 
-  const activity = state.activity;
-  const left = clickCutLeft(activity);
-  if (left <= 0) {
-    showMessage("That's as fast as clicking goes! An energy drink or a mini-game can do more.");
-    return updateActivityCard();
-  }
-  const cut = cutActivity(Math.min(getClickCut(fullActivityMs(activity)), left));   // game-rules.js
-  activity.clickCut = (Number(activity.clickCut) || 0) + cut;
+  const cut = cutActivity(getClickCut(fullActivityMs(state.activity)));   // game-rules.js
+  state.clicks++;
   strikeNow();
   floatSpeedText(cut, x, y);
   noteDaily("clicks");   // daily.js
@@ -223,8 +212,7 @@ function drawSpeedPopup() {
 // The big 👆 button (the activity card has its own, smaller one)
 function speedButtonHtml() {
   if (!canSpeedUp()) return "";
-  const done = clickCutLeft(state.activity) <= 0;
-  return `<button class="craft-button speed-button" data-speed-click ${done ? "disabled" : ""}>${done ? "👍 You clicked all you can!" : "👆 Click fast to speed up!"}</button>`;
+  return `<button class="craft-button speed-button" data-speed-click>👆 Click fast to speed up!</button>`;
 }
 
 // ---------------------------------------------------------
@@ -243,7 +231,7 @@ function setupSpeedUp() {
   document.addEventListener("pointerdown", (event) => {
     const button = event.target.closest("[data-speed-click]");
     const onCharacter = !!character.el && character.el.contains(event.target) && !editingLayout;   // busy at home
-    if ((button && !button.disabled) || onCharacter) speedClick(event.clientX, event.clientY);
+    if (button || onCharacter) speedClick(event.clientX, event.clientY);
   });
   // The keyboard (Enter / Space on the button): a click without a pointer has detail 0
   document.addEventListener("click", (event) => {

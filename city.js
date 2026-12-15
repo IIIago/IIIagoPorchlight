@@ -131,7 +131,7 @@ function drawStorage() {
     </div>
     <div class="stock">${stock}</div>
     <h3>Donate</h3>
-    <p class="small">Give what you want. Donations will have their own ranking.</p>
+    <p class="small">Give what you want. The most generous players are in the Ranking app!</p>
     ${rows}`;
 }
 

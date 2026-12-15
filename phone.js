@@ -66,8 +66,8 @@ const PHONE_APPS = [
     { id: "plaque",    name: "🏆 Plaque", draw: drawPlaqueTab },
     { id: "city",      name: "City",      draw: drawCityApp, unlock: "city" },         // city.js
     { id: "elections", name: "Elections", draw: drawElectionsApp, unlock: "elections" },                  // election.js
-    { id: "ranking",   name: "Ranking",   draw: drawRankingApp, unlock: "city" },      // ranking.js
   ] },
+  { id: "ranking",  name: "Ranking",  icon: "🏆", draw: () => drawRankingApp(), unlock: "quests" },   // ranking.js: the top 10s (opens with Quests, level 2)
   { id: "collection", name: "Collection", icon: "📖", unlock: "collection", tabs: [    // collection.js: everything you collected
     { id: "room",  name: "🛋️ Room",  draw: drawCollectionRoom },
     { id: "yard",  name: "🌳 Yard",  draw: drawCollectionYard },

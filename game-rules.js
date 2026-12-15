@@ -583,16 +583,40 @@ const RULES = {
   // With a Pharmacy in the city, medicine costs this share of the price (0.5 = half)
   pharmacyPriceShare: 0.5,
 
+  // RANKINGS (ranking.js, supabase/08-rankings.sql): the top 10 of all real players.
+  //   group -> "games" = your best score in a mini-game, "players" = how you are now
+  //   most  -> the most that's possible (the server has the same list and refuses more)
+  //   how   -> how the score works    unit or icon -> what's next to the number    picture -> in the list
+  rankings: {
+    refreshSeconds: 30,   // how long a loaded top 10 stays fresh
+    boards: {
+      level:      { group: "players", name: "Highest level",   picture: "study",      most: 1e8, how: "All your skills' XP together." },
+      gold:       { group: "players", name: "Richest",         picture: "gold",       most: 1e8, icon: "gold", how: "The gold you have right now." },
+      hearts:     { group: "players", name: "Biggest heart",   picture: "heart",      most: 1e8, icon: "heart", how: "Hearts from helping others." },
+      donations:  { group: "players", name: "Most generous",   picture: "storage",    most: 1e9, icon: "gold", how: "What you gave to the city storage, worth in gold." },
+      comfort:    { group: "players", name: "Coziest home",    picture: "myhome",     most: 1e5, unit: "comfort", how: "Your home's comfort." },
+      collection: { group: "players", name: "Best collector",  picture: "collection", most: 1000, unit: "found", how: "Things in your Collection." },
+      clicks:     { group: "players", name: "Fastest fingers", picture: "craft",      most: 1e9, unit: "clicks", how: "Every click that made something go faster." },
+      match:      { group: "games", name: "Sort the harvest", picture: "crops",   most: 1000, unit: "tiles",   how: "Tiles cleared in one game. Combos count!" },
+      timing:     { group: "games", name: "Reel it in!",      picture: "fish",    most: 500,  unit: "points",  how: "Up to 100 points a try: the closer to the middle, the more." },
+      chop:       { group: "games", name: "Timber!",          picture: "wood",    most: 300,  unit: "logs",    how: "Logs chopped in one game." },
+      catch:      { group: "games", name: "Catch it!",        picture: "parts",   most: 60,   unit: "caught",  how: "Good parts caught in one game." },
+      whack:      { group: "games", name: "Shoo the pests!",  picture: "flowers", most: 60,   unit: "shooed",  how: "Pests shooed in one game." },
+      memory:     { group: "games", name: "Bargain pairs",    picture: "cloth",   most: 125,  unit: "points",  how: "10 points a pair. All found? +1 for every second left." },
+    },
+  },
+
   // SPEED UP (speedup.js, players' feedback 2026-12-15): make what you're doing end sooner.
   //   click: each click takes off "gameSeconds" (seconds of a real-time hour), but never more than
   //     maxSharePerClick of the whole (so a 2-minute timer still needs about 50 clicks).
-  //     maxShare = all the clicks together take off at most half: drinks and games do the rest.
+  //     So: up to 25 minutes = 100 clicks to finish. Longer = 15 seconds a click. There is NO limit
+  //     (the user decided 2026-12-15: whoever clicks that much really wants it, reward active players).
   //     maxPerSecond: more clicks than this don't count (auto-clickers).
   //   minigameSharePerPoint: 10 points (a perfect game) = 30% of the whole time.
   //   drinks: "hours" off the timer. The price is 40+ gold an hour: MORE than most players can
   //     earn in that hour, so buying drinks just to earn gold is never a money machine.
   speedUp: {
-    click: { gameSeconds: 15, maxSharePerClick: 0.01, maxShare: 0.5, maxPerSecond: 12, sceneBoostMs: 250 },
+    click: { gameSeconds: 15, maxSharePerClick: 0.01, maxPerSecond: 12, sceneBoostMs: 250 },
     minigameSharePerPoint: 0.03,
     drinks: {
       small:  { name: "Small energy drink", rarity: "common",    hours: 0.5, price: 25 },
@@ -1716,7 +1740,7 @@ const RULES = {
     { id: "pets",      level: 4, icon: "pets",    name: "Pets",            text: "Adopt a pet. Pets help at home and on trips." },
     { id: "merchant",  level: 5, icon: "market",  name: "Wandering merchant", text: "Now and then a merchant stops at your door with deals: trade what you have too much of!" },
     { id: "street",    level: 5, icon: "street",  name: "Street projects", text: "Build a park with your neighbors, stage by stage. Watch it grow on the map!" },
-    { id: "city",      level: 6, icon: "city",    name: "City",            text: "The city map, city storage, taxes and the ranking." },
+    { id: "city",      level: 6, icon: "city",    name: "City",            text: "The city map, city storage and taxes." },
     { id: "house",     level: 6, icon: "house",   name: "Bigger house",    text: "My Home › House: build a Living room! Your house grows outside too, for everyone to see." },
     // More room for pets (F7): goals after level 10 too (keep this list in level order)
     { id: "pet2",      level: 7,  icon: "pets",   name: "2nd pet slot",    text: "Your home has room for a 2nd pet. Visit the Adoption Center!" },

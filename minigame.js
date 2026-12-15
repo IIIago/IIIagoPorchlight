@@ -139,7 +139,9 @@ function openMinigame() {
         +${RULES.minigame.perfectRunSpecial} ${thingName(RULES.special.materials[place].id)} too). One game per trip!</p>` : ""}
       ${tutorialActive() ? "" : `<p class="small">The better you play, the sooner you're done: up to <b>-${Math.round(getMinigameTimeShare(getMinigameMaxPoints()) * 100)}%</b> time!</p>`}
       <button class="craft-button mg-hit" data-minigame-start>▶ Start!</button>
+      ${tutorialActive() ? "" : rankingBoxHtml(gameId)}
     </div>`;
+  loadRanking(gameId);   // ranking.js: the top 10 (it fills the box when the server answers)
   minigame = null;
   updateMinigameButton();
 }
@@ -253,7 +255,9 @@ function minigameHit() {
   const result = distance <= rules.perfectZone / 2 ? "perfect" : distance <= rules.goodZone / 2 ? "good" : "miss";
   minigame.results.push(result);
   minigame.points += rules.points[result];
-  state.activity.minigame = { ...state.activity.minigame, game: "timing", points: minigame.points, played: minigame.round + 1, results: minigame.results };   // saved after every try
+  // For the ranking: 100 in the very middle, 0 at the edge of the good zone
+  const precision = (state.activity.minigame.precision || 0) + Math.round(100 * Math.max(0, 1 - distance / (rules.goodZone / 2)));
+  state.activity.minigame = { ...state.activity.minigame, game: "timing", points: minigame.points, precision, played: minigame.round + 1, results: minigame.results };   // saved after every try
   saveState();
 
   const feedback = document.querySelector("#minigame-content .mg-feedback");
@@ -274,6 +278,26 @@ function minigameHit() {
     if (minigame.round < rules.rounds) startRound();
     else showMinigameResult();
   }, 700);
+}
+
+// The score for the RANKING (ranking.js): what you really did, with no maximum of 10, so
+// the top 10 isn't full of ties. The tip of each one is in RULES.rankings ("how").
+function minigameScore() {
+  const g = minigame;
+  if (g.game === "match") return g.cleared;
+  if (g.game === "chop") return g.logs;
+  if (g.game === "catch") return g.caught;
+  if (g.game === "whack") return g.shooed;
+  if (g.game === "timing") return state.activity.minigame.precision || 0;
+  const rules = RULES.minigame.memory;   // memory: all the pairs found? The seconds left count too
+  return g.pairs * 10 + (g.pairs === rules.pairs ? Math.max(0, Math.floor(rules.seconds - g.time)) : 0);
+}
+
+// The game ended: save your best, send it, then show the new top 10
+async function sendMinigameScore(gameId) {
+  try { await publishScores(); }   // ranking.js
+  catch (error) { console.warn("Couldn't send the score", error); }
+  loadRanking(gameId, true);
 }
 
 // A better game = the activity ends sooner (RULES.speedUp.minigameSharePerPoint).
@@ -297,6 +321,8 @@ function showMinigameResult(line = "") {
   if (!minigame) return;
   cutTimeForPoints();
   noteDaily("minigame");   // daily.js
+  const gameId = minigame.game, score = minigameScore() || 0;
+  const record = noteBestScore(gameId, score);   // ranking.js
   const onTrip = state.activity.type === "gather";
   const timeShare = tutorialActive() ? 0 : Math.round(getMinigameTimeShare(minigame.points) * 100);
   minigame.over = true;   // stops the frames
@@ -314,11 +340,14 @@ function showMinigameResult(line = "") {
       ${results}
       ${onTrip ? `<p>Your help: <b>+${percent}%</b> materials on this trip.</p>` : ""}
       ${timeShare ? `<p>Time saved: <b>${timeShare}%</b></p>` : ""}
+      ${record ? `<p class="mg-record">🏆 New record!</p>` : ""}
       ${onTrip && perfectRun ? `<p>${pixelIcon(special)} <span>Perfect run: <b>+${RULES.minigame.perfectRunSpecial} ${thingName(special)}</b> too!</span></p>` : ""}
       ${onTrip ? `<p class="small">You get it when you're back home.</p>` : ""}
       <button class="craft-button" data-minigame-close>${onTrip ? "Back to the trip" : "Done"}</button>
+      ${tutorialActive() ? "" : rankingBoxHtml(gameId)}
     </div>`;
-  playSound(perfectRun ? "levelup" : percent > 0 ? "reward" : "spend");
+  sendMinigameScore(gameId);
+  playSound(perfectRun || record ? "levelup" : percent > 0 ? "reward" : "spend");
   devLog("Mini-game: " + points + " points (+" + percent + "%)");
 }
 

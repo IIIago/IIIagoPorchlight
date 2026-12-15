@@ -150,7 +150,7 @@ function setupHud() {
   // Sick? A click on the health chip opens the Meds (players' feedback 2026-12-15)
   document.getElementById("health").addEventListener("click", () => { if (isFeelingBad()) openAppTab("market", "pharmacy"); });
   document.getElementById("face-button").addEventListener("click", () => openAppTab("looks", "profile"));   // phone.js: the Me app's Profile tab
-  document.getElementById("hearts").addEventListener("click", () => openAppTab("city", "ranking", "Neighborhood Friend"));
+  document.getElementById("hearts").addEventListener("click", () => openAppTab("ranking", null, "hearts"));
   document.getElementById("bag-button").addEventListener("click", (event) => {
     event.stopPropagation();   // don't let the "click outside" below close it right away
     toggleBag();

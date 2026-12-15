@@ -231,7 +231,7 @@ const ANA_CHAPTERS = {
     "We build things together here: first a <b>park</b>, then whatever the street votes for. Give materials, help build, and your name goes on the plaque 🏆"),
   city: unlockTip("city", "city", "city",
     "The <b>City</b> opened! Open <b>Street</b> › <b>City</b>.",
-    "The city map, the city storage, taxes and the ranking. This is where our whole town comes together."),
+    "The city map, the city storage and taxes. This is where our whole town comes together."),
   // Level 6: your first new room (house.js). The ring: My Home, then its House tab
   house: {
     when: () => openedFor("house"),

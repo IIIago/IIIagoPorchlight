@@ -118,13 +118,16 @@ function makeSupabaseBackend(config) {
     async myFriends() { return check(await client.rpc("my_friends")); },
     async sendChat(channel, body) { check(await client.rpc("send_chat", { chat_channel: channel, chat_body: body })); },
     async recentChat(afterId) { return check(await client.rpc("recent_chat", { after_id: afterId })); },
+    // Rankings (08-rankings.sql)
+    async submitScores(scores) { check(await client.rpc("submit_scores", { new_scores: scores })); },
+    async topScores(board) { return check(await client.rpc("top_scores", { which_board: board })); },
   };
 }
 
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], chat: [], session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], chat: [], scores: {}, session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   const now = () => new Date(Date.now() + fake.clockOffset).toISOString();
   const isFriend = (other) => fake.friendships.some((f) => f.accepted && ((f.from === me() && f.to === other) || (f.from === other && f.to === me())));
@@ -316,6 +319,22 @@ function makeFakeBackend() {
           snapshot: f.accepted ? s : { name: s.name, playerId: s.playerId, look: s.look }, updated_at: p.updated_at || now() };
       });
     },
+    // Rankings: the same rules as supabase/08-rankings.sql
+    async submitScores(scores) {
+      const mine = (fake.scores[me()] = fake.scores[me()] || {});
+      for (const [id, board] of Object.entries(RULES.rankings.boards)) {
+        const n = scores[id];
+        if (typeof n !== "number" || n < 0 || n > board.most) continue;
+        if (!mine[id] || (board.group === "games" ? n > mine[id].score : n !== mine[id].score)) mine[id] = { score: Math.floor(n), at: Date.now() };
+      }
+    },
+    async topScores(board) {
+      const id = me();
+      return Object.entries(fake.scores).filter(([u, s]) => s[board] && s[board].score > 0 && fake.profiles[u])
+        .sort(([, a], [, b]) => b[board].score - a[board].score || a[board].at - b[board].at)
+        .map(([user_id, s], i) => { const p = fake.profiles[user_id]; return { place: i + 1, user_id, name: p.snapshot.name, player_id: String(p.snapshot.playerId), look: p.snapshot.look, last_seen: p.updated_at, score: s[board].score }; })
+        .filter((row) => row.place <= 10 || row.user_id === id);
+    },
     async sendChat(channel, body) {
       const id = me(), text = String(body).trim(), code = fake.profiles[id] && fake.profiles[id].street;
       if (!text || text.length > 200) throw new Error("Too long");
@@ -452,6 +471,8 @@ async function uploadSave(force) {
   if (online.lastUploaded === text) {
     try { await publishProfile(); }
     catch (error) { online.status = "Saved, but couldn't update your street profile: " + (error.message || error); }
+    try { await publishScores(); }   // ranking.js
+    catch (error) { console.warn("Couldn't send the scores. Was supabase/08-rankings.sql run?", error); }
   }
   online.busy = false;
   if (!document.getElementById("account-panel").hidden) drawAccountPanel();

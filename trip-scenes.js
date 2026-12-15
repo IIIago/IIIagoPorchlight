@@ -454,7 +454,7 @@ function updateActivityCard() {
     const el = card.querySelector(selector);
     if (el.dataset.text !== text) { el.dataset.text = text; el.textContent = text; }
   };
-  setText("[data-speed-click]", clickCutLeft(activity) > 0 ? "👆 Speed up" : "👍 Max clicks");
+  setText("[data-speed-click]", "👆 Speed up");
   setText("[data-speed-open]", "🥤 " + allDrinks());
   card.title = isTrip ? "Click to see your trip" : "Click to see more";
 }

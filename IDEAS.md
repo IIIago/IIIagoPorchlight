@@ -250,6 +250,8 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Playtest 3 (2026-12-15): speed up timers (clicks, energy drinks, mini-games for every activity), daily missions,
   medicine without a Pharmacy (Ana's lesson), a cleaner Board, craft filters, level next to the face.
 
+- Rankings (2026-12-15): the Ranking app (13 top 10s), the top 10 in every mini-game, clicks without a limit.
+
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
 - Grows with time: short sessions, timers, come back later.
@@ -776,7 +778,7 @@ they hate feeling pushed to pay to finish a set.
   street neighbors hanging out (more as it grows). Once a day: +1 friendship with each, +1 heart.
   **The Street app** (it was the City app: same place, so the phone stays on one page; opens at level 5):
   🌳 Park (stages, materials, build) and 🏆 Plaque (who built each stage, who gave the most), then the
-  City, Elections and Ranking tabs (they still open at levels 6 and 8). Rules: RULES.streetProjects.
+  City and Elections tabs (they still open at levels 6 and 8; Ranking is its own app since 2026-12-15). Rules: RULES.streetProjects.
   Code: park.js, sprites-park.js.
 - **Holiday decorations (built 2026-12-12):** during Halloween, Christmas and New Year the Street tab has a
   holiday project (RULES.holidayProject): neighbors slowly give up to 60%, you give the rest in steps of 5 or
@@ -820,9 +822,17 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
 ## Ranking and friendship (built 2026-12-11)
 - **Hearts (friendship points)** are earned ONLY by helping others: cleaning a neighbor's leaves (+1),
   repairing a neighbor's house after a disaster (+20). Later: crafting for a friend, gifts, help with timers.
-- **Ranking app:** "Neighborhood Friend" sorts the neighborhood by hearts. Later the weekly #1 gets the title.
-- More rankings later: city donors, best crafters, richest, most visited / most liked house
-  (visits and likes are already counted).
+- **Ranking app (rebuilt 2026-12-15, players like competing):** its own app, from level 2. The top 10 of ALL real
+  players, and your own place under it. `RULES.rankings`, ranking.js, supabase/08-rankings.sql.
+  - **Players:** level, gold, hearts, donations (worth in gold), comfort, collection, clicks ("Fastest fingers").
+  - **Mini-games:** your best score in each of the 6 games. The top 10 also shows in the mini-game window,
+    before you start and at the end ("New record!"). The score goes past the 10 points, so there are few ties.
+    A tie: who got there first is higher.
+  - "Neighborhood Friend" (with the made-up neighbors) is still inside the hearts ranking.
+  - The browser counts the points, so a cheater can fake a possible score: the server refuses impossible ones,
+    and the owner can hide a player (`hidden`). A safe ranking needs the games to run on the server.
+- Later: **weekly rankings** with a small prize and title (a new player can win too), friends-only rankings,
+  most visited / most liked house.
 
 ## Chat and messages (built 2026-12-11)
 - **Chat** in 4 channels: Local (people in the same house), Neighborhood, City, Global. A box on the right of the
@@ -1549,8 +1559,9 @@ Feedback from the first live run of 2b, and the new ending:
 Their 13 requests are in FEEDBACK.md. What changed in the design:
 - **Speed up timers** (speedup.js, `RULES.speedUp`): the biggest pain point. Three ways, for every activity:
   - **Click** the 👆 button (or your character while they craft or work): 15 seconds a click, one more hammer
-    strike each time. Together, clicks take off at most **half** of the time, and more than 12 a second don't
-    count: otherwise everything would be free and an auto-clicker would win.
+    strike each time (1% of the time for tasks under 25 minutes). **No limit (user's decision, 2026-12-15):**
+    whoever clicks that much really wants it, so we reward active players. Only clicks faster than 12 a
+    second don't count (auto-clickers). Watch: if players finish everything by clicking, drinks lose their use.
   - **Energy drinks**: 30 min, 1h, 2h, 6h (common to legendary), in Market › Drinks and from daily missions.
     They stack. They cost 40+ gold per hour saved, more than most players earn in that hour.
   - **Mini-games**: each point = 3% of the time (a perfect game = 30%). Crafting, work, study and helping
@@ -1674,6 +1685,8 @@ Their 13 requests are in FEEDBACK.md. What changed in the design:
    Playtest 3 (2026-12-15, real players for 2 days): speed ups, energy drinks, daily missions, medicine from
        level 4, a Board about the player, craft filters. Done (see "Playtest 3"). Maybe later: speed ups for
        building a room and for a hired helper (they have their own timers).
+   Rankings (2026-12-15): Ranking app, top 10 in the mini-games, no click limit. Done. Next idea: weekly
+       rankings with prizes.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

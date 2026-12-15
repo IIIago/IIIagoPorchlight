@@ -13,7 +13,7 @@
 // row, the level bar shows under the apps: your level and what opens next.
 // =========================================================
 
-const APP_ROW_HEIGHT = 88;   // one row of icons (icon + 2 lines of name + gap), in pixels
+const APP_ROW_HEIGHT = 70;   // one row of icons (icon + name + gap), in pixels. 5 rows fit: all 13 apps on one page
 const APP_PAGE_BAR = 34;     // the arrows and dots under the icons
 
 // Raise this number when the DEFAULT order changes (phone.js PHONE_APPS):

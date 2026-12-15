@@ -378,13 +378,13 @@ button { font-family: inherit; }
 .app-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));   /* minmax(0, ...): a long name can't make a column wider */
-  grid-auto-rows: 82px;        /* APP_ROW_HEIGHT in phone-home.js = 82 + the 6px gap */
+  grid-auto-rows: 64px;        /* APP_ROW_HEIGHT in phone-home.js = 64 + the 6px gap */
   gap: 6px 4px;
   padding-top: 4px;
   touch-action: none;          /* on touch screens, dragging an app doesn't scroll the page */
   user-select: none;
 }
-.app-name { max-width: 100%; height: 26px; line-height: 13px; overflow: hidden; text-align: center; font-size: 11px; }
+.app-name { max-width: 100%; height: 14px; line-height: 14px; white-space: nowrap; overflow: hidden; text-align: center; font-size: 11px; }
 .app-icon {
   display: flex;
   flex-direction: column;
@@ -400,8 +400,8 @@ button { font-family: inherit; }
 .app-icon .emoji {
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
+  width: 48px;
+  height: 48px;
   box-sizing: border-box;
   border: 6px solid transparent;
   border-image: var(--px-slot) 3 fill / 6px;
@@ -941,7 +941,17 @@ button { font-family: inherit; }
   border-bottom: 2px dotted #d4b077;
 }
 .rank-row .rank-place { width: 20px; text-align: center; }
-.rank-row .rank-name { flex: 1; }
+.rank-row .rank-name { flex: 1; min-width: 0; text-align: left; }
+.rank-row .rank-score { font-weight: 700; white-space: nowrap; }
+.rank-row .portrait-button { vertical-align: middle; }
+.rank-face { width: 20px; height: 20px; object-fit: cover; object-position: top; image-rendering: pixelated; }
+.rank-gap { text-align: center; font-size: 11px; }
+.rank-board .px-icon { width: 24px; height: 24px; margin: 0 6px; }
+.rank-board .small .px-icon { width: 14px; height: 14px; margin: 0; }
+/* The top 10 in the mini-game window (ranking.js) */
+.mg-intro h4, .mg-end h4 { margin: 10px 0 4px; color: #9a6233; }
+.mg-intro .ranking-box, .mg-end .ranking-box { max-height: max(140px, calc(100vh - 480px)); overflow-y: auto; }   /* a small screen: the list scrolls, the buttons stay */
+.mg-record { font-weight: 800; color: #c98a1a; }
 .rank-row.mine { background: #ffd35a; }
 .rank-row.gold .rank-place   { color: #c98a1a; }
 .rank-row.silver .rank-place { color: #7d8a99; }
