@@ -14,6 +14,13 @@
 // =========================================================
 
 const APP_ROW_HEIGHT = 70;   // one row of icons (icon + name + gap), in pixels. 5 rows fit: all 13 apps on one page
+// On a phone the menu fills the screen: bigger icons, in taller rows (mobile.css reads --app-row).
+// 13 apps = 5 rows: as tall as fits, between 78 and 104 pixels.
+function appRowHeight() {
+  if (!isMobile()) return APP_ROW_HEIGHT;   // mobile.js
+  const height = document.getElementById("phone-screen").clientHeight - 8 - APP_PAGE_BAR;
+  return Math.max(78, Math.min(104, Math.floor((height + 6) / 5)));
+}
 const APP_PAGE_BAR = 34;     // the arrows and dots under the icons
 
 // Raise this number when the DEFAULT order changes (phone.js PHONE_APPS):
@@ -31,7 +38,7 @@ const APPS_WITH_BADGE = ["messages", "friends", "porch", "quests", "notification
 // How many apps fit on one page (3 per row, as many rows as fit)
 function appsPerPage() {
   const height = document.getElementById("phone-screen").clientHeight - 8 - APP_PAGE_BAR;
-  const rows = Math.max(2, Math.floor((height + 6) / APP_ROW_HEIGHT));
+  const rows = Math.max(2, Math.floor((height + 6) / appRowHeight()));
   return rows * 3;
 }
 
@@ -50,6 +57,7 @@ function appIsNew(app) {
 }
 
 function drawAppPages() {
+  document.getElementById("phone-screen").style.setProperty("--app-row", appRowHeight() + "px");
   const perPage = appsPerPage();
   const apps = visibleApps();
   const pages = Math.max(1, Math.ceil(apps.length / perPage));

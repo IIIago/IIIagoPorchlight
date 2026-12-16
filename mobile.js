@@ -1,0 +1,384 @@
+// =========================================================
+// MOBILE (2026-12-16): the game on a phone
+// The same game and the same page as on a computer. On a small screen
+// <body> gets the class "mobile" and mobile.css moves things around.
+// This file does what CSS can't:
+//   1. Is this a phone? Upright or sideways?
+//   2. THE CAMERA: the room is wider than the screen. It follows your
+//      character, and you can swipe to look around.
+//   3. Tap the floor to walk there (phones have no W A S D keys).
+//   4. The top bar: the important things stay, the rest goes in the ☰ menu.
+//   5. Press and hold = the little hints a mouse shows when it hovers.
+//   6. The phone's "back" button closes the open window.
+//   7. The keyboard never covers what you're typing.
+//   8. "Put Porchlight on your home screen".
+// =========================================================
+
+// A phone, or a tablet held upright. "pointer: coarse" = a finger, not a mouse.
+const MOBILE_SCREEN = window.matchMedia(
+  "(max-width: 700px), (max-height: 500px) and (pointer: coarse), (max-width: 1100px) and (orientation: portrait) and (pointer: coarse)");
+const SIDEWAYS_SCREEN = window.matchMedia("(orientation: landscape) and (max-height: 500px)");
+
+function isMobile() { return document.body.classList.contains("mobile"); }
+
+// Called at the start, and when you turn the phone
+function applyMobile() {
+  document.body.classList.toggle("mobile", MOBILE_SCREEN.matches);
+  document.body.classList.toggle("sideways", MOBILE_SCREEN.matches && SIDEWAYS_SCREEN.matches);
+  arrangeHud();
+  camera.place = null;   // the next frame looks at the character again
+}
+
+// ---------------------------------------------------------
+// THE CAMERA
+// The stage (index.html) scrolls sideways by itself when you swipe: the
+// browser does that, smoothly. We only move it to follow the character.
+// ---------------------------------------------------------
+const CAMERA_REST = 0.2;         // the character can be this far from the middle (part of the screen) before we follow
+const CAMERA_HOLD_MS = 6000;     // you swiped: the camera stays where YOU put it this long
+const CAMERA_EDGE = 48;          // dragging furniture this close to the screen's edge (pixels) scrolls the room...
+const CAMERA_EDGE_SPEED = 260;   // ...this fast (pixels per second)
+
+const camera = {
+  x: 0,              // where the camera is (pixels from the room's left side)
+  place: null,       // the scene it's looking at: a new one = jump there
+  holdUntil: 0,      // your swipe wins until then
+  following: false,  // on its way to the character?
+  lastTime: 0,
+  dragPoint: null,   // where your finger is while dragging furniture
+};
+
+// The place on screen, e.g. "room:bedroom:null"
+function cameraPlace() { return [currentScene, currentRoomId, visitingId].join(":"); }
+
+// What to look at, in world pixels (0-640). null = stay here.
+function cameraTarget() {
+  // Ana points at something in the room: that wins, so you always find it (tutorial.js)
+  const pointed = lastRingTarget && lastRingTarget.isConnected && lastRingTarget.closest("#room") ? lastRingTarget : null;
+  if (pointed) {
+    const box = pointed.getBoundingClientRect(), room = document.getElementById("room").getBoundingClientRect();
+    return { x: ((box.left + box.width / 2 - room.left) / room.width) * WORLD.width };
+  }
+  if (editingLayout || character.el.hidden) return null;      // editing, or a map: you look around yourself
+  return { x: character.x };
+}
+
+function cameraFrame(now) {
+  requestAnimationFrame(cameraFrame);
+  const seconds = Math.min(0.1, (now - camera.lastTime) / 1000);
+  camera.lastTime = now;
+  if (!isMobile()) return;
+  const stage = document.getElementById("stage");
+  const most = stage.scrollWidth - stage.clientWidth;         // how far it can scroll
+  if (most <= 0) return;                                      // the whole room fits (sideways)
+
+  const clamp = (x) => Math.max(0, Math.min(most, x));
+  const goal = (target) => clamp((target.x / WORLD.width) * stage.scrollWidth - stage.clientWidth / 2);
+
+  // A new scene: look at the character at once (a map: its middle)
+  if (camera.place !== cameraPlace()) {
+    camera.place = cameraPlace();
+    camera.holdUntil = 0;
+    camera.following = false;
+    camera.x = goal(cameraTarget() || { x: character.el.hidden ? WORLD.width / 2 : character.x });
+    stage.scrollLeft = camera.x;
+    return;
+  }
+
+  // Dragging furniture to the edge of the screen: the room scrolls along
+  if (drag && camera.dragPoint) {                             // "drag": layout.js
+    const x = camera.dragPoint.clientX;
+    const way = x < CAMERA_EDGE ? -1 : x > window.innerWidth - CAMERA_EDGE ? 1 : 0;
+    if (way) {
+      stage.scrollLeft = camera.x = clamp(stage.scrollLeft + way * CAMERA_EDGE_SPEED * seconds);
+      moveDrag(camera.dragPoint);                             // the furniture stays under your finger
+    }
+    return;
+  }
+
+  // Your finger decides: remember where you left it
+  if (now < camera.holdUntil) { camera.x = stage.scrollLeft; camera.following = false; return; }
+
+  const target = cameraTarget();
+  if (!target) { camera.x = stage.scrollLeft; return; }
+  const to = goal(target);
+  const distance = to - camera.x;
+  // Small steps near the middle don't move the camera: a calm picture
+  if (Math.abs(distance) > stage.clientWidth * CAMERA_REST) camera.following = true;
+  if (!camera.following) return;
+  camera.x += distance * Math.min(1, seconds * 3.5);          // fast at first, then softly
+  if (Math.abs(to - camera.x) < 1.5) camera.following = false;
+  stage.scrollLeft = camera.x;
+}
+
+function setupCamera() {
+  const stage = document.getElementById("stage");
+  const hold = () => { camera.holdUntil = performance.now() + CAMERA_HOLD_MS; };
+  stage.addEventListener("touchmove", hold, { passive: true });
+  // A mouse wheel (a small window on a computer) moves it too
+  stage.addEventListener("wheel", (event) => {
+    if (!isMobile()) return;
+    stage.scrollLeft += event.deltaX || event.deltaY;
+    hold();
+  }, { passive: true });
+  // Ana's arrow stays on the thing while the room moves (tutorial.js draws it once a second)
+  stage.addEventListener("scroll", () => { if (lastRingSelector) placeTutorialRing(lastRingSelector); }, { passive: true });
+  // Where the finger is while you drag furniture
+  stage.addEventListener("pointermove", (event) => { camera.dragPoint = { clientX: event.clientX, clientY: event.clientY }; });
+  stage.addEventListener("pointerdown", () => { camera.dragPoint = null; });
+  requestAnimationFrame(cameraFrame);
+}
+
+// ---------------------------------------------------------
+// TAP THE FLOOR TO WALK THERE
+// ---------------------------------------------------------
+function setupTapWalking() {
+  const room = document.getElementById("room");
+  room.addEventListener("click", (event) => {
+    if (!isMobile() || event.defaultPrevented) return;
+    // Only the floor itself, or a rug: a tap on anything else already does something
+    const item = event.target.closest(".object");
+    const rug = item && sceneObjects().some((o) => o.id === item.id && FURNITURE_SPRITES[o.type].flat && !getSpot(o));
+    if (event.target !== room && !rug) return;
+    if (!canWalkWithKeys(event)) return;                      // character.js: not while busy, editing or on a map
+    const point = toWorld(event);                             // layout.js: screen -> world pixels
+    const a = SCENES[currentScene].walkArea;
+    if (point.y < a.y1 - 30) return;                          // the wall or the sky
+    camera.holdUntil = 0;                                     // you gave an order: follow again
+    walkTo(Math.max(a.x1, Math.min(a.x2, point.x)), Math.max(a.y1, Math.min(a.y2, point.y)), () => {
+      setCharacterState("idle");
+      waitThen(KEYS_IDLE_SECONDS, rest);                      // the same as letting go of the keys
+    });
+  });
+}
+
+// ---------------------------------------------------------
+// THE TOP BAR: what stays and what goes in the ☰ menu
+// ---------------------------------------------------------
+function arrangeHud() {
+  const left = document.querySelector("#hud .hud-left"), right = document.querySelector("#hud .hud-right");
+  const strip = document.getElementById("hud-strip"), get = (id) => document.getElementById(id);
+  if (isMobile()) {
+    left.append(get("bag-button"));
+    strip.append(get("health"), get("food-chip"));
+  } else {
+    // Back to the computer's order (index.html)
+    get("clock-chip").after(get("health"), get("food-chip"));
+    right.append(get("bag-button"));
+    closeHudMenu();
+  }
+}
+
+function closeHudMenu() { document.getElementById("hud").classList.remove("menu-open"); }
+
+function setupHudMenu() {
+  const strip = document.createElement("div");
+  strip.id = "hud-strip";
+  document.getElementById("hud").after(strip);
+  // Icons without a word get one in the menu (CSS shows data-label)
+  document.getElementById("sound-button").dataset.label = LANG === "pt" ? "Música e sons" : "Music and sounds";
+  document.getElementById("tips-button").dataset.label = LANG === "pt" ? "Dicas da Ana" : "Ana's tips";
+
+  document.getElementById("hud-menu-button").addEventListener("click", () => {
+    document.getElementById("hud").classList.toggle("menu-open");
+  });
+  // A tap anywhere else, or on a button of the menu, closes it
+  document.addEventListener("click", (event) => {
+    if (event.target.closest("#hud-menu-button")) return;
+    if (event.target.closest(".hud-right") && !event.target.closest("button")) return;   // the clock, the weather: just info
+    closeHudMenu();
+  }, true);   // "true": before the buttons, because some of them stop the click from going further
+}
+
+// The 💬 button: the chat has no room to stay on screen
+function setupChatButton() {
+  const button = document.getElementById("chat-button");
+  button.innerHTML = pixelIcon("chat");
+  button.addEventListener("click", () => { chatOpen = !chatOpen; drawChatBox(); });   // chat.js
+}
+
+// Every second (main.js): buttons that follow something else
+function mobileTick() {
+  if (!isMobile()) return;
+  document.getElementById("chat-button").hidden = document.getElementById("chat").hidden;   // chat locked: no button
+  document.getElementById("chat-button").classList.toggle("chosen", chatOpen);
+  document.body.classList.toggle("busy", !document.getElementById("activity-card").hidden);
+}
+
+// ---------------------------------------------------------
+// PRESS AND HOLD: the hints ("title") a mouse shows when it hovers.
+// Things that aren't buttons (the weather, a material in the bag) show theirs with a tap.
+// ---------------------------------------------------------
+const HINT_HOLD_MS = 500;
+
+function setupTouchHints() {
+  let timer = null, start = null, swallow = false;
+  const hintOf = (target) => {
+    const el = target instanceof Element ? target.closest("[title]") : null;
+    return el && !el.closest("#minigame-popup, .app-grid.arranging") && !editingLayout ? el.title : "";
+  };
+  const cancel = () => clearTimeout(timer);
+  // "touchstart", not "pointerdown": disabled buttons send it too, and their hint says WHY they're off
+  document.addEventListener("touchstart", (event) => {
+    cancel();
+    swallow = false;
+    const touch = event.touches[0], text = hintOf(event.target);
+    if (!isMobile() || !text || event.touches.length > 1) return;
+    start = { x: touch.clientX, y: touch.clientY };
+    timer = setTimeout(() => { swallow = true; showMessage(text); }, HINT_HOLD_MS);
+  }, { passive: true });
+  document.addEventListener("touchmove", (event) => {
+    const touch = event.touches[0];
+    if (start && Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 8) cancel();   // a swipe
+  }, { passive: true });
+  document.addEventListener("touchend", cancel);
+  document.addEventListener("touchcancel", cancel);
+  // The click that comes after a long press would also press the button: stop it
+  window.addEventListener("click", (event) => {
+    if (swallow) { swallow = false; event.preventDefault(); event.stopImmediatePropagation(); return; }
+    if (!isMobile() || event.target.closest("button, a, input, select, #room")) return;
+    const text = hintOf(event.target);
+    if (text) showMessage(text);
+  }, true);
+  // Android's own long-press menu
+  document.addEventListener("contextmenu", (event) => {
+    if (isMobile() && !event.target.closest("input, textarea")) event.preventDefault();
+  });
+}
+
+// ---------------------------------------------------------
+// THE PHONE'S "BACK" BUTTON (Android, or the swipe from the edge)
+// With a window open it closes that window, like in any app. With nothing open it
+// leaves the game as usual. How: we add one step to the browser's history; "back" uses
+// that step, and we add it again while there was something to close.
+// ---------------------------------------------------------
+const BACK_CLOSES = [   // the window on top first: [window, its close button]
+  ["install-popup", "install-close"], ["merchant-popup", "merchant-close"], ["talk-popup", "talk-close"],
+  ["minigame-popup", "minigame-close"], ["speed-popup", "speed-close"], ["popup", "popup-close"],
+  ["shelter-popup", "shelter-close"], ["computer-popup", "computer-close"],
+];
+
+// Closes one thing. Returns false if nothing was open.
+function closeTopWindow() {
+  if (online.choice) return true;   // online.js asks which game to keep: that needs an answer first
+  for (const [id, button] of BACK_CLOSES) {
+    if (!document.getElementById(id).hidden) { document.getElementById(button).click(); return true; }
+  }
+  for (const id of ["bag-panel", "sound-panel", "account-panel", "gift-panel"]) {
+    const panel = document.getElementById(id);
+    if (!panel.hidden) { panel.hidden = true; return true; }
+  }
+  if (!document.getElementById("phone").hidden) {
+    if (openAppId) goBack(); else togglePhone();               // phone.js: one page back, then close
+    return true;
+  }
+  if (document.getElementById("hud").classList.contains("menu-open")) { closeHudMenu(); return true; }
+  if (chatOpen) { chatOpen = false; drawChatBox(); return true; }
+  if (editingLayout) { toggleEditLayout(); return true; }
+  return false;
+}
+
+function setupBackButton() {
+  let armed = false;
+  const arm = () => { if (isMobile() && !armed) { armed = true; history.pushState({ porchlight: true }, ""); } };
+  document.addEventListener("click", arm);   // (browsers only count steps made after a tap)
+  window.addEventListener("popstate", () => {
+    if (!armed) return;
+    armed = false;
+    // While Ana is teaching, back does nothing: closing windows could confuse the lesson
+    if (tutorialLocked() || closeTopWindow()) arm();
+    else history.back();                     // nothing to close: really leave
+  });
+}
+
+// ---------------------------------------------------------
+// THE KEYBOARD: iPhones put it OVER the page and don't tell the page its size.
+// "visualViewport" is the part you still see; the rest is the keyboard.
+// (Android makes the page smaller by itself: index.html, interactive-widget.)
+// ---------------------------------------------------------
+function setupKeyboard() {
+  const view = window.visualViewport;
+  const typing = () => !!document.activeElement && document.activeElement.matches("input:not([type=range]):not([type=checkbox]), textarea");
+  const update = () => {
+    const height = view ? Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)) : 0;
+    document.body.style.setProperty("--kb", (height > 80 ? height : 0) + "px");
+  };
+  if (view) { view.addEventListener("resize", update); view.addEventListener("scroll", update); }
+  document.addEventListener("focusin", (event) => {
+    update();
+    // After the keyboard slid in: the box you're typing in comes into view
+    if (isMobile() && typing()) setTimeout(() => event.target.isConnected && event.target.scrollIntoView({ block: "nearest" }), 350);
+  });
+  document.addEventListener("focusout", () => setTimeout(update, 50));
+  // "Send" keeps the keyboard open, so you can write the next message. (Without this, the keyboard
+  // closes when you touch the button, everything moves, and your tap misses it.)
+  document.addEventListener("mousedown", (event) => {
+    if (isMobile() && typing() && event.target.closest(".chat-form button, [data-chat-send]")) event.preventDefault();
+  });
+}
+
+// ---------------------------------------------------------
+// PUT IT ON THE HOME SCREEN (a "PWA": an installed website)
+// Android gives us an event with its own "Install" question. iPhones have no such
+// event: we explain the steps. Already opened from the icon? No button.
+// ---------------------------------------------------------
+let installEvent = null;   // Android's question, kept until you tap our button
+
+function openInstall() {
+  const popup = document.getElementById("install-popup");
+  // Playing as a guest, the progress lives in THIS browser. On iPhone the icon gets its own,
+  // empty storage: without an account the game would start from zero there.
+  const guest = typeof online === "undefined" || !online.user;
+  const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  popup.innerHTML = `
+    <div class="popup-top"><b class="popup-title">Porchlight on your home screen</b><button id="install-close" class="gift-close" title="Close">✕</button></div>
+    <p>It opens full screen, like an app. It's free and takes almost no space.</p>
+    ${guest ? `<p class="install-warning">Sign in first! Without an account, your progress may not come along.</p>` : ""}
+    ${installEvent ? `<button id="install-now" class="craft-button">Install</button>`
+      : iPhone ? `<p>Tap the Share button of Safari, then "Add to Home Screen".</p>`
+      : `<p>Open your browser's menu, then tap "Add to Home screen" or "Install".</p>`}`;
+  popup.hidden = false;
+}
+
+function setupInstall() {
+  const popup = document.createElement("div");
+  popup.id = "install-popup";
+  popup.hidden = true;
+  document.body.appendChild(popup);
+  const button = document.createElement("button");
+  button.id = "install-button";
+  button.className = "hud-chip";
+  button.textContent = "Install the game";
+  document.querySelector("#hud .hud-right").append(button);
+  button.hidden = window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone === true;
+
+  window.addEventListener("beforeinstallprompt", (event) => { event.preventDefault(); installEvent = event; });
+  window.addEventListener("appinstalled", () => { button.hidden = true; popup.hidden = true; });
+  button.addEventListener("click", openInstall);
+  popup.addEventListener("click", (event) => {
+    if (event.target.closest("#install-close")) popup.hidden = true;
+    if (event.target.closest("#install-now") && installEvent) {
+      installEvent.prompt();      // the phone asks "Install Porchlight?"
+      installEvent = null;        // it can only be used once
+      popup.hidden = true;
+    }
+  });
+}
+
+// ---------------------------------------------------------
+// Setup (main.js calls this once, before Ana starts)
+// ---------------------------------------------------------
+function setupMobile() {
+  setupHudMenu();
+  setupChatButton();
+  setupInstall();
+  applyMobile();
+  MOBILE_SCREEN.addEventListener("change", applyMobile);
+  SIDEWAYS_SCREEN.addEventListener("change", applyMobile);
+  window.addEventListener("resize", () => { camera.place = null; });
+  setupCamera();
+  setupTapWalking();
+  setupTouchHints();
+  setupBackButton();
+  setupKeyboard();
+}

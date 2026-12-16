@@ -13,7 +13,8 @@
 let hudShown = null;
 
 function updateHud() {
-  document.getElementById("gold").textContent = state.gold;
+  // A phone's top bar is narrow: 123456 gold shows as "123k"
+  document.getElementById("gold").textContent = isMobile() && state.gold >= 100000 ? Math.floor(state.gold / 1000) + "k" : state.gold;
   updateHealthChip();
   updateFaceButton();   // (also shows your level: XP comes with gold and materials)
 

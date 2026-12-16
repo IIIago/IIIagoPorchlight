@@ -290,7 +290,7 @@ function setupChat() {
     if (tab) return setChatChannel(tab.dataset.chatTab);
     if (profile) return openPlayerProfile(profile.dataset.chatProfile);
     if (event.target.closest(".chat-toggle")) { chatOpen = !chatOpen; drawChatBox(); return; }
-    if (!chatOpen) { chatOpen = true; drawChatBox(); box.querySelector(".chat-input").focus(); }   // click the closed box to open it
+    if (!chatOpen) { chatOpen = true; drawChatBox(); if (!isMobile()) box.querySelector(".chat-input").focus(); }   // click the closed box to open it
   });
   box.querySelector(".chat-form").addEventListener("submit", (event) => {
     event.preventDefault();                                  // a form would reload the page

@@ -26,13 +26,22 @@
 // (The start functions of the other games are in minigame-games.js.)
 const MINIGAME_GAMES = {
   timing: { title: "Reel it in!", tip: "A fish swims along the line: click (or <b>Space</b>) when it's on the gold mark. 5 tries, each a bit faster.",
+            touchTip: "A fish swims along the line: tap when it's on the gold mark. 5 tries, each a bit faster.",
             verb: "Reel!", perfect: "What a catch!", start: () => startTimingGame() },
-  chop:   { title: "Timber!", tip: "Click the <b>left or right</b> side of the trunk (or <b>← →</b>) to chop from that side. Dodge the branches!", start: () => startChopGame() },
-  catch:  { title: "Catch it!", tip: "Move the mouse over the picture (or <b>← →</b>) to catch the good parts. Not the grey rocks!", start: () => startCatchGame() },
+  chop:   { title: "Timber!", tip: "Click the <b>left or right</b> side of the trunk (or <b>← →</b>) to chop from that side. Dodge the branches!",
+            touchTip: "Tap the <b>left or right</b> side of the trunk to chop from that side. Dodge the branches!", start: () => startChopGame() },
+  catch:  { title: "Catch it!", tip: "Move the mouse over the picture (or <b>← →</b>) to catch the good parts. Not the grey rocks!",
+            touchTip: "Slide your finger over the picture to catch the good parts. Not the grey rocks!", start: () => startCatchGame() },
   match:  { title: "Sort the harvest", tip: "Click a tile, then a tile next to it, to swap them. Line up <b>3 or more</b> of the same!", start: () => startMatchGame() },
   whack:  { title: "Shoo the pests!", tip: "Bugs pop up in the flower beds: click them before they hide. <b>Not the bees</b>, they help the flowers!", start: () => startWhackGame() },
   memory: { title: "Bargain pairs", tip: "Flip two cards at a time. Find all <b>the matching pairs</b> before the time runs out!", start: () => startMemoryGame() },
 };
+
+// How to play: on a phone there's no mouse and no Space key (touchTip)
+function gameTip(id) {
+  const game = MINIGAME_GAMES[id];
+  return (isMobile() && game.touchTip) || game.tip;   // mobile.js
+}
 
 // The game of a place, e.g. "fishing" -> "timing" (null: no game there)
 function placeGame(place) {
@@ -134,7 +143,7 @@ function openMinigame() {
   const bonus = Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100);
   document.getElementById("minigame-content").innerHTML = `
     <div class="mg-intro">
-      <p>${game.tip}</p>
+      <p>${gameTip(gameId)}</p>
       ${onTrip ? `<p class="small">Play well for up to <b>+${bonus}%</b> materials on this trip (a perfect game:
         +${RULES.minigame.perfectRunSpecial} ${thingName(RULES.special.materials[place].id)} too). One game per trip!</p>` : ""}
       ${tutorialActive() ? "" : `<p class="small">The better you play, the sooner you're done: up to <b>-${Math.round(getMinigameTimeShare(getMinigameMaxPoints()) * 100)}%</b> time!</p>`}
@@ -191,7 +200,7 @@ function startTimingGame() {
     frame: timingFrame, key: timingKey });
   const words = MINIGAME_GAMES.timing;
   document.getElementById("minigame-content").innerHTML = `
-    <p class="small">${words.tip}</p>
+    <p class="small">${words === MINIGAME_GAMES.timing ? gameTip("timing") : words.tip}</p>
     ${tripSceneHtml()}
     <div class="mg-info"><span class="mg-round"></span><span class="mg-results"></span></div>
     <div class="mg-bar" data-minigame-hit>

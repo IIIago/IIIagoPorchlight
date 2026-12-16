@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- viewport-fit=cover: use the whole screen of phones with a notch (mobile.css keeps the edges free).
+       interactive-widget: on Android, the keyboard makes the page smaller instead of covering it. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Porchlight</title>
   <!-- Free fonts (Open Font License) from Google Fonts. Nunito: every text (round and easy to
        read; playtest 2 found the pixel font hard). Pixelify Sans: only the big "Porchlight" logo.
@@ -10,6 +12,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Pixelify+Sans:wght@600&display=swap">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="mobile.css">   <!-- phones: only works when <body> has the class "mobile" (mobile.js) -->
+  <!-- Install on the home screen (a "PWA"): the icon, the name, full screen -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="theme-color" content="#2b2d42">
+  <meta name="apple-mobile-web-app-title" content="Porchlight">
+  <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
   <!-- HUD: always visible at the top. hud.js fills in the numbers. -->
@@ -35,6 +45,8 @@
       <button id="sound-button" class="hud-chip" title="Music and sounds"></button>
       <button id="bag-button" class="hud-chip" title="Your bag: everything you have"></button>
     </div>
+    <!-- Phones only: ☰ opens the rest of the top bar (mobile.js) -->
+    <button id="hud-menu-button" class="hud-chip" title="More">☰</button>
   </header>
   <!-- The Bag: all your materials, opened from the HUD (hud.js fills it) -->
   <div id="bag-panel" hidden></div>
@@ -54,7 +66,9 @@
   <div id="title-screen" role="dialog" aria-label="Porchlight" hidden></div>
 
   <!-- The room. room.js fills it with furniture. -->
-  <div id="room"></div>
+  <!-- The "stage" is the window you see the room through. On a phone the room is wider than
+       the screen, so the stage scrolls sideways (mobile.js: the camera). On a computer it does nothing. -->
+  <div id="stage"><div id="room"></div></div>
 
   <!-- A short hint at the top for a few seconds (showMessage in activities.js) -->
   <p id="info"></p>
@@ -139,23 +153,28 @@
     <div id="report-content"></div>
   </div>
 
-  <!-- PHONE: the game's main menu. phone.js fills the screen. -->
-  <button id="phone-button" title="Open phone">📱</button>
+  <!-- THE TOOLBAR: the big buttons at the bottom -->
+  <nav id="toolbar">
+    <!-- PHONE: the game's main menu. phone.js fills the screen. -->
+    <button id="phone-button" title="Open phone">📱</button>
+    <!-- EDIT LAYOUT: turns furniture dragging on and off (layout.js) -->
+    <button id="edit-button" title="Edit layout">✏️</button>
+    <!-- VIEW: switches between the room and the yard (scenes.js) -->
+    <button id="view-button" title="Room / Yard">🏡</button>
+    <!-- NEIGHBORHOOD: your street seen from above (neighborhood.js) -->
+    <button id="map-button" title="Neighborhood"></button>
+    <!-- CITY: the whole city seen from above (city-map.js) -->
+    <button id="city-button" title="City"></button>
+    <!-- Phones only: opens the chat, which has no room to stay on screen (mobile.js) -->
+    <button id="chat-button" title="Open / close the chat"></button>
+  </nav>
 
-  <!-- EDIT LAYOUT: turns furniture dragging on and off (layout.js) -->
-  <button id="edit-button" title="Edit layout">✏️</button>
+  <!-- The colors and styles you can pick in edit mode (layout.js) -->
   <div id="edit-colors" hidden></div>
 
   <!-- THE ROOM BAR: your rooms, when you have more than one (house.js) -->
   <div id="room-bar" hidden></div>
 
-  <!-- VIEW: switches between the room and the yard (scenes.js) -->
-  <button id="view-button" title="Room / Yard">🏡</button>
-
-  <!-- NEIGHBORHOOD: your street seen from above (neighborhood.js) -->
-  <button id="map-button" title="Neighborhood"></button>
-  <!-- CITY: the whole city seen from above (city-map.js) -->
-  <button id="city-button" title="City"></button>
   <!-- A sign under the HUD: whose yard this is, storm repairs (neighborhood.js) -->
   <div id="scene-panel" hidden></div>
   <div id="phone" hidden>
@@ -270,6 +289,7 @@
   <script src="live.js"></script>
   <script src="admin.js"></script>
   <script src="title.js"></script>
+  <script src="mobile.js"></script>   <!-- phones: the camera, the menu, touch -->
   <script src="main.js"></script>
 </body>
 </html>
