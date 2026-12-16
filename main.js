@@ -60,6 +60,7 @@ setupCharacter(); // character.js: create the character and start it
 updateHealthLook(); // health.js:  show the health state on the character
 setupNewLooks();  // unlocks.js:   "NEW" tags for looks and room styles that opened
 applyUnlocks();   // unlocks.js:   hide the buttons that aren't open yet (map, city, chat)
+setupMobile();    // mobile.js:    phones: the camera, the ☰ menu, touch, the install button
 setupTutorial();  // tutorial.js:  a neighbor shows new players around
 // online.js: the account button; still signed in? sync the cloud save.
 // title.js:  the title screen waits for it, then shows Sign in or Play.
@@ -110,6 +111,7 @@ function gameTick() {
   drawRoomBar();    // house.js:      the room buttons (a countdown while building)
   collectionTick(); // collection.js: anything new for your collection?
   drawScenePanel(); // neighborhood.js: keep the repair button up to date
+  mobileTick();     // mobile.js:     the chat button, room for the activity card
 }
 gameTick();                     // once right now
 setInterval(gameTick, 1000);    // then every second

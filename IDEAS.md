@@ -1578,6 +1578,22 @@ Their 13 requests are in FEEDBACK.md. What changed in the design:
 - **Friend search:** it never worked because `supabase/07-social.sql` was not run on the server. The game now says
   when the search is broken, or that you need to sign in, instead of "Nobody found".
 
+## Mobile (built 2026-12-16)
+Same website, same accounts, same game: on a phone `<body>` gets the class "mobile" and the layout changes
+(mobile.css, mobile.js). The computer version doesn't change. **Upright is the main design** (a cozy game, short
+visits, one hand); sideways works too.
+- **The game's phone fills the screen:** all the apps on one page, bigger icons, text and buttons.
+- **Top bar:** face, gold, Home, Street, Bag. The rest (clock, weather, account, tips, sound, install) is in ☰.
+  Health and food show under the bar only when there's something to say.
+- **Toolbar:** one row of equal buttons at the bottom. The chat is a 💬 button.
+- **The camera:** the room is as tall as the screen and wider than it. It follows your character, waits 6 seconds
+  after you swipe, and goes to whatever Ana points at. Dragging furniture to the edge scrolls the room.
+- **Touch instead of mouse and keys:** tap the floor to walk there (no WASD needed), press and hold = the hints a
+  mouse shows, the phone's "back" button closes the open window.
+- **Install (PWA):** icon, full screen, "Install the game" in ☰. It asks guests to sign in first: on iPhone, the
+  installed game doesn't share its save with Safari.
+- Not yet: pinch to zoom out, playing without internet, "Change password" (with a way for the owner to reset one).
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1687,6 +1703,8 @@ Their 13 requests are in FEEDBACK.md. What changed in the design:
        building a room and for a hired helper (they have their own timers).
    Rankings (2026-12-15): Ranking app, top 10 in the mini-games, no click limit. Done. Next idea: weekly
        rankings with prizes.
+   Mobile (2026-12-16): upright layout, camera, touch, install icon. Done (see "Mobile"); to try on real phones.
+   Next: change / reset password, then players' feedback.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

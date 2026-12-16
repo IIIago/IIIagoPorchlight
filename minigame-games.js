@@ -237,7 +237,7 @@ function startCatchGame() {
     frame: catchFrame,
     key: (e) => { if (e.key === "ArrowLeft") minigame.left = true; if (e.key === "ArrowRight") minigame.right = true; },
     keyUp: (e) => { if (e.key === "ArrowLeft") minigame.left = false; if (e.key === "ArrowRight") minigame.right = false; } });
-  document.getElementById("minigame-content").innerHTML = actionGameHtml(MINIGAME_GAMES.catch.tip);
+  document.getElementById("minigame-content").innerHTML = actionGameHtml(gameTip("catch"));
   const canvas = document.querySelector("#minigame-content .mg-canvas");
   // The mouse (or a finger) moves the basket. The canvas is shown twice as big: scale back.
   canvas.addEventListener("pointermove", (event) => {
@@ -316,7 +316,7 @@ function startChopGame() {
     key: (e) => { if (e.key === "ArrowLeft") chop("left"); if (e.key === "ArrowRight") chop("right"); } });
   // The first pieces have no branches near the bottom (an easy start)
   for (let i = 0; i < CHOP.pieces; i++) minigame.trunk.push(i < 2 ? null : newBranch(minigame.trunk[i - 1]));
-  document.getElementById("minigame-content").innerHTML = actionGameHtml(MINIGAME_GAMES.chop.tip) + `
+  document.getElementById("minigame-content").innerHTML = actionGameHtml(gameTip("chop")) + `
     <div class="mg-two-buttons">
       <button class="craft-button mg-hit" data-chop="left">◀ Chop</button>
       <button class="craft-button mg-hit" data-chop="right">Chop ▶</button>

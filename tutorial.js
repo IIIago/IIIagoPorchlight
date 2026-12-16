@@ -475,6 +475,8 @@ function overlapsBox(a, b) {
 // right NEXT to it ("keep her close to the phone"). She never hides behind the
 // chat: she sits just above it. Only when she covers what she points at does she move left.
 function placeTutorialBox(box, selector) {
+  if (isMobile()) return placeTutorialBoxOnPhone(box, selector);   // mobile.js
+  box.classList.remove("at-top", "over-phone");
   box.classList.remove("tutorial-left");
   box.classList.toggle("by-phone", !document.getElementById("phone").hidden);
   const chat = document.getElementById("chat");
@@ -489,6 +491,22 @@ function placeTutorialBox(box, selector) {
   const inTheWay = () => [target, ...windows].some((el) => el && overlapsBox(box.getBoundingClientRect(), el.getBoundingClientRect()));
   if (inTheWay()) box.classList.add("tutorial-left");
   if (inTheWay()) box.classList.remove("tutorial-left");   // in the way on both sides? the right is better known
+}
+
+// On a phone screen Ana is as wide as the screen: at the bottom, above the toolbar.
+// If she covers the thing to tap there, she goes to the top.
+function placeTutorialBoxOnPhone(box, selector) {
+  const phoneOpen = !document.getElementById("phone").hidden;
+  box.classList.remove("tutorial-left", "by-phone", "at-top");
+  box.classList.toggle("over-phone", phoneOpen);   // the game's phone covers the top bar: she can use that space
+  box.style.left = box.style.bottom = "";          // mobile.css decides
+  const target = selector ? document.querySelector(selector) : null;
+  const covers = () => !!target && overlapsBox(box.getBoundingClientRect(), target.getBoundingClientRect());
+  const card = document.getElementById("activity-card");   // the time left: you want to see it while you wait
+  const coversCard = !card.hidden && !phoneOpen && overlapsBox(box.getBoundingClientRect(), card.getBoundingClientRect());
+  if (!covers() && !coversCard) return;
+  box.classList.add("at-top");
+  if (covers()) box.classList.remove("at-top");
 }
 
 // Goes to the step after this one (skipping the ones that don't apply),
@@ -733,7 +751,7 @@ function setupTutorialLock() {
   const block = (event) => {
     if (!state.tutorial || !tutorialLocked() || clickAllowed(event.target)) return;
     // A finger on the phone's list may scroll it (taps are still blocked: pointerdown and click)
-    if (event.type === "touchstart" && event.target instanceof Element && event.target.closest("#phone-screen, #computer-popup, #shelter-popup")) return;
+    if (event.type === "touchstart" && event.target instanceof Element && event.target.closest("#phone-screen, #computer-popup, #shelter-popup, #popup, #stage")) return;
     // A step that wants leaves: a click on a leaf's spot always goes through (leaves.js leafUnder),
     // even when the transparent corner of a mailbox or a fountain is on top of it
     const step = tutorialStep();

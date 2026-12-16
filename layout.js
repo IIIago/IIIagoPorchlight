@@ -101,6 +101,7 @@ function toggleEditLayout() {
 
   document.getElementById("room").classList.toggle("editing", editingLayout);
   document.getElementById("edit-colors").hidden = !editingLayout;
+  if (editingLayout && isMobile()) colorBarFolded = true;   // a phone: see the room first, colors are one tap away
   if (editingLayout) drawColorBar();
   document.getElementById("edit-button").innerHTML = pixelIcon(editingLayout ? "check" : "pencil");
   // Done editing: you saw the new room styles, no more "NEW" (unlocks.js)

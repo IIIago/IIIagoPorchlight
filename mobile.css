@@ -1,0 +1,366 @@
+/* =========================================================
+   MOBILE (2026-12-16): the game on a phone
+   Every rule here starts with "body.mobile", a class that mobile.js
+   adds on small screens. No class = the computer version, unchanged.
+
+   Upright, from top to bottom:
+     the top bar      (--top)
+     the stage        (the room, as tall as the space left; swipe sideways)
+     the toolbar      (--bar)
+   "env(safe-area-inset-...)" = the space a notch or a home line needs.
+   "dvh" = the screen height you can really see, without the browser's bars.
+   ========================================================= */
+body.mobile {
+  --top: calc(50px + env(safe-area-inset-top, 0px));
+  --bar: calc(66px + env(safe-area-inset-bottom, 0px));
+  --kb: 0px;                             /* the keyboard's height on iPhone (mobile.js) */
+  position: fixed;                       /* the page itself never moves or bounces */
+  inset: 0;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;           /* a long press never opens the "save image" menu... */
+  -webkit-user-select: none;
+  user-select: none;                     /* ...and never selects text */
+}
+body.mobile * { touch-action: manipulation; }    /* fast taps never zoom the page */
+/* 16px or more: with smaller text, iPhones zoom in when you tap a text box */
+body.mobile input, body.mobile textarea, body.mobile select { font-size: 16px !important; user-select: text; -webkit-user-select: text; }
+
+/* ---------------------------------------------------------
+   THE STAGE: the room is wider than the screen, and scrolls sideways
+   --------------------------------------------------------- */
+body.mobile #stage {
+  display: block;
+  position: fixed;
+  top: var(--top);
+  bottom: var(--bar);
+  left: 0;
+  right: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: none;             /* a swipe at the edge doesn't go "back" in the browser */
+  scrollbar-width: none;
+}
+body.mobile #stage::-webkit-scrollbar { display: none; }
+body.mobile #stage, body.mobile #stage * { touch-action: pan-x; }
+body.mobile #room { width: auto; height: 100%; margin: 0 auto; }
+/* Things you drag: the finger moves THEM, not the camera */
+body.mobile #room.editing .object, body.mobile #room.editing .object *,
+body.mobile #room.editing .home-crate, body.mobile #room.editing .home-crate *,
+body.mobile #room.editing .pet, body.mobile #room.editing .pet *,
+body.mobile #room.city-editing, body.mobile #room.city-editing * { touch-action: none; }
+body.mobile .flip-button { width: 34px; height: 34px; line-height: 31px; font-size: 18px; top: -32px; right: calc(50% - 17px); }   /* above the piece: never under the finger that drags it */
+
+/* ---------------------------------------------------------
+   THE TOP BAR: you, gold, Home, Street, the Bag and ☰
+   --------------------------------------------------------- */
+body.mobile #hud {
+  top: 0;
+  left: 0;
+  right: 0;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  height: var(--top);
+  transform: none;
+  padding: env(safe-area-inset-top, 0px) 0 0;
+  border-width: 8px;
+  border-image-width: 8px;
+  gap: 4px;
+}
+body.mobile .hud-left { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 3px; }
+body.mobile #hud .gold { font-size: 17px; }
+body.mobile .hud-scores { gap: 3px; }
+body.mobile #comfort small, body.mobile #hearts small { display: none; }   /* only the icon and the number */
+body.mobile .hud-left .hud-chip, body.mobile #hud-menu-button { min-height: 32px; box-sizing: border-box; border-width: 5px; border-image-width: 5px; }
+body.mobile .hud-left #bag-button { font-size: 0; }                        /* the picture, without the word */
+body.mobile .hud-left #bag-button .px-icon { width: 24px; height: 24px; }
+body.mobile #hud-menu-button { display: inline-flex; justify-content: center; align-items: center; width: 38px; font-size: 18px; font-weight: 800; }
+/* Very small phones: a bit tighter */
+@media (max-width: 365px) {
+  body.mobile #hud .gold { font-size: 15px; }
+  body.mobile .hud-left { gap: 1px; }
+  body.mobile #face-level { font-size: 10px; }
+  body.mobile .face-crop { width: 28px; }
+  body.mobile #hud-menu-button { width: 30px; }
+  body.mobile .hud-left .hud-chip { padding: 0; font-size: 12px; }
+}
+/* ☰ closed: the right side is away. Open: it drops down as a list. */
+body.mobile .hud-right { display: none; }
+body.mobile #hud.menu-open .hud-right {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 220px;
+  padding: 2px;
+  border: 12px solid transparent;
+  border-image: var(--px-panel) 5 fill / 12px;
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
+}
+body.mobile .hud-right > * { min-height: 40px; box-sizing: border-box; justify-content: flex-start; padding: 0 8px; font-size: 15px; }
+body.mobile #hud .hud-right > [hidden] { display: none !important; }
+body.mobile #hud.menu-open #clock-chip { display: inline-flex; }           /* (style.css hides it on narrow screens) */
+/* The word next to an icon that has none */
+body.mobile .hud-right > [data-label]::after { content: attr(data-label); margin-left: 6px; }
+body.mobile #weather::after { content: attr(title); margin-left: 6px; font-size: 13px; white-space: normal; text-align: left; }
+body.mobile #account-button .account-label { font-size: 15px; }
+
+/* Under the top bar, only when there's something to say: you're sick, the dish you ate */
+#hud-strip { display: none; }
+body.mobile #hud-strip {
+  display: flex;
+  gap: 4px;
+  position: fixed;
+  top: calc(var(--top) + 4px);
+  left: 6px;
+  z-index: 39;
+}
+body.mobile #hud-strip #health { padding: 2px 8px; font-size: 13px; }
+body.mobile #hud-strip #health.healthy, body.mobile #hud-strip [hidden] { display: none; }
+
+/* ---------------------------------------------------------
+   THE TOOLBAR: one row, every button the same size (locked ones leave no hole)
+   --------------------------------------------------------- */
+body.mobile #toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 4px;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--bar);
+  box-sizing: border-box;
+  padding: 0 6px env(safe-area-inset-bottom, 0px);
+  background: #2b2d42;
+  border-top: 3px solid #1b1c2b;
+  z-index: 50;
+}
+body.mobile #toolbar button {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  flex: 1;
+  max-width: 76px;
+  width: auto;
+  height: 54px;
+  padding: 0;
+  border: 8px solid transparent;
+  border-image: var(--px-button) 4 fill / 8px;
+  background: none;
+  image-rendering: pixelated;
+}
+body.mobile #toolbar button[hidden] { display: none; }
+body.mobile #chat-button { display: block; }
+body.mobile #toolbar .px-icon { width: 32px; height: 32px; }
+body.mobile #toolbar .chosen { border-image-source: var(--px-buttonHover); }
+
+/* ---------------------------------------------------------
+   THE PHONE: it fills the whole screen
+   --------------------------------------------------------- */
+body.mobile #phone {
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-width: 10px;
+  border-image-width: 10px;
+  padding: env(safe-area-inset-top, 0px) 0 calc(env(safe-area-inset-bottom, 0px) + var(--kb));
+  background: #2b2d42;                   /* nothing shows behind the round corners */
+  filter: none;
+  z-index: 58;                           /* over the top bar and the toolbar */
+}
+body.mobile .phone-top { font-size: 16px; padding: 2px 4px 4px; }
+body.mobile .phone-buttons { gap: 10px; }
+body.mobile #phone-close { width: 44px; height: 40px; font-size: 22px; }
+body.mobile #phone-arrange { min-width: 40px; height: 40px; }
+body.mobile #phone-arrange .px-icon { width: 24px; height: 24px; }
+body.mobile #phone-reset { font-size: 14px; padding: 6px 10px; }
+body.mobile #phone-home { width: 40px; height: 40px; margin-top: 6px; }
+body.mobile #phone-screen, body.mobile #phone-screen * { touch-action: pan-y; }
+body.mobile #phone-screen { overscroll-behavior: contain; }
+/* Inside an app everything is a bit bigger: easier to read and to tap */
+body.mobile #phone-screen > *:not(.app-grid):not(.app-pages) { zoom: 1.2; }
+/* The apps: bigger icons. --app-row: the height of a row (phone-home.js appRowHeight) */
+body.mobile .app-grid { grid-auto-rows: calc(var(--app-row, 70px) - 6px); touch-action: none; }
+body.mobile .app-grid * { touch-action: none !important; }
+body.mobile .app-icon { justify-content: center; }
+body.mobile .app-icon .emoji { width: 62px; height: 62px; }
+body.mobile .app-icon .px-icon.big { width: 48px; height: 48px; }
+body.mobile .app-name { font-size: 14px; height: 18px; line-height: 18px; }
+body.mobile .phone-chat-log { height: calc((100dvh - 320px) / 1.2); }
+
+/* ---------------------------------------------------------
+   THE OTHER WINDOWS: as wide as the screen, the ✕ always in reach
+   --------------------------------------------------------- */
+body.mobile :is(#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup,
+  #talk-popup, #merchant-popup, #speed-popup, #gift-panel, #admin-panel, #install-popup) {
+  width: min(96vw, 520px);
+  max-height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* The small panels drop from the top bar */
+body.mobile :is(#bag-panel, #sound-panel, #account-panel) {
+  top: calc(var(--top) + 4px);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(96vw, 520px);
+  max-height: calc(100dvh - var(--top) - 16px - var(--kb));
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* The window's title stays at the top while you scroll its list */
+body.mobile .popup-top { position: sticky; top: 0; z-index: 3; min-height: 40px; font-size: 18px; background: #f8e7bd; }
+body.mobile #computer-popup .popup-top { background: #2b2d42; }
+body.mobile :is(#popup-close, #shelter-close, #computer-close, #speed-close, #merchant-close, #talk-close, #minigame-close, .gift-close) {
+  min-width: 44px; min-height: 40px; font-size: 22px;
+  background: none; border: none; color: inherit;
+}
+/* Bigger buttons and rows, for fingers */
+body.mobile .craft-button { min-height: 40px; font-size: 15px; }
+body.mobile .shift, body.mobile .trait-row { min-height: 46px; }
+body.mobile .look-tab, body.mobile .look-chip { min-height: 34px; }
+body.mobile .craft-button.mg-hit { min-height: 60px; }
+body.mobile .swatch { width: 34px; height: 34px; }
+body.mobile .style-chip { min-height: 34px; font-size: 14px; }
+body.mobile .sound-row { min-height: 44px; }
+/* Pictures of a fixed size: as wide as the window, same shape (2:1) */
+body.mobile :is(#popup, #minigame-popup) canvas.trip-scene, body.mobile .mg-canvas {
+  width: 100%; max-width: 480px; height: auto; aspect-ratio: 2 / 1; box-sizing: border-box; margin-left: auto; margin-right: auto;
+}
+body.mobile .mg-match, body.mobile .mg-cards, body.mobile .mg-beds { width: 100%; max-width: 420px; }
+body.mobile .mg-beds .mg-bed { height: 92px; }
+body.mobile .mg-cards .mg-card { height: 70px; }
+body.mobile .mg-bar { height: 48px; }
+body.mobile #minigame-popup :is(.mg-canvas, .mg-bar, .mg-bed, .mg-card, .mg-tile, .mg-hit) { touch-action: none; }
+body.mobile .ranking-box { touch-action: pan-y; }
+
+/* ---------------------------------------------------------
+   THE CHAT: the 💬 button opens it, over the toolbar
+   --------------------------------------------------------- */
+body.mobile #chat { display: none; }
+body.mobile #chat.open:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  left: 0;
+  right: 0;
+  bottom: max(var(--bar), var(--kb));    /* above the toolbar, or above the keyboard */
+  width: auto;
+  height: min(60dvh, 100dvh - var(--top) - var(--bar) - var(--kb) - 8px);
+  box-sizing: border-box;
+  font-size: 15px;
+  z-index: 51;
+}
+body.mobile #chat.open .chat-log { flex: 1; height: auto; min-height: 0; overscroll-behavior: contain; touch-action: pan-y; }
+body.mobile #chat.open .chat-tabs button { min-height: 36px; font-size: 14px; }
+body.mobile .chat-form input { flex: 1; min-width: 0; }
+body.mobile .chat-form .craft-button { width: auto; margin: 0; padding: 0 12px; }
+body.mobile .chat-toggle { width: 44px; height: 32px; }
+
+/* ---------------------------------------------------------
+   THINGS THAT FLOAT OVER THE STAGE
+   --------------------------------------------------------- */
+/* Editing: the hint goes to the bottom, the color bar is at the top */
+body.mobile:has(#room.editing) #info { top: auto !important; bottom: calc(var(--bar) + 8px); }
+/* Ana is talking: the hint goes where she isn't. Editing with her: she already explains it. */
+body.mobile:has(#tutorial.at-top:not([hidden])) #info { top: auto; bottom: calc(var(--bar) + 8px); }
+body.mobile:has(#tutorial:not([hidden])):has(#room.editing) #info { display: none; }
+body.mobile #info { top: calc(var(--top) + 8px); width: max-content; max-width: 92vw; box-sizing: border-box; }
+body.mobile .gift-toast { top: calc(var(--top) + 6px); min-width: 0; width: 94vw; box-sizing: border-box; }
+body.mobile .toast-text { min-width: 0; }
+body.mobile #activity-card { bottom: calc(var(--bar) + 8px); border-width: 10px; border-image-width: 10px; }
+body.mobile .activity-stop { width: 34px !important; height: 34px !important; line-height: 30px !important; font-size: 16px !important; }
+body.mobile .speed-chip { padding: 8px 12px; font-size: 14px; }
+body.mobile #minigame-button { bottom: calc(var(--bar) + 252px); white-space: nowrap; }
+body.mobile #minigame-button.at-home { bottom: calc(var(--bar) + 154px); }
+body.mobile #merchant-button { left: 8px; bottom: calc(var(--bar) + 62px); }
+body.mobile #room-bar { left: 6px; bottom: calc(var(--bar) + 8px); max-width: calc(100vw - 12px); overflow-x: auto; }
+body.mobile .room-tab { min-width: 46px; height: 46px; flex-shrink: 0; }
+body.mobile.busy #room-bar { bottom: auto; top: calc(var(--top) + 8px); }        /* the activity card needs the bottom */
+body.mobile .emote-bar { bottom: calc(var(--bar) + 8px); }
+body.mobile .emote-bar button { min-width: 44px; min-height: 44px; }
+body.mobile #scene-panel { top: calc(var(--top) + 6px); right: 6px; width: 200px; }
+body.mobile #edit-colors { top: calc(var(--top) + 6px); width: min(94vw, 560px); max-height: 38dvh; overflow-y: auto; box-sizing: border-box; overscroll-behavior: contain; }
+body.mobile #edit-colors .color-row { flex-wrap: wrap; }
+body.mobile #edit-colors .colors-toggle { width: 100%; justify-content: center; }
+
+/* Ana: as wide as the screen, at the bottom or at the top (tutorial.js placeTutorialBox) */
+body.mobile #tutorial { left: 2vw !important; right: auto; width: 96vw; max-width: 520px; box-sizing: border-box; border-width: 12px; border-image-width: 12px; bottom: calc(var(--bar) + 6px); }
+body.mobile #tutorial.at-top { bottom: auto !important; top: calc(var(--top) + 6px); }
+body.mobile #tutorial.at-top.over-phone { top: calc(env(safe-area-inset-top, 0px) + 6px); }
+body.mobile .tutorial-skip { padding: 10px 4px; font-size: 13px; }
+
+/* The title screen */
+body.mobile .title-top { top: calc(9dvh + env(safe-area-inset-top, 0px)); }
+body.mobile .title-name { font-size: clamp(40px, 15vw, 84px); }
+body.mobile .title-tagline { padding: 0 16px; font-size: 16px; }
+body.mobile .title-lang { top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px; }
+body.mobile .title-card { bottom: calc(3dvh + env(safe-area-inset-bottom, 0px) + var(--kb)); width: min(360px, 94vw); box-sizing: border-box; }
+body.mobile .title-buttons button, body.mobile .title-card > .title-play { min-height: 46px; }
+body.mobile .title-link { min-height: 40px; font-size: 15px; }
+
+/* "Put Porchlight on your home screen" (mobile.js) */
+#install-popup {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 15px solid transparent;
+  border-image: var(--px-panel) 5 fill / 15px;
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
+  color: #4a2c17;
+  text-align: left;
+  image-rendering: pixelated;
+  z-index: 80;
+}
+#install-popup[hidden], #install-button { display: none; }
+#install-popup .install-warning { padding: 6px 8px; background: #fff1c9; border: 2px dashed #e8a427; }
+body.mobile #install-button:not([hidden]) { display: inline-flex; }
+
+/* ---------------------------------------------------------
+   SIDEWAYS: the whole room fits, so the camera rests.
+   The toolbar moves to the empty space on the left.
+   --------------------------------------------------------- */
+body.mobile.sideways { --bar: 0px; --side: calc(62px + env(safe-area-inset-left, 0px)); }
+body.mobile.sideways #hud { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+body.mobile.sideways .hud-left { justify-content: flex-start; gap: 8px; }
+body.mobile.sideways #stage { left: var(--side); }
+body.mobile.sideways #toolbar {
+  top: var(--top);
+  right: auto;
+  width: var(--side);
+  height: auto;
+  gap: 2px;
+  justify-content: flex-start;
+  flex-direction: column;
+  padding: 2px 2px env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  border-top: none;
+}
+body.mobile.sideways #toolbar button { width: 56px; height: auto; max-height: 54px; min-height: 0; border-width: 6px; border-image-width: 6px; }
+body.mobile.sideways #toolbar .px-icon { width: 28px; height: 28px; }
+body.mobile.sideways :is(#room-bar, #merchant-button) { left: calc(var(--side) + 6px); }
+body.mobile.sideways #chat.open:not([hidden]) { left: auto; right: 0; width: 300px; height: calc(100dvh - var(--top) - var(--kb)); }
+body.mobile.sideways #tutorial { left: auto !important; right: 8px; width: 340px; }
+body.mobile.sideways .title-top { top: 2dvh; }
+body.mobile.sideways .title-name { font-size: 40px; }
+body.mobile.sideways .title-tagline { display: none; }
+body.mobile.sideways .title-card { max-height: 74dvh; overflow-y: auto; }
+body.mobile.sideways #minigame-popup :is(canvas.trip-scene, .mg-canvas) { max-width: min(480px, 100dvh); }
+/* Sideways, a game in a hurry must fit without scrolling: smaller pieces, as high as the space */
+body.mobile.sideways #minigame-popup { --game: calc(100dvh - 160px); }
+body.mobile.sideways #minigame-popup .mg-match { width: var(--game); }
+body.mobile.sideways #minigame-popup .mg-tile .px-icon { width: 70%; height: auto; }
+body.mobile.sideways #minigame-popup .mg-bed { height: calc(var(--game) / 3 - 6px); min-height: 0; }
+body.mobile.sideways #minigame-popup .mg-card { height: calc(var(--game) / 4 - 5px); min-height: 0; }
+body.mobile.sideways #minigame-popup :is(canvas.trip-scene, .mg-canvas) { width: auto; height: calc(var(--game) - 70px); }
+body.mobile.sideways #minigame-popup canvas.trip-scene { height: calc(var(--game) - 150px); min-height: 50px; }   /* only a picture: the button needs the room */
+body.mobile.sideways #minigame-popup .craft-button.mg-hit { min-height: 44px; padding: 2px 8px; }

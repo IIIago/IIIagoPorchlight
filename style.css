@@ -91,6 +91,10 @@ button { font-family: inherit; }
   isolation: isolate;
 }
 
+/* Only phones use these (mobile.css). "contents" = as if the box wasn't there. */
+#stage, #toolbar { display: contents; }
+#hud-menu-button, #chat-button { display: none; }
+
 /* A short hint under the HUD for a few seconds (showMessage), then it fades away */
 #info {
   position: fixed;

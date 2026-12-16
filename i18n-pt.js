@@ -14,6 +14,18 @@ loadDictionary([
   ["At the scrapyard", "No ferro-velho"],
   ["At the community farm", "Na fazenda comunitária"],
   ["At the thrift market", "No brechó"],
+  // Mobile (2026-12-16)
+  ["A fish swims along the line: tap when it's on the gold mark. # tries, each a bit faster.", "Um peixe nada pela linha: toque quando ele estiver na marca dourada. # tentativas, cada uma um pouco mais rápida."],
+  ["Tap the <b>left or right</b> side of the trunk to chop from that side. Dodge the branches!", "Toque no lado <b>esquerdo ou direito</b> do tronco para cortar daquele lado. Desvie dos galhos!"],
+  ["Slide your finger over the picture to catch the good parts. Not the grey rocks!", "Deslize o dedo sobre a imagem para pegar as partes boas. As pedras cinzas não!"],
+  ["Porchlight on your home screen", "Porchlight na sua tela inicial"],
+  ["It opens full screen, like an app. It's free and takes almost no space.", "Abre em tela cheia, como um aplicativo. É grátis e quase não ocupa espaço."],
+  ["Sign in first! Without an account, your progress may not come along.", "Entre na sua conta primeiro! Sem uma conta, seu progresso pode não vir junto."],
+  ["Install the game", "Instalar o jogo"],
+  ["Install", "Instalar"],
+  ["More", "Mais"],
+  ["Tap the Share button of Safari, then \"Add to Home Screen\".", "Toque no botão Compartilhar do Safari e depois em \"Adicionar à Tela de Início\"."],
+  ["Open your browser's menu, then tap \"Add to Home screen\" or \"Install\".", "Abra o menu do navegador e toque em \"Adicionar à tela inicial\" ou \"Instalar\"."],
   // Rankings (2026-12-15)
   ["The city map, city storage and taxes.", "O mapa da cidade, o armazém da cidade e os impostos."],
   ["The city map, the city storage and taxes. This is where our whole town comes together.", "O mapa da cidade, o armazém da cidade e os impostos. É aqui que a cidade toda se encontra."],
