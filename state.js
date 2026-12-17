@@ -40,6 +40,7 @@ function createNewState() {
     mailbox: [],   // gifts from friends, still wrapped (street-social.js)
     version: SAVE_VERSION,
     gameReset: GAME_RESET,   // see GAME_RESET above
+    stored: [],              // furniture you put away (furniture-storage.js): it gives nothing there
     toPlace: [],             // new furniture you haven't placed yet (crafting.js)
     gold: RULES.startingGold,
     resources: { ...RULES.startingResources },   // "..." copies the object

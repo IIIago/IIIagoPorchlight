@@ -42,6 +42,28 @@ let online = {
 // ---------------------------------------------------------
 function makeSupabaseBackend(config) {
   const client = supabase.createClient(config.url, config.key);
+  // Joins one live channel. The library connects again by itself after a short cut; "ready" runs each time.
+  async function openLive(topic, userId, on) {
+    await client.realtime.setAuth();   // hand our sign-in to Realtime: the private channel checks it
+    const channel = client.channel(topic, { config: { private: true, presence: { key: userId }, broadcast: { self: false } } });
+    // Who is here: { "<user id>": [ { place } ] } -> [ { id, place } ]
+    channel.on("presence", { event: "sync" }, () => {
+      on.presence(Object.entries(channel.presenceState()).map(([id, metas]) => ({ id, place: metas[metas.length - 1].place })));
+    });
+    for (const event of LIVE_EVENTS) channel.on("broadcast", { event }, (msg) => on.message(event, msg.payload));
+    channel.subscribe((status, error) => {
+      if (status === "SUBSCRIBED" && on.ready) on.ready();
+      if (status === "CHANNEL_ERROR") {
+        console.warn("Live channel " + topic.split(":")[0] + ":", error ? error.message : "no connection");
+        if (on.refused) on.refused();
+      }
+    });
+    return {
+      track: (info) => channel.track(info),
+      send: (event, payload) => channel.send({ type: "broadcast", event, payload }),
+      leave: () => client.removeChannel(channel),
+    };
+  }
   const check = ({ data, error }) => { if (error) throw error; return data; };
   return {
     async currentUser() {
@@ -113,23 +135,11 @@ function makeSupabaseBackend(config) {
     async fillRequest(id) { return check(await client.rpc("fill_request", { req_id: id })); },
     async cancelRequest(id) { return check(await client.rpc("cancel_request", { req_id: id })); },
     async claimDeliveries() { return check(await client.rpc("claim_deliveries")); },
-    // Live (M5, supabase/05-live.sql): one PRIVATE channel per street. The server's
-    // rules only let players of that street in. on = { presence(list), message(event, payload) }
-    async joinLive(code, userId, on) {
-      await client.realtime.setAuth();   // hand our sign-in to Realtime: the private channel checks it
-      const channel = client.channel("street:" + code, { config: { private: true, presence: { key: userId }, broadcast: { self: false } } });
-      // Who is here: { "<user id>": [ { place } ] } -> [ { id, place } ]
-      channel.on("presence", { event: "sync" }, () => {
-        on.presence(Object.entries(channel.presenceState()).map(([id, metas]) => ({ id, place: metas[metas.length - 1].place })));
-      });
-      for (const event of LIVE_EVENTS) channel.on("broadcast", { event }, (msg) => on.message(event, msg.payload));
-      channel.subscribe();
-      return {
-        track: (info) => channel.track(info),
-        send: (event, payload) => channel.send({ type: "broadcast", event, payload }),
-        leave: () => client.removeChannel(channel),
-      };
-    },
+    // Live (M5, supabase/05-live.sql): one PRIVATE channel per street, and one per house for friends
+    // from other streets (11-visits-accounts.sql). The server's rules decide who gets in.
+    // on = { presence(list), message(event, payload), ready(), refused() }
+    async joinLive(code, userId, on) { return openLive("street:" + code, userId, on); },
+    async joinHomeLive(owner, userId, on) { return openLive("home:" + owner, userId, on); },
     // The owner's panel (supabase/06-admin.sql): the SERVER checks who is an admin
     async isAdmin() { return check(await client.rpc("is_admin")) === true; },
     async adminPlayers() { return check(await client.rpc("admin_players")); },
@@ -325,6 +335,16 @@ function makeFakeBackend() {
       if (fake.profiles[me()]?.street !== code) throw new Error("not on that street");   // like the channel's rules
       fake.live = { code, userId, on, tracked: null, sent: [], left: false };
       const mine = fake.live;
+      return {
+        track: async (info) => { mine.tracked = info; },
+        send: async (event, payload) => { mine.sent.push({ event, payload }); },
+        leave: async () => { mine.left = true; },
+      };
+    },
+    async joinHomeLive(owner, userId, on) {
+      if (owner !== me() && !isFriend(owner)) throw new Error("not a friend");
+      const mine = { owner, userId, on, tracked: null, sent: [], left: false };
+      (fake.homeLive = fake.homeLive || {})[owner] = mine;
       return {
         track: async (info) => { mine.tracked = info; },
         send: async (event, payload) => { mine.sent.push({ event, payload }); },
@@ -880,7 +900,7 @@ async function setupOnline() {
     }
     if (action === "makestreet") makeStreet();          // real-neighbors.js
     if (action === "copycode") copyStreetCode();
-    if (action === "mystreet") { panel.hidden = true; openAppTab("porch", "friends", "street"); }   // my-street.js
+    if (action === "mystreet") { panel.hidden = true; openAppTab("porch", "street"); }   // my-street.js
     if (action === "usecloud") loadCloudGame(online.choice);
     if (action === "usedevice") claimThisGame(online.choice).then(() => { panel.hidden = true; });
     if (action === "admin") { panel.hidden = true; openAdminPanel(); }   // admin.js

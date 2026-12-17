@@ -110,7 +110,7 @@ const STARTING_FURNITURE = ["window1", "carpet1", "desk1", "bed1"];
 // Is the room you're in full? (RULES.room.maxFurniture pieces, all kinds together.
 // Each room of your house has its own space: house.js)
 function roomIsFull() {
-  return homeRoom().objects.length >= RULES.room.maxFurniture;
+  return homeRoom().objects.length >= RULES.room.maxFurniture;   // (then store something: furniture-storage.js)
 }
 
 // How many of this furniture are in the room you're in
@@ -123,9 +123,9 @@ function amountOwned(thing) {
   return thing === "gold" ? state.gold : state.resources[thing];
 }
 
-// How many of this thing you own: every room + the yard (house.js)
+// How many of this thing you own: every room + the yard (house.js) + the storage (furniture-storage.js)
 function ownedCount(type) {
-  return [...allRoomObjects(), ...state.yard.objects].filter((item) => item.type === type).length;
+  return [...allRoomObjects(), ...state.yard.objects, ...state.stored].filter((item) => item.type === type).length;
 }
 
 // Does it produce something at home? (then each copy costs more: RULES.crafting.copyCost)

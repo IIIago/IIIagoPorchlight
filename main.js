@@ -30,7 +30,6 @@ setupCityMap();   // city-map.js:  the city button and clicks on the city
 checkElections(); // election.js:  count the votes if a new mandate started while you were away
 setupChat();      // chat.js:      the chat box on the right
 setupFriends();   // friends.js:   check saved friends and requests
-setupRealFriends();   // real-friends.js: Enter in the friend search
 setupMessages();  // messages.js:  check saved messages, a welcome from a neighbor
 setupPets();      // pets.js:      check saved pets, clicks on pets and the shelter
 setupBlueprints(); // blueprints.js: check saved blueprints
@@ -55,6 +54,7 @@ setupStreet();        // street.js:       the street builds projects together (p
 setupHolidayProject(); // holiday-project.js: the street decorates for each holiday
 setupNpcs();          // npcs.js:         neighbors who play: they grow, gift, trade, deliver
 checkLook();      // appearance.js: a locked look in the save? Back to the default
+setupFurnitureStorage();   // furniture-storage.js: what you put away
 setupHome();      // home.js:      the storage crate (catch up on time away), comfort chip
 setupCharacter(); // character.js: create the character and start it
 updateHealthLook(); // health.js:  show the health state on the character

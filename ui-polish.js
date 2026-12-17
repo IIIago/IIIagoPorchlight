@@ -91,7 +91,7 @@ const EMOJI_ICONS = {
   "🚪": "door", "💡": "bulb", "👋": "wave", "♥": "heart", "❤": "heart", "💛": "heart", "💕": "heart", "♡": "heartEmpty",
   "🏠": "house", "🏡": "home", "🌳": "garden", "🔒": "lock", "🐾": "pets", "🏆": "ranking", "🧳": "bag",
   "📚": "study", "📖": "study", "📘": "study", "🌱": "seeds", "💬": "chat", "✏": "pencil", "📜": "quests",
-  "🪙": "gold", "🗳": "elections", "📦": "storage", "💼": "work", "💻": "profession", "🛒": "market",
+  "🪙": "gold", "🗳": "elections", "📦": "box", "💼": "work", "💻": "profession", "🛒": "market",
   "🐟": "fish", "🪵": "wood", "🌿": "herbs", "🌸": "flowers", "🌷": "flowers", "🥕": "crops", "🔨": "craft",
   "💌": "messages", "🔔": "notifications", "📱": "phone", "✅": "check", "✔": "check", "✓": "check",
   "👥": "friends", "👤": "profile", "🏮": "porch", "☀": "sunny", "❄": "snowy", "🔧": "gears",

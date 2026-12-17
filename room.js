@@ -53,10 +53,10 @@ function createFurnitureElement(item) {
   if (item.on) el.classList.add("on");   // a lamp left on stays on
   if (item.flip) el.classList.add("flipped");
   if (editingLayout && state.toPlace.includes(item.id)) el.classList.add("to-place");   // crafting.js: new, glowing   // turned to face the other way (layout.js)
-  // Edit mode: the piece you touched last gets a "↔" button to turn it (layout.js)
+  // Edit mode: the piece you touched last gets "↔" (turn it) and "📦" (put it away)
   if (editingLayout && item.id === pickedId) {
     el.classList.add("picked");
-    el.insertAdjacentHTML("beforeend", `<span class="flip-button" role="button" title="Turn it around">↔</span>`);
+    el.insertAdjacentHTML("beforeend", pieceButtons(item));   // furniture-storage.js
   }
 
   el.addEventListener("click", () => selectFurniture(item));
@@ -135,7 +135,7 @@ function selectFurniture(item) {
     if (document.getElementById("phone").hidden) togglePhone();
     return openApp("messages");
   }
-  if (getSpot(item) && state.activity) {
+  if (getSpot(item) && !canMoveFreely()) {   // live.js: with a visitor you can, even busy
     showMessage("Busy: " + activityLabel(state.activity) + ". You do one thing at a time; the card at the bottom shows the time left.");
   } else if (getSpot(item)) {
     goUse(item, true);

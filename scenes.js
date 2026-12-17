@@ -178,7 +178,7 @@ function enterScene(name) {
 
   // Where the character appears: out in the city, busy inside, or at the door
   const scene = SCENES[name];
-  const activity = state.activity;
+  const activity = canMoveFreely() ? null : state.activity;   // live.js: on a visit you're really there
   let spot = scene.entrySpot;
   if (activity && (activity.type === "help" || activity.type === "street")) {   // at a neighbor's / building for the street
     spot = name === (activity.type === "help" ? "job" : "park") ? scene.entrySpot : scene.exitSpot;

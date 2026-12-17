@@ -1,5 +1,5 @@
 // =========================================================
-// MY STREET (2026-12-16): a page inside the Porch app
+// MY STREET (2026-12-16): the Porch app's Street tab
 // Who lives here, invite, move to another street, leave. The street's HOST
 // (who made it; if they moved away, who lives there the longest) can also remove
 // someone, and let them back in.
@@ -18,11 +18,6 @@ let streetBusy = false;
 
 const iAmHost = () => !!(online.user && street.info && street.info.host === online.user.id);
 
-// The button that opens this page (porch.js shows it)
-function myStreetButton() {
-  return `<button class="craft-button soft" data-section="street">🏘️ <span>My street</span></button>`;
-}
-
 // A button that needs a second tap. Red the second time.
 function sureButton(action, text, sure) {
   const asking = streetSure === action;
@@ -30,12 +25,11 @@ function sureButton(action, text, sure) {
 }
 
 function drawMyStreet() {
-  if (!street.code) return drawPorchNoStreet();   // porch.js (you just left)
+  if (!street.code) return drawPorchNoStreet();   // porch.js: how to get one
   const host = street.info ? street.info.host : null;
-  const crown = (id) => (id && id === host ? ` <span title="The street's host">👑</span>` : "");
-  const rows = street.friends.map((f) => `
-    <li><span data-no-translate>${escapeHtml(f.name)}</span>${crown(userIdOf(f.id))}
-      ${iAmHost() ? sureButton("remove:" + userIdOf(f.id), "Remove", "Sure?") : ""}</li>`).join("");
+  const crown = (id) => (id && id === host ? ` <span class="host-tag">👑 <span>Host</span></span>` : "");
+  const cards = street.friends.map((f) => streetFriendCard(f, crown(userIdOf(f.id)),   // porch.js
+    iAmHost() ? sureButton("remove:" + userIdOf(f.id), "Remove from the street", "Sure? Tap again to remove") : "")).join("");
   const removed = iAmHost() && street.info.removed.length ? `
     <h3>🚪 Removed</h3>
     <ul class="street-people">${street.info.removed.map((p) => `
@@ -45,18 +39,29 @@ function drawMyStreet() {
   return `
     <h3>🏘️ <span>My street</span> · <span data-no-translate>${escapeHtml(street.code)}</span></h3>
     <p class="small">${street.friends.length + 1} of ${STREET_PLAYERS} players live here.</p>
-    <ul class="street-people">
-      <li><b data-no-translate>${escapeHtml(state.name)}</b>${crown(online.user.id)} <span class="small">(you)</span></li>${rows}</ul>
-    ${host ? `<p class="small">👑 <span>= the street's host. Only the host can remove someone.</span></p>` : ""}
+    ${drawHostLine()}
     ${full ? `<p class="small"><b>Your street is full.</b> Someone has to move out before a new friend can join.</p>`
-      : `<button class="craft-button" data-porch="invite">💌 Invite friends</button>`}
+      : cards ? `<button class="craft-button" data-porch="invite">💌 Invite friends</button>` : drawStreetGuide()}
+    ${cards}
     ${removed}
     <h3>🚚 Move to another street</h3>
     <p class="small">Open a friend's invite link, or type their code here. You live on one street at a time.</p>
     ${streetCodeBox("Move")}
-    <h3>👋 Leave</h3>
+    ${street.notReady ? "" : `<h3>👋 Leave</h3>
     <p class="small">Your house, your things and your friends stay yours. To come back, use the code again.</p>
-    ${sureButton("leave", "Leave this street", "Sure? Tap again to leave")}`;
+    ${sureButton("leave", "Leave this street", "Sure? Tap again to leave")}`}`;
+}
+
+// Who the host is, in words. If the database doesn't know yet (10 wasn't run), SAY so: a page
+// with no crown and no buttons looks broken (the owner's feedback, 2026-12-16).
+function drawHostLine() {
+  if (street.notReady) return online.isAdmin
+    ? `<p class="small search-error">Only you see this: run supabase/10-street-moves.sql in the Supabase SQL Editor. Then the host, Remove and Leave work.</p>`
+    : `<p class="small">Removing players and leaving a street aren't ready yet.</p>`;
+  if (!street.info) return "";
+  if (iAmHost()) return `<p class="host-line">👑 <b>You are the host of this street.</b> <span class="small">${street.friends.length
+    ? "You can remove someone with the button under their name." : "When friends move in, you can remove someone here."}</span></p>`;
+  return `<p class="small">👑 <span>= the street's host. Only the host can remove someone.</span></p>`;
 }
 
 // The box for a friend's code (here and in the guide, porch.js)
@@ -65,10 +70,12 @@ function streetCodeBox(word) {
     <button class="craft-button" data-porch="join">${word}</button></div>`;
 }
 
+const missingInDatabase = (error) => /could not find the function|schema cache/i.test(String(error.message || error));
+
 // The database doesn't know the new functions yet (10 not run)? Say it in a way players understand.
 function streetError(error) {
   const text = String(error.message || error);
-  if (!/could not find the function|schema cache/i.test(text)) return text;
+  if (!missingInDatabase(error)) return text;
   console.warn("Run supabase/10-street-moves.sql", error);
   return "This isn't ready yet. Please try again later.";
 }
@@ -103,7 +110,6 @@ function myStreetClick(event) {
   streetSure = "";
   if (what === "remove") streetAction(() => online.backend.removeFromStreet(id), "They don't live on your street any more.");
   if (what === "leave") {
-    appSection = null;               // phone.js: back to the Porch's first page
     streetAction(async () => {
       await online.backend.leaveStreet();
       rememberStreet(null);

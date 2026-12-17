@@ -142,7 +142,7 @@ const RULES = {
   //   hours  -> how long it takes, in game hours
   //   xp     -> XP for that trait when it's done
   // The room: how many furniture pieces fit in it (all kinds together)
-  room: { maxFurniture: 100 },
+  room: { maxFurniture: 100, maxStored: 100 },   // maxStored: pieces you can put away (furniture-storage.js)
 
   // TRIP EVENTS and PET WALKS (trip-events.js)
   //   eventChance -> when a trip ends, the chance of a little story with a choice

@@ -76,15 +76,18 @@ function drawBag() {
     <h4>Energy drinks</h4>
     <div class="bag-items">${Object.keys(RULES.speedUp.drinks).filter(drinkCount).map((id) => `
       <span class="bag-item" title="${RULES.speedUp.drinks[id].name}">⚡ <span class="bag-name">${RULES.speedUp.drinks[id].name}</span> <b>${drinkCount(id)}</b></span>`).join("")}</div>` : "");   // speedup.js
+  // Looking for your furniture? It's not in the bag (furniture-storage.js)
+  const stored = state.stored.length ? `<button class="craft-button soft" data-open-storage>📦 <span>Furniture in storage</span> (${state.stored.length})</button>` : "";
   const panel = document.getElementById("bag-panel");
-  if (panel.dataset.lastHtml !== html) {   // only redraw if something changed
-    panel.innerHTML = `<div class="popup-top"><b class="popup-title">${pixelIcon("bag")} Your bag</b></div>` + html;
-    panel.dataset.lastHtml = html;
+  if (panel.dataset.lastHtml !== html + stored) {   // only redraw if something changed
+    panel.innerHTML = `<div class="popup-top"><b class="popup-title">${pixelIcon("bag")} Your bag</b></div>` + html + stored;
+    panel.dataset.lastHtml = html + stored;
   }
 }
 
 function toggleBag() {
   const panel = document.getElementById("bag-panel");
+  panel.onclick = (event) => { if (event.target.closest("[data-open-storage]")) { panel.hidden = true; openFurnitureStorage(); } };
   panel.hidden = !panel.hidden;
   if (!panel.hidden) drawBag();
 }

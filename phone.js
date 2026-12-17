@@ -43,14 +43,14 @@ const PHONE_APPS = [
   // Apps with TABS: several small apps in one (decided 2026-12-11, fewer icons)
   { id: "friends",  name: "Friends",  icon: "👥", tabs: [   // open from level 1: a social game (2026-12-12)
     { id: "list",     name: "Friends",     draw: drawFriendList },                     // friends.js
-    { id: "requests", name: "Requests",    draw: drawFriendRequests, badge: () => redBadge(pendingRequests()) },
+    { id: "requests", name: "Requests",    draw: drawFriendRequests, badge: () => redBadge(pendingRequests() + realFriendBadge()) },
     { id: "search",   name: "Find people", draw: drawSearchApp },                      // search.js
   ] },
   // Real friends (online play): kept apart from the made-up neighbors (porch.js, 2026-12-12)
   { id: "porch",    name: "Porch",    icon: "🏮", tabs: [
     { id: "needs",   name: "💌 Needs",   draw: () => drawPorchNeeds(),
       badge: () => redBadge(onFriendStreet() ? fillableRequests() : 0) },
-    { id: "friends", name: "👥 Friends", draw: () => drawPorchFriends(), badge: () => redBadge(realFriendBadge()) },
+    { id: "street",  name: "🏘️ Street",  draw: () => drawMyStreet() },                // my-street.js (friends are in the Friends app)
   ] },
   { id: "messages", name: "Messages", icon: "✉️", tabs: [
     { id: "Inbox",    name: "Inbox",    draw: () => drawMessagesApp("Inbox"),          // messages.js

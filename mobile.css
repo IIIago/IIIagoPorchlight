@@ -51,6 +51,8 @@ body.mobile #room.editing .home-crate, body.mobile #room.editing .home-crate *,
 body.mobile #room.editing .pet, body.mobile #room.editing .pet *,
 body.mobile #room.city-editing, body.mobile #room.city-editing * { touch-action: none; }
 body.mobile .flip-button { width: 34px; height: 34px; line-height: 31px; font-size: 18px; top: -32px; right: calc(50% - 17px); }   /* above the piece: never under the finger that drags it */
+body.mobile .flip-button { right: calc(50% - 38px); }
+body.mobile .store-button { width: 34px; height: 34px; line-height: 30px; font-size: 18px; top: -32px; right: calc(50% + 4px); }
 
 /* ---------------------------------------------------------
    THE TOP BAR: you, gold, Home, Street, the Bag and ☰
@@ -291,6 +293,11 @@ body.mobile #room-bar { left: 6px; bottom: calc(var(--bar) + 8px); max-width: ca
 body.mobile .room-tab { min-width: 46px; height: 46px; flex-shrink: 0; }
 body.mobile.busy #room-bar { bottom: auto; top: calc(var(--top) + 8px); }        /* the activity card needs the bottom */
 body.mobile .emote-bar { bottom: calc(var(--bar) + 8px); }
+/* A friend is here with you: the card is only the time, so it never covers anyone (live.js) */
+body.mobile.together #activity-card { left: 8px; transform: none; min-width: 0; width: 138px; bottom: calc(var(--bar) + 70px); }
+body.mobile.together #activity-card :is(canvas, .activity-title, .speed-row, .activity-stop) { display: none; }
+body.mobile.together #minigame-button { left: auto; right: 8px; transform: none; bottom: calc(var(--bar) + 70px); padding: 2px 6px; font-size: 13px; animation: none; }
+body.mobile .friend-buttons .craft-button { flex: 1 1 40%; }
 body.mobile .emote-bar button { min-width: 44px; min-height: 44px; }
 body.mobile #scene-panel { top: calc(var(--top) + 6px); right: 6px; width: 200px; }
 body.mobile #edit-colors { top: calc(var(--top) + 6px); width: min(94vw, 560px); max-height: 38dvh; overflow-y: auto; box-sizing: border-box; overscroll-behavior: contain; }

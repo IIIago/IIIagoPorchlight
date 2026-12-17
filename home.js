@@ -473,11 +473,12 @@ function drawFurnitureTab(report) {
   return `
     <p class="small">Furniture does two things: it adds <b>comfort</b> (+${Math.round(h.comfortPerPoint * 100)}% made per point),
       and some pieces <b>make things every hour</b>, even while you're offline. It all goes to the crate.</p>
+    ${drawStorageList()}
     <h3 id="home-makes">${pixelIcon("storage")} Your home makes (per hour)</h3>
     ${made || `<p class="small">Nothing yet.</p>`}
     <h3 id="home-missing">🔍 Nothing makes these yet</h3>
     ${missing || `<p class="small">Your home makes a bit of everything. Wow!</p>`}
-    <h3>🛋️ What you own</h3>
+    <h3>🛋️ In your home</h3>
     ${rows || `<p class="small">No furniture yet.</p>`}`;
 }
 
@@ -492,6 +493,8 @@ function homeClick(event) {
     appSection = tab.dataset.homeTab;
     refreshPhone();
   }
+  const takeOut = event.target.closest("[data-take-out]");
+  if (takeOut) takeOutFurniture(takeOut.dataset.takeOut);      // furniture-storage.js
   if (event.target.closest("[data-home-collect]")) collectHome();
   if (event.target.closest("[data-home-upgrade]")) {
     upgradeStorage();

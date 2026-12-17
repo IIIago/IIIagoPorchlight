@@ -71,6 +71,9 @@ function cameraTarget() {
   if (pointed) return middleOf(pointed);
   const piece = editingLayout && camera.newPiece && document.getElementById(camera.newPiece);
   if (piece) return middleOf(piece);
+  // Someone came to visit: look at them for a moment (live.js)
+  const guest = live.greeted && Date.now() < live.greeted.until && live.ghosts[live.greeted.id];
+  if (guest && !editingLayout) return { x: guest.x };
   if (editingLayout || character.el.hidden) return null;      // editing, or a map: you look around yourself
   return { x: character.x };
 }

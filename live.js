@@ -10,6 +10,14 @@
 //     friend is in the SAME place (they see you walking there).
 //   - EMOTES: 👋 ❤️ ... (from a fixed list: no free text, nothing to moderate)
 //
+// Friends from ANOTHER street meet you too (2026-12-16): every house has its own
+// channel ("home:<owner id>", supabase/11-visits-accounts.sql). You're in the channel
+// of your own house, and of the far friend you're visiting.
+//
+// TOGETHER = REALLY THERE (2026-12-16): with a timer running (a trip, crafting) your
+// character is "away", so visits looked frozen. With company, or on a visit, it's here
+// and you can walk: canMoveFreely(). The timer just goes on.
+//
 // Places look like:  "yard:<user id>"           someone's yard
 //                    "room:<user id>:<room id>"  a room in someone's house
 //                    "away"                      the map, the city...
@@ -24,13 +32,22 @@
 const LIVE_EVENTS = ["move", "emote", "look"];        // the broadcast messages we listen to (online.js)
 const LIVE_TICK_MS = 100;                     // how often we check (and draw friends)
 const GHOST_SPEED = 90;                       // friends' characters walk this fast to catch up (pixels/second)
-const PLACE_PATTERN = /^(yard:[0-9a-f-]{36}|room:[0-9a-f-]{36}:[a-z]{1,20}|away)$/;
+const PLACE_PATTERN = /^(yard:[0-9a-f-]{36}|room:[0-9a-f-]{36}:[a-zA-Z]{1,20}|away)$/;
+const STILL_HERE_MS = 5000;                   // standing still with a friend: say where we are again this often
+const SLEPT_MS = 20000;                       // hidden longer than this (a locked phone): connect again
+const HOME_RETRY_MS = 300000;                 // a house's channel refused us: try again this much later
+const UNKNOWN_WAIT_MS = 15000;                // someone new is online: load the street again, not more often than this
 
 const live = {
   channel: null,        // { track, send, leave } from the backend, or null
   code: null,           // the street we're live on
   connecting: false,
-  others: {},           // friends online now: user id -> { place, x, y, dir, facing }
+  others: {},           // friends online now: user id -> { place, x, y, dir, facing, doing }
+  lists: {},            // who each channel says is here: "street" or a house owner's id -> [{ id, place }]
+  homes: {},            // the houses' channels we're in: owner id -> { api, place } (api: null = connecting)
+  homeWait: {},         // owner id -> don't try again before this time
+  lastUnknown: 0,       // when we last loaded the street because of someone new
+  greeted: null,        // a visitor who just came: the phone's camera looks at them { id, until }
   place: null,          // our place, last time we told the others
   sent: null,           // our last sent move: { x, y, at }
   ghosts: {},           // friends drawn in our scene: user id -> { el, x, y }
@@ -54,6 +71,18 @@ function myPlace() {
   return "away";
 }
 
+// Is a friend in the same place as us right now?
+function companyHere() {
+  const place = myPlace();
+  return place !== "away" && Object.values(live.others).some((other) => other.place === place);
+}
+
+// Can your character walk around? Not while it's busy with a timer, except when you're
+// visiting someone or someone is with you (character.js, scenes.js, room.js ask this)
+function canMoveFreely() {
+  return !state.activity || currentScene === "visit" || currentScene === "tour" || companyHere();
+}
+
 // A friend online right now? (house id "u-<user id>")
 function isOnlineNow(houseId) {
   return Object.hasOwn(live.others, userIdOf(houseId));
@@ -75,7 +104,10 @@ async function connectLive() {
   live.connecting = true;
   const code = street.code;
   try {
-    const channel = await online.backend.joinLive(code, myUserId(), { presence: onLivePresence, message: onLiveMessage });
+    const channel = await online.backend.joinLive(code, myUserId(), {
+      presence: (list) => onLivePresence(list, "street"), message: onLiveMessage,
+      ready: () => { live.place = null; },          // connected (again): say where we are
+    });
     if (street.code !== code || !onFriendStreet()) { channel.leave(); return; }   // moved while we were connecting
     live.channel = channel;
     live.code = code;
@@ -93,24 +125,110 @@ function leaveLive() {
   if (live.channel) live.channel.leave();
   live.channel = null;
   live.code = null;
-  live.others = {};
+  live.place = null;
+  forgetList("street");
+}
+
+// Everything: closing the tab, or coming back after the phone slept (the next tick connects again)
+function leaveAllLive() {
+  leaveLive();
+  for (const owner of Object.keys(live.homes)) leaveHome(owner);
   removeGhosts();
+}
+
+// ---------------------------------------------------------
+// The houses' channels: friends who live on other streets
+// ---------------------------------------------------------
+// Which houses should we listen to? Yours (if you have friends elsewhere) and the one you're visiting
+function wantedHomes() {
+  if (!online.user || !online.backend.joinHomeLive) return [];
+  const far = realFriends.friends.filter((f) => !street.friends.some((s) => s.id === f.id)).map((f) => userIdOf(f.id));
+  if (!far.length) return [];
+  const visiting = ["visit", "tour"].includes(currentScene) && visitingId && far.includes(userIdOf(visitingId));
+  return visiting ? [myUserId(), userIdOf(visitingId)] : [myUserId()];
+}
+
+function homesTick() {
+  const wanted = wantedHomes();
+  for (const owner of Object.keys(live.homes)) if (!wanted.includes(owner)) leaveHome(owner);
+  for (const owner of wanted) {
+    if (!live.homes[owner] && Date.now() >= (live.homeWait[owner] || 0)) joinHome(owner);
+  }
+  // Tell each house if we're in it. Anywhere else is "away": they don't need to know more.
+  const place = myPlace();
+  for (const [owner, home] of Object.entries(live.homes)) {
+    const here = place.split(":")[1] === owner ? place : "away";
+    if (home.api && home.place !== here) {
+      home.place = here;
+      home.api.track({ place: here });
+    }
+  }
+}
+
+async function joinHome(owner) {
+  const home = live.homes[owner] = { api: null, place: null };
+  const failed = () => {
+    live.homeWait[owner] = Date.now() + HOME_RETRY_MS;        // (11 not run, or not friends any more)
+    if (live.homes[owner] === home) leaveHome(owner);
+  };
+  try {
+    const api = await online.backend.joinHomeLive(owner, myUserId(), {
+      presence: (list) => { if (live.homes[owner] === home) onLivePresence(list, owner); },
+      message: onLiveMessage, ready: () => { home.place = null; }, refused: failed,
+    });
+    if (live.homes[owner] !== home) return void api.leave();   // we left while connecting
+    home.api = api;
+  } catch (error) { failed(); }
+}
+
+function leaveHome(owner) {
+  const home = live.homes[owner];
+  delete live.homes[owner];
+  if (home && home.api) home.api.leave();
+  forgetList(owner);
+}
+
+function forgetList(from) {
+  delete live.lists[from];
+  mergeLive();
+}
+
+// Every open channel, or only the ones where a friend is in our place
+function liveChannels(place = null) {
+  const here = (from) => !place || (live.lists[from] || []).some((e) => e && e.id !== myUserId() && e.place === place);
+  const list = live.channel && here("street") ? [live.channel] : [];
+  for (const [owner, home] of Object.entries(live.homes)) if (home.api && here(owner)) list.push(home.api);
+  return list;
 }
 
 // ---------------------------------------------------------
 // Receiving
 // ---------------------------------------------------------
-// Presence: the list of everyone online on the street ([{ id, place }])
-function onLivePresence(list) {
+// Presence: the list of everyone online on the street, or in a house ([{ id, place }])
+function onLivePresence(list, from = "street") {
+  live.lists[from] = (Array.isArray(list) ? list : []).slice(0, 60);
+  // Someone we don't know yet (they just moved in)? Load the street, then look again
+  const unknown = from === "street" && live.lists[from].some((e) => e && typeof e.id === "string" && e.id !== myUserId() && !findFriend("u-" + e.id));
+  if (unknown && Date.now() - live.lastUnknown > UNKNOWN_WAIT_MS) {
+    live.lastUnknown = Date.now();
+    refreshStreet().then(mergeLive);                       // real-neighbors.js
+  }
+  mergeLive();
+}
+
+// All the channels together -> live.others
+function mergeLive() {
   const before = live.others;
   const now = {};
-  for (const entry of list) {
+  // Someone in two lists: the one that knows a real place wins over "away"
+  const entries = Object.values(live.lists).flat().sort((a, b) => (a && a.place !== "away" ? 1 : 0) - (b && b.place !== "away" ? 1 : 0));
+  for (const entry of entries) {
     if (!entry || entry.id === myUserId() || !findFriend("u-" + entry.id)) continue;   // only real friends
     const place = PLACE_PATTERN.test(entry.place) ? entry.place : "away";
     now[entry.id] = { ...(before[entry.id] || {}), place };
-    if (!before[entry.id] || before[entry.id].place !== place) knockKnock(entry.id, place);
   }
   live.others = now;
+  for (const [id, other] of Object.entries(now)) if (!before[id] || before[id].place !== other.place) knockKnock(id, other.place);
   // Someone new, or someone moved to another place: send our position again (they may be here now)
   if (Object.keys(now).some((id) => !before[id] || before[id].place !== now[id].place)) live.sent = null;
   refreshLiveViews();
@@ -128,6 +246,7 @@ function onLiveMessage(event, payload) {
     other.y = clampNumber(payload.y, 0, WORLD.height, 300);
     other.dir = ["down", "up", "side"].includes(payload.dir) ? payload.dir : "down";
     other.facing = payload.facing === -1 ? -1 : 1;
+    other.doing = typeof payload.doing === "string" && Object.hasOwn(STATE_LOOKS, payload.doing) ? payload.doing : "idle";   // sitting, dancing... (character.js)
   }
   if (event === "look") {
     // New clothes! cleanLook (real-neighbors.js) keeps only real options: never trust their data
@@ -144,6 +263,7 @@ function onLiveMessage(event, payload) {
 // "Maya is visiting your yard!" (once in a while, not every time they step in and out)
 function knockKnock(userId, place) {
   if (!place.startsWith("yard:" + myUserId()) && !place.startsWith("room:" + myUserId())) return;
+  live.greeted = { id: userId, until: Date.now() + 6000 };           // mobile.js: the camera shows who came
   if (Date.now() - (live.knocked[userId] || 0) < RULES.online.knockMinutes * 60000) return;
   live.knocked[userId] = Date.now();
   const friend = findFriend("u-" + userId);
@@ -156,26 +276,27 @@ function knockKnock(userId, place) {
 // ---------------------------------------------------------
 function liveTick() {
   // Join or leave the channel when the street changes (signed out, moved...)
-  if (!onFriendStreet()) { if (live.channel || live.code) leaveLive(); return; }
-  if (live.code !== street.code && !live.connecting) { leaveLive(); connectLive(); return; }
-  if (!live.channel) return;
+  if (!onFriendStreet()) { if (live.channel || live.code) leaveLive(); }
+  else if (live.code !== street.code && !live.connecting) { leaveLive(); connectLive(); }
+  homesTick();
 
   const place = myPlace();
   if (place !== live.place) {
     live.place = place;
     live.sent = null;
-    live.channel.track({ place });                      // presence: where we are
+    if (live.channel) live.channel.track({ place });    // presence: where we are
     removeGhosts();                                     // a new scene: draw who's here
   }
   // Our position: only when a friend is HERE to see it, only when it changed, and at most
   // every RULES.online.liveSendMs. (The free plan counts every message: nobody watching = nothing sent.)
-  const company = Object.values(live.others).some((other) => other.place === place);
-  if (place !== "away" && company) {
-    const s = live.sent;
-    const moved = !s || Math.abs(s.x - character.x) > 1 || Math.abs(s.y - character.y) > 1;
-    if (moved && (!s || Date.now() - s.at >= RULES.online.liveSendMs)) {
-      live.sent = { x: character.x, y: character.y, at: Date.now() };
-      live.channel.send("move", { from: myUserId(), place, x: Math.round(character.x), y: Math.round(character.y), dir: character.dir, facing: character.facing });
+  if (companyHere()) {
+    const s = live.sent, age = s ? Date.now() - s.at : Infinity;
+    if (character.state === "away") rest();             // busy somewhere else? Come and say hi (canMoveFreely)
+    const moved = !s || Math.abs(s.x - character.x) > 1 || Math.abs(s.y - character.y) > 1 || s.doing !== character.state;
+    if ((moved && age >= RULES.online.liveSendMs) || age >= STILL_HERE_MS) {   // (a lost message: they still see us soon)
+      live.sent = { x: character.x, y: character.y, doing: character.state, at: Date.now() };
+      const move = { from: myUserId(), place, x: Math.round(character.x), y: Math.round(character.y), dir: character.dir, facing: character.facing, doing: character.state };
+      for (const channel of liveChannels(place)) channel.send("move", move);
     }
   }
   drawGhosts();
@@ -198,15 +319,26 @@ function drawGhosts() {
     if (distance <= step || distance > 250) { ghost.x = other.x; ghost.y = other.y; }
     else { ghost.x += (dx / distance) * step; ghost.y += (dy / distance) * step; }
     const walking = distance > 1;
-    const pose = walking && Math.floor(performance.now() / FRAME_MS) % 2 ? "walkA" : "stand";
-    const dir = walking && Math.abs(dx) > Math.abs(dy) ? "side" : other.dir;
+    let pose = walking && Math.floor(performance.now() / FRAME_MS) % 2 ? "walkA" : "stand";
+    let dir = walking && Math.abs(dx) > Math.abs(dy) ? "side" : other.dir;
+    let facing = walking ? Math.sign(dx) || other.facing : other.facing;
+    // Standing there: do what they do (sit on the sofa, dance...), like our own character (character.js)
+    const doing = !walking && !["idle", "walking", "away", undefined].includes(other.doing) ? other.doing : null;
+    if (doing) {
+      const look = STATE_LOOKS[doing];
+      [dir, pose] = look;
+      facing = look[2] || other.facing;
+      if (actionPose(pose)) pose += ":" + (Math.floor(performance.now() / (look[3] || 500)) % 2);
+    }
+    const name = "character live-friend" + (doing ? " " + doing : "");
+    if (ghost.el.className !== name) ghost.el.className = name;
     const image = "url(" + getCharacterPicture(dir, pose, false, friend.look, "healthy") + ")";   // sprites-character.js
     const sprite = ghost.el.querySelector(".sprite");
     if (sprite.style.backgroundImage !== image) sprite.style.backgroundImage = image;
-    sprite.classList.toggle("flip", (walking ? Math.sign(dx) || other.facing : other.facing) === -1);
+    sprite.classList.toggle("flip", dir === "side" && facing === -1);
     ghost.el.style.left = worldX(ghost.x);
     ghost.el.style.top = worldY(ghost.y);
-    ghost.el.style.zIndex = Math.round(ghost.y);
+    ghost.el.style.zIndex = doing && ON_FURNITURE.includes(doing) ? 500 : Math.round(ghost.y);
   }
   updateEmoteBar();
 }
@@ -248,17 +380,17 @@ function showEmote(characterEl, emote) {
 
 // Tells friends online about our new look right away (they redraw us), see setLook in appearance.js
 function sendLook() {
-  if (live.channel) live.channel.send("look", { from: myUserId(), look: state.character.look });
+  for (const channel of liveChannels()) channel.send("look", { from: myUserId(), look: state.character.look });
 }
 
 function sendEmote(index) {
   const emote = RULES.online.emotes[index];
-  if (!emote || !live.channel) return;
+  if (!emote || !liveChannels().length) return;
   if (Date.now() - live.lastEmote < RULES.online.emoteCooldownSeconds * 1000) return;   // no spamming
   live.lastEmote = Date.now();
   showEmote(character.el, emote);
   playSound("pop");
-  live.channel.send("emote", { from: myUserId(), e: index });
+  for (const channel of liveChannels()) channel.send("emote", { from: myUserId(), e: index });
 }
 
 // The emote buttons show only when a friend is HERE with you
@@ -266,6 +398,7 @@ function updateEmoteBar() {
   const bar = document.getElementById("emote-bar");
   const together = Object.keys(live.ghosts).length > 0;
   if (bar.hidden === together) bar.hidden = !together;
+  document.body.classList.toggle("together", together);     // mobile.css: the activity card gets small, to see each other
 }
 
 // ---------------------------------------------------------
@@ -282,7 +415,7 @@ function refreshLiveViews() {
       if (label) fillHouseLabel(label, withHouseInfo(friend));
     }
   }
-  if (openAppId === "porch") refreshPhone();              // porch.js: "Online now"
+  if (openAppId === "porch" || openAppId === "friends") refreshPhone();              // porch.js: "Online now"
 }
 
 // ---------------------------------------------------------
@@ -343,7 +476,14 @@ function setupLive() {
   });
   setInterval(liveTick, LIVE_TICK_MS);
   // Closing the tab: leave right away, so friends don't see a ghost for a while
-  window.addEventListener("pagehide", () => { if (live.channel) live.channel.leave(); });
+  // (a phone can bring the same page back later: then the next tick connects again)
+  window.addEventListener("pagehide", leaveAllLive);
+  // A phone that slept lost the connection without telling us: start fresh
+  let hiddenAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) hiddenAt = Date.now();
+    else if (hiddenAt && Date.now() - hiddenAt > SLEPT_MS) leaveAllLive();
+  });
 }
 
 // Read ?street=CODE right away (before the title screen draws)

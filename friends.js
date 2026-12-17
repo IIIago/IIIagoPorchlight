@@ -165,11 +165,13 @@ function friendRow(player, buttons, note = "") {
 function drawFriendList() {
   const friends = state.friends.map(messagePlayer).filter(Boolean)
     .sort((a, b) => b.lastLogin - a.lastLogin);                    // who played most recently first
+  const real = drawRealFriends();                                  // real-friends.js: real players first
+  const town = real ? "<h3>🏘️ Friends in town</h3>" : "";          // (the game's own neighbors)
   if (!friends.length) {
-    return `<p class="small">No friends yet. Look someone up in "Find people" (or click a name in the chat),
+    return real + town + `<p class="small">No friends yet. Look someone up in "Find people" (or click a name in the chat),
       open their profile and press "Add friend". They must accept.</p>`;
   }
-  return `<p class="small">${friends.length} / ${RULES.friends.max} friends</p>` + friends.map((p) => friendRow(p, `
+  return real + town + `<p class="small">${friends.length} / ${RULES.friends.max} friends</p>` + friends.map((p) => friendRow(p, `
     <button class="craft-button" data-dm-open="${p.id}">Message</button>
     <button class="craft-button" data-visit-nh="${p.neighborhood}" data-visit-house="${p.id}">Visit</button>`)).join("");
 }
@@ -177,15 +179,16 @@ function drawFriendList() {
 function drawFriendRequests() {
   const received = Object.keys(state.friendRequests.received).map(messagePlayer).filter(Boolean);
   const sent = Object.keys(state.friendRequests.sent).map(messagePlayer).filter(Boolean);
-  let html = `<h3>Received</h3>`;
+  const realReceived = drawRealReceived(), realSent = drawRealSent();   // real-friends.js: real players first
+  let html = `<h3>Received</h3>` + realReceived;
   html += received.length ? received.map((p) => friendRow(p, `
       <button class="craft-button" data-friend-accept="${p.id}">Accept</button>
       <button class="craft-button" data-friend-decline="${p.id}">Decline</button>`, "wants to be your friend")).join("")
-    : `<p class="small">No requests.</p>`;
-  html += `<h3>Sent</h3>`;
+    : realReceived ? "" : `<p class="small">No requests.</p>`;
+  html += `<h3>Sent</h3>` + realSent;
   html += sent.length ? sent.map((p) => friendRow(p, `
       <button class="craft-button" data-friend-cancel="${p.id}">Cancel</button>`, "waiting for an answer")).join("")
-    : `<p class="small">No requests waiting.</p>`;
+    : realSent ? "" : `<p class="small">No requests waiting.</p>`;
   return html;
 }
 

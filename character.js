@@ -166,9 +166,10 @@ const KEYS_IDLE_SECONDS = 60;   // no keys for this long: back to wandering on i
 const keysDown = new Set();
 
 // Can you drive the character now? Not while typing, editing, busy, or on a map.
+// (busy, but visiting or with a visitor: yes! live.js canMoveFreely)
 function canWalkWithKeys(event) {
   const typing = event.target.closest && event.target.closest("input, textarea, select, [contenteditable]");
-  return !typing && !editingLayout && !state.activity
+  return !typing && !editingLayout && canMoveFreely()
     && SCENES[currentScene] && !["neighborhood", "city"].includes(currentScene) && !character.el.hidden;
 }
 
@@ -197,7 +198,7 @@ function setupKeyWalking() {
 // Every frame while keys are held: one step that way, inside the walkable area
 function walkWithKeys(seconds) {
   if (!keysDown.size) return false;
-  if (state.activity || editingLayout) { keysDown.clear(); rest(); return false; }   // something started: give control back
+  if (!canMoveFreely() || editingLayout) { keysDown.clear(); rest(); return false; }   // something started: give control back
   let dx = 0, dy = 0;
   keysDown.forEach((key) => { dx += KEY_DIRECTIONS[key][0]; dy += KEY_DIRECTIONS[key][1]; });
   const length = Math.hypot(dx, dy);
@@ -341,6 +342,13 @@ function setCharacterState(stateName) {
 // State "idle": stand still for a moment, then choose what to do.
 function rest() {
   const scene = SCENES[currentScene];   // scenes.js
+
+  // On a visit, or with a visitor: you're HERE, whatever the timer does (live.js)
+  if (state.activity && canMoveFreely()) {
+    setCharacterState("idle");
+    waitThen(randomBetween(...IDLE_SECONDS), chooseNextActivity);
+    return;
+  }
 
   // Helping a neighbor? Build at their house, or be away from yours (help-jobs.js)
   if (state.activity && state.activity.type === "help") {

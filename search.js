@@ -103,6 +103,7 @@ function drawSearchApp() {
         placeholder="Name or #id" aria-label="Search players" autocomplete="off">
       <button class="craft-button" data-search>${pixelIcon("search")}</button>
     </div>
+    ${realFriendsOn() ? `<p class="small">Your id is <b>#${state.playerId}</b>: tell it to your friends!</p>` : ""}
     ${failed}
     ${list}`;
 }

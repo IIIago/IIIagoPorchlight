@@ -10,7 +10,8 @@ Tick them in order.
       `08-rankings.sql` (the top 10s in the Ranking app and the mini-games),
       `09-feedback-returns.sql` (the Feedback app and "Who came back?": run it BEFORE you invite
       friends, days are counted from that moment),
-      `10-street-moves.sql` (leave a street, remove someone from yours)
+      `10-street-moves.sql` (leave a street, remove someone from yours),
+      `11-visits-accounts.sql` (friends from other streets visit live; deleting accounts safely)
       (running one again is safe: they replace what they made).
 - [ ] Realtime > Settings: turn OFF **"Allow public access"**.
       Then only the private street channels work, and `05-live.sql` decides who gets in.
@@ -45,5 +46,6 @@ Tick them in order.
 - [ ] Send the invite link. Up to 9 players per street: 20 friends = 3 streets, so ask 2 friends to make
       a street too (Porch app: the guide shows how).
 - [ ] Read the Owner panel: Feedback, and "Who came back?" the next day and after a week.
+- [ ] Delete your test accounts: `supabase/delete-test-accounts.sql` says how (run 11 first!).
 - [ ] Someone forgot their password? Use `supabase/reset-a-password.sql` (never save real values in the file).
 - [ ] Watch what confuses them, write it down, and bring it back for the next update.

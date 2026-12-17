@@ -1630,7 +1630,7 @@ Ana points to it once, from level 5, if you're signed in with no street.
 
 ## Streets: leave, move, remove (built 2026-12-16)
 Questions from the owner: "how do we leave the street we are in? What if it's full? How do I remove someone?"
-- **Porch app › Friends › My street** (my-street.js): who lives here, invite, move, leave, remove.
+- **Porch app › Street** (my-street.js): who lives here, invite, move, leave, remove, all on one page.
 - **Leave:** one button, two taps. Your house, things and friends stay yours. The code brings you back.
 - **Move:** open another street's invite link, or type its code. One street at a time. If it fails, you stay where you were.
 - **Full** (9 players): the link opens a window that says so and what to do. The game works as usual without a street.
@@ -1648,6 +1648,30 @@ the phone closes when crafting starts; the pet window only shows buttons that wo
 it, and the colors bar moves out of its way.
 
 **Red number** for new feedback: on ☰, Online and Owner panel (only the owner sees it; looks every 5 minutes).
+
+## Visits, furniture storage, one Friends app (built 2026-12-16)
+From the owner's test with friends on phones.
+
+**Visits are really live** (live.js). The bug: with a timer running (a trip, crafting) your character counts as "away",
+so visitors and hosts stood frozen at the edge of the screen. Almost everybody has a timer running. Now:
+- With company, or on a visit, you're there and can walk (phone: tap the floor). The timer goes on. Alone again: busy again.
+- Friends see what you do: sit, dance, read. Standing still, your place is sent again every 5 seconds.
+- A phone that slept connects again. Someone who just moved in is recognized right away.
+- Friends from OTHER streets meet live too: each house has a private channel (`supabase/11-visits-accounts.sql`).
+- On a phone the camera shows who came, and the timer card gets small while you're together.
+- Up to 8 visitors at once from your street, plus friends from other streets.
+
+**Furniture storage** (furniture-storage.js). Edit mode: tap a piece, 📦. Take it out in My Home › Furniture, in any room
+(so this is also how furniture changes rooms). Yard things too. The Bag has a button to it.
+- *Rule:* things in storage give no comfort, no set bonus and make nothing. Only what's placed counts.
+- They still count as owned, so the next copy isn't cheaper. The last bed, the last desk and the mailbox stay.
+- The game says when a set's bonus stops.
+
+**Friends in one place.** Friends app = friends, requests (sent and received), find people; real players first, then the
+game's own neighbors. Porch app = your street and what it needs. Before, real friends were in Porch and looked duplicated.
+
+**Test accounts:** `supabase/delete-test-accounts.sql` lists the accounts and says how to delete them. Not a button in the
+game, on purpose: a stolen owner password could delete everyone. Deleting a street's maker keeps the street (11).
 
 ## Roadmap (suggested order)
 1. Starter room (done).
@@ -1763,6 +1787,8 @@ it, and the colors bar moves out of its way.
        back, street guide. Done (see "Ready for friends"). Next: send it to ~20 friends, then their feedback.
    Streets and tutorial (2026-12-16): leave, move, remove, full street message, pixel buttons, phone tutorial
        fixes. Done (see "Streets: leave, move, remove").
+   Visits and storage (2026-12-16): live visits that work, put furniture away, one Friends app. Done.
+       Next: send it to ~20 friends, then their feedback. Idea: a "delete my account" button for players.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

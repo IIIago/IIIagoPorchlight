@@ -248,7 +248,8 @@ function questsClick(event) {
   if (deliver) deliverQuest(Number(deliver.dataset.questDeliver));
   if (swap) swapQuest(Number(swap.dataset.questSwap));
   const friends = event.target.closest("[data-board-friends]");
-  if (friends) openAppTab("porch", friends.dataset.boardFriends === "needs" ? "needs" : "friends");   // porch.js
+  if (friends && friends.dataset.boardFriends === "needs") openAppTab("porch", "needs");   // porch.js
+  else if (friends) openAppTab("friends", "list");                                        // friends.js
   if (deliver || swap) refreshPhone();
   // (a click on a face opens the talk window: neighbors.js)
 }

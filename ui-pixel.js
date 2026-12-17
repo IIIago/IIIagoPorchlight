@@ -415,6 +415,15 @@ const PIXEL_ICONS = {
     p.rect(4, 13, 8, 2, "#8b5a2b");
     p.rect(5, 3, 1, 4, "#fff3b0");
   },
+  box(p) { // a cardboard box with tape (📦: things put away, the crate)
+    p.rect(2, 5, 12, 9, "#b98a54");
+    p.rect(2, 5, 12, 1, "#8a5a2f");
+    p.rect(1, 3, 14, 3, "#d9ab70");
+    p.rect(1, 6, 14, 1, "#8a5a2f");
+    p.rect(7, 3, 2, 11, "#f3e0b5");
+    p.rect(2, 13, 12, 1, "#8a5a2f");
+    p.rect(3, 10, 3, 1, "#8a5a2f");
+  },
   storage(p) { // a warehouse with a big door
     for (let y = 2; y < 7; y++) p.rect(8 - (y - 1) * 2, y, (y - 1) * 4, 1, "#c0392b");
     p.rect(2, 6, 12, 9, "#d9c9a3");

@@ -33,6 +33,7 @@ let street = {
   lastPublished: "",    // the snapshot text sent last
   lastPublishAt: 0,
   info: null,           // { host, removed } from the server (my-street.js), or null if we don't know
+  notReady: false,      // true = the database doesn't know hosts yet (10-street-moves.sql)
   loaded: false,        // do we know yet if you have a street?
   signature: "",        // to redraw only when something changed
 };
@@ -202,7 +203,11 @@ async function refreshStreet() {
   try {
     street.code = await online.backend.myStreet(online.user.id);
     street.loaded = true;
-    const info = street.code ? await online.backend.streetInfo().catch(() => null) : null;   // (needs 10-street-moves.sql)
+    street.notReady = false;
+    const info = street.code ? await online.backend.streetInfo().catch((error) => {
+      street.notReady = missingInDatabase(error);            // my-street.js: 10-street-moves.sql wasn't run
+      return street.notReady ? null : street.info;           // only a bad connection: keep what we knew
+    }) : null;
     street.info = info && info.host ? { host: String(info.host), removed: (Array.isArray(info.removed) ? info.removed : [])
       .map((p) => ({ id: String(p.id), name: String(p.name || "Player").slice(0, 20) })) } : null;
     noticeStreetChange();                                    // my-street.js: did the host remove you?

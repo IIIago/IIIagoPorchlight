@@ -46,6 +46,7 @@ function setupLayout() {
 
   // The color bar: one listener for all its swatches
   document.getElementById("edit-colors").addEventListener("click", (event) => {
+    if (event.target.closest("[data-open-storage]")) return openFurnitureStorage();
     if (event.target.closest("[data-colors-toggle]")) { colorBarFolded = !colorBarFolded; return drawColorBar(); }
     const style = event.target.closest("[data-style]");
     if (style) { setRoomStyle(style.dataset.style, style.dataset.id); return drawColorBar(); }   // room-styles.js
@@ -65,7 +66,7 @@ let colorBarFolded = false;
 // The color bar: one row per part (wall, floor / walls, roof, door).
 function drawColorBar() {
   const fold = placingBannerHtml() +   // crafting.js: "New: Band poster. Drag it..."
-    `<button class="style-chip colors-toggle" data-colors-toggle>${colorBarFolded ? "🎨 Show colors and styles ▾" : "Hide ▴"}</button>`;
+    `<button class="style-chip colors-toggle" data-colors-toggle>${colorBarFolded ? "🎨 Show colors and styles ▾" : "Hide ▴"}</button>` + storageButton();   // furniture-storage.js
   if (colorBarFolded) return void (document.getElementById("edit-colors").innerHTML = fold);
   const choices = SCENE_COLOR_CHOICES[currentScene];
   const colors = SCENES[currentScene].colors();
@@ -117,7 +118,7 @@ function toggleEditLayout() {
   updateNewDots();
   if (!editingLayout) showMessage("Layout saved!");
   else if (editHelpOn()) {
-    showMessage("Drag things to move them, ↔ turns them around. Pick colors at the top. Click the check button when you're done.");
+    showMessage("Drag things to move them, ↔ turns them around, 📦 puts them away. Pick colors at the top. Click the check button when you're done.");
     if (state.tutorial.step === "done") state.tutorial.editHelp = (Number(state.tutorial.editHelp) || 0) + 1;
   }
 
@@ -163,11 +164,17 @@ function startDrag(event) {
     event.preventDefault();
     return;
   }
+  // The "📦" button: into storage (furniture-storage.js)
+  if (event.target.closest(".store-button")) {
+    storeFurniture(item.id);
+    event.preventDefault();
+    return;
+  }
   pickedId = item.id;
-  document.querySelectorAll(".object.picked").forEach((other) => { if (other !== el) { other.classList.remove("picked"); other.querySelector(".flip-button")?.remove(); } });
+  document.querySelectorAll(".object.picked").forEach((other) => { if (other !== el) { other.classList.remove("picked"); other.querySelectorAll(".flip-button, .store-button").forEach((b) => b.remove()); } });
   if (!el.querySelector(".flip-button")) {
     el.classList.add("picked");
-    el.insertAdjacentHTML("beforeend", `<span class="flip-button" role="button" title="Turn it around">↔</span>`);
+    el.insertAdjacentHTML("beforeend", pieceButtons(item));   // furniture-storage.js
   }
   const point = toWorld(event);
   drag = { item, el, grabX: point.x - item.x, grabY: point.y - item.y };

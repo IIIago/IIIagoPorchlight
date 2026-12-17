@@ -8,8 +8,7 @@
 // even when they live on different streets.
 //
 // Where you see it:
-//   - Porch app › 👥 Friends: search, requests and your friends
-//   - Friends app › Find people: real players show up too
+//   - the Friends app: your friends, the requests, Find people (everything about friends is there)
 //   - click a name in the chat: their profile, with "Add friend"
 //
 // SECURITY: the server (supabase/07-social.sql) keeps the requests and
@@ -85,9 +84,9 @@ async function refreshRealFriends() {
   for (const person of received) {
     if (realFriends.announced[person.id]) continue;
     realFriends.announced[person.id] = true;
-    notify(person.name + " wants to be your friend! Answer in the Porch app.");
+    notify(person.name + " wants to be your friend! Answer in the Friends app.");
   }
-  updatePorchBadge();
+  updateMessageBadges();   // messages.js: the red number on Friends
 }
 
 // ---------------------------------------------------------
@@ -173,44 +172,24 @@ function realPersonRow(person, note = "") {
     </div>`;
 }
 
-// The search box and its results (Porch › Friends)
-function drawRealSearch() {
-  let results = "";
-  if (realFriends.results) {
-    results = realFriends.results.length ? realFriends.results.map((p) => realPersonRow(p)).join("")
-      : realFriends.error ? `<p class="small search-error">${realFriends.error}</p>`
-      : `<p class="small">Nobody found for "${escapeHtml(realFriends.query)}".</p>`;
-  }
-  return `
-    <h3>🔎 Find a friend</h3>
-    <div class="name-row">
-      <input id="real-search-input" maxlength="${SEARCH_MAX_LENGTH}" value="${escapeHtml(realFriends.query)}"
-        placeholder="Name or #id" aria-label="Find a player" autocomplete="off">
-      <button class="craft-button" data-real-search>${pixelIcon("search")}</button>
-    </div>
-    <p class="small">Your id is <b>#${state.playerId}</b>: tell it to your friends!</p>
-    ${results}`;
-}
-
-// Requests and friends (Porch › Friends, above the street)
+// Your real friends (Friends app › Friends, above the town's: friends.js)
 function drawRealFriends() {
   if (!realFriendsOn()) return "";
-  let html = drawRealSearch();
-  if (realFriends.received.length) {
-    html += `<h3>💌 Friend requests</h3>` + realFriends.received.map((p) => realPersonRow(p, "wants to be your friend")).join("");
-  }
-  if (realFriends.sent.length) {
-    html += `<h3>Sent</h3>` + realFriends.sent.map((p) => realPersonRow(p, "waiting for an answer")).join("");
-  }
-  html += `<h3>👥 Your friends (${realFriends.friends.length})</h3>`;
-  html += realFriends.friends.length ? realFriends.friends.map((f) => {
+  const rows = realFriends.friends.map((f) => {
     const likes = friendLikes(f);   // street-social.js
-    return realPersonRow(f).replace(`<div class="friend-buttons">`, `<div class="friend-buttons">
+    const now = isOnlineNow(f.id) ? `<b>Online now</b>, ${escapeHtml(placeText(live.others[userIdOf(f.id)].place))}` : "";   // live.js
+    return realPersonRow(f, now).replace(`<div class="friend-buttons">`, `<div class="friend-buttons">
       <button class="craft-button" data-porch-like="${f.id}" ${likes.liked ? "disabled" : ""}>${likes.liked ? "❤️ Liked" : "🤍 Like"}</button>
       <button class="craft-button" data-porch-gift="${f.id}">🎁 Gift</button>`);
-  }).join("") : `<p class="small">No friends yet. Search for a name or an #id above.</p>`;
-  return html;
+  }).join("");
+  return `
+    <h3>👥 Your friends (${realFriends.friends.length})</h3>
+    ${rows || `<p class="small">No friends yet. Look for them in Find people, by name or #id.</p>`}`;
 }
+
+// Real players' requests (Friends app › Requests, above the town's)
+const drawRealReceived = () => (realFriendsOn() ? realFriends.received.map((p) => realPersonRow(p, "wants to be your friend")).join("") : "");
+const drawRealSent = () => (realFriendsOn() ? realFriends.sent.map((p) => realPersonRow(p, "waiting for an answer")).join("") : "");
 
 // A real player's profile (Friends app › Find people, or a click in the chat)
 function drawRealProfile(person) {
@@ -226,7 +205,7 @@ function drawRealProfile(person) {
       : `<p class="small">Friends can visit each other's houses, like them and send gifts.</p>`}`;
 }
 
-// The red badge on the Porch app: requests waiting for you
+// The red badge on the Friends app: requests waiting for you (messages.js adds the town's)
 function realFriendBadge() {
   return realFriendsOn() ? realFriends.received.length : 0;
 }
@@ -242,19 +221,8 @@ function realFriendsClick(event) {
     togglePhone();
     visitHouse(visit.dataset.realVisit);                      // neighborhood.js
   }
-  if (event.target.closest("[data-real-search]")) runRealSearch();
-}
-
-function runRealSearch() {
-  const input = document.getElementById("real-search-input");
-  if (!input) return;
-  input.blur();
-  searchRealPlayers(input.value).then(refreshPhone);
-}
-
-// Enter in the search box searches (main.js calls this once)
-function setupRealFriends() {
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && event.target.id === "real-search-input") runRealSearch();
-  });
+  const like = event.target.closest("[data-porch-like]");
+  const gift = event.target.closest("[data-porch-gift]");
+  if (like) likeFriendHouse(like.dataset.porchLike).then(refreshPhone);   // street-social.js: the server counts it
+  if (gift) openGiftPanel(gift.dataset.porchGift);                        // street-social.js
 }

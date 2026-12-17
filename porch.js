@@ -1,12 +1,15 @@
 // =========================================================
-// THE PORCH APP: everything about your REAL friends, in one place
+// THE PORCH APP: your street and the real players who live on it
 // (decided 2026-12-12: kept apart from the made-up neighbors' Quests,
 // so friends' requests don't hide at the bottom of a long Board)
 //
 // Two tabs (phone.js PHONE_APPS):
 //   💌 Needs   - what your friends asked the street for ("Bring it"),
 //                and what YOU asked (posted from the Board's market ask)
-//   👥 Friends - your street code and who lives on it: visit, like, gift
+//   🏘️ Street  - who lives here, invite, move, leave (my-street.js)
+//
+// Friends (requests, search, friends from other streets) are in the FRIENDS app, all in one
+// place since 2026-12-16: "the friend request is in porch, not in friends??"
 //
 // Nothing here is trusted: the server checks every fill, like and gift
 // (supabase/*.sql). This file only draws and sends clicks.
@@ -37,34 +40,26 @@ function drawMyAskStatus() {
 }
 
 // ---------------------------------------------------------
-// 🏡 Friends
+// 🏘️ Street
 // ---------------------------------------------------------
-function drawPorchFriends() {
-  if (appSection === "street") return drawMyStreet();   // my-street.js
-  // No street yet: how to get one comes first. Then friends from anywhere (real-friends.js), then your street
-  if (!onFriendStreet()) return drawPorchNoStreet() + (street.code ? myStreetButton() : "") + drawRealFriends();
-  const rows = street.friends.map((f) => {
-    const likes = friendLikes(f);   // street-social.js: { likes, liked } (liked = today)
-    return `
-      <div class="quest-card porch-friend">
-        <div class="quest-top">
-          <img class="dm-face" src="${getCharacterPicture("down", "stand", false, f.look, "healthy")}" alt="">
-          <div><b>${escapeHtml(f.name)}</b>
-            <div class="small">${isOnlineNow(f.id) ? `<span class="status-dot online"></span> <b>Online now</b>, ${placeText(live.others[userIdOf(f.id)].place)}` : "Played " + timeAgo(f.lastLogin)}
-              · ${pixelIcon("heart")} ${likes.likes || 0} likes</div></div>
-        </div>
-        <div class="porch-buttons">
-          <button class="craft-button" data-porch-visit="${f.id}">🏠 Visit</button>
-          <button class="craft-button" data-porch-like="${f.id}" ${likes.liked ? "disabled" : ""}>${likes.liked ? "❤️ Liked" : "🤍 Like"}</button>
-          <button class="craft-button" data-porch-gift="${f.id}">🎁 Gift</button>
-        </div>
-      </div>`;
-  }).join("");
-  return drawRealFriends() + `
-    <h3>🏘️ Your street</h3>
-    <p class="small">Your street's code: <b>${escapeHtml(street.code)}</b></p>
-    <div class="porch-buttons"><button class="craft-button" data-porch="invite">💌 Invite friends</button>${myStreetButton()}</div>
-    ${rows}`;
+// One neighbor (a real player): visit, like, gift. "crown" and "remove" come from my-street.js
+function streetFriendCard(f, crown, remove) {
+  const likes = friendLikes(f);   // street-social.js: { likes, liked } (liked = today)
+  return `
+    <div class="quest-card porch-friend">
+      <div class="quest-top">
+        <img class="dm-face" src="${getCharacterPicture("down", "stand", false, f.look, "healthy")}" alt="">
+        <div><b data-no-translate>${escapeHtml(f.name)}</b>${crown}
+          <div class="small">${isOnlineNow(f.id) ? `<span class="status-dot online"></span> <b>Online now</b>, ${escapeHtml(placeText(live.others[userIdOf(f.id)].place))}` : "Played " + timeAgo(f.lastLogin)}
+            · ${pixelIcon("heart")} ${likes.likes || 0} likes</div></div>
+      </div>
+      <div class="porch-buttons">
+        <button class="craft-button" data-porch-visit="${f.id}">🏠 Visit</button>
+        <button class="craft-button" data-porch-like="${f.id}" ${likes.liked ? "disabled" : ""}>${likes.liked ? "❤️ Liked" : "🤍 Like"}</button>
+        <button class="craft-button" data-porch-gift="${f.id}">🎁 Gift</button>
+      </div>
+      ${remove}
+    </div>`;
 }
 
 // THE STREET GUIDE (2026-12-16): how to bring your friends, in 3 steps you can do right here.
@@ -132,17 +127,13 @@ async function inviteFriends() {
 function porchClick(event) {
   friendRequestsClick(event);   // street-requests.js: "Bring it"
   myStreetClick(event);         // my-street.js: leave, remove
-  realFriendsClick(event);      // real-friends.js: add, accept, visit...
+  realFriendsClick(event);      // real-friends.js: like, gift...
   const button = event.target.closest("[data-porch]");
   const visit = event.target.closest("[data-porch-visit]");
-  const like = event.target.closest("[data-porch-like]");
-  const gift = event.target.closest("[data-porch-gift]");
   if (visit && findFriend(visit.dataset.porchVisit)) {
     togglePhone();                                                     // close the phone
     visitHouse(visit.dataset.porchVisit);                              // neighborhood.js
   }
-  if (like) likeFriendHouse(like.dataset.porchLike).then(refreshPhone);   // street-social.js: the server counts it
-  if (gift) openGiftPanel(gift.dataset.porchGift);                    // street-social.js
   if (!button) return;
   if (button.dataset.porch === "ask") openAppTab("quests", "neighbors");   // npcs.js: "Ask the street"
   if (button.dataset.porch === "invite") inviteFriends();
@@ -163,7 +154,7 @@ function porchClick(event) {
 function updatePorchBadge() {
   const icon = document.querySelector('.app-icon[data-app="porch"] .badge');
   if (!icon) return;
-  const n = (onFriendStreet() ? fillableRequests() : 0) + realFriendBadge();   // + friend requests (real-friends.js)
+  const n = onFriendStreet() ? fillableRequests() : 0;
   icon.textContent = n;
   icon.hidden = n === 0;
 }

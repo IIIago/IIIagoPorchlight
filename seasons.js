@@ -251,7 +251,7 @@ function buyEventItem(itemId) {
 
 // How many of this item you have (every room + the yard)
 function eventItemCount(itemId) {
-  return [...allRoomObjects(), ...state.yard.objects].filter((o) => o.type === itemId).length;   // house.js
+  return [...allRoomObjects(), ...state.yard.objects, ...state.stored].filter((o) => o.type === itemId).length;   // house.js
 }
 
 // How many things wait in the Events tab: a daily gift + goals to claim (0 if it's not open yet)

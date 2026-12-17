@@ -272,9 +272,9 @@ const ANA_CHAPTERS = {
     steps: [
       { id: "intro", next: "With my friends?",
         text: () => "You know what makes a street really cozy? <b>Your own friends</b> living on it! 🏮 You can make a street and invite them." },
-      { id: "open", text: () => "Open <b>Porch</b> › <b>Friends</b>.",
-        target: () => tabTarget("porch", "friends"),
-        done: () => openAppId === "porch" && appTabs.porch === "friends" },
+      { id: "open", text: () => "Open <b>Porch</b> › <b>Street</b>.",
+        target: () => tabTarget("porch", "street"),
+        done: () => openAppId === "porch" && appTabs.porch === "street" },
       { id: "explain", next: "I'll invite someone!",
         text: () => "It's all here: make your street, then send your friends the <b>link</b>. They open it, create an account, and their house is right next to yours! Visit each other, send gifts and build the park together 💛",
         target: () => ".street-guide li.now" },
