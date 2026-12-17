@@ -320,7 +320,7 @@ async function useInvite() {
     await refreshStreet();
     showMessage("🏮 Welcome to your friend's street! Open the Porch app to see who lives here.");
   } catch (error) {
-    showMessage("Couldn't join that street: " + (error.message || error));
+    inviteFailed(error);                                  // my-street.js: full, gone, removed... what to do now
   } finally {
     usingInvite = false;
   }

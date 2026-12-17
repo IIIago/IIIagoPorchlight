@@ -183,8 +183,8 @@ const ANA_CHAPTERS = {
       { id: "unique", next: "So special!",
         text: () => `Every pet is <b>one of a kind</b>: its coat (and how rare it is), its eyes and its name were picked just for you. And every ${RULES.pets.species[newestPet().species].name.toLowerCase()} has a <b>job</b>: it ${PET_JOBS[newestPet().species]}. Pets add comfort too, and dogs, cats, parrots and birds can come along on your trips!`,
         target: () => ".pet-reveal .home-line" },
-      { id: "home",
-        text: () => `Let's take <b>${escapeHtml(newestPet().name)}</b> home! ` + (currentScene === "yard" ? "Click your <b>door</b>." : "Close this window, then the <b>house button</b> at the bottom."),
+      { id: "home", enter: () => { if (shelterSpecies) drawShelterPopup(); },   // pets.js: now the Close button comes
+        text: () => `Let's take <b>${escapeHtml(newestPet().name)}</b> home! ` + (currentScene === "yard" ? "Click your <b>door</b>." : "Press <b>Close</b>, then the <b>house button</b> at the bottom."),
         target: homeTarget,   // tutorial.js
         done: () => currentScene === "room" },
       { id: "homeBye", next: "💛",

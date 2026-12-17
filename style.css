@@ -1484,7 +1484,6 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .quest-tier.medium { background: #e6a700; }
 .quest-tier.hard { background: #c0604a; }
 .quest-done { margin-top: 4px; font-weight: 600; color: #3f7a2f; }
-.link-button { margin-top: 2px; padding: 0; background: none; border: none; color: #6b5a2f; font: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; }
 .quest-bonus { padding: 6px; background: #fff1c4; border: 2px solid #e6b450; }
 .quest-bonus.claimed { background: #e6f6d8; border-color: #6fae4a; }
 
@@ -2547,16 +2546,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .title-email { overflow-wrap: anywhere; }
 .title-status { margin: 6px 0 0; color: #9a3b1c; font-size: 12px; }
 .title-status:empty { display: none; }
-.title-link {
-  margin-top: 8px;
-  background: none;
-  border: none;
-  color: #6b4423;
-  text-decoration: underline;
-  cursor: pointer;
-  font: inherit;
-  font-size: 13px;
-}
+.title-link { margin-top: 10px; font-size: 13px; }
 
 /* Calm motion: no fireflies flying around, no breathing lights */
 @media (prefers-reduced-motion: reduce) {
@@ -2753,12 +2743,12 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .admin-feedback { border-bottom: 1px solid #e3c79a; padding: 4px 0; }
 .admin-feedback p { margin: 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .admin-feedback.done { opacity: 0.55; }
-.account-admin { margin-top: 8px; width: 100%; background: #ffe7a8; }
+.account-admin { margin-top: 8px; width: 100%; }
 
 /* Language flags (i18n.js): on the title screen (top right) and in Me › Profile */
 .lang-picker { display: flex; gap: 6px; flex-wrap: wrap; }
-.lang-button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font: inherit; cursor: pointer; opacity: 0.7; }
-.lang-button.chosen { opacity: 1; font-weight: 700; outline: 2px solid #ffd35a; }
+.lang-button { display: inline-flex; align-items: center; gap: 6px; opacity: 0.75; }
+.lang-button.chosen { opacity: 1; font-weight: 700; border-image-source: var(--px-button) !important; }
 .lang-flag { width: 32px; height: 32px; image-rendering: pixelated; }
 .title-lang { position: absolute; top: 12px; right: 12px; z-index: 2; }
 
@@ -2844,3 +2834,43 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .porch-join input::placeholder { text-transform: none; }
 .porch-join .craft-button { margin: 0; width: auto; flex: none; }
 .feedback-note { font-weight: 700; color: #2a7d3c; }
+
+/* =========================================================
+   EVERY BUTTON LOOKS LIKE A BUTTON (2026-12-16): no underlined links, no grey browser buttons.
+   Two kinds of pixel wood: orange = the main thing to do (.craft-button, .main),
+   light = the quieter ones. Red = the second tap of something big ("Sure?").
+   (.link-button is the old name of the quiet ones.)
+   ========================================================= */
+.link-button, .title-link, .lang-button, .craft-button.soft, .craft-button.red,
+.title-buttons button, .title-card > .title-play, #account-panel button {
+  border: 7px solid transparent;
+  border-image: var(--px-buttonSoft) 4 fill / 7px;
+  background: none;
+  color: #4a2c17;
+  font-family: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  image-rendering: pixelated;
+}
+.link-button { margin: 4px 0 0; padding: 0 6px; font-size: 12px; text-align: center; }
+h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
+#account-panel button { font-size: 13px; padding: 1px 6px; }
+:is(.link-button, .title-link, .lang-button, .craft-button.soft, .title-buttons button, #account-panel button):hover { border-image-source: var(--px-buttonSoftHover); }
+:is(.link-button, .title-link, .title-buttons button, .title-play, #account-panel button):active { translate: 0 1px; }
+.title-buttons .title-play, .title-card > .title-play, #account-panel button.main { border-image-source: var(--px-button); }
+:is(.title-buttons .title-play, .title-card > .title-play, #account-panel button.main):hover { border-image-source: var(--px-buttonHover); }
+.craft-button.red, .craft-button.red:hover { border-image-source: var(--px-buttonRed); }
+:is(.link-button, .title-buttons button, .title-play, .craft-button.soft, .craft-button.red, #account-panel button):disabled { border-image-source: var(--px-buttonOff); cursor: default; opacity: 0.8; }
+#account-panel .link-button { display: block; width: 100%; margin-top: 6px; }
+.friend-buttons[hidden] { display: none; }
+
+/* My street (my-street.js) */
+.street-people { list-style: none; margin: 4px 0; padding: 0; }
+.street-people li { display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 2px 0; border-bottom: 1px solid #e3c79a; }
+.street-people .craft-button { width: auto; margin: 0 0 0 auto; padding: 0 6px; font-size: 12px; }
+
+/* The owner's red number (admin.js) */
+#account-button, #admin-button, #hud-menu-button { position: relative; }
+#account-button > .badge, #hud-menu-button > .badge { position: absolute; top: -8px; right: -8px; }

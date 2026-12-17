@@ -32,6 +32,7 @@ let street = {
   friends: [],          // real players on it (in the same shape as made-up players)
   lastPublished: "",    // the snapshot text sent last
   lastPublishAt: 0,
+  info: null,           // { host, removed } from the server (my-street.js), or null if we don't know
   loaded: false,        // do we know yet if you have a street?
   signature: "",        // to redraw only when something changed
 };
@@ -201,6 +202,10 @@ async function refreshStreet() {
   try {
     street.code = await online.backend.myStreet(online.user.id);
     street.loaded = true;
+    const info = street.code ? await online.backend.streetInfo().catch(() => null) : null;   // (needs 10-street-moves.sql)
+    street.info = info && info.host ? { host: String(info.host), removed: (Array.isArray(info.removed) ? info.removed : [])
+      .map((p) => ({ id: String(p.id), name: String(p.name || "Player").slice(0, 20) })) } : null;
+    noticeStreetChange();                                    // my-street.js: did the host remove you?
     const rows = street.code ? await online.backend.loadStreet(street.code) : [];
     const others = rows.filter((row) => row.user_id !== online.user.id).slice(0, REPLACE_ORDER.length);
     setFriends(others.map(cleanFriend).filter(Boolean));
@@ -257,14 +262,15 @@ function drawStreetBox(box) {
   if (street.code) {
     const n = street.friends.length;
     box.innerHTML = `
-      <p><b>Your street</b> · code <b class="street-code"></b> <button type="button" data-account="copycode">Copy</button></p>
+      <p><b>Your street</b> · code <b class="street-code"></b> </p>
+      <div class="account-buttons"><button type="button" data-account="copycode">Copy invite</button><button type="button" data-account="mystreet">My street</button></div>
       <p class="small">${n ? n + " friend" + (n === 1 ? "" : "s") + " live here. Open the map to visit!" : "No friends here yet: send them the code."}</p>`;
     box.querySelector(".street-code").textContent = street.code;
   } else {
     box.innerHTML = `
       <p><b>Play with friends</b></p>
       <p class="small">Make a street and send its code to your friends, or type a friend's code to move onto theirs.</p>
-      <button type="button" data-account="makestreet">Make a street</button>
+      <button type="button" class="main" data-account="makestreet">Make a street</button>
       <form class="street-form">
         <input name="code" placeholder="Code (like K7QM2P)" maxlength="6" autocomplete="off" required>
         <button type="submit">Join</button>

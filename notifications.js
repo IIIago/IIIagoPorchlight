@@ -126,7 +126,7 @@ function showReport(report) {
     ${tiles.length ? `<div class="gains">${tiles.join("")}</div>` : ""}
     ${notes}
     ${story ? `<p class="report-story">${story}</p>` : ""}
-    <button class="craft-button" data-report-close>${story ? "See what happened" : "Nice!"}</button>`;
+    <button class="craft-button" data-report-close>${story ? "See what happened" : report.button || "Nice!"}</button>`;
   document.getElementById("report-popup").hidden = false;
   playSound(report.sound || "reward");   // sound.js: a little ta-da
   // A level up (the player's or a skill's): confetti! (juice.js)

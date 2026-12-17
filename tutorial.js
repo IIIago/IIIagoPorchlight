@@ -68,7 +68,9 @@ function homeTarget() {
   if (currentScene === "room") return null;
   if (!document.getElementById("phone").hidden) return "#phone-close";
   if (!document.getElementById("popup").hidden) return "#popup-close";
-  if (!document.getElementById("shelter-popup").hidden) return "#shelter-close";
+  if (!document.getElementById("shelter-popup").hidden) {
+    return document.querySelector("[data-shelter-close]") ? "[data-shelter-close]" : "#shelter-close";   // pets.js: the big Close, if it's there
+  }
   if (currentScene === "yard") return '.hotspot[data-hotspot="Go inside"]';
   return "#view-button";   // somewhere else: to your yard first
 }
@@ -303,6 +305,7 @@ const TUTORIAL_STEPS = [
     target: craftTarget,
     done: () => state.activity && state.activity.type === "craft" },
   { id: "crafting", wait: true,
+    enter: () => closePhoneIfOpen(),   // on a small screen it hid the room, the hammer and the timer she points at
     text: () => "Hear that hammer? Crafting takes a little while. Your first one is quick!",
     target: () => "#activity-card",
     done: () => !state.activity && reportsClosed() },
@@ -333,6 +336,7 @@ const TUTORIAL_STEPS = [
     target: () => craftTarget(RULES.tutorial.secondCraft),
     done: () => state.activity && state.activity.type === "craft" },
   { id: "crafting2", wait: true,
+    enter: () => closePhoneIfOpen(),
     text: () => "Six pieces of furniture on your first day. Your home is coming together!",
     target: () => "#activity-card",
     done: () => !state.activity && reportsClosed() },
@@ -595,13 +599,17 @@ function saveTutorialName() {
 function drawTutorial() {
   const box = document.getElementById("tutorial");
   const step = tutorialStep();
-  // Hidden when it's over, and while a report or a story is open (one thing at a time)
-  if (!step || !reportsClosed()) {
+  // Hidden when it's over, and while a report, a story or the trip's game is open (one thing at a time:
+  // she kept pointing at the timer in the middle of the game)
+  if (!step || !reportsClosed() || !document.getElementById("minigame-popup").hidden) {
     box.hidden = true;
     placeTutorialRing(null);
     return;
   }
   const guide = tutorialGuide();
+  // The timer isn't something to tap: a soft ring around it, no arrow and no "follow the arrow"
+  const target = step.target ? step.target() : null;
+  const justLook = target === "#activity-card";
   const html = `
     <img class="tutorial-face" src="${getCharacterPicture("down", "stand", false, guide.look, "healthy")}" alt="">
     <div class="tutorial-talk">
@@ -612,7 +620,7 @@ function drawTutorial() {
         <button class="craft-button" data-tutorial-name>That's me!</button></div>` : ""}
       <div class="tutorial-buttons">
         ${step.next ? `<button class="craft-button" data-tutorial-next>${step.next}</button>`
-          : step.ask ? "" : `<span class="small tutorial-hint">👉 Follow the red arrow</span>`}
+          : step.ask || justLook ? "" : `<span class="small tutorial-hint">👉 Follow the red arrow</span>`}
       </div>
     </div>`;
   if (box.dataset.lastHtml !== html) {   // only redraw if something changed (clicks stay safe)
@@ -622,8 +630,8 @@ function drawTutorial() {
     if (nameBox) nameBox.focus();   // Ana asks your name: type right away
   }
   box.hidden = false;
-  const target = step.target ? step.target() : null;
   placeTutorialRing(target);
+  if (justLook) document.getElementById("tutorial-arrow").hidden = true;
   placeTutorialBox(box, target);
 }
 
