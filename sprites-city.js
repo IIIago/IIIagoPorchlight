@@ -26,37 +26,81 @@ function allCells() {
 }
 
 // ---------------------------------------------------------
-// The background: roads everywhere, a grass block in each cell
+// The background: roads, stone sidewalks around every block, grass with wildflowers
+// (cozy art pass 3, 2026-12-18: it was flat grey and green, and didn't match the rest of the game)
 // ---------------------------------------------------------
-function drawCityPicture(weather) {
+
+// A round tree seen from above-front, lit from the upper left (also used inside the plots)
+function cityTree(p, x, y, r, green, snow) {
+  p.ellipse(x + 2, y + r + 1, r, Math.max(2, Math.round(r / 3)), "rgba(40, 30, 20, 0.22)");   // its shadow
+  p.rect(x - 1, y, 2, r, "#6d4c33");
+  p.ellipse(x + 1, y + 1, r, r - 1, shade(green, -0.32));
+  p.ellipse(x, y, r, r - 1, green);
+  p.ellipse(x - Math.ceil(r / 4), y - Math.ceil(r / 4), Math.max(1, r - 3), Math.max(1, r - 4), shade(green, 0.13));
+  p.ellipse(x - Math.ceil(r / 3), y - Math.ceil(r / 3), Math.max(1, Math.floor(r / 3)), Math.max(1, Math.floor(r / 3)), shade(green, 0.25));
+  if (snow) p.ellipse(x - 1, y - r + 2, r - 2, 2, "#f4f8fb");
+}
+
+function drawCityPicture(weather, seasonId = "summer") {
   const dark = weather === "rainy";
-  return cachedPicture("city|" + weather, WORLD.width, WORLD.height, (p) => {
-    // Asphalt, with dashed lane marks in the middle of each road
-    p.rect(0, 0, 640, 400, dark ? "#45454b" : "#505057");
-    for (let i = 0; i < 400; i++) p.px(Math.floor(hash(i * 1.9) * 640), Math.floor(hash(i * 3.7) * 400), "#5a5a62");
+  const season = SEASON_YARDS[seasonId] || SEASON_YARDS.summer;   // sprites-yard.js
+  const plant = SEASON_PLANTS[seasonId] || SEASON_PLANTS.summer;   // house-look.js
+  return cachedPicture("city2|" + weather + "|" + seasonId, WORLD.width, WORLD.height, (p) => {
+    // Asphalt with grain, and worn lane marks in the middle of each road
+    const asphalt = dark ? "#44444b" : "#4d4d55";
+    p.rect(0, 0, 640, 400, asphalt);
+    for (let i = 0; i < 900; i++) p.px(Math.floor(hash(i * 1.9) * 640), Math.floor(hash(i * 3.7) * 400), hash(i * 7.3) > 0.5 ? shade(asphalt, 0.12) : shade(asphalt, -0.12));
     for (let r = 0; r <= CITY_GRID.rows; r++) {
-      const y = CITY_GRID.y0 + r * CITY_GRID.stepY - 7;           // middle of the road above row r
-      for (let x = 0; x < 640; x += 16) p.rect(x, y, 8, 1, "#d8d8d8");
+      const y = CITY_GRID.y0 + r * CITY_GRID.stepY - 7;
+      for (let x = 0; x < 640; x += 16) for (let k = 0; k < 8; k++) if (hash(x * 3 + k + y) > 0.08) p.px(x + k, y, "#dcd8cc");
     }
     for (let c = 0; c <= CITY_GRID.cols; c++) {
-      const x = CITY_GRID.x0 + c * CITY_GRID.stepX - 8;
-      for (let y = 30; y < 400; y += 16) p.rect(x, y, 1, 8, "#d8d8d8");
+      const x = CITY_GRID.x0 + c * CITY_GRID.stepX - 7;
+      for (let y = 30; y < 400; y += 16) for (let k = 0; k < 8; k++) if (hash(y * 3 + k + x) > 0.08) p.px(x, y + k, "#dcd8cc");
     }
 
-    // Far hills and trees at the top (under the HUD)
-    p.rect(0, 0, 640, 26, dark ? "#527a3c" : "#5c9a46");
-    for (let x = -8; x < 660; x += 22) p.ellipse(x, 14 - Math.floor(hash(x + 3) * 6), 14, 12, dark ? "#46703a" : "#4f8a3c");
+    // Far trees at the top (under the HUD): two rows of round crowns
+    p.rect(0, 0, 640, 26, dark ? shade(season.lawn, -0.1) : season.lawn);
+    for (const [row, top, tone] of [[0, 8, -0.14], [1, 16, 0]]) {
+      for (let x = -10 + row * 11; x < 660; x += 22) {
+        const green = shade(season.trees[Math.abs(Math.round(x / 22)) % 2], tone - (dark ? 0.12 : 0));
+        const y = top - Math.floor(hash(x + row * 3) * 5), r = 11 + Math.floor(hash(x * 1.7 + row) * 3);
+        p.ellipse(x + 2, y + 2, r, r - 2, shade(green, -0.3));
+        p.ellipse(x, y, r, r - 2, green);
+        p.ellipse(x - 3, y - 3, r - 5, r - 6, shade(green, 0.13));
+        if (season.snow) p.ellipse(x - 2, y - r + 4, r - 4, 2, "#f4f8fb");
+      }
+    }
 
-    // Each cell: a sidewalk border, then grass with mowed stripes
+    // Each block: a stone sidewalk with a curb and its shadow, then grass with flowers
+    const grass = dark ? shade(season.lawn, -0.08) : season.lawn;
     for (const cell of allCells()) {
       const b = cellBox(cell);
-      p.rect(b.x - 3, b.y - 3, b.w + 6, b.h + 6, "#c9c9c9");
-      p.rect(b.x - 3, b.y + b.h + 2, b.w + 6, 1, "#a9a9a9");
-      const grass = dark ? "#6a9c4f" : "#7cb35b";
+      p.rect(b.x - 4, b.y - 4, b.w + 8, b.h + 8, "#d3cdc1");
+      for (let x = b.x - 4; x < b.x + b.w + 4; x += 8) { p.px(x, b.y - 4, "#b8b1a5"); p.px(x, b.y - 3, "#b8b1a5"); p.px(x, b.y + b.h + 2, "#b8b1a5"); p.px(x, b.y + b.h + 3, "#b8b1a5"); }
+      for (let y = b.y - 4; y < b.y + b.h + 4; y += 8) { p.px(b.x - 4, y, "#b8b1a5"); p.px(b.x - 3, y, "#b8b1a5"); p.px(b.x + b.w + 2, y, "#b8b1a5"); p.px(b.x + b.w + 3, y, "#b8b1a5"); }
+      p.rect(b.x - 4, b.y + b.h + 4, b.w + 8, 2, "rgba(20, 15, 30, 0.28)");   // the curb's shadow on the road
+      p.rect(b.x + b.w + 4, b.y - 2, 2, b.h + 8, "rgba(20, 15, 30, 0.18)");
       p.rect(b.x, b.y, b.w, b.h, grass);
-      for (let y = b.y + 4; y < b.y + b.h; y += 10) p.rect(b.x, y, b.w, 5, shade(grass, 0.05));
-      for (let i = 0; i < 10; i++) {
+      p.rect(b.x, b.y, b.w, 2, "rgba(40, 30, 20, 0.12)");                     // the sidewalk's edge
+      for (let y = b.y + 4; y < b.y + b.h; y += 10) p.rect(b.x, y, b.w, 5, shade(grass, 0.04));
+      for (let i = 0; i < 12; i++) {
         grassTuft(p, b.x + 2 + Math.floor(hash(i * 3.1 + b.x) * (b.w - 6)), b.y + 2 + Math.floor(hash(i * 5.3 + b.y) * (b.h - 4)), shade(grass, -0.18));
+      }
+      for (let i = 0; i < 10 && plant.flowers.length; i++) {
+        p.px(b.x + 2 + Math.floor(hash(i * 7.7 + b.x + b.y) * (b.w - 4)), b.y + 3 + Math.floor(hash(i * 2.3 + b.y) * (b.h - 6)), plant.flowers[i % plant.flowers.length]);
+      }
+    }
+
+    // Street lamps at the corners of the blocks (warm heads)
+    for (let r = 0; r <= CITY_GRID.rows; r++) {
+      for (let c = 0; c <= CITY_GRID.cols; c++) {
+        const x = CITY_GRID.x0 + c * CITY_GRID.stepX - 4, y = CITY_GRID.y0 + r * CITY_GRID.stepY - 4;
+        if (y < 30 || hash(r * 7 + c * 3) < 0.35) continue;
+        p.rect(x, y - 9, 1, 9, "#3d3d45");
+        p.rect(x - 1, y - 11, 3, 2, "#2e2e35");
+        p.px(x, y - 9, "#ffe08a");
+        p.rect(x - 1, y, 3, 1, "rgba(20, 15, 30, 0.3)");
       }
     }
   });
@@ -372,41 +416,98 @@ function cityBuildingPicture(type) {
   });
 }
 
-// An empty plot: stakes and a string around it, ready for a building
-function emptyPlotPicture() {
-  return cachedPicture("plot", CITY_GRID.cellW, CITY_GRID.cellH, (p) => {
-    for (let x = 6; x < 84; x += 4) { p.px(x, 8, "#f4f1ea"); p.px(x, 70, "#f4f1ea"); }
-    for (let y = 8; y < 70; y += 4) { p.px(6, y, "#f4f1ea"); p.px(84, y, "#f4f1ea"); }
-    for (const [x, y] of [[5, 6], [83, 6], [5, 68], [83, 68]]) p.rect(x, y, 2, 5, "#8b5a2b");
-    p.rect(42, 36, 2, 14, "#6d4c33");                          // a little sign
-    p.rect(32, 28, 22, 10, "#c08850");
-    tinyText(p, "+", 41, 30, "#f4f1ea");
-    p.outline();
+// An EMPTY PLOT (cozy art pass 3): a little green space, different on every plot, until the mayor
+// builds there. A small wooden sign with a "+" in the corner says "you can build here".
+//   variant 0 a meadow with two trees, 1 a pond with reeds, 2 a grove, 3 a bench under a tree
+function emptyPlotPicture(variant = 0, seasonId = "summer") {
+  const season = SEASON_YARDS[seasonId] || SEASON_YARDS.summer;
+  const plant = SEASON_PLANTS[seasonId] || SEASON_PLANTS.summer;
+  const green = (i) => season.trees[i % 2];
+  return cachedPicture("plot2|" + variant + "|" + seasonId, CITY_GRID.cellW, CITY_GRID.cellH, (p) => {
+    const flowers = (n, seed) => {
+      for (let i = 0; i < n && plant.flowers.length; i++) {
+        const x = 6 + Math.floor(hash(seed + i * 3.3) * 76), y = 10 + Math.floor(hash(seed + i * 5.9) * 56);
+        p.px(x, y, plant.flowers[i % plant.flowers.length]);
+        p.px(x + 1, y + 1, shade(plant.leaf, -0.1));
+      }
+    };
+    if (variant === 0) {                                 // a meadow: wildflowers, two trees, a stone path
+      flowers(40, 1);
+      for (let i = 0; i < 6; i++) p.ellipse(18 + i * 11, 60 - (i % 2) * 3, 3, 2, "#cfc8bb");
+      cityTree(p, 22, 22, 10, green(0), season.snow);
+      cityTree(p, 64, 30, 12, green(1), season.snow);
+    } else if (variant === 1) {                          // a pond with reeds and a lily pad
+      flowers(18, 7);
+      p.ellipse(44, 42, 28, 15, "#9fbf8a");
+      p.ellipse(44, 42, 26, 13, season.snow ? "#cfe3ee" : "#5f9fc8");
+      p.ellipse(40, 39, 18, 8, season.snow ? "#e2eff6" : "#7fb8de");
+      if (!season.snow) {
+        p.ellipse(54, 46, 4, 2, "#4f8a3c");
+        p.rect(30, 36, 6, 1, "#d8eefa");
+        p.rect(48, 49, 7, 1, "#d8eefa");
+      }
+      for (const x of [17, 19, 21, 68, 70]) { p.rect(x, 36 + (x % 3), 1, 9, "#5a7f36"); p.rect(x, 34 + (x % 3), 1, 3, "#8a5a33"); }
+      cityTree(p, 74, 18, 9, green(1), season.snow);
+    } else if (variant === 2) {                          // a little grove
+      flowers(14, 13);
+      cityTree(p, 18, 20, 9, green(0), season.snow);
+      cityTree(p, 46, 16, 11, green(1), season.snow);
+      cityTree(p, 72, 24, 9, green(0), season.snow);
+      cityTree(p, 30, 46, 10, green(1), season.snow);
+      cityTree(p, 62, 50, 10, green(0), season.snow);
+    } else {                                             // a bench under a big tree, a little path
+      flowers(26, 21);
+      for (let x = 4; x < 86; x += 6) p.rect(x, 58, 4, 4, "#d6cfc2");
+      cityTree(p, 44, 26, 15, green(1), season.snow);
+      p.rect(28, 50, 18, 2, "#a8723f"); p.rect(28, 47, 18, 2, "#c08850");     // the bench
+      p.rect(29, 52, 1, 3, "#5a3a22"); p.rect(44, 52, 1, 3, "#5a3a22");
+    }
+    // The "you can build here" sign, small, in the front corner
+    p.rect(80, 62, 1, 10, "#6d4c33");
+    p.rect(74, 56, 13, 8, "#c08850");
+    p.rect(74, 56, 13, 1, "#d9a066");
+    tinyText(p, "+", 79, 57, "#fff4dc");
+    p.outline(-0.45);
   });
 }
 
-// A future neighborhood: a fenced field (the city can grow here)
-function expansionPicture() {
-  return cachedPicture("expansion", CITY_GRID.cellW, CITY_GRID.cellH, (p) => {
-    for (let x = 4; x < 86; x += 6) { p.rect(x, 6, 2, 6, "#c08850"); p.rect(x, 66, 2, 6, "#c08850"); }
-    p.rect(4, 8, 82, 1, "#a8713c");
-    p.rect(4, 68, 82, 1, "#a8713c");
-    p.rect(44, 36, 2, 14, "#6d4c33");
-    p.rect(30, 26, 30, 12, "#f4f1ea");
-    tinyText(p, "SOON", 37, 29, "#6d4c33");
-    p.outline();
+// A future neighborhood: a farm field with rows of crops, hay and a fence (the city can grow here)
+function expansionPicture(seasonId = "summer") {
+  const season = SEASON_YARDS[seasonId] || SEASON_YARDS.summer;
+  return cachedPicture("expansion2|" + seasonId, CITY_GRID.cellW, CITY_GRID.cellH, (p) => {
+    p.rect(6, 12, 78, 54, "#9a7448");                                 // the field
+    for (let y = 14; y < 64; y += 5) {
+      p.rect(6, y, 78, 2, "#87653e");                                 // furrows
+      if (!season.snow) for (let x = 8 + (y % 2) * 2; x < 82; x += 4) {
+        p.px(x, y - 1, seasonId === "fall" ? "#d9a53a" : "#6aa84f");    // little crops
+        p.px(x + 1, y - 2, seasonId === "fall" ? "#f2c94c" : "#8fcf6a");
+      }
+    }
+    if (season.snow) for (let i = 0; i < 70; i++) p.rect(6 + Math.floor(hash(i * 1.3) * 76), 12 + Math.floor(hash(i * 2.9) * 52), 3, 2, "#f4f8fb");
+    for (let x = 4; x < 88; x += 6) { p.rect(x, 6, 2, 7, "#c08850"); p.rect(x, 66, 2, 7, "#c08850"); }   // the fence
+    p.rect(4, 8, 84, 1, "#a8713c"); p.rect(4, 11, 84, 1, "#a8713c");
+    p.rect(4, 68, 84, 1, "#a8713c"); p.rect(4, 71, 84, 1, "#a8713c");
+    p.ellipse(72, 50, 7, 5, "#e8c45a"); p.rect(66, 49, 12, 1, "#c9a23f");   // a hay bale
+    p.rect(14, 40, 1, 12, "#6d4c33");                                 // the sign
+    p.rect(6, 33, 19, 9, "#f4f1ea");
+    tinyText(p, "SOON", 8, 35, "#6d4c33");
+    p.outline(-0.45);
   });
 }
 
-// A whole neighborhood as a tiny block: 10 little houses (or free lots)
-// around a street, in each owner's colors. houses = housesIn(...)
-function cityNeighborhoodPicture(houses) {
-  const key = "nhblock|" + houses.map((h) => h.lot + h.colors.roof + h.colors.walls + (h.damage || "") + (h.houseLevel || 1)).join(",");
+// A whole neighborhood as a tiny block: 10 little houses (or free lots) around a street,
+// in each owner's colors, with lit roofs, little trees and fences. houses = housesIn(...)
+function cityNeighborhoodPicture(houses, seasonId = "summer") {
+  const season = SEASON_YARDS[seasonId] || SEASON_YARDS.summer;
+  const key = "nhblock2|" + seasonId + "|" + houses.map((h) => h.lot + h.colors.roof + h.colors.walls + (h.houseLevel || 1)).join(",");
   return cachedPicture(key, CITY_GRID.cellW, CITY_GRID.cellH, (p) => {
-    p.rect(0, 34, 90, 10, "#5a5a62");                          // the street
-    for (let x = 2; x < 90; x += 8) p.rect(x, 39, 4, 1, "#d8d8d8");
+    p.rect(0, 33, 90, 12, "#d3cdc1");                          // sidewalks and the street
+    p.rect(0, 35, 90, 8, "#55555d");
+    for (let x = 2; x < 90; x += 8) p.rect(x, 39, 4, 1, "#dcd8cc");
+    p.rect(0, 43, 90, 1, "rgba(20, 15, 30, 0.25)");
     for (let lot = 0; lot < 10; lot++) {
       const x = 3 + (lot % 5) * 17, y = lot < 5 ? 8 : 48;
+      if (lot % 5 < 4) cityTree(p, x + 16, y + 3, 3, season.trees[lot % 2], season.snow);   // a little tree between houses
       const house = houses.find((h) => h.lot === lot);
       if (!house) {                                            // free lot: dirt and a tiny sign
         p.rect(x + 1, y + 10, 12, 8, "#b08a5a");
@@ -414,19 +515,25 @@ function cityNeighborhoodPicture(houses) {
         p.rect(x + 3, y + 4, 7, 3, "#f4f1ea");
         continue;
       }
-      const level = house.houseLevel || 1;                       // bigger houses look bigger here too
-      if (level >= 2) { p.rect(x + 12, y + 9, 4, 7, house.colors.walls); p.rect(x + 12, y + 8, 4, 1, house.colors.roof); }
-      if (level >= 3) { p.rect(x - 2, y + 9, 4, 7, house.colors.walls); p.rect(x - 2, y + 8, 4, 1, house.colors.roof); }
-      if (level >= 5) { p.rect(x, y + 1, 3, 9, house.colors.walls); p.rect(x + 1, y - 2, 1, 3, house.colors.roof); }
-      for (let i = 0; i < 6; i++) p.rect(x + 6 - i, y + i, 2 + i * 2, 1, house.colors.roof);   // roof
-      p.rect(x + 1, y + 6, 12, 10, house.colors.walls);
-      p.rect(x + 5, y + 10, 3, 6, house.colors.door);
-      p.rect(x + 2, y + 8, 2, 2, "#9fd4ec");
-      p.rect(x + 9, y + 8, 2, 2, "#9fd4ec");
-      if (house.damage === "hurricane") p.rect(x + 4, y + 2, 3, 2, "#2b1d14");
-      if (house.damage === "flood") p.rect(x, y + 14, 14, 3, "#5fa8d3");
+      const c = house.colors, level = house.houseLevel || 1;    // bigger houses look bigger here too
+      p.ellipse(x + 7, y + 16, 8, 2, "rgba(40, 30, 20, 0.22)"); // the house's shadow
+      if (level >= 2) { p.rect(x + 12, y + 9, 4, 7, shade(c.walls, -0.12)); p.rect(x + 12, y + 8, 4, 1, c.roof); }
+      if (level >= 3) { p.rect(x - 2, y + 9, 4, 7, shade(c.walls, -0.12)); p.rect(x - 2, y + 8, 4, 1, c.roof); }
+      if (level >= 5) { p.rect(x, y + 1, 3, 9, c.walls); p.rect(x + 1, y - 2, 1, 3, c.roof); }
+      p.rect(x + 1, y + 6, 12, 10, c.walls);
+      p.rect(x + 9, y + 6, 4, 10, shade(c.walls, -0.1));        // the shady side
+      for (let i = 0; i < 6; i++) {                             // the roof: light on the left, darker on the right
+        p.rect(x + 6 - i, y + i, 1 + i, 1, shade(c.roof, 0.15));
+        p.rect(x + 7, y + i, 1 + i, 1, shade(c.roof, -0.12));
+      }
+      p.rect(x + 1, y + 6, 12, 1, "rgba(40, 20, 50, 0.25)");     // the roof's shadow on the wall
+      p.rect(x + 10, y - 1, 2, 3, "#a65a3c");                   // chimney
+      p.rect(x + 5, y + 10, 3, 6, c.door);
+      p.rect(x + 2, y + 8, 2, 2, "#ffe7a8");                    // warm windows
+      p.rect(x + 9, y + 8, 2, 2, "#ffe7a8");
+      for (let k = 0; k < 14; k += 2) p.px(x + k, y + 17, "#f6f2ea");   // a picket fence
     }
-    p.outline();
+    p.outline(-0.45);
   });
 }
 

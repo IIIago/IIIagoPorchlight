@@ -3594,6 +3594,11 @@ loadDictionary([
   ["Patches", "Manchas"],
   ["Sparkles", "Brilhos"],
   ["Adoption day:", "Dia da adoção:"],
+  // The activity card: minimize, and a clear stop button
+  ["Come back home", "Voltar para casa"],
+  ["Minimize", "Minimizar"],
+  ["Show more", "Mostrar mais"],
+  ["Empty plot: the mayor can build here", "Terreno vazio: o prefeito pode construir aqui"],
   ["<b>Eyes:</b> every pet also gets an eye style and an eye color, all equally likely. A wish is only for the coat.", "<b>Olhos:</b> todo pet também ganha um estilo e uma cor de olhos, todos com a mesma chance. O desejo vale só para a pelagem."],
 ], {
  "resources": "recursos",

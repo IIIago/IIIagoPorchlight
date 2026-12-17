@@ -773,6 +773,18 @@ button { font-family: inherit; }
 .house-label.mine { background: #ffd35a; }
 .house-label.real { background: #c8f0c0; border-color: #2f6b3a; }   /* a real friend (real-neighbors.js) */
 .house-label .px-icon { width: 1.1em; height: 1.1em; margin-right: 2px; }
+/* A damaged house: the disaster's icon in a round bubble over the roof (neighborhood.js drawDamageBadge) */
+.damage-badge {
+  position: absolute; translate: -50% -50%; pointer-events: none;
+  width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+  background: #fffaf0; border: 2px solid #c0392b; border-radius: 50%;
+  box-shadow: 0 2px 0 rgba(60, 30, 20, 0.35);
+  animation: badge-bob 2.2s ease-in-out infinite;
+}
+.damage-badge.flood { border-color: #2f6fb0; }
+.damage-badge .px-icon { width: 22px; height: 22px; }
+@keyframes badge-bob { 50% { translate: -50% -62%; } }
+@media (prefers-reduced-motion: reduce) { .damage-badge { animation: none; } }
 
 /* Chimney smoke: a grey square that floats up and fades away */
 .smoke {
@@ -2465,7 +2477,7 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 /* Points toward the next heart (neighbors.js friendshipRowHtml) */
 .heart-bar { display: inline-block; width: 40px; height: 6px; background: #e8d5b5; border: 1px solid #b08a5a; border-radius: 3px; vertical-align: middle; overflow: hidden; }
 .heart-bar span { display: block; height: 100%; background: #e76f51; }
-#scene-panel.on-map { top: 36.5%; }   /* over the first road */
+#scene-panel.on-map { top: 75.5%; }   /* over the SECOND road: on the first it hid a top-row name on some screens (2026-12-18) */
 
 /* App tabs stay at the top of the phone while you scroll (playtest: "the My Home tabs scroll out of view") */
 #phone-screen .app-tabs { position: sticky; top: -2px; z-index: 3; background: #fff8e7; padding-bottom: 2px; }
@@ -2941,15 +2953,35 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 #account-button .account-label { font-size: 12px; font-weight: 700; }
 #account-button.signed-in .account-label { color: #2a7d3c; }
 
-/* The ✖ on the activity card: stop it (activities.js stopActivity) */
+/* Stop the activity (activities.js stopActivity, it asks first): a clear button with words and a
+   red "stop" square. (2026-12-18: it was a red ✖ in the corner, which looked like "close".) */
 #activity-card { position: fixed; }
 #activity-card .activity-stop {
-  position: absolute; top: -14px; right: -14px;
-  width: 22px; height: 22px; line-height: 20px; text-align: center;
-  border-radius: 50%; background: #b23a2a; color: #fff; font-size: 12px; font-weight: 800;
-  border: 2px solid #4a2c17; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 1px; padding: 1px 8px; white-space: nowrap;
+  font-size: 12px; font-weight: 700; color: #8f2a1c; background: #fff1e4;
+  border: 2px solid #c25a44; cursor: pointer;
 }
-#activity-card .activity-stop:hover { background: #d04a37; }
+#activity-card .activity-stop::before { content: ""; width: 8px; height: 8px; background: #c0392b; box-shadow: inset -2px -2px 0 #8f2a1c; }
+#activity-card .activity-stop:hover { background: #ffe0cf; }
+/* Minimize: a little arrow in the corner (down = make small, up = make big again) */
+#activity-card .activity-min {
+  position: absolute; top: -14px; right: -14px; width: 24px; height: 24px;
+  display: flex; align-items: center; justify-content: center;
+  background: #f6dfae; border: 2px solid #4a2c17; box-shadow: inset -2px -2px 0 #d9b778; cursor: pointer;
+}
+#activity-card .activity-min::before {
+  content: ""; width: 7px; height: 7px; margin-top: -4px;
+  border-right: 3px solid #4a2c17; border-bottom: 3px solid #4a2c17; rotate: 45deg;
+}
+#activity-card .activity-min:hover { background: #ffecc4; }
+#activity-card.mini .activity-min::before { rotate: -135deg; margin-top: 4px; }
+/* The small card: one line */
+#activity-card.mini { flex-direction: row; gap: 8px; min-width: 0; padding: 0 10px 0 2px; }
+#activity-card.mini :is(canvas, .speed-row, .activity-stop) { display: none; }
+#activity-card.mini .activity-title { font-size: 12px; white-space: nowrap; }
+#activity-card.mini .progress { width: 64px; flex: none; }
+#activity-card.mini .activity-time { white-space: nowrap; }
+body.activity-mini #minigame-button, body.activity-mini #minigame-button.at-home { bottom: 78px; }
 
 /* "Missing: 12 wood" under a recipe, with buttons to where you get it (crafting.js) */
 .missing-help { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 4px; }

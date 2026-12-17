@@ -190,12 +190,14 @@ function translatePieces(key, depth) {
 // it's an English sentence we don't know: null (better English than half-and-half).
 function translateWords(text, namesOk = true) {
   let unknown = false, changed = false;
-  const result = text.replace(/[A-Za-z][A-Za-z' ]*[A-Za-z]|[A-Za-z]/g, (run, at) => {
+  // \p{L} = any letter, also accented ones: "Vizinhança" is ONE word. (With A-Z only, a text that
+  // was already Portuguese split at the "ç", and its last "a" became "um": "Vizinhançum".)
+  const result = text.replace(/\p{L}[\p{L}' ]*\p{L}|\p{L}/gu, (run, at) => {
     if (run === "gold" && /[\d#] $/.test(text.slice(0, at))) { changed = true; return "de ouro"; }   // "100 gold" -> "100 de ouro"
     // A name with a capital letter can be a thing we know: "Snowflakes" -> "Flocos de neve"
     const whole = lookUpWord(run) ?? (/^[A-Z]/.test(run) ? I18N_EXACT.get(run) ?? null : null);
     if (whole !== null) { changed = true; return whole; }
-    return run.replace(/[A-Za-z']+/g, (w) => {
+    return run.replace(/[\p{L}']+/gu, (w) => {
       const found = lookUpWord(w);
       if (found !== null) { changed = true; return found; }
       if (/^[a-z]/.test(w) && w.length > 1) unknown = true;   // "makes", "for": not a name

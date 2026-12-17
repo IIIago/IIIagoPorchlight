@@ -285,17 +285,20 @@ body.mobile #info { top: calc(var(--top) + 8px); width: max-content; max-width: 
 body.mobile .gift-toast { top: calc(var(--top) + 6px); min-width: 0; width: 94vw; box-sizing: border-box; }
 body.mobile .toast-text { min-width: 0; }
 body.mobile #activity-card { bottom: calc(var(--bar) + 8px); border-width: 10px; border-image-width: 10px; }
-body.mobile .activity-stop { width: 34px !important; height: 34px !important; line-height: 30px !important; font-size: 16px !important; }
+/* Bigger touch targets on a phone: the Stop button (words, 2026-12-18) and the minimize arrow */
+body.mobile #activity-card .activity-stop { padding: 5px 12px; font-size: 13px; }
+body.mobile #activity-card .activity-min { width: 32px; height: 32px; top: -18px; right: -18px; }
 body.mobile .speed-chip { padding: 8px 12px; font-size: 14px; }
 body.mobile #minigame-button { bottom: calc(var(--bar) + 252px); white-space: nowrap; }
 body.mobile #minigame-button.at-home { bottom: calc(var(--bar) + 154px); }
+body.mobile.activity-mini #minigame-button, body.mobile.activity-mini #minigame-button.at-home { bottom: calc(var(--bar) + 66px); }
 body.mobile #room-bar { left: 6px; bottom: calc(var(--bar) + 8px); max-width: calc(100vw - 12px); overflow-x: auto; }
 body.mobile .room-tab { min-width: 46px; height: 46px; flex-shrink: 0; }
 body.mobile:is(.busy, .together) #room-bar { bottom: auto; top: calc(var(--top) + 8px); }        /* the activity card, or the emotes, need the bottom */
 body.mobile .emote-bar { bottom: calc(var(--bar) + 8px); }
 /* A friend is here with you: the card is only the time, so it never covers anyone (live.js) */
 body.mobile.together #activity-card { left: 8px; transform: none; min-width: 0; width: 138px; bottom: calc(var(--bar) + 70px); }
-body.mobile.together #activity-card :is(canvas, .activity-title, .speed-row, .activity-stop) { display: none; }
+body.mobile.together #activity-card :is(canvas, .activity-title, .speed-row, .activity-stop, .activity-min) { display: none; }
 body.mobile.together #minigame-button { left: auto; right: 8px; transform: none; bottom: calc(var(--bar) + 128px); padding: 2px 6px; font-size: 13px; animation: none; }
 body.mobile .friend-buttons .craft-button { flex: 1 1 40%; }
 body.mobile .emote-bar button { min-width: 44px; min-height: 44px; }
@@ -315,6 +318,7 @@ body.mobile.sideways #cook-popup { width: min(96vw, 720px); }
 body.mobile.sideways #cook-popup .coop-play { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 body.mobile.sideways #cook-popup .popup-top { min-height: 30px; margin-bottom: 0; }
 body.mobile #scene-panel { top: calc(var(--top) + 6px); right: 6px; width: 200px; }
+body.mobile #scene-panel.on-map { top: 75.5%; }   /* the map: over the second road, never over the names */
 body.mobile #edit-colors { top: calc(var(--top) + 6px); width: min(94vw, 560px); max-height: 38dvh; overflow-y: auto; box-sizing: border-box; overscroll-behavior: contain; }
 body.mobile #edit-colors.at-bottom { top: auto; bottom: calc(var(--bar) + 8px); }   /* the new piece is up there (mobile.js) */
 body.mobile:has(#tutorial:not([hidden])) #edit-colors { display: none; }            /* Ana says the same, and it covered the new poster */

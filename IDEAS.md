@@ -1861,6 +1861,31 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
   At home, with 2 pets or more, now and then one walks over to another to say hi. Just for fun,
   no rewards (each screen runs its own pets, so it can't be counted fairly).
 
+## Art pass 3: your street and the city (built 2026-12-18)
+- Why: after the house and room got cozy, the owner felt the neighborhood ("it's your street!")
+  and the city map didn't match the rest of the game any more.
+- The neighborhood: the little houses got the big house's cozy ideas (the roof's shadow on the
+  wall, a shady right side, curtains and flower boxes, bushes with flowers along the front, pots by
+  the door, a soft ground shadow). Between the lots: a little tree and flowering bushes (they were
+  green poles). A white picket fence along each row, soft mowing stripes on every lawn,
+  wildflowers, two rows of round trees at the top, textured sidewalks, stone curbs, worn road
+  lines and drains. Everything follows the season.
+- Storm damage: no more painted water and holes on the houses (hard to read). A round bubble
+  with the disaster's icon (flood or hurricane, redrawn sharp) floats over the damaged roof.
+- The street's sign (name, houses, leader) moved over the second road: on some screens it hid a
+  top-row name.
+- The city: stone sidewalks around the blocks, lamp posts, a grainy road with worn lines, trees at
+  the top. Empty plots are little parks (a meadow, a pond with reeds, a grove, a bench under a
+  tree) with a small "+" sign, instead of bare fenced squares. Future neighborhoods are farm fields
+  (crops, hay, a fence, a "SOON" sign). The neighborhood blocks got lit roofs, warm windows,
+  chimneys, trees and fences.
+- Small fixes in the same batch: the Craft icon is a hammer crossed over a saw (it looked like a
+  mallet); "Vizinhançum" fixed (an already-Portuguese word was translated again: "ç" split the word
+  and the last "a" became "um"); the activity card can be minimized to one line and made big
+  again (remembered in this browser), and the stop button says what it does ("Stop", "Come back
+  home") instead of a red ✖ that looked like "close"; made-up neighbors don't send friend requests
+  once you live on a street with real players.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1994,6 +2019,8 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
        and sparrows, moving window clouds, sofa, wallpaper, doghouse, drums, gazebo, statue. Done (see "Art pass 2").
    Pet art pass (2026-12-18): double-detail pets, clear eyes and patterns, close-ups of the random parts,
        eye odds in the shelter, blinking, wagging, breathing, pets saying hi in the park and at home. Done.
+   Art pass 3 (2026-12-18): a cozy neighborhood and city, disaster badges, Craft icon, minimize the activity
+       card, a clear Stop button, no made-up friend requests on a real street, "Vizinhança" fix. Done.
        Then: send it to ~20 friends.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.

@@ -316,6 +316,7 @@ function drawMiniHouse(roomEl, house) {
   label.style.zIndex = 800;
   roomEl.appendChild(label);
   fillHouseLabel(label, house);
+  drawDamageBadge(roomEl, house);
 
   if (house.mine || hash(house.lot + 0.7) > 0.4) {
     const smoke = document.createElement("div");
@@ -355,10 +356,27 @@ function drawCloudShadows(roomEl) {
   }
 }
 
-// The label: the name, "(you)" for your house, and a storm icon if damaged
+// STORM DAMAGE (cozy art pass 3): a round bubble with the disaster's icon (flood, hurricane) floats
+// over the roof of a damaged house, so you see at a glance who needs help. (It used to be painted
+// on the house: water and holes, hard to read at this size.) Clicks go through to the house.
+function drawDamageBadge(roomEl, house) {
+  const old = roomEl.querySelector(`[data-badge="${CSS.escape(house.id)}"]`);
+  if (old) old.remove();
+  if (!house.damage) return;
+  const pos = lotPosition(house.lot);
+  const badge = document.createElement("div");
+  badge.className = "scene-extra damage-badge " + house.damage;
+  badge.dataset.badge = house.id;
+  badge.innerHTML = pixelIcon(house.damage);   // a fixed icon, not player text
+  badge.style.left = worldX(pos.x + 14);
+  badge.style.top = worldY(pos.y + 10);
+  badge.style.zIndex = 799;
+  roomEl.appendChild(badge);
+}
+
+// The label: the name and "(you)" for your house
 function fillHouseLabel(label, house) {
   label.textContent = house.name + (house.mine ? " (you)" : "");
-  if (house.damage) label.insertAdjacentHTML("afterbegin", pixelIcon(house.damage));   // a fixed icon, not player text
   // A colored dot: green = active, yellow = away, grey = inactive (state.js)
   // (a real friend playing RIGHT NOW: a bright "online" dot, live.js)
   const status = house.real && isOnlineNow(house.id) ? "online" : activityStatus(house.lastLogin);
@@ -376,6 +394,7 @@ function refreshNeighborhood() {
     if (el && el.style.backgroundImage !== image) {
       el.style.backgroundImage = image;
       fillHouseLabel(document.querySelector(`[data-label="${house.id}"]`), house);
+      drawDamageBadge(document.getElementById("room"), house);
     }
   }
 }
