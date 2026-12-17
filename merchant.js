@@ -145,11 +145,21 @@ function drawMerchantInYard(roomEl) {
   el.style.zIndex = depthInFront(x, y, MERCHANT_W, MERCHANT_H);   // room.js: no tree or bench on top of him
   el.title = "Trade with " + MERCHANT_NAME;
   el.innerHTML = `<span class="neighbor-bubble">🧳</span>`;
-  el.addEventListener("click", () => {
-    if (editingLayout) return;
+  // A tap opens his deals. Safety net for iPhones (2026-12-18): Safari sometimes drops the "click"
+  // after a tap, so a finger lifted on him (that didn't move: not a swipe) opens them too.
+  const open = () => {
+    if (editingLayout || !document.getElementById("merchant-popup").hidden) return;   // already open: once is enough
     playSound("coins");
     openMerchant();
+  };
+  let down = null;
+  el.addEventListener("pointerdown", (event) => { down = { x: event.clientX, y: event.clientY }; });
+  el.addEventListener("pointerup", (event) => {
+    if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) < 10) open();
+    down = null;
   });
+  el.addEventListener("click", open);
+  el.addEventListener("contextmenu", (event) => event.preventDefault());   // a long press: no phone menu
   makeMerchantPicture((picture) => { el.style.backgroundImage = "url(" + picture + ")"; });
   roomEl.appendChild(el);
 }
@@ -206,8 +216,10 @@ function takeDeal(index) {
 // ---------------------------------------------------------
 // The merchant's window
 // ---------------------------------------------------------
+let merchantOpenedAt = 0;   // when the window opened (the tap that opened it must not also trade)
 function openMerchant() {
   if (!merchantHere()) return;
+  merchantOpenedAt = performance.now();
   document.getElementById("merchant-popup").hidden = false;
   playSound("open");
   drawMerchant();
@@ -298,7 +310,8 @@ function setupMerchant() {
   document.getElementById("merchant-close").addEventListener("click", closeMerchant);
   document.getElementById("merchant-popup").addEventListener("click", (event) => {
     const button = event.target.closest("[data-deal]");
-    if (button) takeDeal(Number(button.dataset.deal));
+    // The phone's click from the tap that OPENED the window can land on a deal: ignore the first 0.4 s
+    if (button && performance.now() - merchantOpenedAt > 400) takeDeal(Number(button.dataset.deal));
   });
   updateMerchantBadge();
 }
