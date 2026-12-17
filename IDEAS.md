@@ -1943,6 +1943,14 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
   each other, and hop when you touch them. Silhouettes ("???") stay still. Off for "reduce motion".
 - Portuguese in Me › Profile: Profession, Specialty, Health, Visits, Freelancer (Autônomo); no more
   "22 De Conforto" (the list capitalized every word).
+- Launch fix (branch merchant-fix-alive): Marlo's picture was broken since art pass 2 (his body was
+  drawn twice too big, a white box), so players tapped the visiting neighbor at the door instead.
+  He's drawn at 2x now. On a phone, the dish / health chips hid behind the room buttons while busy:
+  they now sit under them.
+- Alive phone: you breathe in Me › Profile, pets breathe and hop in the Pets app, coins spin like a
+  platformer coin (reward popup, rewards, and the top bar now and then), prizes pop in and bob,
+  daily mission pictures bob, Claim! buttons breathe, NEW tags bob, faces on requests nod.
+  Rule: things you can GET move; finished things rest. Off for "reduce motion".
 
 ## Roadmap (suggested order)
 1. Starter room (done).

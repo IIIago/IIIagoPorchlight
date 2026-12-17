@@ -121,7 +121,7 @@ function drawDailySection() {
   if (d.bonus) return title + `<p class="small">All done for today! New missions in <b>${timeToNextBoard()}</b>.</p>`;
   const rows = d.ids.map(getMission).filter((m) => !d.claimed.includes(m.id)).map((m) => `
     <div class="quest-card ${missionReady(m) ? "done" : ""}">
-      <div>${m.icon} <b>${m.text}</b></div>
+      <div><span class="mission-icon">${m.icon}</span> <b>${m.text}</b></div>
       <div class="mission-row">
         <span class="small">${rewardHtml(RULES.dailyMissions.rewards[m.group])}</span>
         <button class="craft-button" data-claim-mission="${m.id}" ${missionReady(m) ? "" : "disabled"}>${missionReady(m) ? "Claim!" : missionProgress(m) + " / " + m.target}</button>

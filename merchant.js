@@ -103,10 +103,15 @@ function makeMerchantPicture(done) {
   if (merchantPicture) return done(merchantPicture);
   const body = new Image();
   body.onload = () => {
+    // Drawn at 2× (art pass 2): the body picture is 64 × 96 since Scale2x. Drawn at 1× it came out
+    // twice too big and cut off, so Marlo looked like a white box (2026-12-18: players tapped the
+    // visiting neighbor at the door instead, thinking it was him).
     const canvas = document.createElement("canvas");
-    canvas.width = MERCHANT_W;
-    canvas.height = MERCHANT_H;
+    canvas.width = MERCHANT_W * 2;
+    canvas.height = MERCHANT_H * 2;
     const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.scale(2, 2);   // the drawing below still counts in 48 × 56
     const r = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
     // THE BACKPACK (behind): canvas bag, straps, a rolled blanket on top, pots hanging
     r(6, 18, 36, 26, "#8a6a3e"); r(6, 18, 36, 2, "#a8865a"); r(40, 18, 2, 26, "#6d5230");
@@ -115,7 +120,7 @@ function makeMerchantPicture(done) {
     r(2, 28, 6, 6, "#9aa0a6"); r(3, 27, 4, 1, "#c9ced3"); r(4, 34, 2, 2, "#5c6166");    // a pot
     r(40, 30, 6, 5, "#c08a3e"); r(41, 29, 4, 1, "#e0b060");                         // a lantern
     // THE BODY (32 × 48), in the middle at the bottom
-    ctx.drawImage(body, 8, 8);
+    ctx.drawImage(body, 8, 8, 32, 48);   // the fine 64 × 96 picture into a 32 × 48 box (full detail at 2×)
     // THE HAT: a wide brim at the forehead, a tall crown, a band, and a feather
     r(6, 9, 36, 3, "#5b3a6e"); r(6, 9, 36, 1, "#7a5491");            // brim
     r(14, 1, 20, 8, "#5b3a6e"); r(14, 1, 20, 1, "#7a5491"); r(32, 1, 2, 8, "#46295a");    // crown
