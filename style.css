@@ -3337,3 +3337,62 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 .park-pet { transition: none; pointer-events: none; }
 #park-popup { width: 400px; max-height: 90vh; overflow-y: auto; z-index: 909; }
 #park-popup[hidden] { display: none; }
+
+/* =========================================================
+   ALIVE PHONE (2026-12-18): small, calm movements that point the eye at what matters.
+   Rule of thumb: things you can GET (coins, rewards, Claim!) move; finished things rest.
+   Every animation here uses the separate "scale" / "translate" / "rotate" properties, so
+   they add up with other effects instead of replacing them.
+   ========================================================= */
+/* Me › Profile: you breathe (a portrait that stands still looked like a photo) */
+.profile-portrait { animation: me-breathe 3s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes me-breathe { 50% { scale: 1.012 1.03; } }
+
+/* Pets app: each pet breathes, and now and then gives a happy little hop */
+.pet-portrait, .pet-big:not(.shuffling) { transform-origin: 50% 100%;
+  animation: pet-breathe 2.8s ease-in-out infinite, pet-idle-hop 7s ease-in-out infinite; }
+.pet-row:nth-child(2n) .pet-portrait { animation-delay: -1.2s, -3.1s; }
+.pet-row:nth-child(3n) .pet-portrait { animation-delay: -0.6s, -5.2s; }
+@keyframes pet-idle-hop { 0%, 86%, 100% { translate: 0 0; } 90% { translate: 0 -10%; } 94% { translate: 0 0; } 97% { translate: 0 -4%; } }
+
+/* COINS spin like an old platformer coin: the gold in a reward popup, in rewards, and in the
+   top bar now and then (a quick turn every few seconds, so it never gets tiring) */
+@keyframes coin-spin { 0%, 100% { scale: 1 1; } 25% { scale: 0.15 1; } 50% { scale: -1 1; } 75% { scale: -0.15 1; } }
+@keyframes coin-spin-now-and-then { 0%, 84%, 100% { scale: 1 1; } 88% { scale: 0.15 1; } 92% { scale: -1 1; } 96% { scale: 0.15 1; } }
+.gain img.px-gold { animation: coin-spin 1.2s linear infinite; }
+.reward-part img.px-gold, .cost img.px-gold { animation: coin-spin-now-and-then 4s linear infinite; }
+#gold-icon { animation: coin-spin-now-and-then 6s linear infinite; }
+
+/* The reward popup: every prize bobs, each a little after the one before, and pops in when it opens */
+.gain .px-icon { animation: gain-bob 1.8s ease-in-out infinite; }
+.gain:nth-child(2) .px-icon { animation-delay: -0.4s; }
+.gain:nth-child(3) .px-icon { animation-delay: -0.8s; }
+.gain:nth-child(4) .px-icon { animation-delay: -1.2s; }
+.gain img.px-gold { animation: coin-spin 1.2s linear infinite, gain-bob 1.8s ease-in-out infinite; }
+@keyframes gain-bob { 50% { translate: 0 -4px; } }
+.gain { animation: gain-pop 0.45s ease-out backwards; }
+.gain:nth-child(2) { animation-delay: 0.08s; } .gain:nth-child(3) { animation-delay: 0.16s; } .gain:nth-child(4) { animation-delay: 0.24s; }
+@keyframes gain-pop { from { scale: 0.3; opacity: 0; } 70% { scale: 1.12; } }
+
+/* Daily missions: the mission's picture (the work bag, a map...) bobs to say "do me!" */
+.mission-icon { display: inline-block; animation: thumb-alive 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.quest-card:nth-of-type(2n) .mission-icon { animation-delay: -1.3s; }
+.quest-card.done .mission-icon { animation: thumb-hop 0.9s ease-in-out infinite; }
+
+/* Anything you can claim right now breathes, so it's hard to miss */
+:is([data-claim-mission], [data-first-step], [data-claim], [data-claim-goal]):not([disabled]) { animation: claim-breathe 1.4s ease-in-out infinite; }
+@keyframes claim-breathe { 50% { scale: 1.05; } }
+
+/* NEW tags and the red counters: a gentle bob, like the next level number */
+.new-tag { display: inline-block; animation: new-bob 2.2s ease-in-out infinite; }
+@keyframes new-bob { 50% { translate: 0 -2px; } }
+
+/* Quests: the neighbor's face in a request nods now and then */
+.quest-card .dm-face { animation: pet-idle-hop 6s ease-in-out infinite; transform-origin: 50% 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-portrait, .pet-portrait, .pet-big, .gain, .gain .px-icon, .gain img, .reward-part img, .cost img, #gold-icon,
+  .mission-icon, .new-tag, .quest-card .dm-face,
+  :is([data-claim-mission], [data-first-step], [data-claim], [data-claim-goal]) { animation: none !important; }
+}
+

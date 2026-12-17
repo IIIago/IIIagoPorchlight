@@ -1072,7 +1072,8 @@ const PIXEL_ICONS_32 = {
 // Unknown names fall back to nothing (so a typo never breaks a screen).
 function pixelIcon(name, extraClass = "") {
   if (!PIXEL_ICONS[name]) return "";
-  return `<img class="px-icon ${extraClass}" src="${iconPicture(name)}" alt="${name}">`;
+  // px-<name> (e.g. px-gold): a fixed handle for the CSS (the alt text gets translated)
+  return `<img class="px-icon px-${name} ${extraClass}" src="${iconPicture(name)}" alt="${name}">`;
 }
 
 // A furniture's picture as a small thumbnail, for the Craft app (Room and Yard tabs).

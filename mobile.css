@@ -295,6 +295,9 @@ body.mobile.activity-mini #minigame-button, body.mobile.activity-mini #minigame-
 body.mobile #room-bar { left: 6px; bottom: calc(var(--bar) + 8px); max-width: calc(100vw - 12px); overflow-x: auto; }
 body.mobile .room-tab { min-width: 46px; height: 46px; flex-shrink: 0; }
 body.mobile:is(.busy, .together) #room-bar { bottom: auto; top: calc(var(--top) + 8px); }        /* the activity card, or the emotes, need the bottom */
+/* ...and then the dish / health chips (#hud-strip) step down under the room buttons: they hid behind
+   them (2026-12-18: "something yellow behind my rooms" was the dish you ate). Only with 2+ rooms. */
+body.mobile:is(.busy, .together):has(#room-bar:not([hidden])) #hud-strip { top: calc(var(--top) + 60px); }
 body.mobile .emote-bar { bottom: calc(var(--bar) + 8px); }
 /* A friend is here with you: the card is only the time, so it never covers anyone (live.js) */
 body.mobile.together #activity-card { left: 8px; transform: none; min-width: 0; width: 138px; bottom: calc(var(--bar) + 70px); }
