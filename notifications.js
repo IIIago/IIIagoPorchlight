@@ -109,7 +109,12 @@ function gainTile(thing, amount) {
 //   sound: "levelup",                     (optional, sound.js; "reward" if not given)
 // }
 // The texts are escaped here; "picture" must be HTML made by the game.
+// EDITING? Nothing may cover the room (players' feedback 2026-12-16: "the New window gets right in
+// front of edit mode"): the report waits, and shows when you press ✓.
+let waitingReports = [];
+
 function showReport(report) {
+  if (editingLayout) return void waitingReports.push(report);   // layout.js
   const tiles = report.gains.map(([thing, n]) => gainTile(thing, n));
   if (report.xp) tiles.push(`<div class="gain">${pixelIcon("study", "big")}<b>+${report.xp.amount}</b><small>${escapeHtml(report.xp.trait)} XP</small></div>`);
   const notes = (report.notes || []).map((note) =>
@@ -132,7 +137,13 @@ function showReport(report) {
 function closeReport() {
   document.getElementById("report-popup").hidden = true;
   if (state.tripEvent) showTripEvent();   // trip-events.js
+  showWaitingReport();
   placeTick();   // crafting.js: a new piece? Edit mode opens right away
+}
+
+// Shows the next report that waited (layout.js calls it when you finish editing; main.js every second)
+function showWaitingReport() {
+  if (waitingReports.length && !editingLayout && reportsClosed()) showReport(waitingReports.shift());   // tutorial.js
 }
 
 // ---------------------------------------------------------

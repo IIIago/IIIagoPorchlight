@@ -75,6 +75,7 @@ function gameTick() {
   checkActivity();  // activities.js: is a timer done? (also right after loading,
                     //                 for timers that ended while the page was closed)
   checkNewLooks();    // unlocks.js:  a hat or a room style just opened? tag it NEW
+  showWaitingReport(); // notifications.js: a report that waited while you were editing
   checkPlayerLevel(); // unlocks.js:  a new level? celebrate it, open new things
   refreshPhone();   // phone.js:      keep the open app's numbers up to date
   refreshOutside(); // outside.js:    same for the window menu

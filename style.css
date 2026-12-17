@@ -1393,6 +1393,7 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .pet.bowl { background-size: 100% 100%; image-rendering: pixelated; }
 /* Edit mode: a fish bowl can be dragged like furniture (pets.js, playtest 2c) */
 #room.editing .pet.bowl { cursor: grab; outline: 2px dashed rgba(255, 255, 255, 0.7); outline-offset: 2px; touch-action: none; }
+#room.editing .pet.bowl { transition: none; }   /* pets glide for 2 s when they walk: a bowl must stick to your finger */
 #room.editing .pet.bowl.dragging { cursor: grabbing; }
 .pet.bowl .pet-fish {   /* the fish swims inside the bowl */
   position: absolute;

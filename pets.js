@@ -403,14 +403,15 @@ function placePet(el, spot) {
 // Pets that walk around can't be placed, but a bowl stays where you put it:
 // in edit mode, drag it like furniture. Its spot is saved on the pet (pet.bowl).
 // ---------------------------------------------------------
-let bowlDrag = null;   // { pet, el } while you drag a bowl
+let bowlDrag = null;   // { pet, el, grabX, grabY } while you drag a bowl (grab = where you hold it)
 
 function startBowlDrag(event) {
   if (!editingLayout || currentScene !== "room") return;
   const el = event.target.closest(".pet.bowl[data-pet]");
   const pet = el && state.pets.find((p) => p.id === el.dataset.pet);
   if (!pet) return;
-  bowlDrag = { pet, el };
+  const point = toWorld(event), spot = petSpot(pet);   // layout.js
+  bowlDrag = { pet, el, grabX: point.x - spot.x, grabY: point.y - spot.y };
   try { el.setPointerCapture(event.pointerId); } catch { /* (a pointer the browser doesn't know: no capture) */ }
   el.classList.add("dragging");
   event.preventDefault();
@@ -421,8 +422,8 @@ function moveBowlDrag(event) {
   const point = toWorld(event);   // layout.js
   const spot = petSpot(bowlDrag.pet);
   // On the floor or a little up the wall (a shelf), never off the room
-  spot.x = Math.round(Math.max(20, Math.min(WORLD.width - 20, point.x)) / SNAP) * SNAP;
-  spot.y = Math.round(Math.max(WALL_BOTTOM - 40, Math.min(WORLD.height - 2, point.y)) / SNAP) * SNAP;
+  spot.x = Math.round(Math.max(20, Math.min(WORLD.width - 20, point.x - bowlDrag.grabX)) / SNAP) * SNAP;
+  spot.y = Math.round(Math.max(WALL_BOTTOM - 40, Math.min(WORLD.height - 2, point.y - bowlDrag.grabY)) / SNAP) * SNAP;
   placePet(bowlDrag.el, spot);
 }
 

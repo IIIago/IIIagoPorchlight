@@ -609,14 +609,15 @@ const RULES = {
   // SPEED UP (speedup.js, players' feedback 2026-12-15): make what you're doing end sooner.
   //   click: each click takes off "gameSeconds" (seconds of a real-time hour), but never more than
   //     maxSharePerClick of the whole (so a 2-minute timer still needs about 50 clicks).
-  //     So: up to 25 minutes = 100 clicks to finish. Longer = 15 seconds a click. There is NO limit
-  //     (the user decided 2026-12-15: whoever clicks that much really wants it, reward active players).
+  //     So: up to 25 minutes = 100 clicks to finish. Longer = 15 seconds a click.
+  //     maxShare: clicks can take off 80% of the whole time, no more (user's decision, 2026-12-16; it had
+  //     no limit for a day). The rest: wait, play the mini-game, or use energy drinks (they have no limit).
   //     maxPerSecond: more clicks than this don't count (auto-clickers).
   //   minigameSharePerPoint: 10 points (a perfect game) = 30% of the whole time.
   //   drinks: "hours" off the timer. The price is 40+ gold an hour: MORE than most players can
   //     earn in that hour, so buying drinks just to earn gold is never a money machine.
   speedUp: {
-    click: { gameSeconds: 15, maxSharePerClick: 0.01, maxPerSecond: 12, sceneBoostMs: 250 },
+    click: { gameSeconds: 15, maxSharePerClick: 0.01, maxShare: 0.8, maxPerSecond: 12, sceneBoostMs: 250 },
     minigameSharePerPoint: 0.03,
     drinks: {
       small:  { name: "Small energy drink", rarity: "common",    hours: 0.5, price: 25 },
@@ -1789,6 +1790,11 @@ function getWorkReward(hours, profession = "freelancer") {
 function getClickCut(fullMs) {
   const click = RULES.speedUp.click;
   return Math.min((click.gameSeconds / 3600) * RULES.secondsPerGameHour * 1000, fullMs * click.maxSharePerClick);
+}
+
+// How many ms clicks can still take off (clickedMs = what they took off already)
+function getClickCutLeft(fullMs, clickedMs) {
+  return Math.max(0, fullMs * RULES.speedUp.click.maxShare - clickedMs);
 }
 
 // The share of the time a mini-game with this many points takes off: 10 points = 0.3
