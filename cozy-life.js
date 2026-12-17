@@ -184,6 +184,7 @@ function drawCozyLife(roomEl) {
   if (scene === "yard" || scene === "visit") drawChimneySmoke(roomEl);
   const garden = ["yard", "visit", "park"].includes(scene);
   if (garden && weather !== "rainy") drawFallingLeaves(roomEl, season);
+  if ((scene === "yard" || scene === "visit") && dry && time === "day") drawSidewalkBirds(roomEl);
   if (garden && dry && time === "day" && (season === "spring" || season === "summer")) drawButterflies(roomEl);
   if (garden && dry && (time === "night" || time === "dusk") && season !== "winter") drawFireflies(roomEl);
 }
@@ -218,6 +219,28 @@ function drawFallingLeaves(roomEl, season) {
       leaf.style.animationDelay = (-hash(seed * 3 + i) * 18).toFixed(1) + "s";
     }
   }
+}
+
+// Two little sparrows on the sidewalk (art pass 2: "the street is too still"): they hop a few
+// steps, peck at the ground, turn around. Each on its own slow loop.
+function drawSidewalkBirds(roomEl) {
+  [[150, 0], [430, 1]].forEach(([x, i]) => {
+    const bird = cozyExtra(roomEl, "sidewalk-bird" + (i ? " path-1" : ""), x, 337, 8, 6);
+    bird.style.backgroundImage = "url(" + sparrowPicture() + ")";
+    bird.style.animationDelay = (-i * 7) + "s";
+  });
+}
+function sparrowPicture() {
+  return cachedPicture("cozy-sparrow", 8, 6, (p) => {
+    p.rect(2, 2, 4, 3, "#9c7a54");            // body
+    p.rect(5, 1, 2, 2, "#7a5a3a");            // head
+    p.px(6, 1, "#2b2b2b");                    // eye
+    p.px(7, 2, "#e0a030");                    // beak
+    p.rect(2, 3, 3, 1, "#c8a77d");            // wing light
+    p.rect(0, 2, 2, 1, "#6e5236");            // tail
+    p.rect(3, 5, 1, 1, "#e0a030"); p.rect(5, 5, 1, 1, "#e0a030");   // feet
+    p.rect(3, 4, 3, 1, "#e9dcc4");            // belly
+  });
 }
 
 // THE ROCKING CHAIR AND THE BED (main.js calls cozyTick every second)

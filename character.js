@@ -298,7 +298,7 @@ function drawCharacter(now) {
     }
   }
 
-  const blinking = now % 3200 < 140;   // close the eyes for a moment every 3.2 s
+  const blinking = now % 3600 < 180;   // close the eyes for a moment every 3.6 s (art pass 2: a bit longer, easier to see)
   const picture = getCharacterPicture(dir, pose, blinking);
 
   // Only touch the page when something changed (faster)

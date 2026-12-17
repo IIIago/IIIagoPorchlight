@@ -689,39 +689,64 @@ Object.assign(FURNITURE_SPRITES, {
   // A gazebo: a round pavilion with a pointed roof and railings
   gazebo: {
     w: 120, h: 120,
+    // ART PASS 2: a shingled roof in two tiers with a gold finial, posts with light and shade,
+    // a lacy trim, a railing with turned spindles, climbing roses, a stone floor.
     draw(p, c) {
-      p.ellipse(60, 110, 56, 9, "#c4beb3");                               // the stone floor
-      p.ellipse(60, 108, 52, 7, "#dcd6cb");
-      for (let y = 2; y < 40; y++) {                                       // the pointed roof
-        const half = Math.round(4 + ((y - 2) / 38) * 54);
-        p.rect(60 - half, y, half * 2, 1, (y % 6 === 5) ? shade(c.roof, -0.25) : c.roof);
+      const wood = c.wood, roof = c.roof;
+      p.ellipse(60, 110, 56, 9, "#b0a99d");                               // the stone floor
+      p.ellipse(60, 108, 53, 7, "#dcd6cb");
+      for (let i = 0; i < 14; i++) p.rect(14 + i * 7, 104 + (i % 2) * 3, 1, 4, "#c4beb3");
+      for (let y = 4; y < 40; y++) {                                       // the roof, shingle rows
+        const half = Math.round(4 + ((y - 4) / 36) * 54);
+        const r = (y - 4) % 5;
+        p.rect(60 - half, y, half * 2, 1, r === 4 ? shade(roof, -0.3) : shade(roof, r === 0 ? 0.12 : 0));
+        for (let x = 60 - half + ((y >> 2) % 2) * 4; x < 60 + half; x += 8) if (r < 4) p.px(x, y, shade(roof, -0.2));
+        p.rect(60 - half, y, 3, 1, shade(roof, 0.18));                    // the lit left edge
+        p.rect(60 + half - 3, y, 3, 1, shade(roof, -0.35));
       }
-      p.rect(4, 40, 112, 4, shade(c.roof, -0.4));
-      p.rect(58, 0, 4, 4, "#d4a017");
+      p.rect(4, 40, 112, 4, shade(roof, -0.45));
+      p.rect(57, 0, 6, 5, "#d4a017"); p.rect(59, -2, 2, 3, "#f0c75e"); p.px(58, 1, "#ffe9a0");   // finial
+      for (let x = 8; x < 112; x += 8) { p.ellipse(x + 4, 45, 4, 3, wood); p.ellipse(x + 4, 46, 2, 1, shade(wood, -0.35)); }   // lacy trim
       for (const x of [10, 38, 78, 106]) {                                // posts
-        p.rect(x, 44, 5, 64, c.wood);
-        p.rect(x, 44, 1, 64, shade(c.wood, 0.2));
+        p.rect(x, 44, 5, 64, wood);
+        p.rect(x, 44, 1, 64, shade(wood, 0.25));
+        p.rect(x + 4, 44, 1, 64, shade(wood, -0.25));
+        p.rect(x - 1, 104, 7, 4, shade(wood, -0.1));
       }
-      p.rect(10, 84, 101, 3, c.wood);                                     // the railing
-      for (let x = 14; x < 108; x += 6) p.rect(x, 87, 2, 18, c.wood);
-      for (let x = 12; x < 110; x += 12) p.rect(x, 44, 8, 3, shade(c.wood, -0.1));   // lace trim
+      p.rect(10, 84, 101, 3, wood); p.rect(10, 84, 101, 1, shade(wood, 0.2)); p.rect(10, 86, 101, 1, shade(wood, -0.2));   // railing
+      for (let x = 14; x < 108; x += 6) { p.rect(x, 87, 2, 18, wood); p.rect(x - 1, 92, 4, 2, wood); p.px(x + 1, 87, shade(wood, -0.2)); }   // spindles
+      for (const x of [10, 106]) for (let y = 50; y < 104; y += 3) {     // climbing roses on the front posts
+        const dx = Math.round(Math.sin(y / 5) * 3);
+        p.px(x + 2 + dx, y, "#4f8a3c"); p.px(x + 3 + dx, y + 1, "#5e9444");
+        if (hash(y + x) > 0.6) { p.px(x + 1 + dx, y, "#e63946"); p.px(x + 2 + dx, y - 1, "#ff7b84"); }
+      }
       p.outline();
     },
   },
   // A statue on a pedestal: someone reading a book (it's a mansion with a library!)
   statue: {
     w: 40, h: 80,
+    // ART PASS 2: a person reading, with a draped robe in folds, light from the left, a carved
+    // pedestal with a plaque, and a bit of moss.
     draw(p, c) {
-      p.rect(6, 58, 28, 20, c.stone);                                     // the pedestal
-      p.rect(4, 56, 32, 4, shade(c.stone, 0.12));
-      p.rect(4, 76, 32, 4, shade(c.stone, -0.15));
-      p.rect(10, 62, 20, 1, shade(c.stone, -0.2));
-      p.ellipse(20, 10, 6, 7, c.stone);                                   // head
-      p.rect(13, 17, 14, 22, c.stone);                                    // body
-      p.rect(11, 39, 18, 17, shade(c.stone, -0.05));                      // robe
-      p.rect(13, 24, 14, 8, shade(c.stone, 0.15));                        // the open book
-      p.rect(19, 24, 2, 8, shade(c.stone, -0.2));
-      p.rect(13, 17, 3, 22, shade(c.stone, 0.2));
+      const s = c.stone, lt = shade(s, 0.18), dk = shade(s, -0.2);
+      p.rect(6, 58, 28, 20, s); p.rect(6, 58, 3, 20, lt); p.rect(31, 58, 3, 20, dk);   // the pedestal
+      p.rect(4, 55, 32, 4, lt); p.rect(4, 55, 32, 1, shade(s, 0.3));
+      p.rect(4, 76, 32, 4, dk);
+      p.rect(12, 63, 16, 8, shade(s, -0.1)); p.rect(12, 63, 16, 1, dk); p.rect(13, 66, 14, 1, shade(s, -0.25)); p.rect(13, 68, 10, 1, shade(s, -0.25));   // the plaque
+      p.ellipse(20, 9, 6, 7, s); p.ellipse(18, 7, 3, 3, lt);              // head, lit
+      p.rect(17, 2, 7, 3, dk);                                            // carved hair
+      p.rect(18, 15, 5, 3, dk);                                           // neck
+      p.rect(12, 18, 16, 22, s); p.rect(12, 18, 4, 22, lt); p.rect(25, 18, 3, 22, dk);   // body
+      for (let y = 40; y < 56; y++) {                                     // the robe, wider at the bottom, in folds
+        const half = 9 + Math.round((y - 40) / 4);
+        p.rect(20 - half, y, half * 2, 1, s);
+        for (let x = 20 - half + 3; x < 20 + half; x += 4) p.px(x, y, dk);
+        p.px(20 - half, y, lt);
+      }
+      p.rect(12, 23, 16, 9, lt); p.rect(19, 23, 2, 9, dk); p.rect(13, 24, 5, 1, s); p.rect(22, 24, 5, 1, s);   // the open book
+      p.rect(10, 26, 4, 8, s); p.rect(26, 26, 4, 8, dk);                  // hands holding it
+      for (const [x, y] of [[7, 76], [8, 75], [31, 77], [33, 76], [10, 57]]) p.px(x, y, "#6f8f4a");   // moss
       p.outline();
     },
   },

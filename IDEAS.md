@@ -1818,8 +1818,27 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
   winter); the rocking chair rocks while you sit in it (you rock with it) and slows down after you
   get up; in bed you breathe slowly (the bed itself stays still: a moving bed feels strange);
   a very soft breeze sound outside on calm dry days.
-- Still simple, for a later pass: the striped room walls, the sofa, the kitchen chair, the gazebo,
-  the statue, the doghouse, the drum kit.
+- Still simple, for a later pass: the kitchen chair (the rest was done in art pass 2 below).
+
+## Art pass 2: sharper pixels (built 2026-12-18)
+- Why: the owner said the phone apps and the character looked low quality when zoomed, and the eyes
+  "change 1 pixel" when blinking. The cause: the art was drawn too small and then blown up, so each
+  art pixel became a big block. The fix keeps the pixel look but doubles the detail.
+- Scale2x: a classic pixel-art upscaler. Before a picture is shown, each pixel becomes 4 and diagonal
+  edges get rounded corners instead of stairs. Used for the character (32x48 drawn, shown as 64x96)
+  and the icons. After that, fine details are drawn at the bigger size: the eyes are now small round
+  eyes with a shine, and a blink is a soft closed curve with a lash (it also lasts a bit longer).
+- Icons: the bottom bar (pencil, house, bed, map) and every phone app were redrawn at 32x32 instead
+  of 16x16, so they read clearly. The Porch app is called "Vizinhança" in Portuguese.
+- Floors: wooden planks of different lengths and tones with grain and knots, rows getting taller
+  toward you (perspective); stone floors are irregular rounded flagstones instead of a square grid.
+- The window in the room: the clouds now drift by in about a minute instead of 4.
+- The street: textured sidewalk slabs with grass in the cracks, a granite curb, asphalt with grain,
+  a patch, worn lines and a drain instead of crosswalk stripes; two sparrows hop and peck on the
+  sidewalk on dry days.
+- Redrawn: the striped wallpaper (soft bands with leafy sprigs), the sofa (tufted, piped cushions,
+  a knitted throw), the doghouse (planks, shingles, a dog peeking out, a bowl), the drum kit, the
+  gazebo (shingles, lace trim, roses) and the statue (a reader with a book, moss on the pedestal).
 
 ## Roadmap (suggested order)
 1. Starter room (done).
@@ -1950,6 +1969,8 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
        all live. Done (see "The park, together").
    Art pass (2026-12-18): cozy pixel art for the house, windows, roofs, some furniture; trees in the breeze,
        falling leaves, the rocking chair, breathing in bed, chimney smoke, a soft breeze. Done (see "Art pass").
+   Art pass 2 (2026-12-18): sharper pixels (Scale2x), finer eyes, 32 px icons, wood and stone floors, sidewalk
+       and sparrows, moving window clouds, sofa, wallpaper, doghouse, drums, gazebo, statue. Done (see "Art pass 2").
        Then: send it to ~20 friends.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
