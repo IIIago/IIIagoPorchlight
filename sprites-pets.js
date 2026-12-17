@@ -384,45 +384,120 @@ function shelterPenBox(i) {
   return { x: SHELTER_PEN.x0 + i * SHELTER_PEN.step, y: SHELTER_PEN.y, w: SHELTER_PEN.w, h: SHELTER_PEN.h };
 }
 
+// The Adoption Center inside (art pass 4, 2026-12-18: it was flat colored boxes next to detailed pets).
+// A cozy room: warm walls with a paw pattern and wood paneling, a plank floor, a braided rug,
+// a front desk with a bell, plants and toys. Each pen is a little home for its species: a dog nook,
+// a cat corner with a cat tree, a real aquarium, a leafy parrot perch, a bird cage with a swing.
+// (The perches stay at the same heights: the birds sit on them, pets.js.)
 function drawShelterPicture() {
-  return cachedPicture("shelter-inside", WORLD.width, WORLD.height, (p) => {
-    // The wall and a wooden floor
-    p.rect(0, 0, 640, 236, "#f6e3c2");
-    for (let x = 0; x < 640; x += 16) p.rect(x, 0, 8, 236, "#f2dcb6");        // wallpaper stripes
-    p.rect(0, 226, 640, 10, "#c98a5a");                                       // skirting board
-    p.rect(0, 236, 640, 164, "#d9a26a");
-    for (let y = 236; y < 400; y += 14) {
-      p.rect(0, y, 640, 1, "#c08a55");
-      for (let x = (y / 14) % 2 ? 0 : 40; x < 640; x += 80) p.rect(x, y, 1, 14, "#c08a55");
+  return cachedPicture("shelter-inside2", WORLD.width, WORLD.height, (p) => {
+    cbWall(p, 0, 0, 640, 236, "#f6e3c2", "stucco", 2);                        // the wall (sprites-city-buildings.js)
+    for (let y = 8; y < 196; y += 26) for (let x = 6 + ((y / 26) % 2) * 13; x < 640; x += 26) {   // a soft paw pattern
+      p.ellipse(x, y + 3, 2, 2, "#efd6ae"); for (const [dx, dy] of [[-3, -1], [-1, -3], [1, -3], [3, -1]]) p.px(x + dx, y + dy, "#efd6ae");
     }
-    p.rect(250, 330, 140, 70, "#e9c46a");                                     // a welcome rug
-    p.rect(256, 336, 128, 58, "#f4d58d");
-
-    // The five pens: what's inside matches the species
-    const insides = ["#cfe8b8", "#f4c6c6", "#7cc4e4", "#bfe3d0", "#d6dcf5"];
-    Object.keys(RULES.pets.species).forEach((species, i) => {
-      const box = shelterPenBox(i);
-      p.rect(box.x - 4, box.y - 4, box.w + 8, box.h + 4, "#9c5a3c");         // wooden frame
-      p.rect(box.x, box.y, box.w, box.h, insides[i]);
-      p.rect(box.x, box.y + box.h - 40, box.w, 40, shade(insides[i], -0.12)); // the pen's floor
-      if (species === "fish") {                                               // an aquarium
-        for (let y = box.y + 20; y < box.y + box.h - 40; y += 24) p.rect(box.x + 6, y, box.w - 12, 2, "#a8daf0");
-        for (let x = box.x + 10; x < box.x + box.w; x += 22) p.rect(x, box.y + box.h - 70, 2, 30, "#3fae4a");
-      }
-      if (species === "parrot" || species === "bird") {                       // perches
-        p.rect(box.x + 10, box.y + 70, box.w - 20, 4, "#8a5a33");
-        p.rect(box.x + 10, box.y + 120, box.w - 20, 4, "#8a5a33");
-      }
-      if (species === "bird") {                                               // cage bars
-        for (let x = box.x + 6; x < box.x + box.w; x += 10) p.rect(x, box.y, 1, box.h - 40, "#c8c8d0");
-      }
-      if (species === "dog" || species === "cat") {                           // a cushion
-        p.ellipse(box.x + box.w / 2, box.y + box.h - 18, 30, 8, species === "dog" ? "#c0604a" : "#9b5de5");
-      }
-      p.rect(box.x, box.y + box.h - 12, box.w, 12, "#f4f1ea");               // a low gate
-      for (let x = box.x + 4; x < box.x + box.w; x += 8) p.rect(x, box.y + box.h - 22, 3, 12, "#f4f1ea");
-      p.rect(box.x - 4, box.y - 30, box.w + 8, 24, "#c0604a");                // the sign board
-      p.rect(box.x - 4, box.y - 30, box.w + 8, 3, "#d9785f");
+    cbWall(p, 0, 196, 640, 40, "#b98a5a", "siding", 4);                       // wood paneling
+    for (let x = 0; x < 640; x += 32) p.rect(x, 196, 1, 40, "#8a5f3a");
+    p.rect(0, 194, 640, 3, "#d6a874"); p.rect(0, 232, 640, 4, "#7d5532");
+    const tones = ["#c08a55", "#cf9862", "#d9a26a", "#e2ad78"];               // the plank floor
+    p.field(0, 236, 640, 164, (x, y) => {
+      const row = Math.floor((y - 236) / 14), shift = (row % 3) * 37;
+      if ((y - 236) % 14 === 0 || (x + shift) % 96 === 0) return "#a8743f";
+      const plank = Math.floor((x + shift) / 96) + row * 7;
+      let t = 1 + Math.floor(hash(plank * 3.7) * 2.6);
+      if (hash(x * 0.37 + y * 5.1) > 0.93) t -= 1;                           // grain
+      return tones[Math.max(0, Math.min(3, t))];
     });
+    p.rect(0, 236, 640, 3, "rgba(60, 30, 10, 0.25)");
+    for (const [rx, ry, colors] of [[320, 372, ["#e9c46a", "#f4a261", "#e76f51", "#f4d58d"]]]) {   // a braided rug
+      colors.forEach((c, k) => p.ellipse(rx, ry, 84 - k * 16, 26 - k * 5, c));
+      for (let a = 0; a < 40; a++) p.px(rx + Math.round(Math.cos(a / 40 * Math.PI * 2) * 76), ry + Math.round(Math.sin(a / 40 * Math.PI * 2) * 23), "#c98a3a");
+    }
+
+    const insides = { dog: "#cfe8b8", cat: "#f4c6c6", fish: "#7cc4e4", parrot: "#bfe3d0", bird: "#d6dcf5" };
+    Object.keys(RULES.pets.species).forEach((species, i) => {
+      const b = shelterPenBox(i), inside = insides[species] || "#e8e0d0", floorY = b.y + b.h - 40;
+      p.rect(b.x + 4, b.y + b.h, b.w + 4, 6, "rgba(60, 30, 10, 0.22)");      // its shadow on the floor
+      if (species === "fish") {                                               // AN AQUARIUM
+        for (let y = b.y; y < b.y + b.h; y++) p.rect(b.x, y, b.w, 1, mixColor("#9fdcf4", "#3f88c5", (y - b.y) / b.h));
+        p.field(b.x, b.y + b.h - 40, b.w, 40, (x, y) => (hash(x * 2.1 + y * 3.3) > 0.8 ? "#d9c08a" : hash(x + y * 7) > 0.9 ? "#b89a6a" : "#ead3a0"));   // sand
+        for (const [px, c] of [[12, "#9aa1ac"], [40, "#c99a62"], [80, "#8d99ae"]]) p.ellipse(b.x + px, b.y + b.h - 34, 5, 3, c);
+        for (let k = 0; k < 5; k++) {                                         // seaweed
+          const sx = b.x + 8 + k * 22, h = 34 + Math.floor(hash(k + i) * 30);
+          for (let y = 0; y < h; y++) p.rect(sx + Math.round(Math.sin(y / 5 + k) * 2), b.y + b.h - 38 - y, 2, 1, y % 6 < 3 ? "#3fae4a" : "#2f8f3a");
+        }
+        const cx = b.x + b.w - 30;                                            // a little castle
+        p.rect(cx, b.y + b.h - 58, 20, 22, "#c9a26f"); p.rect(cx + 7, b.y + b.h - 50, 6, 14, "#5c3d24");
+        for (let k = 0; k < 20; k += 6) p.rect(cx + k, b.y + b.h - 62, 3, 4, "#c9a26f");
+        for (let k = 0; k < 10; k++) p.ellipse(b.x + 20 + (k % 2) * 4, b.y + b.h - 50 - k * 12, 2, 2, "#d8f1ff");   // bubbles
+        for (let y = 0; y < b.h - 40; y++) if (y % 40 < 22) p.px(b.x + 8 + Math.round(y * 0.3), b.y + y, "rgba(255, 255, 255, 0.35)");   // the glass shine
+        p.rect(b.x, b.y, b.w, 6, "#e6f6fd");
+      } else {
+        cbWall(p, b.x, b.y, b.w, b.h - 40, inside, species === "dog" ? "siding" : "stucco", i);
+        p.rect(b.x, b.y, b.w, 6, "rgba(40, 20, 10, 0.2)");
+        p.field(b.x, floorY, b.w, 40, (x, y) => (hash(x * 3.1 + y * 1.7) > 0.85 ? shade(inside, -0.25) : (y - floorY) % 8 === 0 ? shade(inside, -0.2) : shade(inside, -0.12)));
+      }
+      if (species === "dog") {                                                // a dog nook: a bone picture, a bed, a bowl, a rope toy
+        cbBoard(p, b.x + 34, b.y + 30, 40, 28, "#fff4dc", "#8a5a33");
+        p.rect(b.x + 44, b.y + 42, 20, 4, "#e8dcc4"); for (const [dx, dy] of [[42, 40], [42, 45], [63, 40], [63, 45]]) p.ellipse(b.x + dx, b.y + dy, 3, 2, "#e8dcc4");
+        p.ellipse(b.x + 54, b.y + b.h - 18, 34, 10, "#a04a32"); p.ellipse(b.x + 54, b.y + b.h - 19, 28, 7, "#c0604a"); p.ellipse(b.x + 50, b.y + b.h - 20, 14, 3, "#d97a62");
+        p.ellipse(b.x + 92, b.y + b.h - 10, 7, 3, "#5fa8d3"); p.ellipse(b.x + 92, b.y + b.h - 11, 5, 2, "#c98a4a");
+        p.rect(b.x + 6, b.y + b.h - 10, 12, 3, "#e9c46a"); p.ellipse(b.x + 6, b.y + b.h - 9, 2, 2, "#e63946"); p.ellipse(b.x + 18, b.y + b.h - 9, 2, 2, "#e63946");
+      } else if (species === "cat") {                                         // a cat corner: a window, a cat tree, a yarn ball
+        cbWindow(p, b.x + 40, b.y + 24, 30, 26, { frame: "#ffffff", curtain: "#f4a0c0" });
+        const tx = b.x + 10;
+        p.rect(tx + 6, b.y + 70, 6, b.h - 110, "#d6b98c"); for (let y = b.y + 72; y < floorY; y += 3) p.rect(tx + 6, y, 6, 1, "#b8986a");   // rope post
+        for (const [py, pw] of [[b.y + 66, 22], [b.y + 110, 18]]) { p.rect(tx, py, pw, 6, "#9b5de5"); p.rect(tx, py, pw, 2, "#b98af0"); }
+        p.ellipse(b.x + 54, b.y + b.h - 18, 30, 8, "#7b3fc4"); p.ellipse(b.x + 54, b.y + b.h - 19, 25, 6, "#9b5de5");
+        p.ellipse(b.x + 90, b.y + b.h - 10, 5, 5, "#ff8fab"); p.px(b.x + 88, b.y + b.h - 13, "#ffc2d1");
+        for (let k = 0; k < 10; k++) p.px(b.x + 95 + k, b.y + b.h - 8 + Math.round(Math.sin(k) * 1), "#ff8fab");
+      } else if (species === "parrot") {                                       // leafy plants and branch perches
+        for (const [lx, side] of [[b.x + 5, 1], [b.x + b.w - 6, -1]]) {          // a vine down each side
+          for (let y = b.y + 8; y < b.y + b.h - 44; y++) p.px(lx + Math.round(Math.sin(y / 9) * 2), y, "#3f6b2a");
+          for (let k = 0; k < 14; k++) {
+            const ly = b.y + 14 + k * 10, lx2 = lx + Math.round(Math.sin(ly / 9) * 2) + (k % 2 ? side * 4 : -side * 1);
+            for (let j = 0; j < 5; j++) p.rect(lx2 + side * j, ly - Math.round(Math.sin(j / 4 * Math.PI) * 2), 1, 2 + (j > 0 && j < 4 ? 1 : 0), k % 3 ? "#4f9a4a" : "#3f8a3a");
+            p.px(lx2 + side, ly, "#8fd88a");
+          }
+        }
+      } else if (species === "bird") {                                        // a cage with thin bars, a ring swing and a nest
+        p.ellipse(b.x + 30, b.y + b.h - 44, 12, 5, "#8a5a33"); p.ellipse(b.x + 30, b.y + b.h - 46, 9, 3, "#c99a62");
+        p.ellipse(b.x + 82, b.y + 36, 8, 10, "#9aa1ac"); p.ellipse(b.x + 82, b.y + 36, 7, 9, inside); p.rect(b.x + 82, b.y, 1, 26, "#9aa1ac");
+      }
+      if (species === "parrot" || species === "bird") {                       // perches (same heights as before)
+        for (const py of [b.y + 70, b.y + 120]) {
+          p.rect(b.x + 10, py, b.w - 20, 4, "#8a5a33"); p.rect(b.x + 10, py, b.w - 20, 1, "#b07a45");
+          for (let x = b.x + 14; x < b.x + b.w - 10; x += 13) p.px(x, py + 2, "#6b4226");
+          p.ellipse(b.x + b.w - 24, py - 1, 5, 2, "#e8dcc4"); for (let k = 0; k < 4; k++) p.px(b.x + b.w - 27 + k * 2, py - 2, "#c9a26f");   // seeds
+        }
+      }
+      if (species === "bird") for (let x = b.x + 6; x < b.x + b.w; x += 8) { p.rect(x, b.y, 1, b.h - 40, "#c8c8d0"); p.px(x, b.y + 6, "#e6e6ec"); }
+      p.rect(b.x, b.y + b.h - 12, b.w, 12, "#fbf8f2");                        // a low picket gate
+      for (let x = b.x + 4; x < b.x + b.w; x += 8) { p.rect(x, b.y + b.h - 24, 4, 14, "#fbf8f2"); p.px(x + 1, b.y + b.h - 25, "#fbf8f2"); p.rect(x + 3, b.y + b.h - 24, 1, 14, "#d8d2c6"); }
+      p.rect(b.x, b.y + b.h - 12, b.w, 1, "#ffffff"); p.rect(b.x, b.y + b.h - 2, b.w, 2, "#d8d2c6");
+      p.rect(b.x + b.w / 2 - 2, b.y + b.h - 9, 4, 3, "#c9a26f");               // the latch
+      p.rect(b.x - 5, b.y - 4, 5, b.h + 4, "#9c5a3c"); p.rect(b.x - 5, b.y - 4, 2, b.h + 4, "#b8764f");   // the wooden frame
+      p.rect(b.x + b.w, b.y - 4, 5, b.h + 4, "#9c5a3c"); p.rect(b.x + b.w + 3, b.y - 4, 2, b.h + 4, "#7d4029");
+      p.rect(b.x - 5, b.y - 6, b.w + 10, 6, "#b8764f"); p.rect(b.x - 5, b.y - 6, b.w + 10, 1, "#d6946a");
+      cbBoard(p, b.x - 4, b.y - 30, b.w + 8, 24, "#c0604a", "#8a3f2a");         // the sign board (its name is text on top)
+      p.rect(b.x + 6, b.y - 6, 2, 2, "#6b6b75"); p.rect(b.x + b.w - 8, b.y - 6, 2, 2, "#6b6b75");
+    });
+
+    // The room's things: a front desk with a bell, plants, a toy basket, a bulletin board of adopted pets
+    p.ellipse(560, 384, 52, 5, "rgba(60, 30, 10, 0.25)");
+    cbWall(p, 506, 318, 108, 62, "#a8723f", "siding", 9); p.rect(500, 312, 120, 7, "#7d5532"); p.rect(500, 312, 120, 2, "#b07a45");
+    p.rect(540, 326, 40, 20, "#fff4dc"); p.ellipse(556, 332, 4, 3, "#c0604a"); for (const [dx, dy] of [[-5, -3], [-2, -6], [2, -6], [5, -3]]) p.rect(556 + dx - 1, 332 + dy, 2, 2, "#c0604a");
+    p.ellipse(596, 310, 6, 3, "#e2a62f"); p.ellipse(596, 308, 4, 3, "#f2c14e"); p.px(596, 304, "#e2a62f");   // the bell
+    p.rect(520, 300, 14, 12, "#5fa8d3"); p.rect(520, 300, 14, 2, "#9fd4f0");                                // a mug of pens
+    for (const [px, py] of [[16, 306], [486, 310]]) {                          // potted plants
+      p.ellipse(px + 8, py + 30, 12, 3, "rgba(60, 30, 10, 0.25)");
+      p.rect(px, py + 14, 16, 16, "#c0604a"); p.rect(px - 2, py + 12, 20, 4, "#d97a62");
+      drawBush(p, px + 8, py + 14, 10, "summer", px);
+    }
+    p.ellipse(90, 384, 28, 4, "rgba(60, 30, 10, 0.25)");                      // a toy basket
+    for (let y = 356; y < 382; y++) p.rect(66 + Math.floor((y - 356) / 8), y, 48 - Math.floor((y - 356) / 4), 1, y % 3 === 0 ? "#a0703f" : "#c99a5c");
+    p.ellipse(78, 354, 6, 6, "#e63946"); p.ellipse(96, 352, 5, 5, "#52b788"); p.rect(84, 346, 4, 10, "#ffd93d"); p.ellipse(104, 356, 4, 4, "#5fa8d3");
+    p.ellipse(214, 388, 24, 4, "rgba(60, 30, 10, 0.2)");                      // a water bowl and a ball on the floor
+    p.ellipse(204, 384, 9, 4, "#3d7be0"); p.ellipse(204, 383, 7, 2, "#9fd4f0");
+    p.ellipse(232, 386, 4, 4, "#ffd93d"); p.px(231, 384, "#fff3b0");
   });
 }

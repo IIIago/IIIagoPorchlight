@@ -27,16 +27,19 @@ function tripImage(url) {
 }
 
 // Draws a picture with its top-left corner at x, y. flip = mirrored (facing left).
-function drawPic(ctx, url, x, y, flip) {
+// fine = how many times more detailed the picture is (the character and pets are drawn at 2×:
+// they are shown at their normal size, and the scaled canvas keeps their fine pixels).
+function drawPic(ctx, url, x, y, flip, fine = 1) {
   const img = tripImage(url);
   if (!img.complete || !img.naturalWidth) return;   // still loading: skip this frame
-  x = Math.round(x);
-  y = Math.round(y);
-  if (!flip) return ctx.drawImage(img, x, y);
+  const w = img.naturalWidth / fine, h = img.naturalHeight / fine;
+  x = Math.round(x * TRIP_K) / TRIP_K;
+  y = Math.round(y * TRIP_K) / TRIP_K;
+  if (!flip) return ctx.drawImage(img, x, y, w, h);
   ctx.save();
-  ctx.translate(x + img.naturalWidth, y);
+  ctx.translate(x + w, y);
   ctx.scale(-1, 1);
-  ctx.drawImage(img, 0, 0);
+  ctx.drawImage(img, 0, 0, w, h);
   ctx.restore();
 }
 
@@ -47,9 +50,12 @@ function box(ctx, x, y, w, h, color) {
 }
 
 // A straight line of pixels from (x1, y1) to (x2, y2): a fishing rod, a line...
-function pixelLine(ctx, x1, y1, x2, y2, color) {
-  const steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
-  for (let i = 0; i <= steps; i++) box(ctx, x1 + ((x2 - x1) * i) / steps, y1 + ((y2 - y1) * i) / steps, 1, 1, color);
+// thin = one FINE pixel wide (a fishing line), on the double-detail canvas
+function pixelLine(ctx, x1, y1, x2, y2, color, thin = false) {
+  const d = thin ? 1 / TRIP_K : 1;
+  const steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) / d;
+  ctx.fillStyle = color;
+  for (let i = 0; i <= steps; i++) ctx.fillRect(Math.round((x1 + ((x2 - x1) * i) / steps) / d) * d, Math.round((y1 + ((y2 - y1) * i) / steps) / d) * d, d, d);
 }
 
 // From a to b: k = 0 -> a, k = 1 -> b
@@ -59,7 +65,8 @@ const lerp = (a, b, k) => a + (b - a) * k;
 // The sprite is 32 × 48; the hand is around (x + 19, feetY - 18).
 function drawMe(ctx, x, feetY, pose = "stand", dir = "side", flip = false) {
   const blinking = Date.now() % 3200 < 140;
-  drawPic(ctx, getCharacterPicture(dir, pose, blinking), x, feetY - 48, flip);
+  const url = getCharacterPicture(dir, pose, blinking);
+  drawPic(ctx, url, x, feetY - 48, flip, (tripImage(url).naturalWidth || 32) / 32);   // (64 × 96 since the sharper pixels: shown at 32 × 48)
 }
 
 // Walking = switching pictures, like in the room (character.js)
@@ -73,20 +80,21 @@ function drawTripPet(ctx, t, pet, xMin, xMax, feetY) {
   if (!pet) return;
   const url = petImage(pet);   // pets.js
   const img = tripImage(url);
-  const h = img.naturalHeight || 20;
-  const w = img.naturalWidth || 20;
+  const fine = typeof PET_FINE === "number" ? PET_FINE : 1;   // sprites-pets.js: pets are drawn at double detail
+  const h = (img.naturalHeight || 40) / fine;
+  const w = (img.naturalWidth || 40) / fine;
 
   if (pet.species === "parrot" || pet.species === "bird") {
     const k = (t % 9000) / 9000;
     const there = k < 0.5 ? k * 2 : 2 - k * 2;         // 0 -> 1 -> 0
     const flap = Math.floor(t / 200) % 2;
-    drawPic(ctx, url, lerp(10, TRIP_W - 30, there), 14 + Math.sin(t / 400) * 6 + flap, k >= 0.5);
+    drawPic(ctx, url, lerp(10, TRIP_W - 30, there), 14 + Math.sin(t / 400) * 6 + flap, k >= 0.5, fine);
     return;
   }
   if (pet.species === "cat") {
     const k = (t % 5000) / 5000;
     const jump = k > 0.8 ? Math.sin(((k - 0.8) / 0.2) * Math.PI) * 8 : 0;   // a little pounce
-    drawPic(ctx, url, xMin + (k > 0.8 ? (k - 0.8) * 40 : 0), feetY - h - jump, false);
+    drawPic(ctx, url, xMin + (k > 0.8 ? (k - 0.8) * 40 : 0), feetY - h - jump, false, fine);
     return;
   }
   // dog (and anything else): trot, sometimes stop to sniff
@@ -94,7 +102,7 @@ function drawTripPet(ctx, t, pet, xMin, xMax, feetY) {
   const there = k < 0.5 ? k * 2 : 2 - k * 2;
   const sniffing = (there > 0.45 && there < 0.55);
   const bob = sniffing ? 1 : Math.floor(t / 150) % 2;
-  drawPic(ctx, url, lerp(xMin, xMax - w, there), feetY - h + bob, k >= 0.5);
+  drawPic(ctx, url, lerp(xMin, xMax - w, there), feetY - h + bob, k >= 0.5, fine);
 }
 
 // ---------------------------------------------------------
@@ -125,48 +133,65 @@ function walkAndCollect(ctx, t, xs, thingY, feetY, drawThing) {
 }
 
 // ---------------------------------------------------------
-// The places. Each one has a background (drawn once, then cached)
-// and a draw(ctx, t, progress, pet) for what moves.
+// The places. Each one has a background (drawn once, then cached) and a draw(ctx, t, progress, pet)
+// for what moves. ART PASS 4 (2026-12-18): the backgrounds are drawn at DOUBLE detail
+// (TRIP_K = 2: a 384 × 192 picture) with the map kit's grass, trees and textures, like the rest of
+// the game. The moving parts still use the scene's 192 × 96 coordinates (the canvas is scaled).
 // ---------------------------------------------------------
+const TRIP_K = 2;
 
-// A sky with a lighter band, shared by most places
-function drawSky(p, color, light) {
-  p.rect(0, 0, TRIP_W, TRIP_H, color);
-  p.rect(0, 16, TRIP_W, 10, light);
+// A soft sky (lighter near the horizon) with a few clouds, at double detail
+function drawSky(p, top, bottom, clouds = true) {
+  for (let y = 0; y < 192; y += 4) p.rect(0, y, 384, 4, mixColor(top, bottom, Math.min(1, y / 130)));
+  if (clouds) for (const [cx, cy, s] of [[70, 30, 1], [250, 18, 0.7]]) {
+    p.ellipse(cx, cy, Math.round(26 * s), Math.round(7 * s), "#ffffff");
+    p.ellipse(cx + Math.round(12 * s), cy - Math.round(5 * s), Math.round(13 * s), Math.round(7 * s), "#ffffff");
+    p.rect(cx - Math.round(24 * s), cy + Math.round(5 * s), Math.round(48 * s), 2, "#e3eef4");
+  }
+}
+// Dirt with grain (the lumber yard, the scrapyard)
+function tripDirt(p, y, h, tones, seed) {
+  p.field(0, y, 384, h, (x, yy) => tones[Math.max(0, Math.min(tones.length - 1, Math.floor(1 + (valueNoise(x, yy, 14, seed) - 0.5) * 1.8 + (BAYER4[yy & 3][x & 3] / 16 - 0.5) * 0.8 + (hash(x * 3.1 + yy * 7.7) > 0.92 ? 1 : 0))))]);
 }
 
 const TRIP_SCENES = {
   // LUMBER YARD: chopping a log on a stump, the planks pile up
   woodworking: {
     background(p) {
-      drawSky(p, "#a9dcef", "#c4e8f5");
-      for (let i = 0; i < 13; i++) {   // the forest behind
-        const x = i * 16 + Math.round(hash(i) * 6);
-        p.ellipse(x, 50, 10, 16 + Math.round(hash(i + 5) * 5), "#4f8a3c");
-        p.ellipse(x - 2, 46, 5, 8, "#5f9e48");
+      drawSky(p, "#8fd0f0", "#d4eef8");
+      for (let i = 0; i < 18; i++) mapPine(p, 6 + i * 22 + Math.round(hash(i) * 8), 118, 34 + Math.floor(hash(i + 3) * 14), i % 2 ? "#3f7a3a" : "#4b8a44");   // the forest
+      for (let i = 0; i < 12; i++) mapTree(p, 14 + i * 34, 126, 14 + Math.floor(hash(i + 9) * 4), i % 2 ? "#4f8a3c" : "#5c9a46", false, i);
+      mapGrass(p, 0, 122, 384, 28, "#7fae4a", 3);
+      cbHouseWall(p, 302, 72, 70, 50, "#9a6b3f", "siding", "#5c3d24");          // the sawmill shed
+      drawRoof(p, 337, 52, 73, 10, 40, "#6d6d73");
+      p.rect(326, 90, 22, 32, "#3a2a20"); p.rect(326, 90, 22, 2, "#2b1d14");
+      for (let k = 0; k < 4; k++) p.rect(330 + k * 4, 108 - k * 3, 14, 2, "#d9b07a");   // planks inside
+      tripDirt(p, 148, 44, ["#8f6a3f", "#a7804f", "#b8915e"], 4);
+      for (let i = 0; i < 60; i++) p.rect(Math.floor(hash(i + 50) * 384), 150 + Math.floor(hash(i + 90) * 40), 2, 1, hash(i) > 0.5 ? "#e0b878" : "#c99a5c");   // wood chips
+      for (let row = 0; row < 3; row++) for (let i = 0; i < 4 - row; i++) {   // the log pile on the left
+        const cx = 20 + i * 20 + row * 10, cy = 160 - row * 18;
+        p.ellipse(cx + 1, cy + 1, 10, 10, "#5c3d24");
+        p.ellipse(cx, cy, 10, 10, "#8a5a33");
+        p.ellipse(cx, cy, 8, 8, "#e2bd85"); p.ellipse(cx, cy, 5, 5, "#c99a5c"); p.ellipse(cx, cy, 2, 2, "#a87a48");
+        p.px(cx - 4, cy - 5, "#f4d8a8");
       }
-      p.rect(0, 62, TRIP_W, 34, "#7fae4a");
-      p.rect(0, 74, TRIP_W, 22, "#a7804f");
-      for (let i = 0; i < 40; i++) p.px(Math.floor(hash(i + 50) * TRIP_W), 75 + Math.floor(hash(i + 90) * 20), "#8f6a3f");
-      for (let row = 0; row < 3; row++) {   // the log pile on the left
-        for (let i = 0; i < 4 - row; i++) {
-          const cx = 10 + i * 10 + row * 5, cy = 80 - row * 9;
-          p.ellipse(cx, cy, 5, 5, "#c99a5c");
-          p.ellipse(cx, cy, 2, 2, "#8a5a33");
-        }
-      }
-      p.rect(112, 74, 22, 12, "#7a4a26");   // the stump
-      p.ellipse(123, 74, 11, 3, "#c99a5c");
-      p.ellipse(123, 74, 5, 1, "#a87a48");
+      p.ellipse(250, 174, 26, 4, "rgba(40, 25, 10, 0.3)");                     // the stump
+      p.rect(224, 148, 44, 24, "#7a4a26");
+      for (let x = 226; x < 268; x += 5) p.rect(x, 150, 1, 22, "#5c3418");
+      p.rect(224, 148, 4, 24, "#9a6a3e");
+      p.rect(218, 170, 8, 3, "#7a4a26"); p.rect(264, 170, 9, 3, "#7a4a26");
+      p.ellipse(246, 148, 22, 6, "#d9b07a"); p.ellipse(246, 148, 16, 4, "#c99a5c"); p.ellipse(246, 148, 9, 2, "#b5854f"); p.ellipse(246, 148, 3, 1, "#9a6b3f");
     },
     draw(ctx, t, progress, pet) {
       const x = 84, feetY = 86, hand = [x + 19, feetY - 18];
       box(ctx, 117, 60, 12, 14, "#b07a45");   // the log on the stump
       box(ctx, 117, 60, 12, 2, "#d9b07a");
+      box(ctx, 117, 60, 2, 14, "#c99a62");
       // The plank pile grows while you work
       const planks = 1 + Math.floor(progress * 6);
       for (let i = 0; i < planks; i++) {
         box(ctx, 150 + (i % 2) * 3, 83 - i * 4, 30, 3, "#d9a865");
+        box(ctx, 150 + (i % 2) * 3, 83 - i * 4, 30, 1, "#f0c98a");
         box(ctx, 150 + (i % 2) * 3, 86 - i * 4, 30, 1, "#a0703f");
       }
       drawTripPet(ctx, t, pet, 30, 110, 94);
@@ -194,23 +219,35 @@ const TRIP_SCENES = {
   // SCRAPYARD: walking around picking up cans, into the recycling bin
   recycling: {
     background(p) {
-      drawSky(p, "#cfd6d8", "#dde3e4");
-      for (let x = 2; x < TRIP_W; x += 12) p.rect(x, 38, 2, 26, "#8c8577");   // the fence
-      p.rect(0, 44, TRIP_W, 1, "#a19a8b");
-      p.rect(0, 54, TRIP_W, 1, "#a19a8b");
-      p.ellipse(30, 66, 32, 18, "#7d7d7d");    // scrap piles
-      p.ellipse(160, 64, 28, 16, "#6f6a60");
-      for (let i = 0; i < 18; i++) {
-        const colors = ["#c0604a", "#3d7dd1", "#e8c547", "#9aa3ad"];
-        p.rect(8 + Math.floor(hash(i) * 50) + (i % 2) * 120, 54 + Math.floor(hash(i + 3) * 10), 3, 2, colors[i % 4]);
-      }
-      p.ellipse(100, 62, 8, 6, "#333");        // an old tire
-      p.ellipse(100, 62, 3, 2, "#cfd6d8");
-      p.rect(0, 66, TRIP_W, 30, "#a39274");
-      for (let i = 0; i < 40; i++) p.px(Math.floor(hash(i + 7) * TRIP_W), 68 + Math.floor(hash(i + 70) * 26), "#8c7c60");
-      p.rect(170, 64, 16, 22, "#3d7dd1");      // the recycling bin
-      p.rect(168, 62, 20, 3, "#2a5f9e");
-      p.rect(175, 70, 6, 6, "#f4f1ea");
+      drawSky(p, "#b8c6cf", "#e6ecee");
+      p.rect(196, 30, 6, 100, "#d9a23a"); p.rect(196, 30, 2, 100, "#f2c45a");     // a crane with a magnet
+      p.rect(140, 28, 110, 6, "#d9a23a"); p.rect(140, 28, 110, 2, "#f2c45a");
+      for (let x = 142; x < 248; x += 8) for (let k = 0; k < 4; k++) p.px(x + k, 29 + k, "#a8781f");
+      p.rect(150, 34, 1, 34, "#55555d"); p.ellipse(150, 72, 9, 4, "#55555d"); p.rect(141, 70, 18, 3, "#3d3d45");
+      p.rect(186, 112, 26, 18, "#d9a23a"); p.rect(190, 116, 12, 7, "#a9d9ee");
+      for (let x = 0; x < 384; x++) for (let y = 78; y < 128; y++) if ((x + y) % 6 === 0 || (x - y + 600) % 6 === 0) p.px(x, y, "#9aa0a6");   // the chain-link fence
+      for (let x = 4; x < 384; x += 24) { p.rect(x, 72, 3, 56, "#6d7279"); p.px(x, 72, "#b8bec8"); }
+      for (let x = 0; x < 384; x += 3) { p.px(x, 74, "#c9ced4"); p.px(x + 1, 75, "#7d838d"); }
+      const pile = (cx, cy, rx, ry, seed) => {                                  // a scrap pile with colored bits
+        p.ellipse(cx, cy, rx, ry, "#6f6a60");
+        p.field(cx - rx, cy - ry, rx * 2, ry, (x, y) => {
+          const dx = (x - cx) / rx, dy = (y - cy) / ry;
+          if (dx * dx + dy * dy > 1) return null;
+          const n = hash(Math.floor((x + (Math.floor(y / 5) % 2) * 4) / 8) * 3.1 + Math.floor(y / 5) * 7.3 + seed);   // chunks of scrap
+          return n > 0.85 ? ["#c0604a", "#3d7dd1", "#e8c547", "#c9ced4"][Math.floor(n * 40) % 4] : n > 0.5 ? "#8a857a" : n > 0.2 ? "#7d786d" : "#5f5a50";
+        });
+        p.ellipse(cx - rx / 3, cy - ry * 0.7, rx / 3, ry / 5, "rgba(255, 255, 255, 0.18)");
+      };
+      pile(60, 134, 64, 36, 1); pile(320, 130, 56, 32, 2);
+      p.rect(34, 104, 18, 20, "#e9e6df"); p.ellipse(43, 114, 6, 6, "#9aa1ac"); p.ellipse(43, 114, 4, 4, "#5c6678");   // an old washing machine
+      tripDirt(p, 132, 60, ["#8c7c60", "#a39274", "#b4a384"], 7);
+      p.ellipse(200, 126, 16, 12, "#26262b"); p.ellipse(200, 125, 14, 10, "#3a3a42"); p.ellipse(200, 125, 6, 4, "#a39274");   // an old tire
+      for (let a = 0; a < 12; a++) p.px(200 + Math.round(Math.cos(a / 2) * 12), 125 + Math.round(Math.sin(a / 2) * 9), "#55555d");
+      p.ellipse(358, 174, 20, 3, "rgba(30, 25, 15, 0.3)");                       // the recycling bin
+      p.rect(340, 128, 32, 44, "#3d7dd1"); p.rect(340, 128, 3, 44, "#6a9ee6"); p.rect(368, 128, 4, 44, "#2a5f9e");
+      p.rect(336, 122, 40, 7, "#2a5f9e"); p.rect(336, 122, 40, 2, "#5b86d6");
+      for (let i = 0; i < 3; i++) { const a = i * 2.1; p.rect(354 + Math.round(Math.cos(a) * 6) - 2, 148 + Math.round(Math.sin(a) * 6) - 2, 5, 3, "#f4f1ea"); }   // the recycle sign
+      p.ellipse(344, 172, 3, 3, "#26262b"); p.ellipse(368, 172, 3, 3, "#26262b");
     },
     draw(ctx, t, progress, pet) {
       drawTripPet(ctx, t, pet, 10, 160, 94);
@@ -218,6 +255,7 @@ const TRIP_SCENES = {
       walkAndCollect(ctx, t, [56, 100, 140], 84, 88, (ctx, x, y, i) => {
         box(ctx, x, y, 5, 4, cans[i]);       // a squashed can
         box(ctx, x, y, 5, 1, "#dfe5ea");
+        box(ctx, x + 4, y + 1, 1, 3, shade(cans[i], -0.3));
       });
     },
   },
@@ -225,24 +263,35 @@ const TRIP_SCENES = {
   // PIER: fishing! The bobber dips, a fish jumps into the bucket
   fishing: {
     background(p) {
-      drawSky(p, "#a9dcef", "#c4e8f5");
-      p.ellipse(168, 14, 8, 8, "#ffe08a");                // the sun
-      p.rect(0, 48, TRIP_W, 48, "#3f86c9");               // the sea
-      p.rect(0, 48, TRIP_W, 2, "#7cb7e6");
-      p.rect(140, 42, 16, 4, "#f4f1ea");                  // a little boat far away
-      p.rect(147, 34, 1, 8, "#6b3f1f");
-      p.rect(148, 35, 5, 5, "#e63946");
-      p.rect(0, 66, 82, 6, "#a0703f");                    // the pier
-      for (let x = 0; x < 82; x += 8) p.rect(x, 66, 1, 6, "#7a5230");
-      for (const x of [6, 40, 74]) p.rect(x, 72, 4, 24, "#6b4a2a");
-      p.rect(64, 58, 12, 8, "#9aa3ad");                   // the bucket
-      p.rect(64, 58, 12, 2, "#c4ccd3");
+      drawSky(p, "#7cc4ee", "#d8f0fa");
+      p.ellipse(336, 28, 20, 20, "#fff3b0"); p.ellipse(336, 28, 15, 15, "#ffd93d"); p.ellipse(331, 23, 5, 5, "#fff8d6");   // the sun
+      p.ellipse(60, 98, 70, 12, "#7fa88a"); p.ellipse(40, 96, 40, 9, "#8fb89a");   // a far island with a lighthouse
+      p.rect(66, 70, 8, 22, "#f4f1ea"); for (const y of [74, 82]) p.rect(66, y, 8, 3, "#e63946");
+      p.rect(64, 66, 12, 4, "#3d3d45"); p.rect(67, 62, 6, 4, "#ffe08a");
+      for (let y = 96; y < 192; y++) p.rect(0, y, 384, 1, mixColor("#8ccdf0", "#2f74b8", (y - 96) / 96));   // the sea
+      p.rect(0, 96, 384, 1, "#e6f6fd");
+      for (let i = 0; i < 50; i++) p.rect(Math.floor(hash(i * 3.3) * 380), 100 + Math.floor(hash(i * 5.1) * 30), 3 + Math.floor(hash(i) * 4), 1, "#d8f0fa");   // sparkles far away
+      p.rect(280, 84, 32, 8, "#f4f1ea"); p.rect(280, 90, 32, 2, "#c0392b");        // a sailboat
+      p.rect(294, 56, 2, 28, "#6b3f1f");
+      for (let i = 0; i < 24; i++) p.rect(296, 58 + i, Math.round(i * 0.7), 1, "#ffffff");
+      for (let i = 0; i < 18; i++) p.rect(293 - Math.round(i * 0.5), 64 + i, Math.round(i * 0.5), 1, "#ffd93d");
+      for (const x of [12, 80, 148]) {                                         // the pier's posts
+        p.rect(x, 144, 8, 48, "#5c3d24"); p.rect(x, 144, 2, 48, "#7a5230");
+        p.rect(x, 168, 8, 24, "rgba(20, 60, 110, 0.45)");
+        p.rect(x - 4, 166, 16, 1, "#d8f0fa");
+      }
+      p.field(0, 132, 164, 12, (x, y) => (x % 16 === 15 ? "#6b4a2a" : y === 132 ? "#c99a62" : hash(Math.floor(x / 16) * 3.7 + y * 0.3) > 0.7 ? "#a0703f" : "#b07d48"));   // the boards
+      for (let x = 4; x < 164; x += 16) { p.px(x, 134, "#6b6b75"); p.px(x + 8, 141, "#6b6b75"); }
+      p.rect(0, 144, 164, 3, "#6b4a2a");
+      p.rect(130, 118, 20, 14, "#9aa3ad"); p.rect(130, 118, 3, 14, "#c4ccd3"); p.rect(128, 116, 24, 3, "#c4ccd3");   // the bucket
+      p.rect(132, 119, 16, 2, "#5f9fc8");
+      for (let i = 0; i < 20; i++) p.px(130 + i, 114 - Math.round(Math.sin(i / 19 * Math.PI) * 6), "#6b6b75");
     },
     draw(ctx, t, progress, pet) {
       // Little waves moving on the water
       for (let i = 0; i < 14; i++) {
         const x = ((i * 29 + t / 50) % (TRIP_W + 12)) - 6;
-        box(ctx, x, 54 + (i % 5) * 9, 6, 1, "#8cc4ef");
+        box(ctx, x, 54 + (i % 5) * 9, 6, 1, "#a8d8f4");
       }
       // Fish in the bucket (more as the trip goes on)
       for (let i = 0; i < Math.floor(progress * 4); i++) box(ctx, 66 + i * 2, 56 - (i % 2), 2, 3, "#f0a040");
@@ -256,7 +305,7 @@ const TRIP_SCENES = {
       const phase = t % 6000;
       const bob = phase > 4000 && phase < 4500 ? 4 : Math.round(Math.sin(t / 300));
       const bobber = [118, 62 + bob];
-      pixelLine(ctx, tip[0], tip[1], bobber[0], bobber[1], "#eef3f6");  // the line
+      pixelLine(ctx, tip[0], tip[1], bobber[0], bobber[1], "#eef3f6", true);  // the line
       box(ctx, bobber[0] - 1, bobber[1] - 2, 3, 2, "#e63946");
       box(ctx, bobber[0] - 1, bobber[1], 3, 1, "#f4f1ea");
 
@@ -264,6 +313,7 @@ const TRIP_SCENES = {
         const k = (phase - 4500) / 1200;
         const fx = lerp(118, 70, k), fy = 62 - Math.sin(k * Math.PI) * 34;
         box(ctx, fx - 3, fy - 1, 6, 3, "#f0a040");
+        box(ctx, fx - 3, fy - 1, 6, 1, "#ffc878");
         box(ctx, fx + 3 - (Math.floor(t / 100) % 2), fy - 2, 2, 5, "#e07a20");   // the wiggling tail
         if (k < 0.2) for (let i = 0; i < 4; i++) box(ctx, 114 + i * 3, 60 - k * 30 - (i % 2) * 3, 1, 2, "#cfe8f6");
       }
@@ -273,19 +323,20 @@ const TRIP_SCENES = {
   // PARK: watering the flowers, they grow and bloom
   gardening: {
     background(p) {
-      drawSky(p, "#a9dcef", "#c4e8f5");
-      for (const [x, r] of [[20, 18], [60, 14], [176, 20]]) {   // big trees
-        p.rect(x - 2, 40, 5, 24, "#7a4a26");
-        p.ellipse(x, 34, r, r - 4, "#4f8a3c");
-        p.ellipse(x - 4, 30, r / 2, r / 3, "#6aa84f");
-      }
-      p.rect(0, 62, TRIP_W, 34, "#7fbf4f");
-      for (let i = 0; i < 50; i++) p.px(Math.floor(hash(i + 3) * TRIP_W), 64 + Math.floor(hash(i + 33) * 30), "#6aa840");
-      p.rect(0, 88, TRIP_W, 8, "#e0c896");          // the path
-      p.rect(96, 78, 84, 8, "#8a5a33");             // the flower bed
-      p.rect(96, 78, 84, 1, "#a0703f");
-      p.rect(22, 70, 16, 10, "#c99a5c");            // the basket
-      p.rect(22, 70, 16, 2, "#a0703f");
+      drawSky(p, "#8fd0f0", "#d4eef8");
+      for (let x = 0; x < 400; x += 14) drawBush(p, x, 124, 9, "summer", x);      // a hedge far away
+      mapGrass(p, 0, 120, 384, 56, "#7fbf4f", 6);
+      mapMeadow(p, 0, 124, 384, 50, "summer", 70, 2);
+      mapTree(p, 40, 132, 30, "#4f8a3c", false, 1); mapTree(p, 120, 128, 22, "#5c9a46", false, 2); mapTree(p, 352, 134, 34, "#4f8a3c", false, 3);
+      cbBench(p, 250, 128);                                                     // sprites-city-buildings.js
+      p.field(0, 176, 384, 16, (x, y) => (y === 176 ? "#c4b48e" : hash(x * 3.1 + y * 5.7) > 0.8 ? "#c9b88f" : hash(x + y * 9) > 0.85 ? "#ecdfbd" : "#dccca4"));   // the path
+      p.ellipse(278, 160, 84, 3, "rgba(30, 40, 20, 0.25)");                      // the flower bed
+      p.rect(192, 156, 168, 16, "#a8723f"); p.rect(192, 156, 168, 2, "#c99a62"); p.rect(192, 163, 168, 1, "#7d5532");
+      p.field(194, 152, 164, 5, (x, y) => (hash(x * 3.1 + y * 7.7) > 0.7 ? "#6b4a30" : "#4f3524"));
+      p.ellipse(60, 160, 18, 3, "rgba(30, 40, 20, 0.25)");                       // the basket
+      for (let y = 140; y < 160; y++) p.rect(44 + Math.floor((y - 140) / 6), y, 32 - Math.floor((y - 140) / 3), 1, y % 3 === 0 ? "#a0703f" : "#c99a5c");
+      for (let x = 46; x < 74; x += 4) p.rect(x, 141, 1, 18, "#b08048");
+      for (let i = 0; i < 32; i++) p.px(44 + i, 128 + Math.round(Math.sqrt(256 - (i - 16) * (i - 16)) * -0.7) + 12, "#8a5a33");   // its handle
     },
     draw(ctx, t, progress, pet) {
       const colors = ["#e63946", "#ffd35a", "#c77dff", "#ff8fab", "#f4f1ea", "#ff9f1c"];
@@ -306,6 +357,7 @@ const TRIP_SCENES = {
       drawTripPet(ctx, t, pet, 0, 60, 94);
       drawMe(ctx, x, feetY);
       box(ctx, hand[0], hand[1] - 2, 9, 7, "#5fa0d8");      // the watering can
+      box(ctx, hand[0], hand[1] - 2, 9, 1, "#9cc8ee");
       box(ctx, hand[0] + 9, hand[1] - 2, 5, 1, "#5fa0d8");  // its spout
       for (let i = 0; i < 4; i++) {                          // water drops
         const k = ((t / 700) + i / 4) % 1;
@@ -317,20 +369,34 @@ const TRIP_SCENES = {
   // COMMUNITY FARM: pulling carrots out of the ground, into the crate
   farming: {
     background(p) {
-      drawSky(p, "#a9dcef", "#c4e8f5");
-      p.rect(4, 30, 40, 34, "#c0392b");                  // the red barn
-      for (let i = 0; i < 10; i++) p.rect(4 + i * 2, 30 - i * 2, 40 - i * 4, 2, "#a93226");
-      p.rect(18, 46, 12, 18, "#f4f1ea");
-      p.rect(19, 47, 10, 17, "#8a2a20");
-      for (let x = 48; x < TRIP_W; x += 10) p.rect(x, 52, 2, 12, "#f4f1ea");   // the fence
-      p.rect(48, 55, TRIP_W - 48, 2, "#f4f1ea");
-      p.rect(0, 64, TRIP_W, 32, "#8a5a33");               // the field
-      for (const y of [70, 78, 86]) p.rect(0, y, TRIP_W, 2, "#74482a");
-      p.rect(166, 74, 22, 14, "#c99a5c");                 // the crate
-      p.rect(166, 80, 22, 1, "#a0703f");
+      drawSky(p, "#8fd0f0", "#d4eef8");
+      p.ellipse(260, 124, 180, 34, "#8fbf6a"); p.ellipse(120, 126, 140, 28, "#9ccb74");   // rolling hills
+      cbHouseWall(p, 8, 76, 80, 52, "#b5432f", "siding", "#6e3a30");            // the red barn
+      drawRoof(p, 48, 52, 77, 6, 46, "#6d6d73");
+      p.rect(34, 90, 28, 38, "#8a2f25");
+      for (let i = 0; i < 28; i++) { p.px(34 + i, 90 + Math.round(i * 38 / 28), "#f4ead2"); p.px(61 - i, 90 + Math.round(i * 38 / 28), "#f4ead2"); }
+      p.rect(34, 90, 28, 2, "#f4ead2"); p.rect(34, 90, 2, 38, "#f4ead2"); p.rect(60, 90, 2, 38, "#f4ead2");
+      p.rect(42, 64, 12, 10, "#f4ead2"); p.rect(44, 66, 8, 8, "#2b2226");
+      p.rect(92, 60, 20, 68, "#c9ced4"); p.ellipse(102, 60, 10, 6, "#9aa1ac"); p.rect(92, 60, 4, 68, "#e1e5ea");   // a silo
+      for (let y = 70; y < 128; y += 10) p.rect(92, y, 20, 1, "#9aa1ac");
+      for (let x = 118; x < 384; x += 16) { p.rect(x, 104, 4, 24, "#fbf8f2"); p.px(x + 1, 103, "#fbf8f2"); p.rect(x + 3, 104, 1, 24, "#d8d2c6"); }   // the fence
+      p.rect(116, 110, 268, 3, "#f4f1ea"); p.rect(116, 118, 268, 3, "#f4f1ea");
+      p.rect(300, 70, 2, 40, "#6d4c33"); p.rect(290, 80, 22, 2, "#6d4c33");     // a scarecrow
+      p.rect(295, 82, 12, 14, "#3d7dd1"); p.ellipse(301, 74, 5, 5, "#f2c94c"); p.rect(293, 66, 16, 3, "#c0392b"); p.rect(297, 62, 8, 4, "#c0392b");
+      mapGrass(p, 0, 124, 384, 8, "#7fae4a", 4);
+      const soil = ["#74482a", "#8a5a33", "#9a6a40"];                            // the field in rows
+      p.field(0, 128, 384, 64, (x, y) => {
+        const row = (y - 128) % 16;
+        return soil[row >= 12 && row < 16 ? 0 : Math.min(2, Math.floor(1 + (valueNoise(x, y, 8, 3) - 0.5) * 1.6 + (hash(x * 3.1 + y * 7.7) > 0.9 ? 1 : 0)))];
+      });
+      for (let x = 6; x < 384; x += 10) for (const y of [138, 154, 170]) if (hash(x + y) > 0.3) { p.px(x, y, "#4f9a3a"); p.px(x + 1, y - 1, "#7fcf5a"); }   // little sprouts
+      p.ellipse(354, 178, 26, 3, "rgba(30, 25, 15, 0.3)");                      // the crate
+      p.rect(332, 148, 44, 28, "#c99a5c"); p.rect(332, 148, 44, 2, "#e0b878");
+      for (const y of [156, 164]) p.rect(332, y, 44, 1, "#a0703f");
+      p.rect(332, 148, 3, 28, "#a0703f"); p.rect(373, 148, 3, 28, "#a0703f");
     },
     draw(ctx, t, progress, pet) {
-      for (let i = 0; i < Math.floor(progress * 5); i++) box(ctx, 168 + i * 4, 72, 3, 3, "#ff8c1a");   // carrots in the crate
+      for (let i = 0; i < Math.floor(progress * 5); i++) { box(ctx, 168 + i * 4, 72, 3, 3, "#ff8c1a"); box(ctx, 169 + i * 4, 71, 1, 1, "#3f9a3f"); }   // carrots in the crate
       drawTripPet(ctx, t, pet, 0, 160, 95);
       walkAndCollect(ctx, t, [70, 110, 150], 80, 88, (ctx, x, y, i, lift) => {
         if (lift > 0) box(ctx, x + 1, y + 2, 3, 7, "#ff8c1a");   // the carrot comes out!
@@ -344,30 +410,36 @@ const TRIP_SCENES = {
   // THRIFT MARKET: browsing the stalls, picking up nice cloth
   thrifting: {
     background(p) {
-      p.rect(0, 0, TRIP_W, TRIP_H, "#f1e2c6");
-      p.rect(0, 0, TRIP_W, 12, "#e2cfa8");
-      for (const [x, a, b] of [[8, "#e63946", "#f4f1ea"], [100, "#3d7dd1", "#f4f1ea"]]) {
-        for (let i = 0; i < 10; i++) p.rect(x + i * 8, 26, 8, 8, i % 2 ? a : b);   // striped awning
-        p.rect(x, 26, 2, 52, "#7a5230");
-        p.rect(x + 78, 26, 2, 52, "#7a5230");
-        p.rect(x + 4, 38, 72, 1, "#7a5230");                                       // the clothes rail
-        for (let i = 0; i < 7; i++) {                                              // shirts hanging
-          const c = ["#e9c46a", "#2a9d8f", "#c77dff", "#e76f51", "#3d5a80", "#ff8fab", "#8ab17d"][(i + x) % 7];
-          p.rect(x + 8 + i * 10, 39, 8, 12, c);
-          p.rect(x + 6 + i * 10, 40, 12, 3, c);
+      cbWall(p, 0, 0, 384, 156, "#efdcb8", "stucco", 3);                       // the market hall's wall
+      p.rect(0, 0, 384, 20, "#d9c29a"); p.rect(0, 20, 384, 2, "#b89a6a");
+      for (let x = 0; x < 384; x++) { const y = 26 + Math.round(Math.sin(((x % 96) / 96) * Math.PI) * 8); p.px(x, y, "#5c3d24"); if (x % 12 === 6) { p.rect(x - 1, y + 1, 3, 3, ["#ffd93d", "#ff9a5a", "#fff4c8"][(x / 12) % 3 | 0]); } }   // string lights
+      for (const [x, a] of [[16, "#e63946"], [200, "#3d7dd1"]]) {
+        p.rect(x, 52, 4, 104, "#7a5230"); p.rect(x + 156, 52, 4, 104, "#7a5230");   // the stall's posts
+        cbAwning(p, x - 4, 48, 168, 18, a);
+        p.rect(x + 8, 76, 144, 2, "#8d939c");                                   // the clothes rail
+        for (let i = 0; i < 7; i++) {                                           // shirts on hangers
+          const c = ["#e9c46a", "#2a9d8f", "#c77dff", "#e76f51", "#3d5a80", "#ff8fab", "#8ab17d"][(i + x) % 7], sx = x + 14 + i * 20;
+          p.rect(sx + 7, 74, 2, 4, "#6b6b75");
+          p.rect(sx + 2, 79, 14, 22, c); p.rect(sx - 2, 80, 22, 7, c);
+          p.rect(sx + 2, 79, 14, 2, shade(c, 0.25)); p.rect(sx + 14, 81, 2, 20, shade(c, -0.18));
+          p.rect(sx + 7, 79, 4, 3, shade(c, -0.3));                              // the collar
         }
-        p.rect(x + 2, 64, 76, 4, "#a0703f");                                       // the table
-        p.rect(x + 2, 68, 76, 2, "#7a5230");
+        p.rect(x + 4, 128, 152, 8, "#a0703f"); p.rect(x + 4, 128, 152, 2, "#c99a62"); p.rect(x + 4, 136, 152, 4, "#7a5230");   // the table
+        for (let i = 0; i < 4; i++) { const c = ["#f4a0a0", "#a5c9e9", "#f4d58d", "#bfe3d4"][(i + x) % 4]; p.rect(x + 14 + i * 36, 122, 22, 6, c); p.rect(x + 14 + i * 36, 122, 22, 1, shade(c, 0.3)); p.rect(x + 14 + i * 36, 125, 22, 1, shade(c, -0.15)); }
+        p.rect(x + 140, 116, 8, 6, "#fff4dc"); p.px(x + 142, 118, "#e63946");    // a price tag
       }
-      p.rect(0, 78, TRIP_W, 18, "#c9b38f");
-      for (let x = 0; x < TRIP_W; x += 12) p.rect(x, 78, 1, 18, "#b59d78");
+      p.rect(184, 100, 10, 56, "#c99a62"); p.ellipse(189, 100, 8, 3, "#7a5230");   // a hat stand
+      p.ellipse(186, 98, 8, 3, "#e9c46a"); p.rect(182, 92, 9, 6, "#e9c46a"); p.rect(182, 96, 9, 1, "#c0392b");
+      p.field(0, 156, 384, 36, (x, y) => ((y - 156) % 9 === 0 ? "#a88a64" : (x + Math.floor((y - 156) / 9) * 13) % 26 === 0 ? "#a88a64" : hash(Math.floor((x + Math.floor((y - 156) / 9) * 13) / 26) * 5.1 + Math.floor((y - 156) / 9)) > 0.6 ? "#c9b08a" : "#d4bc96"));   // a wooden floor
+      p.rect(0, 156, 384, 2, "rgba(30, 20, 10, 0.25)");
     },
     draw(ctx, t, progress, pet) {
       const cloths = ["#e9c46a", "#2a9d8f", "#c77dff"];
       drawTripPet(ctx, t, pet, 0, 180, 95);
       walkAndCollect(ctx, t, [46, 120, 150], 61, 94, (ctx, x, y, i) => {
         box(ctx, x, y, 9, 3, cloths[i]);       // folded cloth
-        box(ctx, x, y + 1, 9, 1, shade(cloths[i], -0.2));
+        box(ctx, x, y, 9, 1, shade(cloths[i], 0.25));
+        box(ctx, x, y + 2, 9, 1, shade(cloths[i], -0.2));
       });
     },
   },
@@ -383,15 +455,16 @@ function drawTripScene(canvas) {
   if (!scene) return;
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = false;   // sharp pixels
-  const background = cachedPicture("trip-" + activity.trait, TRIP_W, TRIP_H, scene.background);
+  const background = cachedPicture("trip2-" + activity.trait, TRIP_W * TRIP_K, TRIP_H * TRIP_K, scene.background);
+  ctx.setTransform(TRIP_K, 0, 0, TRIP_K, 0, 0);   // the moving parts use 192 × 96 coordinates
   ctx.clearRect(0, 0, TRIP_W, TRIP_H);
-  drawPic(ctx, background, 0, 0);
+  drawPic(ctx, background, 0, 0, false, TRIP_K);
   scene.draw(ctx, Date.now() + tripSceneBoost, activityProgress() / 100, petById(activity.pet));   // trip-events.js
 }
 
 // The <canvas> for the trip menu (outside.js) and the activity card
 function tripSceneHtml() {
-  return `<canvas class="trip-scene" width="${TRIP_W}" height="${TRIP_H}"></canvas>`;
+  return `<canvas class="trip-scene" width="${TRIP_W * TRIP_K}" height="${TRIP_H * TRIP_K}"></canvas>`;
 }
 
 // Draws every trip scene on the screen (about 12 times a second)

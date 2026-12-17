@@ -330,25 +330,31 @@ function addStreetSprite(roomEl, key, w, h, draw, x, y, extraClass = "") {
   return el;
 }
 
-// A street lamp: a post, and a lit head when "lit"
+// A street lamp (art pass 4): an iron post on a base, a curved arm and a hanging lantern.
+// lit = the project is done (warm glass); tall = the one in your yard (10 × 64), else 10 × 26.
 function lampPicture(lit, tall) {
   return (p) => {
-    const h = tall ? 60 : 22;
-    const w = tall ? 4 : 2;
-    p.rect(5 - w / 2, 4, w, h, "#2b2d42");
-    p.rect(1, h + 2, 8, 2, "#2b2d42");
-    p.rect(1, 0, 8, 5, lit ? "#ffd93d" : "#6c757d");
-    p.rect(2, 1, 6, 2, lit ? "#fff3b0" : "#8d99ae");
+    const h = tall ? 64 : 26, iron = "#2f3d35", hi = "#56705f";
+    p.rect(1, h - 3, 6, 3, iron); p.rect(1, h - 3, 6, 1, hi);                  // the base
+    p.rect(3, tall ? 8 : 5, 2, h - (tall ? 11 : 8), iron); p.px(3, tall ? 8 : 5, hi);   // the post
+    if (tall) p.rect(2, 30, 4, 2, iron);                                       // a collar
+    p.rect(4, tall ? 6 : 3, 4, 1, iron); p.px(8, tall ? 7 : 4, iron);           // the curved arm
+    const ly = tall ? 8 : 5;                                                    // the lantern
+    p.rect(6, ly, 4, 1, iron);
+    p.rect(6, ly + 1, 4, tall ? 5 : 4, lit ? "#ffd56a" : "#c9d6df");
+    p.px(6, ly + 1, lit ? "#fff4c8" : "#eef4f8");
+    p.rect(6, ly + (tall ? 6 : 5), 4, 1, iron);
+    p.px(5, ly + 1, iron); p.px(5, ly + (tall ? 5 : 4), iron);
   };
 }
 
-// Lamps along both streets: posts (stage 1+), lit when the project is done
+// Lamps along both streets, on the near sidewalk: posts (stage 1+), lit when the project is done
 function drawLampsOnMap(roomEl, progress, total) {
   if (progress < 1) return;
   const lit = progress >= total;
-  for (const y of [164, 318]) {
+  for (const y of [162, 316]) {
     for (const x of [64, 192, 320, 448, 576]) {
-      const el = addStreetSprite(roomEl, "lamp|" + lit, 10, 26, lampPicture(lit, false), x, y, lit ? "lit" : "");
+      const el = addStreetSprite(roomEl, "lamp2|" + lit, 10, 26, lampPicture(lit, false), x, y, lit ? "lit" : "");
       el.title = lit ? "Street lamps" : "Street lamps (being built)";
     }
   }
@@ -358,22 +364,24 @@ function drawLampsOnMap(roomEl, progress, total) {
 function drawYardLamp(roomEl, progress, total) {
   if (progress < 1) return;
   const lit = progress >= total;
-  addStreetSprite(roomEl, "lamp-tall|" + lit, 10, 64, lampPicture(lit, true), 520, 284, lit ? "lit" : "");
+  addStreetSprite(roomEl, "lamp-tall2|" + lit, 10, 64, lampPicture(lit, true), 520, 284, lit ? "lit" : "");
 }
 
-// Storm safety: drain grates on the roads (1+), windbreak trees (2+), flowers (3)
+// Storm safety: drain grates at the curb (1+), windbreak trees (2+), flowers under them (3)
 function drawDrainsOnMap(roomEl, progress) {
   if (progress < 1) return;
-  const grate = (p) => { p.rect(0, 0, 8, 4, "#2b2d42"); for (let x = 1; x < 8; x += 2) p.rect(x, 1, 1, 2, "#6c757d"); };
-  for (const y of [153, 307]) for (const x of [100, 260, 420, 580]) addStreetSprite(roomEl, "grate", 8, 4, grate, x, y);
+  const grate = (p) => {
+    p.rect(0, 0, 10, 4, "#26262b"); p.rect(0, 0, 10, 1, "#7d7a74");
+    for (let x = 1; x < 10; x += 2) p.rect(x, 1, 1, 3, "#6b6b75");
+    p.rect(0, 3, 10, 1, "#3a3a42");
+  };
+  for (const y of [154, 308]) for (const x of [100, 260, 420, 580]) addStreetSprite(roomEl, "grate2", 10, 4, grate, x, y);
   if (progress < 2) return;
   const tree = (flowers) => (p) => {
-    p.rect(6, 12, 2, 8, "#6d4c33");
-    p.ellipse(7, 8, 6, 7, "#2d6a4f");
-    p.ellipse(5, 5, 2, 2, "#52b788");
-    if (flowers) for (const [x, c] of [[0, "#e63946"], [11, "#ffd93d"], [3, "#f4a6a6"]]) p.rect(x, 18, 2, 2, c);
+    mapTree(p, 9, 23, 8, "#3f7d32", false, 3);                                  // sprites-map-kit.js
+    if (flowers) for (const [x, c] of [[2, "#e63946"], [14, "#ffd93d"], [5, "#f4a6a6"], [17, "#c77dff"]]) { p.px(x, 22, "#3f7d32"); p.rect(x, 21, 2, 1, c); }
   };
-  for (const x of [121, 249, 377, 505]) addStreetSprite(roomEl, "windtree|" + (progress >= 3), 14, 20, tree(progress >= 3), x, 278);
+  for (const x of [119, 247, 375, 503]) addStreetSprite(roomEl, "windtree2|" + (progress >= 3), 20, 26, tree(progress >= 3), x, 274);
 }
 
 // The clock tower (art pass 4): the base (1), the tower (2), the plaque with the street's names (3).

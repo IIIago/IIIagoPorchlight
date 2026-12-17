@@ -311,19 +311,17 @@ function freeLotPicture() {
   });
 }
 
-// Tiny cars for the city roads: 12 × 6 sideways, 6 × 12 up/down
-function cityCarPicture(color, vertical) {
-  return cachedPicture("citycar|" + color + vertical, vertical ? 6 : 12, vertical ? 12 : 6, (p) => {
-    if (vertical) {
-      p.rect(0, 1, 6, 10, color);
-      p.rect(1, 3, 4, 2, "#9fd4ec");
-      p.rect(1, 8, 4, 2, "#9fd4ec");
-    } else {
-      p.rect(0, 2, 12, 3, color);
-      p.rect(3, 0, 6, 2, color);
-      p.rect(4, 0, 2, 2, "#9fd4ec");
-      p.px(2, 5, "#2b2b2b");
-      p.px(9, 5, "#2b2b2b");
-    }
+// Tiny cars for the city roads, at double detail (shown at 12 × 6 sideways, 6 × 12 up/down)
+function cityCarPicture(color, vertical, up = false) {
+  if (!vertical) return cachedPicture("citycar2|" + color, 24, 12, (p) => drawSideCar(p, 24, 12, color));   // sprites-neighborhood.js
+  return cachedPicture("citycar2v|" + color + "|" + up, 12, 24, (p) => {         // seen from above (the front is where it drives)
+    const r = (x, y, w, h, c) => p.rect(x, up ? 24 - y - h : y, w, h, c);         // driving up: the same car, turned around
+    r(1, 2, 10, 20, color); r(2, 1, 8, 22, color);
+    r(1, 2, 2, 20, shade(color, 0.25)); r(9, 2, 2, 20, shade(color, -0.25));
+    r(2, 15, 8, 4, "#7fb6d4"); r(2, 15, 8, 1, "#c9e8f5");                          // the windshield (front)
+    r(2, 4, 8, 3, "#7fb6d4");                                                         // the back window
+    r(3, 8, 6, 6, shade(color, 0.12));                                                // the roof
+    r(2, 22, 2, 1, "#fff2b0"); r(8, 22, 2, 1, "#fff2b0"); r(2, 1, 2, 1, "#e63946"); r(8, 1, 2, 1, "#e63946");
+    p.outline(-0.5);
   });
 }

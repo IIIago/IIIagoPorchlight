@@ -1917,8 +1917,16 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
   sandwich) and merry-go-round got wood grain, light and shadows. The finished clock tower moved
   to the end of the path (it stood on the swing), and the community garden has raised beds with
   lettuces, tomatoes and sunflowers.
-- Still old style (next candidates): the Adoption Center inside, the 6 trip scenes in the activity
-  card, the street projects on the map (lamps, drains, windbreak trees), the little cars.
+- Also redrawn in the same branch:
+  - The 6 trip scenes in the activity card are drawn at 2x detail (forest with a shed, scrapyard
+    with a crane, pier with a lighthouse, park, farm with a barn and silo, thrift market with string
+    lights). Bug fixed: since art pass 2 the character was drawn twice too big and cut off there.
+  - The Adoption Center inside: paw wallpaper, wood floor, braided rug, a dog nook, a cat tree,
+    an aquarium with a castle, vines for the parrots, a birdcage, a front desk, plants and toys.
+  - Street projects on the map: iron lamps with a lantern (they glow at night), metal drain
+    grates on the curb, round windbreak trees (with flowers when finished).
+  - The little cars: real cars with windows, doors, lights and wheels (side view on the street,
+    top view on the city's up/down roads, turned to face the way they drive).
 
 ## Roadmap (suggested order)
 1. Starter room (done).

@@ -213,19 +213,23 @@ function drawMiniCozy(p, look, seasonId) {
 // ---------------------------------------------------------
 const CAR_COLORS = ["#e63946", "#3d5a80", "#f4a261", "#2a9d8f", "#f4f1ea"];
 
-// A car seen from the side, 28 × 14, facing right
+// A little car seen from the side, facing right, at double detail (art pass 4: it was two blocks).
+// w × h = the picture's size (twice the size it is shown at). Used on your street and in the city.
+function drawSideCar(p, w, h, color) {
+  const dark = shade(color, -0.3), light = shade(color, 0.3), k = w / 56;   // k: 1 on the street, smaller in the city
+  const r = (x, y, rw, rh, c) => p.rect(Math.round(x * k), Math.round(y * k), Math.max(1, Math.round(rw * k)), Math.max(1, Math.round(rh * k)), c);
+  r(4, 12, 48, 10, color); r(4, 12, 48, 2, light); r(4, 20, 48, 2, dark);        // the body
+  for (let i = 0; i < 7; i++) r(16 + i * 0.6, 12 - i, 26 - i * 1.4, 1, color);   // the roof slopes
+  r(18, 4, 22, 2, color); r(18, 4, 22, 1, light);
+  r(20, 6, 8, 6, "#9fd4ec"); r(30, 6, 9, 6, "#9fd4ec"); r(21, 7, 2, 2, "#e6f7fd");   // windows with a glint
+  r(29, 6, 1, 16, dark); r(33, 15, 3, 1, dark);                                    // the door line and handle
+  r(49, 14, 3, 3, "#fff2b0"); r(4, 14, 2, 3, "#e63946");                            // lights
+  r(2, 19, 4, 2, "#c9ccd2"); r(50, 19, 4, 2, "#c9ccd2");                            // bumpers
+  for (const x of [14, 42]) { p.ellipse(Math.round(x * k), Math.round(22 * k), Math.round(5 * k), Math.round(5 * k), "#26262b"); p.ellipse(Math.round(x * k), Math.round(22 * k), Math.max(1, Math.round(2 * k)), Math.max(1, Math.round(2 * k)), "#b8bec8"); }
+  p.outline(-0.5);
+}
 function carPicture(color) {
-  return cachedPicture("car|" + color, 28, 14, (p) => {
-    p.rect(2, 6, 24, 5, color);
-    p.rect(7, 2, 13, 5, color);
-    p.rect(9, 3, 4, 3, "#9fd4ec");
-    p.rect(14, 3, 5, 3, "#9fd4ec");
-    p.rect(2, 6, 24, 1, shade(color, 0.3));
-    p.rect(24, 7, 2, 2, "#ffe9a8");                 // headlight
-    p.ellipse(7, 11, 2, 2, "#2b2b2b");
-    p.ellipse(21, 11, 2, 2, "#2b2b2b");
-    p.outline();
-  });
+  return cachedPicture("car2|" + color, 56, 28, (p) => drawSideCar(p, 56, 28, color));
 }
 
 // Fallen leaves: 10 × 8, in autumn colors
