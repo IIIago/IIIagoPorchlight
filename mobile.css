@@ -102,6 +102,8 @@ body.mobile #hud.menu-open .hud-right {
   border-image: var(--px-panel) 5 fill / 12px;
   filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
 }
+body.mobile #hud.menu-open { z-index: 57; }   /* over the street's sign and the small panels */
+body.mobile:has(#hud.menu-open) #info { display: none; }   /* nor a hint */
 body.mobile .hud-right > * { min-height: 40px; box-sizing: border-box; justify-content: flex-start; padding: 0 8px; font-size: 15px; }
 body.mobile #hud .hud-right > [hidden] { display: none !important; }
 body.mobile #hud.menu-open #clock-chip { display: inline-flex; }           /* (style.css hides it on narrow screens) */
@@ -308,6 +310,12 @@ body.mobile .title-card { bottom: calc(3dvh + env(safe-area-inset-bottom, 0px) +
 body.mobile .title-buttons button, body.mobile .title-card > .title-play { min-height: 46px; }
 body.mobile .title-link { min-height: 40px; font-size: 15px; }
 
+/* The owner's panel (admin.js): the form and the table fit the width */
+body.mobile #admin-panel .admin-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+body.mobile #admin-panel :is(input, select) { width: 100%; min-width: 0; box-sizing: border-box; }
+body.mobile .admin-players { max-height: none; }
+body.mobile .admin-players td { overflow-wrap: anywhere; font-size: 12px; }
+
 /* "Put Porchlight on your home screen" (mobile.js) */
 #install-popup {
   position: fixed;
@@ -322,7 +330,8 @@ body.mobile .title-link { min-height: 40px; font-size: 15px; }
   image-rendering: pixelated;
   z-index: 80;
 }
-#install-popup[hidden], #install-button { display: none; }
+#install-popup[hidden], #install-button, #admin-button { display: none; }
+body.mobile #admin-button:not([hidden]) { display: inline-flex; }
 #install-popup .install-warning { padding: 6px 8px; background: #fff1c9; border: 2px dashed #e8a427; }
 body.mobile #install-button:not([hidden]) { display: inline-flex; }
 

@@ -115,9 +115,11 @@ function toggleEditLayout() {
   }
   if (!editingLayout && currentScene === "yard") state.newLooks = state.newLooks.filter((key) => !key.startsWith("house:") && !key.startsWith("paint:"));
   updateNewDots();
-  showMessage(editingLayout
-    ? "Drag things to move them, ↔ turns them around. Pick colors at the top. Click the check button when you're done."
-    : "Layout saved!");
+  if (!editingLayout) showMessage("Layout saved!");
+  else if (editHelpOn()) {
+    showMessage("Drag things to move them, ↔ turns them around. Pick colors at the top. Click the check button when you're done.");
+    if (state.tutorial.step === "done") state.tutorial.editHelp = (Number(state.tutorial.editHelp) || 0) + 1;
+  }
 
   if (editingLayout) {
     closeOutside();                                   // outside.js
@@ -125,6 +127,15 @@ function toggleEditLayout() {
     if (!state.activity) rest();                      // character.js: stop and stand still
   }
   devLog("Edit layout " + (editingLayout ? "ON" : "OFF"));
+  if (!editingLayout) showWaitingReport();            // notifications.js: what happened while you were editing
+}
+
+// Explain how editing works? In Ana's first day, then the first few times while her tips (💡) are on.
+// After that you know it: less text on the screen (players' feedback, 2026-12-16).
+const EDIT_HELP_TIMES = 3;
+function editHelpOn() {
+  const t = state.tutorial;
+  return t.step !== "done" || (t.tips && (Number(t.editHelp) || 0) < EDIT_HELP_TIMES);
 }
 
 // Converts a mouse/finger position on the screen into world pixels.

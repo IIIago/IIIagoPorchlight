@@ -86,12 +86,14 @@ function cameraFrame(now) {
   }
 
   // Dragging furniture to the edge of the screen: the room scrolls along
-  if (drag && camera.dragPoint) {                             // "drag": layout.js
+  if ((drag || bowlDrag || crateDrag) && camera.dragPoint) {  // layout.js, pets.js (fish), home.js (the crate)
     const x = camera.dragPoint.clientX;
     const way = x < CAMERA_EDGE ? -1 : x > window.innerWidth - CAMERA_EDGE ? 1 : 0;
     if (way) {
       stage.scrollLeft = camera.x = clamp(stage.scrollLeft + way * CAMERA_EDGE_SPEED * seconds);
-      moveDrag(camera.dragPoint);                             // the furniture stays under your finger
+      moveDrag(camera.dragPoint);                             // what you hold stays under your finger
+      moveBowlDrag(camera.dragPoint);                         // (each one does nothing if it isn't being dragged)
+      moveCrateDrag(camera.dragPoint);
     }
     return;
   }
@@ -190,6 +192,18 @@ function setupHudMenu() {
   }, true);   // "true": before the buttons, because some of them stop the click from going further
 }
 
+// The owner's panel, straight from ☰ (it's also in ☰ › Online). Only looks: the SERVER checks
+// who the owner is, in every admin function (supabase/06-admin.sql).
+function setupAdminButton() {
+  const button = document.createElement("button");
+  button.id = "admin-button";
+  button.className = "hud-chip";
+  button.hidden = true;
+  button.textContent = "🛠 Owner panel";
+  button.addEventListener("click", openAdminPanel);           // admin.js
+  document.querySelector("#hud .hud-right").append(button);
+}
+
 // The 💬 button: the chat has no room to stay on screen
 function setupChatButton() {
   const button = document.getElementById("chat-button");
@@ -200,6 +214,7 @@ function setupChatButton() {
 // Every second (main.js): buttons that follow something else
 function mobileTick() {
   if (!isMobile()) return;
+  document.getElementById("admin-button").hidden = !online.isAdmin;
   document.getElementById("chat-button").hidden = document.getElementById("chat").hidden;   // chat locked: no button
   document.getElementById("chat-button").classList.toggle("chosen", chatOpen);
   document.body.classList.toggle("busy", !document.getElementById("activity-card").hidden);
@@ -264,7 +279,7 @@ function closeTopWindow() {
   for (const [id, button] of BACK_CLOSES) {
     if (!document.getElementById(id).hidden) { document.getElementById(button).click(); return true; }
   }
-  for (const id of ["bag-panel", "sound-panel", "account-panel", "gift-panel"]) {
+  for (const id of ["admin-panel", "bag-panel", "sound-panel", "account-panel", "gift-panel"]) {
     const panel = document.getElementById(id);
     if (!panel.hidden) { panel.hidden = true; return true; }
   }
@@ -335,7 +350,7 @@ function openInstall() {
     <p>It opens full screen, like an app. It's free and takes almost no space.</p>
     ${guest ? `<p class="install-warning">Sign in first! Without an account, your progress may not come along.</p>` : ""}
     ${installEvent ? `<button id="install-now" class="craft-button">Install</button>`
-      : iPhone ? `<p>Tap the Share button of Safari, then "Add to Home Screen".</p>`
+      : iPhone ? `<p>Tap your browser's Share button, then "Add to Home Screen".</p>`
       : `<p>Open your browser's menu, then tap "Add to Home screen" or "Install".</p>`}`;
   popup.hidden = false;
 }
@@ -371,6 +386,7 @@ function setupInstall() {
 function setupMobile() {
   setupHudMenu();
   setupChatButton();
+  setupAdminButton();
   setupInstall();
   applyMobile();
   MOBILE_SCREEN.addEventListener("change", applyMobile);

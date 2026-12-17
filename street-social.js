@@ -123,9 +123,9 @@ function cleanMailbox(list) {
 let smallToasts = [];     // short toasts: { icon, text } (likes, a friend's new request)
 let toastBusy = false;    // a toast is on screen
 
-// Can a toast show now? Not over the title screen, the tutorial's first steps or a report.
+// Can a toast show now? Not over the title screen, the tutorial's first steps, a report or edit mode.
 function toastCanShow() {
-  return document.getElementById("title-screen").hidden && document.getElementById("report-popup").hidden;
+  return !editingLayout && document.getElementById("title-screen").hidden && document.getElementById("report-popup").hidden;
 }
 
 // main.js-style tick (every half second): show the next toast when the screen is free

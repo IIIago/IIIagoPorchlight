@@ -3,6 +3,7 @@
 // Three ways to make the activity you're doing end sooner:
 //   1. CLICK      -> the 👆 button (or your character while they craft or work at home).
 //                    Each click takes a few seconds off, and is one more hammer strike.
+//                    Clicks can take off 80% of the time at most.
 //   2. DRINKS     -> energy drinks: 30 min, 1 h, 2 h or 6 h off. Drink as many as you like.
 //                    From the Market (Drinks tab) and the daily missions (daily.js).
 //   3. MINI-GAMES -> each point takes a bit off the timer (minigame.js).
@@ -10,6 +11,7 @@
 // How it works: an activity ends at state.activity.endsAt (activities.js). We just move
 // that moment closer. So the progress bar, the "time left" and the reward keep working.
 //   state.activity.cut      -> ms taken off so far, by anything
+//   state.activity.clickCut -> ms taken off by clicks only (they have a limit)
 //   state.clicks            -> all the clicks that counted, ever (a ranking: ranking.js)
 //   state.drinks            -> { small: 2, big: 1 } the drinks you have
 //
@@ -41,6 +43,13 @@ function cutActivity(ms) {
 // ---------------------------------------------------------
 // 1. Clicking
 // ---------------------------------------------------------
+// How much clicks can still take off this activity, in ms (0 = they did their 80%)
+function clickCutLeft() {
+  const activity = state.activity;
+  return activity ? getClickCutLeft(fullActivityMs(activity), Number(activity.clickCut) || 0) : 0;   // game-rules.js
+}
+const clickShareText = () => Math.round(RULES.speedUp.click.maxShare * 100) + "%";
+
 let lastSpeedClick = 0;      // when the last click counted
 let speedSaveTimer = null;   // saving 10 times a second would be slow: we save once, a bit later
 
@@ -50,8 +59,11 @@ function speedClick(x, y) {
   const now = performance.now();
   if (now - lastSpeedClick < 1000 / RULES.speedUp.click.maxPerSecond) return;   // faster than a hand: an auto-clicker
   lastSpeedClick = now;
+  const left = clickCutLeft();
+  if (left < 1) return showMessage("Clicks can take off up to " + clickShareText() + " of the time. For the rest, use an energy drink or wait!");
 
-  const cut = cutActivity(getClickCut(fullActivityMs(state.activity)));   // game-rules.js
+  const cut = cutActivity(Math.min(left, getClickCut(fullActivityMs(state.activity))));   // game-rules.js
+  state.activity.clickCut = (Number(state.activity.clickCut) || 0) + cut;
   state.clicks++;
   strikeNow();
   floatSpeedText(cut, x, y);
@@ -212,6 +224,7 @@ function drawSpeedPopup() {
 // The big 👆 button (the activity card has its own, smaller one)
 function speedButtonHtml() {
   if (!canSpeedUp()) return "";
+  if (clickCutLeft() < 1) return `<button class="craft-button speed-button" disabled>👆 Clicks did their ${clickShareText()}</button>`;
   return `<button class="craft-button speed-button" data-speed-click>👆 Click fast to speed up!</button>`;
 }
 

@@ -14,6 +14,9 @@ loadDictionary([
   ["At the scrapyard", "No ferro-velho"],
   ["At the community farm", "Na fazenda comunitária"],
   ["At the thrift market", "No brechó"],
+  // Players' feedback 3 (2026-12-16)
+  ["Clicks can take off up to #% of the time. For the rest, use an energy drink or wait!", "Os cliques tiram até #% do tempo. Para o resto, use um energético ou espere!"],
+  ["Clicks did their #%", "Os cliques já tiraram #%"],
   // Mobile (2026-12-16)
   ["A fish swims along the line: tap when it's on the gold mark. # tries, each a bit faster.", "Um peixe nada pela linha: toque quando ele estiver na marca dourada. # tentativas, cada uma um pouco mais rápida."],
   ["Tap the <b>left or right</b> side of the trunk to chop from that side. Dodge the branches!", "Toque no lado <b>esquerdo ou direito</b> do tronco para cortar daquele lado. Desvie dos galhos!"],
@@ -24,7 +27,7 @@ loadDictionary([
   ["Install the game", "Instalar o jogo"],
   ["Install", "Instalar"],
   ["More", "Mais"],
-  ["Tap the Share button of Safari, then \"Add to Home Screen\".", "Toque no botão Compartilhar do Safari e depois em \"Adicionar à Tela de Início\"."],
+  ["Tap your browser's Share button, then \"Add to Home Screen\".", "Toque no botão Compartilhar do navegador e depois em \"Adicionar à Tela de Início\"."],
   ["Open your browser's menu, then tap \"Add to Home screen\" or \"Install\".", "Abra o menu do navegador e toque em \"Adicionar à tela inicial\" ou \"Instalar\"."],
   // Rankings (2026-12-15)
   ["The city map, city storage and taxes.", "O mapa da cidade, o armazém da cidade e os impostos."],

@@ -273,7 +273,7 @@ function placeTick() {
 // The banner on top of the edit bar: "New: Band poster. Drag it..."
 function placingBannerHtml() {
   const pieces = piecesToPlace();
-  if (!pieces.length) return "";
+  if (!pieces.length || !editHelpOn()) return "";   // layout.js: you know how it works (the new pieces glow)
   const names = pieces.map((id) => placeableHere().find((item) => item.id === id).name);
   return `<div class="place-banner">✨ <b>New: ${names.join(", ")}</b><br>
     Drag ${pieces.length > 1 ? "them" : "it"} where you like (↔ turns it around), then press ✓ to save.</div>`;

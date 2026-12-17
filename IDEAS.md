@@ -1559,9 +1559,9 @@ Feedback from the first live run of 2b, and the new ending:
 Their 13 requests are in FEEDBACK.md. What changed in the design:
 - **Speed up timers** (speedup.js, `RULES.speedUp`): the biggest pain point. Three ways, for every activity:
   - **Click** the 👆 button (or your character while they craft or work): 15 seconds a click, one more hammer
-    strike each time (1% of the time for tasks under 25 minutes). **No limit (user's decision, 2026-12-15):**
-    whoever clicks that much really wants it, so we reward active players. Only clicks faster than 12 a
-    second don't count (auto-clickers). Watch: if players finish everything by clicking, drinks lose their use.
+    strike each time (1% of the time for tasks under 25 minutes). **Clicks take off 80% at most
+    (user's decision, 2026-12-16; so the last part is for drinks, the mini-game or waiting).** Clicks faster than 12 a second don't
+    count (auto-clickers).
   - **Energy drinks**: 30 min, 1h, 2h, 6h (common to legendary), in Market › Drinks and from daily missions.
     They stack. They cost 40+ gold per hour saved, more than most players earn in that hour.
   - **Mini-games**: each point = 3% of the time (a perfect game = 30%). Crafting, work, study and helping
@@ -1593,6 +1593,10 @@ visits, one hand); sideways works too.
 - **Install (PWA):** icon, full screen, "Install the game" in ☰. It asks guests to sign in first: on iPhone, the
   installed game doesn't share its save with Safari.
 - Not yet: pinch to zoom out, playing without internet, "Change password" (with a way for the owner to reset one).
+
+**First feedback from a real phone (2026-12-16):** nothing covers the room in edit mode (reports, level-ups and gifts
+wait until ✓); the edit help shows in Ana's first day and then 3 times while her tips are on; fish bowls stick to your
+finger; ☰ opens over the street's sign, and has the Owner panel for the game's owner.
 
 ## Roadmap (suggested order)
 1. Starter room (done).
