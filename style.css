@@ -1974,24 +1974,12 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 /* ---------------------------------------------------------
    The wandering merchant (merchant.js)
    --------------------------------------------------------- */
-#merchant-button {
-  position: fixed;
-  left: 16px;
-  bottom: 140px;               /* above the toolbar AND the room buttons (they were on top of it) */
-  z-index: 41;
-  padding: 6px 12px;
-  border: 10px solid transparent;
-  border-image: var(--px-button) 4 fill / 10px;
-  background: none;
-  font: inherit;
-  font-weight: 700;
-  color: #4a2c17;
-  cursor: pointer;
-  animation: merchant-arrive 0.8s ease-out;   /* fades in once, then stays still (feedback: it moved too much) */
+/* Marlo is in your yard and you're not: a small backpack on the house button */
+.marlo-badge {
+  position: absolute; right: -6px; top: -6px; padding: 1px 2px;
+  font-size: 16px; line-height: 1; background: #fff1c4; border: 2px solid #4a2c17; pointer-events: none;
 }
-@keyframes merchant-arrive { from { opacity: 0; } }
-#merchant-button[hidden] { display: none; }
-#merchant-button:hover { border-image-source: var(--px-buttonHover); }
+.marlo-badge .px-icon { width: 16px !important; height: 16px !important; display: block; }
 #merchant-popup { width: 380px; z-index: 66; image-rendering: pixelated; }
 #merchant-popup[hidden] { display: none; }
 .merchant-line { font-style: italic; margin: 2px 0 4px; }
@@ -2065,6 +2053,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .room-tab:hover { border-image-source: var(--px-buttonHover); }
 .room-tab.chosen { outline: 3px solid #ffd35a; }
 .room-tab.building { display: inline-flex; align-items: center; font-size: 13px; cursor: default; }
+.room-tab.tour-exit { font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; color: #4a2c17; }
 .room-card.built { background: #eaf6e4; }
 
 /* The Collection app (collection.js) */
@@ -2255,10 +2244,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .swatch.locked { opacity: 0.45; font-size: 11px; cursor: not-allowed; }
 .swatch.new { box-shadow: 0 0 0 2px #ffd35a; }
 
-/* House tour (house-tour.js): the room buttons on top, and the "House tour" sign on a visit */
-.tour-bar { left: 1%; top: 10%;   /* under the top bar; the trip card sits at the bottom */ color: #3b2a1a; display: flex; gap: 4px; align-items: center; z-index: 5;
-  background: rgba(255, 248, 231, 0.92); padding: 3px 6px; border-radius: 6px; font-size: 13px; image-rendering: auto; }
-.tour-bar b { margin-right: 4px; font-size: 14px; white-space: nowrap; }
+/* House tour (house-tour.js): the "House tour" sign on a visit (the room buttons are in #room-bar) */
 .tour-button { z-index: 5; font-size: 13px; padding: 4px 8px; cursor: pointer; image-rendering: auto; }
 
 /* The game clock (game-clock.js): the HUD chip and the "new day" banner */

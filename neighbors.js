@@ -451,7 +451,7 @@ function drawNeighborStanding(roomEl, id, x, y) {
   el.style.top = worldY(y);
   el.style.width = worldX(32);
   el.style.height = worldY(48);
-  el.style.zIndex = y + 48;
+  el.style.zIndex = depthInFront(x, y, 32, 48);   // room.js: nothing on top of them
   el.style.backgroundImage = "url(" + getCharacterPicture("down", "stand", false, player.look, "healthy") + ")";
   el.title = "Talk to " + player.name;
   el.innerHTML = `<span class="neighbor-bubble">💬</span>`;

@@ -1083,10 +1083,11 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
 - **Marlo, the wandering merchant**, stops at your door now and then (6% each game hour, about 1-2 times a day;
   hours you were away count, so you may find Marlo when you come back) and stays **6 game hours**.
   Opens at player level 5 (after the Market, 2026-12-12). Not during the tutorial.
-- A **🧳 Merchant** button (bottom left, above the room buttons) shows the deals left and the time left; a knock, a notification.
+- When Marlo comes: a knock, a message and a notification. While he waits and you're not in the yard, a **small 🧳 on the house
+  button** (2026-12-17; it was a big sign over every room, which covered the room buttons).
 - **Marlo stands at your door** (2026-12-12): a traveler in a purple feathered hat, grey beard, brown jacket and
-  a big backpack (bedroll, pot, lantern). Click him in the yard to see the deals. In your room, the 🧳
-  button takes you out to him.
+  a big backpack (bedroll, pot, lantern). Click him in the yard to see the deals. Nothing in your yard
+  can stand on top of him (a bench took the click and he didn't answer); the same for visiting neighbors.
 - **3 random deals, each once**, rolled from what's in your bag when Marlo arrives:
   - **Swap** (always one): give some of what you have MOST of, get what you have LEAST of, worth +25%.
   - **Marlo buys**: your extra materials for gold at 1.5 × the Market's sell price (a use for surplus).
@@ -1207,7 +1208,8 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
     2-5, 🔒 until then, with NEW tags. setSceneColor only accepts open ones.
   - House tour: on a visit, "🚪 House tour" shows every room of their house (+ upstairs). Made-up neighbors'
     rooms are made from their id (the same each time), with more furniture in bigger houses. Look, don't
-    touch: no editing, no using. Later the server sends real players' rooms (read-only).
+    touch: no editing, no using. The room buttons and 🚪 Leave are in the same bar as your own rooms, outside the
+    scene (2026-12-17: a world map on the wall covered them, and on a phone they were off the screen). Later the server sends real players' rooms (read-only).
 - Later: rooms you can name, walking through doors between rooms.
 
 ## Balance from a real-time playtest (built 2026-12-11, fun pass F7)
@@ -1789,6 +1791,8 @@ game, on purpose: a stolen owner password could delete everyone. Deleting a stre
        fixes. Done (see "Streets: leave, move, remove").
    Visits and storage (2026-12-16): live visits that work, put furniture away, one Friends app. Done.
        Next: send it to ~20 friends, then their feedback. Idea: a "delete my account" button for players.
+   Visit and Marlo fixes (2026-12-17): tour buttons always on screen, Marlo can be clicked behind decorations,
+       a small badge for him instead of the big sign. Done.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

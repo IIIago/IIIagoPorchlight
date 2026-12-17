@@ -288,10 +288,9 @@ body.mobile .activity-stop { width: 34px !important; height: 34px !important; li
 body.mobile .speed-chip { padding: 8px 12px; font-size: 14px; }
 body.mobile #minigame-button { bottom: calc(var(--bar) + 252px); white-space: nowrap; }
 body.mobile #minigame-button.at-home { bottom: calc(var(--bar) + 154px); }
-body.mobile #merchant-button { left: 8px; bottom: calc(var(--bar) + 62px); }
 body.mobile #room-bar { left: 6px; bottom: calc(var(--bar) + 8px); max-width: calc(100vw - 12px); overflow-x: auto; }
 body.mobile .room-tab { min-width: 46px; height: 46px; flex-shrink: 0; }
-body.mobile.busy #room-bar { bottom: auto; top: calc(var(--top) + 8px); }        /* the activity card needs the bottom */
+body.mobile:is(.busy, .together) #room-bar { bottom: auto; top: calc(var(--top) + 8px); }        /* the activity card, or the emotes, need the bottom */
 body.mobile .emote-bar { bottom: calc(var(--bar) + 8px); }
 /* A friend is here with you: the card is only the time, so it never covers anyone (live.js) */
 body.mobile.together #activity-card { left: 8px; transform: none; min-width: 0; width: 138px; bottom: calc(var(--bar) + 70px); }
@@ -367,7 +366,7 @@ body.mobile.sideways #toolbar {
 }
 body.mobile.sideways #toolbar button { width: 56px; height: auto; max-height: 54px; min-height: 0; border-width: 6px; border-image-width: 6px; }
 body.mobile.sideways #toolbar .px-icon { width: 28px; height: 28px; }
-body.mobile.sideways :is(#room-bar, #merchant-button) { left: calc(var(--side) + 6px); }
+body.mobile.sideways #room-bar { left: calc(var(--side) + 6px); }
 body.mobile.sideways #chat.open:not([hidden]) { left: auto; right: 0; width: 300px; height: calc(100dvh - var(--top) - var(--kb)); }
 body.mobile.sideways #tutorial { left: auto !important; right: 8px; width: 340px; }
 body.mobile.sideways .title-top { top: 2dvh; }

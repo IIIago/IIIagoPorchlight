@@ -126,23 +126,15 @@ SCENES.tour = {
   entrySpot: { x: 424, y: 148 },
   exitSpot: { x: 424, y: 140 },
   doorSpot: { x: 424, y: 140 },
-  extras: (roomEl) => drawTourBar(roomEl),
 };
 
-// The tour's room buttons (top left) and a way back
-function drawTourBar(roomEl) {
-  const player = visitedHouse();
-  const bar = document.createElement("div");
-  bar.className = "scene-extra tour-bar";
-  bar.innerHTML = `<b>🏠 ${escapeHtml(player.name)}'s ${houseLevelName(player.houseLevel || 1)}</b>`
-    + tourRoomIds(player).map((id) => `<button class="room-tab ${id === tourRoomId ? "chosen" : ""}" data-tour-room="${id}" title="${RULES.house.rooms[id].name}">${RULES.house.rooms[id].icon}</button>`).join("")
-    + `<button class="room-tab" data-tour-exit title="Back outside">🚪</button>`;
-  bar.addEventListener("click", (event) => {
-    const room = event.target.closest("[data-tour-room]");
-    if (room) goToTourRoom(room.dataset.tourRoom);
-    if (event.target.closest("[data-tour-exit]")) enterScene("visit");
-  });
-  roomEl.appendChild(bar);
+// The tour's buttons: the way out first, then one per room. They go in the same bar as your
+// own rooms (house.js drawRoomBar), outside the scene: their furniture can't cover it, and on
+// a phone it stays on screen while you look around (it was hidden behind a world map).
+function tourBarHtml() {
+  const ids = tourRoomIds(visitedHouse());
+  return `<button class="room-tab tour-exit" data-tour-exit title="Back outside">🚪 Leave</button>`
+    + ids.map((id) => `<button class="room-tab ${id === tourRoomId ? "chosen" : ""}" data-tour-room="${id}" title="${RULES.house.rooms[id].name}">${RULES.house.rooms[id].icon}</button>`).join("");
 }
 
 // On a visit: a little sign by the door to start the tour
