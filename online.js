@@ -119,6 +119,9 @@ function makeSupabaseBackend(config) {
     async pushUnsubscribe(endpoint) { check(await client.rpc("push_unsubscribe", { sub_endpoint: endpoint })); },
     async pushPlan(kind, seconds, detail) { check(await client.rpc("push_plan", { plan_kind: kind, seconds, plan_detail: detail || "" })); },
     async pushCancel(kinds) { check(await client.rpc("push_cancel", { kinds })); },
+    // THE PARK (17-park-together.sql): the street's merry-go-round pot
+    async parkState() { return check(await client.rpc("park_state")); },
+    async parkGive(which, item, amount) { return check(await client.rpc("park_give", { which, item, amount })); },
     async serverTime() { return Date.parse(check(await client.rpc("server_now"))); },
     // Streets (M2, supabase/02-streets.sql). Writing goes through the server's functions.
     async saveProfile(snapshot) { check(await client.rpc("save_profile", { new_snapshot: snapshot })); },
@@ -193,7 +196,7 @@ function makeSupabaseBackend(config) {
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, push: { subs: {}, queue: {} }, session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, push: { subs: {}, queue: {} }, park: {}, session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   // The street's host: who made it while they live there, else who lives there the longest
   const fakeHost = () => {
@@ -263,6 +266,29 @@ function makeFakeBackend() {
       (fake.push.queue[me()] ||= {})[kind] = { detail: detail || "", seconds: Math.max(0, Math.min(3 * 86400, Math.round(seconds))) };
     },
     async pushCancel(kinds) { for (const kind of kinds) delete (fake.push.queue[me()] || {})[kind]; },
+    // The park: the same rules as 17-park-together.sql (half of each material at most per player)
+    async parkState() {
+      const code = fake.profiles[me()]?.street;
+      if (!code) return {};
+      const b = fake.park[code]?.merry || { given: {}, gifts: {}, done: false };
+      return { merry: { given: { ...b.given }, mine: { ...(b.gifts[me()] || {}) }, done: b.done, givers: Object.keys(b.gifts).length } };
+    },
+    async parkGive(which, item, amount) {
+      const code = fake.profiles[me()]?.street;
+      if (!code) throw new Error("Join a street first");
+      const need = RULES.park.merry.needs[item];
+      if (which !== "merry" || !need) throw new Error("Not needed");
+      if (!Number.isInteger(amount) || amount < 1 || amount > 1000) throw new Error("Bad amount");
+      const b = ((fake.park[code] ||= {}).merry ||= { given: {}, gifts: {}, done: false });
+      if (b.done) return 0;
+      const mine = (b.gifts[me()] ||= {});
+      const take = Math.max(0, Math.min(amount, need - (b.given[item] || 0), Math.ceil(need / 2) - (mine[item] || 0)));
+      if (!take) return 0;
+      b.given[item] = (b.given[item] || 0) + take;
+      mine[item] = (mine[item] || 0) + take;
+      b.done = Object.entries(RULES.park.merry.needs).every(([k, n]) => (b.given[k] || 0) >= n);
+      return take;
+    },
     async serverTime() { return Date.now() + fake.clockOffset; },
     // Streets: the same rules as supabase/02-streets.sql
     async saveProfile(snapshot) {

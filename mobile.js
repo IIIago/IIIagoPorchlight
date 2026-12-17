@@ -298,7 +298,7 @@ const BACK_CLOSES = [   // the window on top first: [window, its close button]
   ["ask-popup", "ask-no"], ["cook-popup", "cook-close"], ["row-popup", "row-close"],
   ["install-popup", "install-close"], ["merchant-popup", "merchant-close"], ["talk-popup", "talk-close"],
   ["minigame-popup", "minigame-close"], ["speed-popup", "speed-close"], ["popup", "popup-close"],
-  ["shelter-popup", "shelter-close"], ["computer-popup", "computer-close"],
+  ["shelter-popup", "shelter-close"], ["computer-popup", "computer-close"], ["park-popup", "park-close"],
 ];
 
 // Closes one thing. Returns false if nothing was open.

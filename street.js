@@ -374,8 +374,9 @@ function checkParkVisit() {
 function drawParkExtras(roomEl) {
   drawGardenInPark(roomEl, projectProgress("garden"));     // sprites-street.js
   drawTowerInPark(roomEl, projectProgress("monument"));
-  const spots = [[150, 300], [420, 296], [560, 330], [240, 360], [90, 250], [500, 250]];
+  const spots = [[150, 300], [420, 296], [600, 330], [370, 380], [90, 250], [600, 270]];   // (not on the swing, the merry-go-round, the blanket)
   parkVisitors().forEach((p, i) => drawNeighborStanding(roomEl, p.id, spots[i][0], spots[i][1] - 48));
+  drawParkTogether(roomEl);   // park-together.js: the swing, the merry-go-round, the picnic, pets
   const npcBuild = state.street.npcBuild;
   if (npcBuild) {
     const el = drawNeighborStanding(roomEl, npcBuild.by, PARK_BUILD_SPOT.x - 40, PARK_BUILD_SPOT.y - 48);

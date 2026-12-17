@@ -44,6 +44,15 @@ const RULES = {
   //   giftNotes     -> the notes you can add (picked from a list: no free text, nothing rude)
   // Any material can be a gift, even rare ones: a specialist can help a friend who needs it.
   // Likes: one per friend's house per day.
+  // THE PARK, TOGETHER (2026-12-18, park-together.js): meet friends in the park, live.
+  park: {
+    // The merry-go-round: the street builds it together (supabase/17-park-together.sql has the same
+    // needs). One player gives at most half of each: it takes friends.
+    merry: { needs: { wood: 60, metal: 80, parts: 40, cloth: 20 }, seats: 4, spinSeconds: 12, pushEverySeconds: 5 },
+    // Once a day: swinging, riding or a picnic WITH a friend gives Street hearts
+    togetherHearts: 2,
+    togetherSeconds: 20,   // ...after this long together
+  },
   online: {
     giftsPerDay: 5,
     maxGiftAmount: 20,

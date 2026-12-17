@@ -73,7 +73,8 @@ setupRealNeighbors();
 setupFeedback();        // feedback.js: the Feedback app
 setupAdmin();           // admin.js: the owner's panel, and gifts from the Porchlight team
 setupLive();            // live.js: friends online now, walking together, emotes
-setupPush();            // push.js: phone pings when a trip is back (if the player said yes)
+setupPush();
+setupParkTogether();    // park-together.js: the merry-go-round's window            // push.js: phone pings when a trip is back (if the player said yes)
 setupStreetSocial();    // street-social.js: likes and gifts with friends   // real-neighbors.js: friends' houses on your street (checks for changes now and then)
 
 // The game "tick": runs every second (1000 milliseconds).
@@ -90,6 +91,7 @@ function gameTick() {
   updateMinigameButton(); // minigame.js: "Help out!" while you're on a trip
   drawSpeedPopup(); // speedup.js:    the Speed up window's time left
   checkHealth();    // health.js:     has the health state run out?
+  parkTick();       // park-together.js: time together in the park (daily hearts)
   updateHealthChip(); // hud.js:      count down the time left
   updateClockChip();  // game-clock.js: "☀️ Day 3 · 14:00"
   checkNewDay();      // game-clock.js: a new day? a banner says what's new

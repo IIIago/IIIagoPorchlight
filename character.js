@@ -80,6 +80,10 @@ const STATE_LOOKS = {
   shakeGlobe:   ["down", "globe", 1, 200, "sparkle", 700],
   hugPlush:     ["down", "hug", 1, 600, "heart", 900],
   admire:       ["up", "stand"],
+  // The park, together (park-together.js): the number = which seat (friends see you on it)
+  swing0: ["down", "sitRelax"], swing1: ["down", "sitRelax"],
+  ride0: ["down", "sitRelax"], ride1: ["down", "sitRelax"], ride2: ["down", "sitRelax"], ride3: ["down", "sitRelax"],
+  picnic0: ["down", "sitRelax"], picnic1: ["down", "sitRelax"], picnic2: ["down", "sitRelax"], picnic3: ["down", "sitRelax"],
   lookAtPhotos: ["up", "stand", 1, 0, "heart", 1100],
   listenClock:  ["up", "stand"],
   away:        ["up", "stand"],
