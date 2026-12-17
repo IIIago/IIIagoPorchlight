@@ -135,6 +135,11 @@ button { font-family: inherit; }
   cursor: pointer;
 }
 .object:hover { filter: brightness(1.08); }
+/* Art pass: a soft shadow on the floor under furniture, so it stands ON the floor (room.js "grounded").
+   Warm purple-brown, not grey: shadows in cozy pixel art are colored. */
+.object.grounded::before { content: ""; position: absolute; left: 2%; right: 2%; bottom: -5%; height: max(10%, 8px);
+  background: radial-gradient(closest-side, rgba(50, 26, 40, 0.45), rgba(50, 26, 40, 0.2) 60%, rgba(50, 26, 40, 0));
+  pointer-events: none; }
 
 /* The clicked object gets a yellow glow that follows its pixel shape
    (drop-shadow follows the picture's outline, unlike a box border) */
@@ -3116,9 +3121,62 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
   animation: fire-flicker 1.7s ease-in-out infinite; }
 @keyframes fire-flicker { 30% { opacity: 0.8; } 55% { opacity: 0.95; } 80% { opacity: 0.72; } }
 
+/* Trees (art pass): the leafy top leans softly in the breeze, the trunk stays on the ground */
+.object.cozy-leaves { transform-origin: 50% 100%; animation: cozy-leaves var(--sway-time, 8s) ease-in-out var(--sway-delay, 0s) infinite; }
+@keyframes cozy-leaves {
+  0%, 100% { transform: skewX(0deg); }
+  30% { transform: skewX(1.3deg); }
+  55% { transform: skewX(-0.5deg); }
+  75% { transform: skewX(0.7deg); }
+}
+#room.editing .object.cozy-leaves:not(.to-place) { animation: none; }
+
+/* A leaf drifting down from a tree, swaying side to side, then fading on the grass */
+.falling-leaf { opacity: 0; pointer-events: none; animation: leaf-fall 14s linear infinite; }
+.falling-leaf.path-1 { animation-name: leaf-fall-1; }
+@keyframes leaf-fall {
+  0%, 62% { opacity: 0; translate: 0 0; rotate: 0deg; }
+  65% { opacity: 1; }
+  72% { translate: 250% 500%; rotate: 60deg; }
+  80% { translate: -150% 1100%; rotate: -30deg; }
+  88% { translate: 300% 1700%; rotate: 80deg; }
+  96% { opacity: 1; translate: 100% 2300%; rotate: 20deg; }
+  100% { opacity: 0; translate: 100% 2300%; }
+}
+@keyframes leaf-fall-1 {
+  0%, 30% { opacity: 0; translate: 0 0; rotate: 0deg; }
+  33% { opacity: 1; }
+  42% { translate: -250% 600%; rotate: -50deg; }
+  52% { translate: 200% 1200%; rotate: 40deg; }
+  62% { translate: -100% 1800%; rotate: -70deg; }
+  70% { opacity: 1; translate: 150% 2400%; rotate: 10deg; }
+  74%, 100% { opacity: 0; translate: 150% 2400%; }
+}
+
+/* The rocking chair rocks while you sit in it (cozy-life.js cozyTick); you rock with it */
+.object.cozy-rocking { transform-origin: 50% 100%; animation: cozy-rock 2.6s ease-in-out infinite; }
+.character.cozy-rocking .sprite { transform-origin: 50% 100%; animation: cozy-rock 2.6s ease-in-out infinite; }
+@keyframes cozy-rock { 0%, 100% { rotate: -2deg; } 50% { rotate: 2deg; } }
+.object.cozy-settle { transform-origin: 50% 100%; animation: cozy-settle 4s ease-out 1; }
+@keyframes cozy-settle { 0% { rotate: -2deg; } 20% { rotate: 1.6deg; } 40% { rotate: -1deg; } 60% { rotate: 0.6deg; } 80% { rotate: -0.2deg; } 100% { rotate: 0deg; } }
+
+/* In bed you breathe slowly (the bed stays still) */
+.character.readInBed .sprite { transform-origin: 50% 100%; animation: cozy-breathe 4.2s ease-in-out infinite; }
+@keyframes cozy-breathe { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(1.035); } }
+
+/* Chimney smoke (art pass): soft puffs that rise, drift right with the wind and fade */
+.chimney-smoke { z-index: 6; border-radius: 50%; background: rgba(236, 236, 242, 0.75); opacity: 0;
+  animation: chimney-smoke 6.4s ease-out infinite; }
+@keyframes chimney-smoke {
+  0% { opacity: 0; translate: 0 0; scale: 0.5; }
+  15% { opacity: 0.7; }
+  100% { opacity: 0; translate: 300% -160%; scale: 1.9; }
+}
+
 /* "Reduce motion" (the phone's setting): everything stands still */
 @media (prefers-reduced-motion: reduce) {
-  .cozy-fx.steam, .cozy-fx.fishbubble, .dust, .butterfly-path, .firefly, .sky-cloud { display: none; }
+  .cozy-fx.steam, .cozy-fx.fishbubble, .dust, .butterfly-path, .firefly, .sky-cloud, .chimney-smoke, .falling-leaf { display: none; }
+  .object.cozy-leaves, .object.cozy-rocking, .object.cozy-settle, .character.cozy-rocking .sprite, .character.readInBed .sprite { animation: none; }
   .object.cozy-sway, .object.cozy-twinkle, .window-clouds, .cozy-fx.flame, .cozy-fx.fire, .light-glow.fire, .sunbeam { animation: none; }
 }
 

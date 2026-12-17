@@ -7,18 +7,52 @@
 
 // A round fruit tree (apple, cherry): trunk, a big leafy crown, and dots of fruit or blossom
 function drawFruitTree(p, c, dotColor, dots) {
-  p.rect(36, 66, 10, 46, c.trunk);
-  p.rect(36, 66, 3, 46, shade(c.trunk, 0.2));
-  p.rect(30, 108, 22, 4, shade(c.trunk, -0.2));                       // roots
-  for (const [x, y, r] of [[40, 36, 32], [22, 50, 18], [58, 50, 18], [40, 18, 20]]) p.ellipse(x, y, r, r - 4, c.leaves);
-  p.ellipse(32, 26, 14, 8, shade(c.leaves, 0.18));                    // sunlight on top
-  for (let i = 0; i < dots; i++) {
-    const x = 12 + Math.floor(hash(i * 13 + 1) * 56), y = 10 + Math.floor(hash(i * 7 + 3) * 48);
-    p.rect(x, y, 3, 3, dotColor);
-    p.px(x, y, shade(dotColor, 0.4));
+  // ART PASS (2026-12-18): a canopy made of leafy lobes, each lit from the upper left
+  // (drawn in 3 passes: all shadows, all middles, all lights, so they melt into one crown),
+  // a trunk with bark and two branches, round fruit with a shine (or blossoms with petals).
+  const t = c.trunk;
+  p.rect(36, 62, 10, 46, t);                                            // trunk
+  p.rect(36, 62, 3, 46, shade(t, 0.2));
+  p.rect(43, 62, 3, 46, shade(t, -0.25));
+  for (let y = 70; y < 104; y += 6) p.rect(39 + (y % 4), y, 3, 1, shade(t, -0.3));   // bark
+  for (let i = 0; i < 12; i++) { p.px(36 - Math.floor(i / 2), 62 - i, t); p.px(37 - Math.floor(i / 2), 62 - i, t); }   // branches
+  for (let i = 0; i < 10; i++) { p.px(45 + Math.floor(i / 2), 62 - i, shade(t, -0.15)); p.px(46 + Math.floor(i / 2), 62 - i, shade(t, -0.15)); }
+  p.rect(30, 106, 22, 3, shade(t, -0.15));                              // root flare
+  p.rect(27, 108, 7, 2, shade(t, -0.3)); p.rect(48, 108, 7, 2, shade(t, -0.3));
+  drawCanopy(p, [[40, 40, 17], [24, 46, 14], [57, 45, 14], [30, 26, 14], [51, 26, 13], [40, 14, 12], [14, 36, 9], [66, 34, 9], [40, 54, 13]], c.leaves, 5);
+  if (dotColor === "#ffffff") {                                         // cherry: little white blossoms
+    for (let i = 0; i < dots * 2; i++) {
+      const x = 8 + Math.floor(hash(i * 13 + 1) * 66), y = 4 + Math.floor(hash(i * 7 + 3) * 60);
+      if (((x - 40) / 34) ** 2 + ((y - 36) / 32) ** 2 > 0.85) continue;
+      p.px(x, y, "#ffffff"); p.px(x + 1, y, "#fff0f5"); p.px(x, y + 1, "#fff0f5"); p.px(x + 1, y + 1, shade(c.leaves, -0.2));
+    }
+  } else {
+    for (let i = 0; i < dots; i++) {                                    // round fruit with a shine
+      const x = 10 + Math.floor(hash(i * 13 + 1) * 60), y = 12 + Math.floor(hash(i * 7 + 3) * 48);
+      if (((x - 40) / 32) ** 2 + ((y - 36) / 30) ** 2 > 0.8) continue;
+      p.rect(x, y + 1, 4, 2, dotColor); p.rect(x + 1, y, 2, 4, dotColor);
+      p.rect(x + 2, y + 2, 2, 2, shade(dotColor, -0.3));
+      p.px(x + 1, y + 1, shade(dotColor, 0.55));
+      p.px(x + 2, y - 1, "#5e3a1e");                                    // the stem
+    }
   }
   p.outline();
-  p.ellipse(41, 111, 26, 3, "rgba(0,0,0,0.2)");                       // shadow
+  p.ellipse(41, 111, 28, 3, "rgba(0,0,0,0.2)");                       // shadow
+}
+
+// A leafy crown from round lobes [x, y, r]: shadows first, then the middle tone, then the
+// sunlit top-left of each lobe, then little leaf marks. Used by the fruit trees.
+function drawCanopy(p, lobes, leaf, seed) {
+  for (const [x, y, r] of lobes) p.ellipse(x + 1, y + 2, r, r - 1, shade(leaf, -0.38));
+  for (const [x, y, r] of lobes) p.ellipse(x, y, r - 1, r - 2, shade(leaf, -0.08));
+  for (const [x, y, r] of lobes) p.ellipse(x - Math.round(r / 4), y - Math.round(r / 4), Math.round(r * 0.6), Math.round(r * 0.55), shade(leaf, 0.12));
+  for (const [x, y, r] of lobes) p.ellipse(x - Math.round(r / 3), y - Math.round(r / 3), Math.max(1, Math.round(r * 0.25)), Math.max(1, Math.round(r * 0.22)), shade(leaf, 0.26));
+  lobes.forEach(([x, y, r], k) => {
+    for (let i = 0; i < r; i++) {
+      const lx = x - r + Math.floor(hash(seed + k * 9.1 + i * 1.3) * r * 2), ly = y - r + Math.floor(hash(seed + k * 4.7 + i * 2.1) * r * 2);
+      if ((lx - x) ** 2 + (ly - y) ** 2 < (r - 3) ** 2) p.rect(lx, ly, 2, 1, shade(leaf, hash(k + i * 0.7) > 0.5 ? 0.22 : -0.24));
+    }
+  });
 }
 
 Object.assign(FURNITURE_SPRITES, {

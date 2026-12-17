@@ -65,6 +65,10 @@ function createFurnitureElement(item) {
   el.style.backgroundImage = "url(" + furniturePicture(item, variant) + ")";
   if (item.on) el.classList.add("on");   // a lamp left on stays on
   if (item.flip) el.classList.add("flipped");
+  // A soft shadow on the floor under it (art pass): indoors, for things standing on the floor
+  // (not on the wall, not flat like a rug, not on a table). Outside, the pictures draw their own.
+  const sprite = FURNITURE_SPRITES[item.type];
+  if (currentScene === "room" && sprite && !sprite.wall && !sprite.flat && !tableUnder(item)) el.classList.add("grounded");
   decorateCozy(el, item);   // cozy-life.js: swaying plants, flames, steam, the window's drifting clouds
   if (editingLayout && state.toPlace.includes(item.id)) el.classList.add("to-place");   // crafting.js: new, glowing   // turned to face the other way (layout.js)
   // Edit mode: the piece you touched last gets "↔" (turn it) and "📦" (put it away)

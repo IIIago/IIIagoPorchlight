@@ -321,7 +321,10 @@ function soundTick() {
   const level = soundSettings.sounds ? (outside ? 1 : 0.4) : 0;
   const now = audio.ctx.currentTime;
   audio.rain.volume.gain.setTargetAtTime(weather === "rainy" ? 0.12 * level : 0, now, 1.5);   // fade over ~1.5 s
-  audio.wind.volume.gain.setTargetAtTime(weather === "windy" ? 0.10 * level : 0, now, 1.5);
+  // The wind: strong on windy days; on other dry days a very soft breeze outside (art pass,
+  // the owner's wish: you hear the air moving in the trees). Indoors you barely hear it.
+  const wind = weather === "windy" ? 0.10 : weather === "rainy" ? 0 : outside ? 0.022 : 0.006;
+  audio.wind.volume.gain.setTargetAtTime(wind * level, now, 1.5);
 
   // At night the music gets warmer and darker: its filter lets fewer high notes through
   const time = skyTime();                                  // game-clock.js: dawn, day, dusk, night

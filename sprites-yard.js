@@ -11,49 +11,121 @@
 // =========================================================
 
 // A window with a white frame, curtains, glass and a sill (every house has these)
+// ART PASS (2026-12-18): depth and light, like a real cozy pixel-art house:
+//   - the window sits IN the wall: a shadow on the wall below and right of it, a dark recess inside
+//   - glass in 3 bands (lighter at the top) with two slanted shines by day
+//   - at night: warm light, brighter in the middle, curtains lit from inside, a plant on the sill
+//   - curtains with folds and a tie-back, a valance on top; shutters with a frame and slats
 function drawHouseWindow(p, x, y, w, h, shutterColor) {
+  const trim = "#f4f1ea", trimDark = "#cfc8b8", wallShadow = "rgba(40, 24, 48, 0.16)";
   if (shutterColor) {
-    // Shutters on both sides, with slats
     for (const sx of [x - 12, x + w + 2]) {
-      p.rect(sx, y - 2, 10, h + 4, shutterColor);
-      for (let sy = y + 1; sy < y + h; sy += 4) p.rect(sx + 1, sy, 8, 1, shade(shutterColor, -0.25));
-      p.rect(sx, y - 2, 1, h + 4, shade(shutterColor, 0.2));
+      p.rect(sx + 1, y - 1, 10, h + 4, wallShadow);                       // its shadow on the wall
+      p.rect(sx, y - 2, 10, h + 4, shade(shutterColor, -0.3));            // frame
+      p.rect(sx + 1, y - 1, 8, h + 2, shutterColor);
+      p.rect(sx + 1, y - 1, 1, h + 2, shade(shutterColor, 0.22));         // light edge
+      for (let sy = y + 1; sy < y + h - 1; sy += 3) {                     // slats
+        p.rect(sx + 2, sy, 6, 1, shade(shutterColor, -0.22));
+        p.rect(sx + 2, sy + 1, 6, 1, shade(shutterColor, 0.08));
+      }
+      p.rect(sx + 2, y + Math.floor(h / 2), 6, 1, shade(shutterColor, -0.35));   // the middle rail
     }
   }
-  p.rect(x - 2, y - 2, w + 4, h + 4, shade("#f4f1ea", -0.45));
-  p.rect(x, y, w, h, "#f4f1ea");                                      // frame
-  p.rect(x + 3, y + 3, w - 6, h - 6, glassColor());                   // glass (lit up at night: pixel-art.js)
-  p.rect(x + 3, y + 3, w - 6, 6, glassColor(true));                   // sky reflection (or lamplight)
-  addLight(x, y, w, h);                                               // a glow on top, at night (room.js)
-  p.rect(x + 3, y + 3, 6, h - 6, "#f2e2c4");                          // curtains inside
-  p.rect(x + w - 9, y + 3, 6, h - 6, "#f2e2c4");
-  p.rect(x + Math.floor(w / 2) - 1, y, 3, h, "#f4f1ea");              // cross bars
-  p.rect(x, y + Math.floor(h / 2) - 1, w, 3, "#f4f1ea");
-  if (!lightsOn()) for (let i = 0; i < 5; i++) p.px(x + 12 + i, y + 12 - i, "rgba(255,255,255,0.7)");   // shine (by day)
-  p.rect(x - 4, y + h, w + 8, 3, "#e3ddd0");                          // sill
-  p.rect(x - 4, y + h + 3, w + 8, 1, "#b8b2a7");
+  p.rect(x - 1, y - 1, w + 5, h + 6, wallShadow);                         // the frame's shadow on the wall
+  p.rect(x - 2, y - 2, w + 4, h + 4, shade(trim, -0.42));                 // outline
+  p.rect(x - 1, y - 1, w + 2, h + 2, trim);                               // frame
+  p.rect(x - 1, y - 1, w + 2, 1, "#ffffff");
+  p.rect(x + w, y - 1, 1, h + 2, trimDark);
+  // The glass, in bands (lit up at night: pixel-art.js)
+  const gx = x + 3, gy = y + 3, gw = w - 6, gh = h - 6;
+  const night = lightsOn();
+  if (night) {
+    p.rect(gx, gy, gw, gh, "#f2a64e");
+    p.rect(gx + 2, gy + 2, gw - 4, gh - 4, glassColor());
+    p.rect(gx + Math.floor(gw * 0.2), gy + Math.floor(gh * 0.2), Math.ceil(gw * 0.6), Math.ceil(gh * 0.55), glassColor(true));
+  } else {
+    p.rect(gx, gy, gw, gh, glassColor());
+    p.rect(gx, gy, gw, Math.ceil(gh * 0.35), glassColor(true));
+    p.rect(gx, gy + Math.ceil(gh * 0.35), gw, 2, shade(glassColor(true), -0.06));
+    p.rect(gx, gy + gh - 3, gw, 3, shade(glassColor(), -0.12));          // darker at the bottom
+  }
+  addLight(x, y, w, h);                                                   // a glow on top, at night (room.js)
+  p.rect(gx, gy, gw, 1, night ? "#c97a34" : shade(glassColor(), -0.3));  // the recess: a shadow under the top
+  p.rect(gx, gy, 1, gh, night ? "#d88a3e" : shade(glassColor(), -0.2));
+  // A little plant on the sill, inside (seen against the light at night)
+  if (w >= 40) {
+    const px0 = x + w - 16, py0 = y + h - 9;
+    p.rect(px0, py0 + 2, 6, 4, night ? "#8a4b2a" : "#c06a3f");
+    p.ellipse(px0 + 3, py0, 4, 3, night ? "#5b6b2e" : "#5e9444");
+    p.px(px0 + 1, py0 - 2, night ? "#7a8a3e" : "#84bc62");
+  }
+  // Curtains with folds, a tie-back and a valance
+  const cw = Math.max(5, Math.floor(gw * 0.16));
+  const cloth = night ? "#f3c58e" : "#f2e2c4", fold = night ? "#d99a5c" : "#dccaa6";
+  for (const [cx, dir] of [[gx, 1], [gx + gw - cw, -1]]) {
+    p.rect(cx, gy, cw, gh, cloth);
+    for (let fx = cx + 1; fx < cx + cw; fx += 2) p.rect(fx, gy + 3, 1, gh - 3, fold);
+    const tie = gy + Math.floor(gh * 0.55);
+    p.rect(cx, tie, cw, 2, night ? "#c0603a" : "#d97b5a");               // the tie-back
+    p.rect(dir > 0 ? cx + cw : cx - 1, tie + 2, 1, gh - (tie - gy) - 2, cloth);   // the curtain flares out below it
+  }
+  p.rect(gx, gy, gw, 3, night ? "#e9b277" : "#e8d6b4");                   // valance
+  p.rect(gx, gy + 3, gw, 1, night ? "#c98a4e" : "#cdb893");
+  // Cross bars (muntins) with a little shadow
+  const mx = x + Math.floor(w / 2) - 1, my = y + Math.floor(h / 2) - 1;
+  p.rect(mx, y, 2, h, trim);
+  p.rect(mx + 2, y + 3, 1, h - 6, night ? "#c97a34" : shade(glassColor(), -0.25));
+  p.rect(x, my, w, 2, trim);
+  p.rect(x + 3, my + 2, w - 6, 1, night ? "#c97a34" : shade(glassColor(), -0.25));
+  if (!night) {                                                           // two slanted shines (by day)
+    for (let i = 0; i < 6; i++) p.px(x + cw + 6 + i, y + 12 - i, "rgba(255,255,255,0.75)");
+    for (let i = 0; i < 3; i++) p.px(x + cw + 10 + i, y + 12 - i, "rgba(255,255,255,0.55)");
+  }
+  // Sill: a light top, a dark front, its shadow on the wall
+  p.rect(x - 4, y + h, w + 8, 2, "#fbf8f1");
+  p.rect(x - 4, y + h + 2, w + 8, 2, trimDark);
+  p.rect(x - 3, y + h + 4, w + 7, 2, wallShadow);
+}
+
+// Two colors mixed (t = 0: the first, 1: the second)
+function mixColor(a, b, t) {
+  const n = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [x, y] = [n(a), n(b)];
+  return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("");
 }
 
 // A gable roof: wider at the bottom, with staggered shingles
+// ART PASS: every shingle has its own tone (a real roof is never one flat color), a light top
+// edge and a dark bottom edge, a few mossy ones, and a thick eave with a shadow under it.
 function drawRoof(p, centerX, top, bottom, topHalf, bottomHalf, color) {
   for (let y = top; y < bottom; y++) {
     const t = (y - top) / (bottom - top);
     const half = Math.round(topHalf + t * (bottomHalf - topHalf));
     const course = Math.floor((y - top) / 6);                 // each row of shingles is 6 pixels
-    let row = color;
-    if ((y - top) % 6 === 5) row = shade(color, -0.25);       // shadow under each row
-    if ((y - top) % 6 === 0) row = shade(color, 0.1);         // light top of each row
-    p.rect(centerX - half, y, half * 2, 1, row);
-    // Gaps between shingles, shifted every other row
-    if ((y - top) % 6 < 5) {
-      for (let x = centerX - half + (course % 2) * 6; x < centerX + half; x += 12) p.px(x, y, shade(color, -0.2));
+    const inRow = (y - top) % 6;
+    const left = centerX - half, right = centerX + half;
+    const slope = 0.06 - t * 0.12;                            // a little lighter at the top, darker at the eave
+    // Shingle by shingle, shifted every other row
+    for (let x = left - 12 + (course % 2) * 6; x < right; x += 12) {
+      const a = Math.max(left, x), b = Math.min(right, x + 12);
+      if (b <= a) continue;
+      const seed = course * 31.7 + Math.floor((x - centerX) / 12) * 7.3 + centerX;
+      let tone = shade(color, slope + (hash(seed) - 0.5) * 0.14);
+      if (hash(seed * 1.9) > 0.985 && t > 0.4) tone = mixColor(tone, "#7d8a4a", 0.45);   // a rare mossy one, low on the roof
+      let row = tone;
+      if (inRow === 5) row = shade(color, -0.32);             // shadow under each row
+      else if (inRow === 0) row = shade(tone, 0.14);          // light top of each shingle
+      p.rect(a, y, b - a, 1, row);
+      if (inRow < 5 && x >= left) p.px(x, y, shade(tone, -0.28));   // the gap between two shingles
     }
-    p.rect(centerX - half, y, 2, 1, shade(color, -0.45));     // edges
-    p.rect(centerX + half - 2, y, 2, 1, shade(color, -0.45));
+    p.rect(left, y, 2, 1, shade(color, -0.45));               // edges
+    p.rect(right - 2, y, 2, 1, shade(color, -0.45));
   }
   p.rect(centerX - topHalf, top - 2, topHalf * 2, 3, shade(color, -0.3));   // ridge cap
-  p.rect(centerX - bottomHalf, bottom, bottomHalf * 2, 3, shade(color, -0.45));
-  p.rect(centerX - bottomHalf + 4, bottom + 3, bottomHalf * 2 - 8, 2, "#f4f1ea");   // white trim
+  p.rect(centerX - topHalf, top - 2, topHalf * 2, 1, shade(color, 0.05));
+  p.rect(centerX - bottomHalf, bottom, bottomHalf * 2, 3, shade(color, -0.45));   // the eave
+  p.rect(centerX - bottomHalf + 4, bottom + 3, bottomHalf * 2 - 8, 2, "#f4f1ea");   // white trim (fascia)
+  p.rect(centerX - bottomHalf + 4, bottom + 5, bottomHalf * 2 - 8, 1, "#cfc8b8");
 }
 
 // A neighbor's house, half off the screen, so the street feels like a neighborhood
@@ -193,7 +265,7 @@ function drawYardPicture(house, weather = "sunny", damage = null, seasonId = "su
     drawNeighborHouse(p, 560, "#a8c5da", "#5d6d7e");
 
     // ---------- YOUR HOUSE: it grows with the house level (house-look.js) ----------
-    drawYardHouse(p, house, season.snow);
+    drawYardHouse(p, house, season.snow, seasonId);
 
     // Stone path from the door to the sidewalk
     for (let i = 0; i < 6; i++) {
@@ -500,15 +572,31 @@ Object.assign(FURNITURE_SPRITES, {
 
   pineTree: {
     w: 56, h: 104,
+    // ART PASS: tiers of branches with drooping tips, a shadow under each tier, a sunny left
+    // side, needle marks, and a trunk with bark.
     draw(p, c) {
+      const l = c.leaves;
       p.rect(24, 84, 8, 18, "#6d4c33");                       // trunk
       p.rect(24, 84, 3, 18, "#8a6446");
-      // Four layers of branches, smaller toward the top
-      for (const [top, bottom, half] of [[60, 88, 27], [40, 68, 22], [22, 48, 17], [4, 30, 12]]) {
+      p.rect(30, 84, 2, 18, "#523726");
+      p.rect(22, 100, 12, 2, "#5a3d29");
+      for (const [top, bottom, half] of [[58, 90, 27], [40, 70, 22], [23, 51, 17], [6, 33, 12]]) {
         for (let y = top; y < bottom; y++) {
-          const w = Math.round(((y - top) / (bottom - top)) * half) + 2;
-          p.rect(28 - w, y, w * 2, 1, (y - top) % 6 === 5 ? shade(c.leaves, -0.25) : c.leaves);
-          p.rect(28 - w, y, Math.ceil(w / 2), 1, shade(c.leaves, 0.15));   // sunny side
+          const k = (y - top) / (bottom - top);
+          const w = Math.round(k * half) + 2;
+          p.rect(28 - w, y, w * 2, 1, l);
+          p.rect(28 - w, y, Math.ceil(w * 0.45), 1, shade(l, 0.16));      // sunny side
+          p.rect(28 + w - Math.ceil(w * 0.3), y, Math.ceil(w * 0.3), 1, shade(l, -0.18));   // shady side
+          if (k > 0.82) p.rect(28 - w, y, w * 2, 1, shade(l, -0.3));       // the shadow under the tier
+        }
+        for (let x = 28 - half; x < 28 + half; x += 5) {                 // drooping tips along the bottom
+          const tip = bottom + (Math.floor(x / 5) % 2);
+          p.rect(x, bottom, 3, tip - bottom + 1, shade(l, -0.3));
+        }
+        for (let i = 0; i < half; i++) {                                 // needle marks
+          const nx = 28 - half + Math.floor(hash(top + i * 2.3) * half * 2), ny = top + 3 + Math.floor(hash(top * 2 + i) * (bottom - top - 5));
+          const w = Math.round(((ny - top) / (bottom - top)) * half);
+          if (Math.abs(nx - 28) < w - 1) p.rect(nx, ny, 1, 2, shade(l, hash(i) > 0.5 ? 0.25 : -0.22));
         }
       }
       p.outline();
