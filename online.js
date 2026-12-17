@@ -152,6 +152,11 @@ function makeSupabaseBackend(config) {
     async adminFeedback() { return check(await client.rpc("admin_feedback")); },
     async adminFeedbackDone(id, done) { check(await client.rpc("admin_feedback_done", { feedback_id: id, is_done: done })); },
     async adminReturns() { return check(await client.rpc("admin_returns")); },
+    // Four in a Row (12-four-in-a-row.sql): the server keeps the games and checks every move
+    async myRowGames() { return check(await client.rpc("my_row_games")); },
+    async startRowGame(userId) { return check(await client.rpc("row_start", { target: userId })); },
+    async moveRowGame(id, col, moveNumber) { check(await client.rpc("row_move", { game_id: id, col, move_number: moveNumber })); },
+    async stopRowGame(id, tooLate) { check(await client.rpc("row_stop", { game_id: id, too_late: tooLate })); },
     // Friends and chat (07-social.sql)
     async searchPlayers(text) { return check(await client.rpc("search_players", { search_text: text })); },
     async sendFriendRequest(userId) { return check(await client.rpc("send_friend_request", { target: userId })); },
@@ -169,7 +174,7 @@ function makeSupabaseBackend(config) {
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], scores: {}, session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, scores: {}, session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   // The street's host: who made it while they live there, else who lives there the longest
   const fakeHost = () => {
@@ -394,6 +399,50 @@ function makeFakeBackend() {
       const today = now().slice(0, 10);
       return Object.values(fake.users).map((u) => ({ user_id: u.id, email: u.email, name: fake.profiles[u.id]?.snapshot?.name || null,
         joined: today, days: [], ...fake.playDays[u.id], today, counted: !fake.admins.includes(u.id) }));
+    },
+    // Four in a Row: the same rules as supabase/12-four-in-a-row.sql
+    async myRowGames() {
+      const id = me(), all = fake.row.games, between = (g, a, b) => (g.starter === a && g.second === b) || (g.starter === b && g.second === a);
+      const games = all.filter((g) => (g.starter === id || g.second === id) && (g.result === "playing" || Date.now() - g.moved_at < 3 * 86400000)).sort((a, b) => b.id - a.id);
+      return { wins: all.filter((g) => g.winner === id).length, games: games.map((g) => {
+        const other = g.starter === id ? g.second : g.starter, p = fake.profiles[other], s = (p && p.snapshot) || {};
+        return { id: g.id, other, i_start: g.starter === id, moves: g.moves, result: g.result, i_won: g.winner === id, moved_at: new Date(g.moved_at).toISOString(),
+          name: s.name, player_id: s.playerId, look: s.look, last_seen: p && p.updated_at,
+          my_wins: all.filter((x) => between(x, id, other) && x.winner === id).length, their_wins: all.filter((x) => between(x, id, other) && x.winner === other).length };
+      }) };
+    },
+    async startRowGame(target) {
+      const id = me(), between = fake.row.games.filter((g) => (g.starter === id && g.second === target) || (g.starter === target && g.second === id));
+      if (target === id) throw new Error("That is you!");
+      if (!sameStreet(target)) throw new Error("You can only play with friends");
+      const going = between.find((g) => g.result === "playing");
+      if (going) return going.id;
+      const starter = between.length && between.at(-1).starter === id ? target : id;
+      const game = { id: ++fake.row.rev * 10 + Number(id.at(-1)), starter, second: starter === id ? target : id, moves: "", result: "playing", winner: null, moved_at: Date.now() };
+      fake.row.games.push(game);
+      return game.id;
+    },
+    async moveRowGame(gameId, col, moveNumber) {
+      const id = me(), g = fake.row.games.find((x) => x.id === gameId && (x.starter === id || x.second === id));
+      if (!g) throw new Error("That game is gone");
+      if (g.result !== "playing") throw new Error("This game is over");
+      if (moveNumber !== g.moves.length) throw new Error("The board changed");
+      if ((g.moves.length % 2 ? g.second : g.starter) !== id) throw new Error("It is not your turn");
+      if (!Number.isInteger(col) || col < 0 || col > 6) throw new Error("Pick a column");
+      if (rowSpot(g.moves, col) < 0) throw new Error("That column is full");
+      g.moves += col;
+      g.moved_at = Date.now();
+      if (rowLine(g.moves)) { g.result = "four"; g.winner = id; } else if (g.moves.length === 42) g.result = "draw";
+      fake.row.rev++;
+    },
+    async stopRowGame(gameId, tooLate) {
+      const id = me(), g = fake.row.games.find((x) => x.id === gameId && (x.starter === id || x.second === id));
+      if (!g || g.result !== "playing") return;
+      if (tooLate && (g.moves.length % 2 ? g.second : g.starter) === id) throw new Error("It is your turn");
+      if (tooLate && Date.now() - g.moved_at < 3 * 86400000) throw new Error("They still have time");
+      fake.row.rev++;
+      if (g.moves.length < 2) { fake.row.games = fake.row.games.filter((x) => x !== g); return; }
+      Object.assign(g, { result: tooLate ? "late" : "gave_up", winner: tooLate ? id : g.starter === id ? g.second : g.starter, moved_at: Date.now() });
     },
     // Friends and chat: the same rules as supabase/07-social.sql
     async searchPlayers(text) {

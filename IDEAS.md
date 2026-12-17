@@ -1690,8 +1690,21 @@ A co-op for two friends who are online. Agreed with the owner: co-op first, then
   live channels. With the Friends app open you also see which friends from other streets are online.
 - Security: every message is checked, and the prize has a small limit per day whatever a message says.
 - Rules: RULES.coop. Code: cook-together.js. Dev panel: "Play with a robot".
-- Next: **Four in a Row** (versus), live or one move at a time, also with a friend who is offline. It needs a new SQL file,
-  and the server checks each move. Small reward for both, wins only count for a trophy number.
+
+## Four in a Row: the versus game (built 2026-12-17)
+- **No need to be online together.** Challenge a friend (or a real neighbor of your street), play your move, close the game.
+  They see a red number and "Your turn!" when they come back. If both are online, a move arrives in about a second.
+- **Where:** Friends app > Games (all your games, with "Your turn" first), 🎮 Play when you're together, a friend's
+  profile, and a click on your Chess table (it's a nice shortcut, nobody needs one to play).
+- **Pieces:** sun (who starts) and moon: different shapes, not only colors. On a phone the first tap shows where the piece
+  lands and the second drops it, because a finger covers the column. On a computer, one click.
+- **Fair:** one game at a time with each friend. Next game, the other one starts. No answer for 3 days: you can take the win.
+- **Prize:** 40 gold for the first game you finish each day (7 moves or more), win or lose. Winning gives a trophy number only,
+  so nobody loses on purpose for a friend.
+- How it works: the server keeps the games and checks every move (supabase/12-four-in-a-row.sql). The live message only
+  says "look again", so a fake one does nothing. The daily 40 gold is still paid in the browser, like the other prizes.
+- Rules: RULES.fourRow. Code: four-in-a-row.js.
+- Ideas for later: more pieces to choose (from sets or seasons), friends watching a game, a best of 3.
 
 ## Roadmap (suggested order)
 1. Starter room (done).
@@ -1811,7 +1824,8 @@ A co-op for two friends who are online. Agreed with the owner: co-op first, then
        Next: send it to ~20 friends, then their feedback. Idea: a "delete my account" button for players.
    Visit and Marlo fixes (2026-12-17): tour buttons always on screen, Marlo can be clicked behind decorations,
        a small badge for him instead of the big sign. Done.
-   Cook Together (2026-12-17): the first two-player game, a co-op. Done. Next: Four in a Row (versus).
+   Cook Together (2026-12-17): the first two-player game, a co-op. Done.
+   Four in a Row (2026-12-17): the versus game, also with a friend who is offline. Done. Next: send it to ~20 friends.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

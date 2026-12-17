@@ -47,6 +47,7 @@ setupDaily();     // daily.js:     today's 3 missions
 setupMerchant();  // merchant.js:  is the wandering merchant still here? (checks the save)
 setupFood();      // food.js:      your dishes, and the one you ate
 setupCoop();      // cook-together.js: the co-op game with a friend
+setupFourRow();   // four-in-a-row.js: the versus game
 setupWelcomeWeek();   // welcome-week.js: a gift for each of your first 7 days
 setupFirstSteps();    // first-steps.js:  goals with rewards for your first day
 setupHelpJobs();      // help-jobs.js:    neighbors hire you as a specialist

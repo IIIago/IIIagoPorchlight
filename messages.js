@@ -123,7 +123,7 @@ function receiveMessage(id, text, open = null) {
 // Messages icon (friends' unread messages) and the Friends icon (requests).
 // Messages in the Requests folder never make a red number.
 function updateMessageBadges() {
-  const counts = { messages: unreadIn("Inbox"), friends: pendingRequests() + realFriendBadge() };   // friends.js
+  const counts = { messages: unreadIn("Inbox"), friends: pendingRequests() + realFriendBadge() + rowTurnsWaiting() };   // friends.js, four-in-a-row.js
   const total = counts.messages + counts.friends + unseenNotifications();   // notifications.js
   const button = document.getElementById("phone-button");
   let badge = button.querySelector(".badge");

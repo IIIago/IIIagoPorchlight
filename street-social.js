@@ -182,18 +182,21 @@ function openGiftToast() {
 }
 
 // A short toast that fades by itself: a like, a friend's new request
-function showSmallToast({ icon, text }) {
+function showSmallToast({ icon, text, open = null }) {   // open: what a tap on it does
   const toast = document.getElementById("gift-toast");
   toastBusy = true;
   toast.className = "gift-toast like";
   toast.innerHTML = `<div class="toast-present">${pixelIcon(icon)}</div><div class="toast-text"><b class="toast-title"></b></div>`;
   toast.querySelector(".toast-title").textContent = text;   // has a player name: text only
+  toast.classList.toggle("can-open", !!open);
+  toast.onclick = open && (() => { toast.onclick = null; toast.hidden = true; open(); });
   toast.hidden = false;
   playSound("pop");
   setTimeout(() => closeToast(toast), 3500);
 }
 
 function closeToast(toast) {
+  toast.onclick = null;
   toast.classList.add("leaving");
   setTimeout(() => { toast.hidden = true; toast.className = "gift-toast"; toastBusy = false; }, 400);
 }
