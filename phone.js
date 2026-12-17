@@ -599,7 +599,8 @@ function drawProfileApp() {
     <button class="craft-button" data-save-bio>Save</button>
     <p class="small">Anyone who finds you (Friends > Find people) can read this.</p>
     <h3>Language</h3>
-    ${languagePickerHtml()}`;
+    ${languagePickerHtml()}
+    <p class="small game-version">Version <b data-no-translate>${typeof GAME_VERSION === "string" ? GAME_VERSION : "?"}</b></p>`;   // index.html
 }
 
 // A profile's top part: the character on the left, facts on the right.

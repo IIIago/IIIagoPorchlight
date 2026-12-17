@@ -1951,6 +1951,13 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
   platformer coin (reward popup, rewards, and the top bar now and then), prizes pop in and bob,
   daily mission pictures bob, Claim! buttons breathe, NEW tags bob, faces on requests nod.
   Rule: things you can GET move; finished things rest. Off for "reduce motion".
+- iPhone fixes (branch iphone-fixes): RELEASE VERSION. Every file in index.html ends in ?v=<version>
+  and Me › Profile shows "Version ...". Phones (above all iPhones and home-screen apps) kept the OLD
+  files after a release, so fixes "didn't work". On each release: find and replace the old ?v= in
+  index.html with a new one. Marlo also opens on the finger lifting (Safari can drop the click), and
+  his window ignores taps for its first 0.4 s (the same tap must not take a deal). The yellow sliver
+  behind the room buttons was the chosen room's outline, cut off by the bar on phones: now a yellow
+  bar inside the button.
 
 ## Roadmap (suggested order)
 1. Starter room (done).

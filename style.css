@@ -2274,7 +2274,15 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
   border: 6px solid transparent; border-image: var(--px-button) 4 fill / 6px;
 }
 .room-tab:hover { border-image-source: var(--px-buttonHover); }
-.room-tab.chosen { outline: 3px solid #ffd35a; }
+/* The room you're in: a yellow "you are here" bar INSIDE the button. (It was an outline around it,
+   but on a phone the bar of rooms cuts off what sticks out: only a thin yellow sliver showed between
+   the buttons, "something yellow behind my rooms", 2026-12-18.) */
+.room-tab { position: relative; }
+.room-tab.chosen { filter: brightness(1.1); }
+.room-tab.chosen::after {
+  content: ""; position: absolute; left: 18%; right: 18%; bottom: -3px; height: 4px;
+  background: #ffd35a; border: 1px solid #8a5a1a; border-radius: 2px;
+}
 .room-tab.building { display: inline-flex; align-items: center; font-size: 13px; cursor: default; }
 .room-tab.tour-exit { font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; color: #4a2c17; }
 .room-card.built { background: #eaf6e4; }

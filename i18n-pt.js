@@ -3068,6 +3068,7 @@ loadDictionary([
   ["+#% resources", "+#% recursos"],
   ["-#% XP", "-#% XP"],
   ["Player id", "ID do jogador"],
+  ["Version", "Versão"],
   ["All levels ›", "Todos os níveis ›"],
   ["← Profile", "← Perfil"],
   ["Room styles", "Estilos de cômodo"],
