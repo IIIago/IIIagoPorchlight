@@ -510,7 +510,7 @@ button { font-family: inherit; }
    POPUP (the bus stop's "go out into the city" menu)
    Centered on the screen with "fixed" + translate(-50%, -50%).
    ========================================================= */
-#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup, #merchant-popup, #speed-popup {
+#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup, #merchant-popup, #speed-popup, #cook-popup {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -1989,6 +1989,71 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .merchant-trade > span:not(.merchant-arrow) { flex: 1; }
 .merchant-arrow { font-size: 20px; color: #9a6233; }
 .merchant-trade .thumb { vertical-align: middle; }
+
+/* ---------------------------------------------------------
+   Cook Together (cook-together.js)
+   --------------------------------------------------------- */
+#cook-popup { width: 440px; max-height: 94vh; z-index: 910; image-rendering: pixelated; }   /* over the emotes */
+#cook-popup[hidden] { display: none; }
+#cook-popup p { margin: 4px 0; }
+body.cooking-together #emote-bar { display: none; }
+.coop-person { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.coop-person b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.coop-person .craft-button { width: auto; padding-left: 8px; padding-right: 8px; }
+.coop-prizes { display: flex; flex-wrap: wrap; gap: 4px; }
+.coop-prizes span { white-space: nowrap; }
+.coop-prizes > span { padding: 2px 6px; background: #fff1c4; border: 2px solid #e6b450; }
+.coop-wait { text-align: center; padding: 6px 0; }
+.coop-wait .dm-face { width: 56px; height: 56px; }
+.coop-result { font-size: 26px; }
+.px-icon.coop-big { width: 64px; height: 64px; }
+.coop-answers { display: flex; gap: 6px; }
+.coop-answers .craft-button { flex: 1; }
+.coop-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; }
+.coop-dish { flex: 1; text-align: center; }
+.coop-score { min-width: 44px; text-align: right; }
+.coop-score .px-icon { width: 18px; height: 18px; vertical-align: -3px; }
+.coop-clock { min-width: 44px; }
+.coop-clock.hurry { color: #c0392b; }
+.coop-bar { height: 8px; margin: 4px 0; background: #e8d5b5; border: 2px solid #b08a5a; }
+.coop-bar div { height: 100%; background: #6cbf5f; }
+.coop-label { font-size: 13px; font-weight: 700; color: #6b3f1f; overflow-wrap: anywhere; }
+.coop-cards, .coop-shelf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.coop-card, .coop-item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 0; min-height: 62px; padding: 2px; font: inherit; font-size: 13px; font-weight: 700; color: #4a2c17; cursor: pointer;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.coop-card .px-icon, .coop-item .px-icon { width: 32px; height: 32px; pointer-events: none; }
+.coop-card { background: #fff8e7; border: 3px dashed #c98b4f; }
+.coop-card.asked { border-style: solid; border-color: #e6b450; background: #fff1c4; }
+.coop-card.done { opacity: 0.55; cursor: default; background: #dff0d4; border-style: solid; border-color: #6cbf5f; }
+.coop-item { min-height: 72px; background: none; border: 8px solid transparent; border-image: var(--px-button) 4 fill / 8px; }
+.coop-item:active { translate: 0 2px; }
+@media (hover: hover) {
+  .coop-item:hover { border-image-source: var(--px-buttonHover); }
+  .coop-card:not(.done):hover { background: #fff1c4; }
+}
+.coop-pot { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 88px; margin: 4px 0; }
+.coop-pot-picture { position: relative; }
+.coop-pot-picture .px-icon { width: 72px; height: 72px; display: block; }
+.coop-steam { position: absolute; left: 30px; top: 2px; width: 6px; height: 6px; background: #fff; opacity: 0; animation: coop-steam 1.6s steps(6) infinite; }
+@keyframes coop-steam { 0% { opacity: 0.9; translate: 0 0; } 100% { opacity: 0; translate: 6px -18px; } }
+.coop-in { display: flex; flex-wrap: wrap; gap: 3px; width: 96px; }
+.coop-in .px-icon { width: 24px; height: 24px; }
+.coop-in i { width: 24px; height: 24px; line-height: 24px; text-align: center; font-style: normal; font-weight: 700; color: #9a6233; background: #f1d9a4; }
+.coop-bubble {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; width: 96px; min-height: 78px; padding: 3px 4px; box-sizing: border-box;
+  background: #fff; border: 3px solid #4a2c17; font-size: 14px; animation: coop-pop 0.2s ease-out;
+}
+.coop-bubble[hidden] { visibility: hidden; }   /* keeps its place: the pot doesn't jump */
+.coop-bubble small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coop-bubble .px-icon { width: 28px; height: 28px; }
+@keyframes coop-pop { from { scale: 0.6; } }
+.coop-count { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgba(255, 248, 231, 0.55); pointer-events: none; }
+.coop-count[hidden] { display: none; }
+.coop-count span { font-size: 80px; font-weight: 800; color: #b5523b; text-shadow: 0 4px 0 #fff; }
+.emote-bar .play-button { font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; color: #4a2c17; background: #ffd35a; }
 
 /* ---------------------------------------------------------
    Neighbors with personality (neighbors.js)

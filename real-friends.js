@@ -180,7 +180,7 @@ function drawRealFriends() {
     const now = isOnlineNow(f.id) ? `<b>Online now</b>, ${escapeHtml(placeText(live.others[userIdOf(f.id)].place))}` : "";   // live.js
     return realPersonRow(f, now).replace(`<div class="friend-buttons">`, `<div class="friend-buttons">
       <button class="craft-button" data-porch-like="${f.id}" ${likes.liked ? "disabled" : ""}>${likes.liked ? "❤️ Liked" : "🤍 Like"}</button>
-      <button class="craft-button" data-porch-gift="${f.id}">🎁 Gift</button>`);
+      <button class="craft-button" data-porch-gift="${f.id}">🎁 Gift</button>${coopInviteButton(f.id)}`);
   }).join("");
   return `
     <h3>👥 Your friends (${realFriends.friends.length})</h3>
@@ -200,7 +200,7 @@ function drawRealProfile(person) {
       <li><span>${pixelIcon("profile")} Player id</span> <b>#${person.playerId}</b></li>
       <li><span><span class="status-dot ${activityStatus(person.lastLogin)}"></span> Last login</span> <b>${timeAgo(person.lastLogin)}</b></li>
       ${friend ? `<li><span>${pixelIcon("heart")} Hearts</span> <b>${friend.hearts}</b></li>` : ""}`)}
-    <div class="profile-actions">${realFriendButton(person.id)}</div>
+    <div class="profile-actions">${coopInviteButton(person.id)}${realFriendButton(person.id)}</div>
     ${friend ? `<h3>About me</h3><p class="about-me">${friend.bio ? escapeHtml(friend.bio) : "<i>Nothing here yet.</i>"}</p>`
       : `<p class="small">Friends can visit each other's houses, like them and send gifts.</p>`}`;
 }

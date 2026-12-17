@@ -9,6 +9,7 @@
 //   - MOVES: where your character walks, twice a second, only while a
 //     friend is in the SAME place (they see you walking there).
 //   - EMOTES: 👋 ❤️ ... (from a fixed list: no free text, nothing to moderate)
+//   - COOK: the messages of the Cook Together game (cook-together.js checks them)
 //
 // Friends from ANOTHER street meet you too (2026-12-16): every house has its own
 // channel ("home:<owner id>", supabase/11-visits-accounts.sql). You're in the channel
@@ -26,10 +27,10 @@
 // could say anything. We only SHOW them: every value is checked (a known
 // friend, a real place, numbers on the screen, an emote from the list),
 // names come from the friend's cleaned profile (real-neighbors.js), and
-// nothing here ever gives gold or items.
+// nothing here ever gives gold or items. (Cook Together's food has a small limit per day.)
 // =========================================================
 
-const LIVE_EVENTS = ["move", "emote", "look"];        // the broadcast messages we listen to (online.js)
+const LIVE_EVENTS = ["move", "emote", "look", "cook"];        // the broadcast messages we listen to (online.js)
 const LIVE_TICK_MS = 100;                     // how often we check (and draw friends)
 const GHOST_SPEED = 90;                       // friends' characters walk this fast to catch up (pixels/second)
 const PLACE_PATTERN = /^(yard:[0-9a-f-]{36}|room:[0-9a-f-]{36}:[a-zA-Z]{1,20}|away)$/;
@@ -139,13 +140,20 @@ function leaveAllLive() {
 // ---------------------------------------------------------
 // The houses' channels: friends who live on other streets
 // ---------------------------------------------------------
-// Which houses should we listen to? Yours (if you have friends elsewhere) and the one you're visiting
+// Which houses should we listen to? Yours (if you have friends elsewhere) and the one you're visiting.
+// While the Friends app is open, your far friends' houses too: that's how you see who is online
+// and can be invited to cook. (With an invitation or a game, the partner's house stays open.)
+const FAR_LOOK_MAX = 10;
 function wantedHomes() {
   if (!online.user || !online.backend.joinHomeLive) return [];
   const far = realFriends.friends.filter((f) => !street.friends.some((s) => s.id === f.id)).map((f) => userIdOf(f.id));
   if (!far.length) return [];
   const visiting = ["visit", "tour"].includes(currentScene) && visitingId && far.includes(userIdOf(visitingId));
-  return visiting ? [myUserId(), userIdOf(visitingId)] : [myUserId()];
+  const homes = new Set([myUserId()]);
+  if (visiting) homes.add(userIdOf(visitingId));
+  if (far.includes(coopPartner())) homes.add(coopPartner());                 // cook-together.js
+  if (openAppId === "friends" && !document.getElementById("phone").hidden) far.slice(0, FAR_LOOK_MAX).forEach((id) => homes.add(id));
+  return [...homes];
 }
 
 function homesTick() {
@@ -253,6 +261,7 @@ function onLiveMessage(event, payload) {
     const friend = findFriend("u-" + payload.from);
     if (friend) friend.look = cleanLook(payload.look);
   }
+  if (event === "cook") onCoopMessage(payload);          // cook-together.js
   if (event === "emote") {
     const emote = RULES.online.emotes[payload.e];      // an index into OUR list: never their text
     const ghost = live.ghosts[payload.from];
@@ -469,10 +478,12 @@ function inviteLink() {
 // ---------------------------------------------------------
 function setupLive() {
   const bar = document.getElementById("emote-bar");
-  bar.innerHTML = RULES.online.emotes.map((e, i) => `<button type="button" data-emote="${i}" title="Send ${e}">${e}</button>`).join("");
+  bar.innerHTML = RULES.online.emotes.map((e, i) => `<button type="button" data-emote="${i}" title="Send ${e}">${e}</button>`).join("")
+    + `<button type="button" class="play-button" data-play-together title="Play a game together">🎮 Play</button>`;
   bar.addEventListener("click", (event) => {
     const button = event.target.closest("[data-emote]");
     if (button) sendEmote(Number(button.dataset.emote));
+    if (event.target.closest("[data-play-together]")) openCoopChoice();   // cook-together.js
   });
   setInterval(liveTick, LIVE_TICK_MS);
   // Closing the tab: leave right away, so friends don't see a ghost for a while

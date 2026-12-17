@@ -218,7 +218,7 @@ function placeFurniture(recipeId) {
 // empties the list (layout.js).
 // ---------------------------------------------------------
 const PLACE_BLOCKERS = ["phone", "popup", "computer-popup", "minigame-popup", "shelter-popup", "report-popup",
-  "event-popup", "speed-popup", "merchant-popup", "talk-popup", "bag-panel"];
+  "event-popup", "speed-popup", "merchant-popup", "talk-popup", "cook-popup", "bag-panel"];
 
 // The things in the scene you're in: your room's furniture, or your yard's decorations
 // (playtest 2c: yard decorations are placed in edit mode too)
