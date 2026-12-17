@@ -10,9 +10,18 @@
 // Cozy rule: no "game over". A mistake costs a little, never everything.
 // =========================================================
 
-// The small canvas the action games draw on (drawn at 192 × 96, shown twice as big: pixel art)
+// The small canvas the action games draw on: the games count in 192 × 96, the canvas has
+// twice the pixels (MG_K) so the 32 × 32 material icons stay sharp (2026-12-18)
 const MG_W = 192;
 const MG_H = 96;
+const MG_K = 2;
+// The canvas's 2D pen, already doubled: draw in 192 × 96 numbers as before
+function mgContext(canvas) {
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(MG_K, 0, 0, MG_K, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  return ctx;
+}
 
 // A material's 16 × 16 icon as an image we can draw on a canvas (cached)
 const mgIcons = {};
@@ -33,7 +42,7 @@ function placeMaterials(place) {
 function actionGameHtml(tip, button) {
   return `
     <p class="small">${tip}</p>
-    <canvas class="mg-canvas" width="${MG_W}" height="${MG_H}"></canvas>
+    <canvas class="mg-canvas" width="${MG_W * MG_K}" height="${MG_H * MG_K}"></canvas>
     <div class="mg-info"><span class="mg-time"></span><span class="mg-count"></span></div>
     ${button ? `<button class="craft-button mg-hit" data-mg-action>${button}</button>` : ""}`;
 }
@@ -282,16 +291,17 @@ function catchFrame(seconds) {
 function drawCatch() {
   const canvas = document.querySelector("#minigame-content .mg-canvas");
   if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  ctx.imageSmoothingEnabled = false;
+  const ctx = mgContext(canvas);
   drawMgBackground(ctx);
   for (const thing of minigame.things) {
     const x = Math.round(thing.x), y = Math.round(thing.y);
-    if (thing.junk) {   // a grey rock
-      ctx.fillStyle = "#7d7f86"; ctx.fillRect(x - 5, y - 3, 10, 7); ctx.fillRect(x - 3, y - 5, 6, 2);
-      ctx.fillStyle = "#a3a6ad"; ctx.fillRect(x - 3, y - 3, 3, 2);
+    if (thing.junk) {   // a brown lumpy rock with a crack (not grey: it looked like the new metal icon)
+      ctx.fillStyle = "#4a3a2e"; ctx.fillRect(x - 6, y - 3, 12, 8); ctx.fillRect(x - 4, y - 5, 8, 2);   // dark edge
+      ctx.fillStyle = "#7a6656"; ctx.fillRect(x - 5, y - 3, 10, 7); ctx.fillRect(x - 3, y - 4, 6, 1);
+      ctx.fillStyle = "#9a8573"; ctx.fillRect(x - 4, y - 3, 4, 2);                                   // light on top
+      ctx.fillStyle = "#4a3a2e"; ctx.fillRect(x, y - 1, 1, 2); ctx.fillRect(x + 1, y + 1, 2, 1);       // the crack
     } else {
-      ctx.drawImage(mgIcon(thing.material), x - 6, y - 6, 12, 12);
+      ctx.drawImage(mgIcon(thing.material), x - 7, y - 7, 14, 14);
     }
   }
   // The basket
@@ -375,7 +385,7 @@ function chopFrame(seconds) {
 function drawChop() {
   const canvas = document.querySelector("#minigame-content .mg-canvas");
   if (!canvas) return;
-  const ctx = canvas.getContext("2d");
+  const ctx = mgContext(canvas);
   const g = minigame;
   drawMgBackground(ctx);
   // The trunk, from the ground up, and its branches

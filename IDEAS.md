@@ -1963,6 +1963,10 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
   her for the merchant. Now: everyone standing in a yard has a name tag at their feet (Marlo's says
   "Marlo · Trade"), a visitor who moved away leaves on the next redraw, and a tap ALWAYS answers
   (the chat, or "👋 Carla waves at you!"). Rule: never draw someone who ignores a tap.
+- Resource icons (branch resource-icons, version 2026-12-18.5): gold, hearts and all 20 materials
+  redrawn at 32x32 in sprites-resources.js (same detail as the furniture since Scale2x). The
+  mini-game canvas now draws at 2x (MG_K) so the icons stay sharp there too, and the rock in the
+  catch game is brown (grey looked like the new metal icon).
 
 ## Roadmap (suggested order)
 1. Starter room (done).
