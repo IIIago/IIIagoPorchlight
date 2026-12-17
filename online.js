@@ -22,16 +22,18 @@
 
 const CLOUD_SAVE_SECONDS = 30;   // upload the game at most this often (a technical timer, not a game rule)
 const LOADED_FROM_CLOUD_KEY = "porchlight-loaded-from-cloud";   // a note for after the reload
+const AWAY_MS = 60 * 1000;             // no click for this long = you were away: look for a newer game first
+const ASK_AFTER_PLAY_MS = 2 * 60 * 1000;   // played this much without internet, and another device saved too? Ask.
 
 let online = {
   backend: null,        // null = offline only (no settings in online-config.js)
   user: null,           // the signed-in player ({ id, email }), or null for a guest
   clockOffset: 0,       // server clock - device clock, in ms
-  lastUploaded: "",     // the save text we sent last (don't send the same twice)
   lastUploadAt: 0,
   busy: false,
   status: "",           // a short line in the panel ("Wrong password", ...)
   choice: null,         // the cloud save waiting for the player to choose (see askWhichGame)
+  changingPassword: false,   // the "Change password" form is open
   isAdmin: false,       // the game owner (the SERVER says so: supabase/06-admin.sql). Only shows the panel.
 };
 
@@ -58,7 +60,27 @@ function makeSupabaseBackend(config) {
     async signOut() { await client.auth.signOut(); },
     // The database answers only with OUR row (Row Level Security), so no filter needed
     async loadSave() { return check(await client.from("saves").select("data, updated_at").maybeSingle()); },
-    async writeSave(userId, save) { check(await client.from("saves").upsert({ user_id: userId, data: save })); },
+    // Writes ONLY over the save we know (version = its updated_at): the database checks and writes in
+    // one step. Returns the new version, or null when another device saved in the meantime.
+    async writeSave(userId, save, version) {
+      if (!version) {   // no save yet
+        const { data, error } = await client.from("saves").insert({ user_id: userId, data: save }).select("updated_at").maybeSingle();
+        if (error && error.code === "23505") return null;   // "already exists": another device was faster
+        if (error) throw error;
+        return data.updated_at;
+      }
+      const row = check(await client.from("saves").update({ data: save }).eq("user_id", userId).eq("updated_at", version).select("updated_at").maybeSingle());
+      return row ? row.updated_at : null;
+    },
+    // Which save is in the cloud now? (small: not the whole game)
+    async saveInfo() { return check(await client.from("saves").select("updated_at, save_id:data->>triedSaveId").maybeSingle()); },
+    // A new password. The old one is checked first: someone who finds your phone unlocked can't take your account.
+    async changePassword(email, current, next) {
+      const { error } = await client.auth.signInWithPassword({ email, password: current });
+      if (error) throw /invalid login/i.test(error.message) ? new Error("Your current password isn't right.") : error;
+      check(await client.auth.updateUser({ password: next }));
+      await client.auth.signOut({ scope: "others" }).catch(() => {});   // other devices must sign in again
+    },
     async serverTime() { return Date.parse(check(await client.rpc("server_now"))); },
     // Streets (M2, supabase/02-streets.sql). Writing goes through the server's functions.
     async saveProfile(snapshot) { check(await client.rpc("save_profile", { new_snapshot: snapshot })); },
@@ -110,6 +132,11 @@ function makeSupabaseBackend(config) {
       return check(await client.rpc("admin_send_gift", { target, gift_item: item, gift_amount: amount, gift_message: message }));
     },
     async claimAdminGifts() { return check(await client.rpc("claim_admin_gifts")); },
+    // Feedback and "who came back?" (09-feedback-returns.sql)
+    async sendFeedback(kind, body, info) { check(await client.rpc("send_feedback", { feedback_kind: kind, feedback_body: body, feedback_info: info })); },
+    async adminFeedback() { return check(await client.rpc("admin_feedback")); },
+    async adminFeedbackDone(id, done) { check(await client.rpc("admin_feedback_done", { feedback_id: id, is_done: done })); },
+    async adminReturns() { return check(await client.rpc("admin_returns")); },
     // Friends and chat (07-social.sql)
     async searchPlayers(text) { return check(await client.rpc("search_players", { search_text: text })); },
     async sendFriendRequest(userId) { return check(await client.rpc("send_friend_request", { target: userId })); },
@@ -127,7 +154,7 @@ function makeSupabaseBackend(config) {
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], chat: [], scores: {}, session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], feedback: [], playDays: {}, chat: [], scores: {}, session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   const now = () => new Date(Date.now() + fake.clockOffset).toISOString();
   const isFriend = (other) => fake.friendships.some((f) => f.accepted && ((f.from === me() && f.to === other) || (f.from === other && f.to === me())));
@@ -149,9 +176,22 @@ function makeFakeBackend() {
     },
     async signOut() { fake.session = null; },
     async loadSave() { return fake.saves[fake.session.id] || null; },
-    async writeSave(userId, save) {
+    async writeSave(userId, save, version) {   // (a test that leaves out "version" = another device, always writes)
       if (!fake.session || userId !== fake.session.id) throw new Error("not allowed");   // like the RLS rule
-      fake.saves[userId] = { data: JSON.parse(JSON.stringify(save)), updated_at: new Date(Date.now() + fake.clockOffset).toISOString() };
+      const old = fake.saves[userId];
+      if (version !== undefined && (old ? old.updated_at : null) !== version) return null;
+      const time = Math.max(Date.now() + fake.clockOffset, old ? Date.parse(old.updated_at) + 1 : 0);   // two saves never share a version
+      fake.saves[userId] = { data: JSON.parse(JSON.stringify(save)), updated_at: new Date(time).toISOString() };
+      return fake.saves[userId].updated_at;
+    },
+    async saveInfo() {
+      const row = fake.saves[fake.session.id];
+      return row ? { updated_at: row.updated_at, save_id: row.data.triedSaveId || null } : null;
+    },
+    async changePassword(email, current, next) {
+      if (fake.users[email].password !== current) throw new Error("Your current password isn't right.");
+      if (next === current) throw new Error("New password should be different from the old password.");
+      fake.users[email].password = next;
     },
     async serverTime() { return Date.now() + fake.clockOffset; },
     // Streets: the same rules as supabase/02-streets.sql
@@ -280,6 +320,30 @@ function makeFakeBackend() {
       mine.forEach((g) => { g.claimed = true; });
       return mine.map(({ id, item, amount, message }) => ({ id, item, amount, message }));
     },
+    // Feedback and returns: the same rules as supabase/09-feedback-returns.sql
+    async sendFeedback(kind, body, info) {
+      const id = me(), clean = String(body).trim();
+      if (!["idea", "bug", "love"].includes(kind)) throw new Error("Pick what it is first");
+      if (clean.length < 3) throw new Error("Write a little more");
+      if (clean.length > 1000) throw new Error("That is too long");
+      if (fake.feedback.filter((f) => f.from === id && Date.now() - Date.parse(f.sent_at) < 86400000).length >= 10) throw new Error("You already sent 10 today. Thank you! More tomorrow.");
+      fake.feedback.push({ id: fake.feedback.length + 1, from: id, kind, body: clean, info: String(info).slice(0, 100), sent_at: now(), done: false });
+    },
+    async adminFeedback() {
+      if (!fake.admins.includes(me())) throw new Error("Only the game owner can do that");
+      return fake.feedback.map(({ from, ...f }) => ({ ...f, name: fake.profiles[from]?.snapshot?.name || null, email: Object.values(fake.users).find((u) => u.id === from)?.email }))
+        .sort((a, b) => a.done - b.done || b.id - a.id);
+    },
+    async adminFeedbackDone(id, done) {
+      if (!fake.admins.includes(me())) throw new Error("Only the game owner can do that");
+      fake.feedback.find((f) => f.id === id).done = done;
+    },
+    async adminReturns() {   // (tests fill fake.playDays: { id: { joined, days } })
+      if (!fake.admins.includes(me())) throw new Error("Only the game owner can do that");
+      const today = now().slice(0, 10);
+      return Object.values(fake.users).map((u) => ({ user_id: u.id, email: u.email, name: fake.profiles[u.id]?.snapshot?.name || null,
+        joined: today, days: [], ...fake.playDays[u.id], today, counted: !fake.admins.includes(u.id) }));
+    },
     // Friends and chat: the same rules as supabase/07-social.sql
     async searchPlayers(text) {
       const id = me(), q = String(text).trim();
@@ -376,15 +440,19 @@ async function onlineSignIn(email, password, create) {
     const user = create ? await online.backend.signUp(email, password) : await online.backend.signIn(email, password);
     await afterSignIn(user);
   } catch (error) {
-    online.status = String(error.message || error);
+    online.status = /invalid login/i.test(error.message)
+      ? "Wrong email or password. Forgot your password? Ask the game's owner for a new one."
+      : String(error.message || error);
   }
   drawAccountPanel();
 }
 
 async function onlineSignOut() {
   await uploadSave(false);   // the last changes first
+  if (savesPaused || online.choice) return;   // another device has a newer game: that comes first
   await online.backend.signOut();
   online.user = null;
+  online.changingPassword = false;
   online.isAdmin = false;                // admin.js: the owner's panel goes away too
   document.getElementById("admin-panel").hidden = true;
   street.code = null;
@@ -400,14 +468,13 @@ async function afterSignIn(user) {
   online.user = user;
   online.clockOffset = (await online.backend.serverTime()) - Date.now();
   checkAdmin();         // admin.js: the game owner? (the server decides) Then the owner's panel button
-  checkAdminGifts();    // admin.js: gifts from the Porchlight team
   const cloud = await online.backend.loadSave();
   online.status = "";
   updateAccountButton();
 
   // 1. No game in the cloud yet (or one from before a big reset, state.js GAME_RESET):
   //    this device's game becomes your online game
-  if (!cloud || isOldGame(cloud.data)) return claimThisGame();   // (it loads the street too)
+  if (!cloud || isOldGame(cloud.data)) return claimThisGame(cloud);   // (it loads the street too)
 
   // 2. This device's game is ANOTHER account's or a guest game: never overwrite
   //    something silently, ask (unless this device's game is brand new)
@@ -419,11 +486,21 @@ async function afterSignIn(user) {
     return;
   }
 
-  // 3. The same account: the newest game wins (both times in the server's clock)
-  const cloudTime = Date.parse(cloud.updated_at);
-  const localTime = (state.savedAt || 0) + online.clockOffset;
-  if (cloudTime > localTime + 5000) return loadCloudGame(cloud);
+  // 3. The same account: the newest game wins
+  if (state.cloudVersion) {
+    if (cloud.updated_at !== state.cloudVersion && !isOurSave(cloud.data.triedSaveId)) return takeNewerGame(cloud);
+  } else if (Date.parse(cloud.updated_at) > savedAtOnLoad + online.clockOffset + 5000) {
+    return takeNewerGame(cloud);        // a game from before 2026-12-16 has no version: compare the times
+  }
+  state.cloudVersion = cloud.updated_at;
   await uploadSave(true);
+  return afterGameChosen();
+}
+
+// This device's game is the real one: now friends and gifts can come in
+function afterGameChosen() {
+  if (savesPaused || online.choice) return;
+  checkAdminGifts();                    // admin.js: gifts from the Porchlight team
   return refreshStreet();               // real-neighbors.js: your friends' houses
 }
 
@@ -432,43 +509,141 @@ function isFreshGame() {
   return state.tutorial && state.tutorial.step !== "done" && playerLevel() <= 1;
 }
 
-async function claimThisGame() {
+// over = the cloud save it replaces (or nothing, if there's none yet)
+async function claimThisGame(over) {
   state.cloudUserId = online.user.id;
+  state.cloudVersion = over ? over.updated_at : null;
   saveState();
   online.choice = null;
   await uploadSave(true);
-  return refreshStreet();               // real-neighbors.js
+  return afterGameChosen();
 }
 
 // Puts the cloud game in this browser and restarts the page, so every
 // part of the game starts fresh from it (loadState checks it like any save).
-function loadCloudGame(cloud) {
+// note: what to say after the reload (LOADED_NOTES)
+const LOADED_NOTES = {
+  signin: "Loaded your online game.",
+  newer: "You played on another device: this is your newest game.",
+};
+function loadCloudGame(cloud, note = "signin") {
   savesPaused = true;   // state.js: the old game must not save over it while the page reloads
   const save = cloud.data;
   save.cloudUserId = online.user.id;
+  save.cloudVersion = cloud.updated_at;
+  save.unsyncedPlay = 0;
   localStorage.setItem(SAVE_KEY, JSON.stringify(save));
-  sessionStorage.setItem(LOADED_FROM_CLOUD_KEY, "1");
+  sessionStorage.setItem(LOADED_FROM_CLOUD_KEY, note);
   location.reload();
 }
 
 // ---------------------------------------------------------
-// The cloud save: every 30 seconds (if something changed) and when you leave the tab
+// TWO DEVICES, ONE ACCOUNT (2026-12-16): the newest game always wins
+//
+// The bug: a computer tab left open kept saving its OLD game over the one you
+// just played on the phone. Now three rules protect your progress:
+//   1. A device only uploads after you really PLAYED on it (a click or a key).
+//      A forgotten tab stays quiet.
+//   2. Every save in the cloud has a version (its time, written by the server).
+//      This game remembers which one it continues (state.cloudVersion), and only
+//      writes over that one. Another version there = another device played: we load it.
+//   3. Back after a break (or back to this tab)? First look for a newer game.
+// Played on BOTH without internet? Then neither is "the newest": we ask.
+// These notes live in the save itself, so they always match the game next to them.
 // ---------------------------------------------------------
-async function uploadSave(force) {
-  if (!online.user || online.busy || online.choice || state.cloudUserId !== online.user.id) return;
-  const text = JSON.stringify(state);
-  if (!force && text === online.lastUploaded) return;
+let lastInputAt = Date.now();
+let inputCount = 0;
+
+// You did something: there's something to upload (clicks, keys, and gifts that arrive)
+function markPlayed() {
+  const now = Date.now(), away = now - lastInputAt;
+  state.unsyncedPlay = (state.unsyncedPlay || 0) + Math.min(AWAY_MS, Math.max(1, away));   // a break doesn't count as play
+  lastInputAt = now;
+  inputCount++;
+  return away;
+}
+
+// Signed in, with this account's game open, and nothing else going on
+function canSync() {
+  return !!online.user && !online.busy && !online.choice && !savesPaused && state.cloudUserId === online.user.id;
+}
+
+// Did THIS device write that save? (Phones often stop the page before it hears "saved!")
+function isOurSave(saveId) {
+  return typeof saveId === "string" && saveId === state.triedSaveId;
+}
+
+// Another device saved a newer game: load it (or ask, if this one has a lot of unsaved play too)
+function takeNewerGame(cloud) {
+  if (isOldGame(cloud.data)) { state.cloudVersion = cloud.updated_at; return; }   // state.js: from before a reset
+  if ((state.unsyncedPlay || 0) <= ASK_AFTER_PLAY_MS) return loadCloudGame(cloud, "newer");
+  online.choice = cloud;
+  document.getElementById("account-panel").hidden = false;
+  drawAccountPanel();
+}
+
+// Is this the newest game? If not, loads the newer one. False = not sure (no internet, or it's loading).
+let newestCheck = null;   // the question on its way (two askers share one answer)
+function isNewestGame() {
+  if (!newestCheck) newestCheck = askIfNewest().finally(() => { newestCheck = null; });
+  return newestCheck;
+}
+async function askIfNewest() {
+  if (!canSync()) return false;
   online.busy = true;
   try {
-    await online.backend.writeSave(online.user.id, state);
-    online.lastUploaded = text;
-    online.lastUploadAt = Date.now();
-    if (online.status.startsWith("Couldn't")) online.status = "";
+    const info = await online.backend.saveInfo();
+    if (!info || info.updated_at === state.cloudVersion) return true;
+    if (isOurSave(info.save_id)) { state.cloudVersion = info.updated_at; return true; }
+    takeNewerGame(await online.backend.loadSave());
+    return false;
+  } catch (error) {
+    return false;
+  } finally {
+    online.busy = false;
+  }
+}
+
+// Sends the game. True = saved, false = another device has a newer game.
+async function sendSave() {
+  const lastTry = state.triedSaveId;
+  const write = () => {
+    state.triedSaveId = crypto.getRandomValues(new Uint32Array(3)).join("-");   // this save's own name
+    saveState();                                                                // remembered even if the page closes now
+    return online.backend.writeSave(online.user.id, state, state.cloudVersion || null);
+  };
+  let version = await write();
+  if (version === null) {
+    const info = await online.backend.saveInfo();
+    if (info && info.save_id !== lastTry) { takeNewerGame(await online.backend.loadSave()); return false; }
+    state.cloudVersion = info ? info.updated_at : null;   // our own last save: go on from it
+    version = await write();
+    if (version === null) return false;                   // someone else just now: the next try will see it
+  }
+  state.cloudVersion = version;
+  return true;
+}
+
+// Every 30 seconds (if you played) and when you leave the tab. force = "Save now", signing in
+async function uploadSave(force) {
+  if (!canSync() || (!force && !state.unsyncedPlay)) return;
+  online.busy = true;
+  const inputsBefore = inputCount;
+  let saved = false;
+  try {
+    saved = await sendSave();
+    if (saved) {
+      if (inputCount === inputsBefore) state.unsyncedPlay = 0;
+      else state.unsyncedPlay = Math.min(state.unsyncedPlay, CLOUD_SAVE_SECONDS * 1000);   // you clicked while it was sending
+      saveState();
+      online.lastUploadAt = Date.now();
+      if (online.status.startsWith("Couldn't")) online.status = "";
+    }
   } catch (error) {
     online.status = "Couldn't save online (no internet?). Your game is safe on this device; trying again soon.";
   }
   // What friends see of you (real-neighbors.js). Its own message: the save itself worked.
-  if (online.lastUploaded === text) {
+  if (saved) {
     try { await publishProfile(); }
     catch (error) { online.status = "Saved, but couldn't update your street profile: " + (error.message || error); }
     try { await publishScores(); }   // ranking.js
@@ -476,6 +651,44 @@ async function uploadSave(force) {
   }
   online.busy = false;
   if (!document.getElementById("account-panel").hidden) drawAccountPanel();
+}
+
+// Listens to you playing (setupOnline calls this once)
+function setupSync() {
+  let lastCheck = 0;
+  const lookForNewer = () => {
+    if (Date.now() - lastCheck < 3000) return;   // "focus" and "visible" come together
+    lastCheck = Date.now();
+    isNewestGame();
+  };
+  for (const type of ["pointerdown", "click", "keydown"]) {
+    document.addEventListener(type, () => { if (markPlayed() > AWAY_MS) lookForNewer(); }, true);
+  }
+  window.addEventListener("focus", lookForNewer);
+  document.addEventListener("visibilitychange", () => (document.hidden ? uploadSave(false) : lookForNewer()));
+  setInterval(() => uploadSave(false), CLOUD_SAVE_SECONDS * 1000);
+}
+
+// ---------------------------------------------------------
+// Change password (the ☁️ panel)
+// ---------------------------------------------------------
+async function changePassword(form) {
+  const current = form.current.value, next = form.next.value;
+  if (next !== form.again.value) { online.status = "The two new passwords are not the same."; return drawAccountPanel(); }
+  if (next === current) { online.status = "Pick a password different from the old one."; return drawAccountPanel(); }
+  const button = form.querySelector("[type=submit]");
+  button.disabled = true;   // one click, one try
+  online.status = "Changing your password...";
+  drawAccountPanel();
+  try {
+    await online.backend.changePassword(online.user.email, current, next);
+    online.changingPassword = false;
+    online.status = "Password changed! Your other devices will ask for the new one.";
+  } catch (error) {
+    online.status = String(error.message || error);
+    button.disabled = false;
+  }
+  drawAccountPanel();
 }
 
 // ---------------------------------------------------------
@@ -514,7 +727,27 @@ function updateAccountButton() {
 function drawAccountPanel() {
   const panel = document.getElementById("account-panel");
   if (online.choice) return drawChoice(panel);
-  if (online.user) {
+  // Typing a password? The panel redraws by itself after each save: only change the message then
+  const typing = panel.querySelector(".password-form");
+  if (online.user && online.changingPassword && typing) {
+    panel.querySelector(".account-status").textContent = online.status;
+    return;
+  }
+  const codeBox = panel.querySelector(".street-form [name=code]");
+  const typedCode = codeBox ? codeBox.value : "", codeFocus = document.activeElement === codeBox;   // a friend's code, half typed
+  if (online.user && online.changingPassword) {
+    panel.innerHTML = `
+      <div class="popup-top"><b class="popup-title">${pixelIcon("cloudOn")} Change password</b></div>
+      <form class="account-form password-form">
+        <input name="email" type="email" autocomplete="username" hidden>
+        <input name="current" type="password" placeholder="Current password" autocomplete="current-password" required maxlength="72">
+        <input name="next" type="password" placeholder="New password (8+ letters)" autocomplete="new-password" required minlength="8" maxlength="72">
+        <input name="again" type="password" placeholder="New password again" autocomplete="new-password" required minlength="8" maxlength="72">
+        <div class="account-buttons"><button type="submit">Change</button><button type="button" data-account="nopassword">Cancel</button></div>
+      </form>
+      <p class="account-status small"></p>`;
+    panel.querySelector("[name=email]").value = online.user.email;   // (so the browser saves it for the right account)
+  } else if (online.user) {
     const ago = online.lastUploadAt ? timeAgo(online.lastUploadAt) : "not yet";
     panel.innerHTML = `
       <div class="popup-top"><b class="popup-title">${pixelIcon("cloudOn")} Online</b></div>
@@ -523,10 +756,13 @@ function drawAccountPanel() {
       <div class="account-street"></div>
       <p class="account-status small"></p>
       <div class="account-buttons"><button type="button" data-account="save">Save now</button><button type="button" data-account="signout">Sign out</button></div>
+      <button type="button" class="link-button" data-account="password">Change password</button>
       ${online.isAdmin ? `<button type="button" class="account-admin" data-account="admin">🛠 Owner panel</button>` : ""}`;
     panel.querySelector(".account-email").textContent = online.user.email;
     panel.querySelector(".account-ago").textContent = ago;
     drawStreetBox(panel.querySelector(".account-street"));   // real-neighbors.js
+    const newBox = panel.querySelector(".street-form [name=code]");
+    if (newBox && typedCode) { newBox.value = typedCode; if (codeFocus) newBox.focus(); }
   } else {
     panel.innerHTML = `
       <div class="popup-top"><b class="popup-title">${pixelIcon("cloud")} Play online</b></div>
@@ -593,6 +829,7 @@ async function setupOnline() {
     event.preventDefault();
     const form = event.target;
     if (form.classList.contains("street-form")) return joinStreet(form.code.value);   // real-neighbors.js
+    if (form.classList.contains("password-form")) return changePassword(form);
     const create = event.submitter && event.submitter.dataset.account === "create";
     onlineSignIn(form.email.value.trim(), form.password.value, create);
   });
@@ -602,20 +839,26 @@ async function setupOnline() {
     const action = button.dataset.account;
     if (action === "save") uploadSave(true).then(drawAccountPanel);
     if (action === "signout") onlineSignOut();
+    if (action === "password" || action === "nopassword") {
+      online.changingPassword = action === "password";
+      online.status = "";
+      panel.innerHTML = "";       // drop the old form (and what was typed in it)
+      drawAccountPanel();
+    }
     if (action === "makestreet") makeStreet();          // real-neighbors.js
     if (action === "copycode") copyStreetCode();
     if (action === "usecloud") loadCloudGame(online.choice);
-    if (action === "usedevice") claimThisGame().then(() => { panel.hidden = true; });
+    if (action === "usedevice") claimThisGame(online.choice).then(() => { panel.hidden = true; });
     if (action === "admin") { panel.hidden = true; openAdminPanel(); }   // admin.js
   });
 
-  setInterval(() => uploadSave(false), CLOUD_SAVE_SECONDS * 1000);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) uploadSave(false); });
+  setupSync();
 
   // Just loaded the online game (loadCloudGame reloaded the page)? Say so.
-  if (sessionStorage.getItem(LOADED_FROM_CLOUD_KEY)) {
+  const note = sessionStorage.getItem(LOADED_FROM_CLOUD_KEY);
+  if (note) {
     sessionStorage.removeItem(LOADED_FROM_CLOUD_KEY);
-    showMessage("Loaded your online game.");
+    showMessage(Object.hasOwn(LOADED_NOTES, note) ? LOADED_NOTES[note] : LOADED_NOTES.signin);
   }
   // Still signed in from last time? (Supabase keeps the session in this browser)
   try {

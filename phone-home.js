@@ -13,9 +13,9 @@
 // row, the level bar shows under the apps: your level and what opens next.
 // =========================================================
 
-const APP_ROW_HEIGHT = 70;   // one row of icons (icon + name + gap), in pixels. 5 rows fit: all 13 apps on one page
+const APP_ROW_HEIGHT = 70;   // one row of icons (icon + name + gap), in pixels. 5 rows fit: all 14 apps on one page
 // On a phone the menu fills the screen: bigger icons, in taller rows (mobile.css reads --app-row).
-// 13 apps = 5 rows: as tall as fits, between 78 and 104 pixels.
+// 14 apps = 5 rows: as tall as fits, between 78 and 104 pixels.
 function appRowHeight() {
   if (!isMobile()) return APP_ROW_HEIGHT;   // mobile.js
   const height = document.getElementById("phone-screen").clientHeight - 8 - APP_PAGE_BAR;

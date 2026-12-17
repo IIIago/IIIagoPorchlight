@@ -264,6 +264,23 @@ const ANA_CHAPTERS = {
     "Election time! Open <b>Street</b> › <b>Elections</b>.",
     "Run for Mayor or Community Leader, or vote for a neighbor. Leaders help the whole town grow!"),
 
+  // Real friends (2026-12-16): Ana shows where the street guide is (porch.js), once, to players who are
+  // signed in and have no street yet. She only points: making a street is up to you.
+  invite: {
+    when: () => !!online.user && street.loaded && !street.code && !pendingInvite()
+      && state.tutorial.seen.includes("farewell") && playerLevel() >= RULES.tutorial.inviteTipLevel,
+    steps: [
+      { id: "intro", next: "With my friends?",
+        text: () => "You know what makes a street really cozy? <b>Your own friends</b> living on it! 🏮 You can make a street and invite them." },
+      { id: "open", text: () => "Open <b>Porch</b> › <b>Friends</b>.",
+        target: () => tabTarget("porch", "friends"),
+        done: () => openAppId === "porch" && appTabs.porch === "friends" },
+      { id: "explain", next: "I'll invite someone!",
+        text: () => "It's all here: make your street, then send your friends the <b>link</b>. They open it, create an account, and their house is right next to yours! Visit each other, send gifts and build the park together 💛",
+        target: () => ".street-guide li.now" },
+    ],
+  },
+
   // Playtest 2c: Ana's GOODBYE comes after her last tip of the first day (pets, yard, Kitchen,
   // Market...), not at the end of the tour. It's LAST in this list, so it only starts when no
   // other tip is waiting. Here she explains the 💡 button.

@@ -1598,6 +1598,36 @@ visits, one hand); sideways works too.
 wait until ✓); the edit help shows in Ana's first day and then 3 times while her tips are on; fish bowls stick to your
 finger; ☰ opens over the street's sign, and has the Owner panel for the game's owner.
 
+## Ready for friends (built 2026-12-16)
+What was missing before sending the game to about 20 friends.
+
+**Two devices, one account: the newest game always wins** (online.js). The bug: a computer tab left open saved
+its old game over the one you just played on the phone. Now:
+- A device uploads only after someone really played on it (a click or a key). A forgotten tab stays quiet.
+- Every cloud save has a version (the server's time). A game only writes over the version it continues
+  (`state.cloudVersion`), checked by the database in the same step. Another version = another device played: load it.
+- Coming back after a minute away, or to the tab, looks for a newer game first.
+- More than 2 minutes played on BOTH without internet: nobody can know which is "the newest", so the player chooses.
+- Gifts (handed over once by the server) only go into the newest game.
+
+**Passwords.** Online button › Change password (asks for the old one, signs out the other devices). Forgot it: the
+game's owner sets a new one with `supabase/reset-a-password.sql`. Not a button in the game on purpose: who can reset
+passwords can enter any account. An email reset comes when we have our own email sending.
+
+**Feedback app** (feedback.js, 14th app): idea / problem / I love it + a text. 10 a day, 1000 letters.
+
+**Owner panel, 3 tabs** (admin.js): Players (gifts), Feedback (mark as done), Who came back?
+- Who came back: the server writes down which DAYS each player saved a game, nothing more. Came back the next day,
+  and after a week (7 days or later). A day starts at 4:00 in Brazil, like a game day.
+  Only accounts made after the counting started; never the owner. Too early to know = not counted.
+
+**Street guide** (porch.js): how to live next to your friends, in 3 steps with one button each: sign in, make your
+street, invite (the phone's own Share window, or the link is copied). It's in the Porch app until someone moves in.
+Ana points to it once, from level 5, if you're signed in with no street.
+- *Decision:* the idea was a short tutorial when you study **Leadership**. Not done that way: few players study it in
+  the first days, and a friend next door is the best reason to come back. So everyone gets the guide.
+  Leadership can get its own thing later: e.g. the leader writes the street's welcome message, or names it.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1708,7 +1738,8 @@ finger; ☰ opens over the street's sign, and has the Owner panel for the game's
    Rankings (2026-12-15): Ranking app, top 10 in the mini-games, no click limit. Done. Next idea: weekly
        rankings with prizes.
    Mobile (2026-12-16): upright layout, camera, touch, install icon. Done (see "Mobile"); to try on real phones.
-   Next: change / reset password, then players' feedback.
+   Ready for friends (2026-12-16): newest game wins on two devices, change password, Feedback app, who came
+       back, street guide. Done (see "Ready for friends"). Next: send it to ~20 friends, then their feedback.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

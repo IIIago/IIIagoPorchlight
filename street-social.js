@@ -30,8 +30,10 @@ async function refreshSocial() {
     streetLikes = {};
     for (const row of rows) streetLikes[row.user_id] = { total: Number(row.total) || 0, likedToday: row.liked_today === true };
     await checkNewLikes();
-    await openMailbox();
-    await claimDeliveries();     // street-requests.js: what friends brought you
+    if (await isNewestGame()) {    // online.js: the server hands a gift over ONCE: never into an old game
+      await openMailbox();
+      await claimDeliveries();   // street-requests.js: what friends brought you
+    }
     await refreshRequests();     // street-requests.js: what friends need
   } catch (error) {
     // Not set up yet (03-likes-gifts.sql) or no internet: try again next time
@@ -103,6 +105,7 @@ async function openMailbox() {
     notify(from + " sent you " + gift.amount + " " + thingName(gift.item) + "!");   // blueprints.js: the plain name
   }
   state.mailbox = state.mailbox.slice(-RULES.online.mailboxKept);
+  markPlayed();   // online.js: upload it
   saveState();
 }
 

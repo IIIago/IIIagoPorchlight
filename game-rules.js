@@ -66,6 +66,9 @@ const RULES = {
     // The owner's gifts (admin.js, supabase/06-admin.sql has the same limits): gold or a material
     adminMaxAmount: 100000,    // the most in one gift
     adminMessageLength: 200,   // the owner's message (shown as TEXT)
+    // The Feedback app (feedback.js, supabase/09-feedback-returns.sql has the same limits)
+    feedbackLength: 1000,
+    feedbackMinLength: 3,
   },
 
   // How many REAL seconds one GAME hour lasts.
@@ -1710,6 +1713,7 @@ const RULES = {
               // Ana's tips: a few seconds between two tips (playtest 2b: Ana talks about EVERY new
               // feature right when it opens; the 💡 button at the top turns her tips off).
               tipGapSeconds: 4,
+              inviteTipLevel: 5,   // Ana tells how to bring real friends from this level (the first day ends at 4)
               // Where Ana puts her housewarming plant: in the middle, where you see it (the playtest
               // found it hidden behind the chat box in the default corner)
               houseGiftSpot: { x: 330, y: 150 } },

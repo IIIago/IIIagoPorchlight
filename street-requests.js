@@ -97,6 +97,7 @@ async function claimDeliveries() {
   }
   if (rows.length) {
     state.mailbox = state.mailbox.slice(-RULES.online.mailboxKept);
+    markPlayed();   // online.js: upload it
     saveState();
     if (openAppId === "quests" || openAppId === "porch") refreshPhone();
   }
