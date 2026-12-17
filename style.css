@@ -457,7 +457,7 @@ button { font-family: inherit; }
   align-items: center;
   padding: 3px 0;
   border-bottom: 2px dotted #d4b077;
-  text-transform: capitalize;
+  /* (no "capitalize" here: it turned "22 de conforto" into "22 De Conforto" in Portuguese) */
 }
 
 /* Rows you can click: shifts, traits, sections, city places */
@@ -1785,6 +1785,29 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .level-track { height: 8px; background: #e8d5ad; border: 1px solid #a37b45; border-radius: 4px; overflow: hidden; }
 .level-fill  { height: 100%; background: #f2a93b; }
 .level-bar .px-icon { width: 14px; height: 14px; vertical-align: -2px; }
+.level-bar { cursor: pointer; }                                 /* tap: the Levels page (levels-page.js) */
+.level-bar:hover { background: #fff1c4; }
+.level-all { color: #8a5a33; font-weight: bold; white-space: nowrap; }
+
+/* The Levels page: one card per level that opens something. Done = soft, next = glowing, later = waiting */
+.levels-page .level-bar { cursor: default; }
+.levels-page .level-all { display: none; }
+.level-step { display: flex; gap: 8px; margin: 8px 0; padding: 6px; border: 2px solid #d4b077; border-radius: 6px; background: #fff6dc; }
+.level-step.done { opacity: 0.6; }
+.level-step.next { border-color: #f2a93b; background: #fff1c4; box-shadow: 0 0 0 2px #f2a93b55; }
+.level-step.soon { background: #f6ead0; }
+.level-badge {
+  flex: 0 0 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+  border: 2px solid #4a2c17; border-radius: 50%; background: #e8d5ad; font-weight: bold;
+}
+.level-step.done .level-badge { background: #b5d99c; }
+.level-step.next .level-badge { background: #f2a93b; color: #fff; animation: marlo-bob 1.6s ease-in-out infinite; }
+.level-body { flex: 1; min-width: 0; }
+.level-body ul { list-style: none; margin: 2px 0 0; padding: 0; }
+.level-body li { display: flex; gap: 6px; align-items: flex-start; padding: 2px 0; }
+.level-item-icon { flex: 0 0 18px; text-align: center; }
+.level-item-icon .px-icon { width: 18px; height: 18px; }
+.levels-more { text-align: center; margin-top: 10px; }
 
 /* "NEW" on an app or a tab you just unlocked and haven't tried yet */
 .new-tag {
@@ -2049,11 +2072,14 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 /* ---------------------------------------------------------
    The wandering merchant (merchant.js)
    --------------------------------------------------------- */
-/* Marlo is in your yard and you're not: a small backpack on the house button */
+/* Marlo is in your yard: a small backpack on the house button. Tap it to trade (merchant.js) */
 .marlo-badge {
-  position: absolute; right: -6px; top: -6px; padding: 1px 2px;
-  font-size: 16px; line-height: 1; background: #fff1c4; border: 2px solid #4a2c17; pointer-events: none;
+  position: absolute; right: -8px; top: -8px; padding: 2px 3px; z-index: 2;
+  font-size: 16px; line-height: 1; background: #fff1c4; border: 2px solid #4a2c17; cursor: pointer;
+  animation: marlo-bob 1.6s ease-in-out infinite;
 }
+.marlo-badge::after { content: ""; position: absolute; inset: -8px; }   /* a bigger spot to tap on a phone */
+@keyframes marlo-bob { 50% { transform: translateY(-2px); } }
 .marlo-badge .px-icon { width: 16px !important; height: 16px !important; display: block; }
 #merchant-popup { width: 380px; z-index: 66; image-rendering: pixelated; }
 #merchant-popup[hidden] { display: none; }
@@ -2279,6 +2305,36 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 .collection-cell.have.rarity-rare { border-color: #3d7dd1; }
 .collection-cell.have.rarity-legendary { border-color: #d4a017; background: #fff6d0; }
 .collection-cell.have.rarity-uncommon { border-color: #2a9d8f; }
+
+/* Furniture and yard things: tap to see them in Craft (collection.js showInCraft) */
+.collection-cell.goable { cursor: pointer; }
+.collection-cell.goable:hover { background: #fff1c4; }
+.collection-cell.missing.goable .collection-hint::after { content: " ›"; font-weight: bold; }
+
+/* ALIVE ICONS (2026-12-18, "this screen is too stiff"): the pictures in the Collection and in
+   Craft bob and sway a little, each one a bit out of step with its neighbors (the delays),
+   so the page breathes instead of moving all at once. Things you have move; silhouettes rest. */
+@keyframes thumb-alive {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25%      { transform: translateY(-2px) rotate(-2deg); }
+  50%      { transform: translateY(0) rotate(0deg); }
+  75%      { transform: translateY(-1px) rotate(2deg); }
+}
+.collection-cell.have .thumb img, .collection-cell.have .thumb .px-icon,
+.recipe .thumb img, .section-row .thumb img {
+  animation: thumb-alive 3.2s ease-in-out infinite; transform-origin: 50% 100%;
+}
+.collection-cell:nth-child(3n+1) .thumb img, .collection-cell:nth-child(3n+1) .thumb .px-icon, .recipe:nth-child(3n+1) .thumb img, .section-row:nth-child(3n+1) .thumb img { animation-delay: -1.1s; }
+.collection-cell:nth-child(3n+2) .thumb img, .collection-cell:nth-child(3n+2) .thumb .px-icon, .recipe:nth-child(3n+2) .thumb img, .section-row:nth-child(3n+2) .thumb img { animation-delay: -2.3s; animation-duration: 3.8s; }
+/* Tap or hover one: a happy little hop */
+@keyframes thumb-hop { 0%, 100% { transform: translateY(0) scale(1); } 40% { transform: translateY(-5px) scale(1.08); } }
+.collection-cell:hover .thumb img, .collection-cell:active .thumb img,
+.recipe:hover .thumb img, .section-row:hover .thumb img { animation: thumb-hop 0.5s ease-out; }
+/* The piece you came to see from the Collection glows for a moment */
+.recipe.recipe-glow { animation: claim-glow 0.7s ease-in-out 3; }
+@media (prefers-reduced-motion: reduce) {
+  .collection-cell .thumb img, .collection-cell .thumb .px-icon, .recipe .thumb img, .section-row .thumb img { animation: none !important; }
+}
 
 /* =========================================================
    SEASONS AND EVENTS (fun pass F6, seasons.js)

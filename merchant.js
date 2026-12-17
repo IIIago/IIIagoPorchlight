@@ -10,7 +10,7 @@
 // from what's in your bag (game-rules.js: getMerchantDeals).
 // Opens at player level 4. The numbers are in game-rules.js (RULES.merchant).
 // Marlo STANDS in your yard, next to the door: click Marlo to see the deals.
-// (The 🧳 button only tells you Marlo is here, and takes you to the yard.)
+// (The 🧳 on the house button opens his deals too, from anywhere.)
 //
 // Saved: state.merchant = { until, deals: [{ kind, give, get, blueprint, done }] } or null
 //        state.merchantRolledHour = the last game hour we rolled for a visit
@@ -68,7 +68,7 @@ function merchantArrives() {
   state.merchant = { until: Date.now() + RULES.merchant.stayGameHours * gameHourMsM(), deals, line: pickRandom(MERCHANT_LINES) };
   saveState();
   notify("🧳 " + MERCHANT_NAME + ", a wandering merchant, stopped at your door! " + deals.length + " deals, for " + RULES.merchant.stayGameHours + " hours.");
-  showMessage("🧳 A wandering merchant is at your door! Go to your yard and click Marlo.");
+  showMessage("🧳 A wandering merchant is at your door! Click Marlo in your yard, or the 🧳 on the house button.");
   drawSceneIfVisitor();   // neighbors.js: Marlo appears if you're looking at the yard
   playSound("knock");
   setTimeout(() => playSound("knock"), 250);
@@ -250,13 +250,23 @@ function drawMerchantTimeLeft() {
   el.textContent = "Leaving in " + hours + " hour" + (hours === 1 ? "" : "s") + ".";
 }
 
-// While Marlo waits in your yard and you're somewhere else: a small 🧳 on the house button,
-// which takes you there. (It was a big sign over every room: too much for a small visit.)
+// While Marlo waits: a small 🧳 on the house button. Tapping the 🧳 opens his deals right away,
+// from anywhere, even on a trip or at work (2026-12-18: on a phone the activity card covered
+// Marlo in the yard, so clicking him "didn't work"). Tapping the rest of the button still
+// takes you home as before.
 function updateMerchantBadge() {
   const button = document.getElementById("view-button");
   const badge = button.querySelector(".marlo-badge");
-  const show = merchantHere() && currentScene !== "yard";
-  if (show && !badge) button.insertAdjacentHTML("beforeend", `<span class="marlo-badge">🧳</span>`);
+  const show = merchantHere();
+  if (show && !badge) {
+    button.insertAdjacentHTML("beforeend", `<span class="marlo-badge" title="Trade with ${MERCHANT_NAME}">🧳</span>`);
+    button.querySelector(".marlo-badge").addEventListener("click", (event) => {
+      event.stopPropagation();   // not the house button's own click
+      event.preventDefault();
+      playSound("coins");
+      openMerchant();
+    });
+  }
   if (!show && badge) badge.remove();
   drawMerchantTimeLeft();
 }
