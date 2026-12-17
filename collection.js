@@ -168,6 +168,7 @@ function claimableRewards() {
 function claimReward(key) {
   const reward = claimableRewards().find((r) => r.key === key);
   if (!reward) return;
+  track("collection:claim");   // metrics.js
   state.collection.claimed.push(key);
   addGold(reward.gold);
   const got = {};

@@ -151,6 +151,7 @@ function sendChat(channel, rawText) {
   const reason = whyCantChat(channel, text);
   if (reason) { showMessage(reason); return false; }
   lastChatSent = Date.now();
+  track("chat:" + channel);   // metrics.js
   noteDaily("chat");   // daily.js
   if (isRealChat(channel)) { sendRealChat(channel, text); return true; }   // real players: the server
   addChat(channel, { name: state.name, id: "me" }, text, channel === "local" ? chatPlace() : null);

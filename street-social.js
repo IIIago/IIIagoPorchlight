@@ -254,6 +254,7 @@ async function sendGift() {
   const friend = findFriend(giftTarget);
   const { item, amount, note } = giftChoice;
   if (!friend || !item || !(state.resources[item] >= amount)) return;   // you must have it (checked here)
+  track("gift");   // metrics.js
   const button = document.querySelector("[data-gift-send]");
   button.disabled = true;
   try {

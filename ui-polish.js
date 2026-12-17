@@ -157,3 +157,33 @@ function setupEmojiIcons() {
     }
   }).observe(document.body, { childList: true, subtree: true, characterData: true });
 }
+
+// ---------------------------------------------------------
+// ASKING THE PLAYER (2026-12-18): "Are you sure?" in a cozy window of the game.
+// The browser's own box (confirm) looks like a phone alarm and breaks the mood: never use it.
+//   if (!(await askPlayer("Give up?", { yes: "Give up" }))) return;
+// It answers true (yes) or false (no, ✕, the back button, a tap outside, or a new question).
+// The text is put as text: a player's name in it is safe.
+// ---------------------------------------------------------
+let askDone = null;
+function askPlayer(text, { yes = "Yes", no = "Not now" } = {}) {
+  if (askDone) askDone(false);                                   // an older question: no
+  const popup = document.getElementById("ask-popup");
+  popup.querySelector(".ask-text").textContent = text;
+  document.getElementById("ask-yes").textContent = yes;
+  document.getElementById("ask-no").textContent = no;
+  popup.hidden = false;
+  playSound("open");
+  document.getElementById("ask-yes").focus();
+  return new Promise((resolve) => {
+    askDone = (answer) => { askDone = null; popup.hidden = true; resolve(answer); };
+  });
+}
+
+function setupAsk() {
+  const popup = document.getElementById("ask-popup");
+  document.getElementById("ask-yes").addEventListener("click", () => { if (askDone) { playSound("click"); askDone(true); } });
+  document.getElementById("ask-no").addEventListener("click", () => askDone && askDone(false));
+  popup.addEventListener("click", (event) => { if (event.target === popup && askDone) askDone(false); });   // a tap outside
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape" && askDone) askDone(false); });
+}

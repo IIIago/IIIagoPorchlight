@@ -317,8 +317,9 @@ body.mobile #scene-panel { top: calc(var(--top) + 6px); right: 6px; width: 200px
 body.mobile #edit-colors { top: calc(var(--top) + 6px); width: min(94vw, 560px); max-height: 38dvh; overflow-y: auto; box-sizing: border-box; overscroll-behavior: contain; }
 body.mobile #edit-colors.at-bottom { top: auto; bottom: calc(var(--bar) + 8px); }   /* the new piece is up there (mobile.js) */
 body.mobile:has(#tutorial:not([hidden])) #edit-colors { display: none; }            /* Ana says the same, and it covered the new poster */
-body.mobile #edit-colors .color-row { flex-wrap: wrap; }
-body.mobile #edit-colors .colors-toggle { width: 100%; justify-content: center; }
+body.mobile #edit-colors .edit-top .style-chip { flex: 1; justify-content: center; min-height: 36px; }
+body.mobile #edit-colors { max-height: 46dvh; }
+body.mobile .edit-tab { min-height: 40px; font-size: 15px; }
 
 /* Ana: as wide as the screen, at the bottom or at the top (tutorial.js placeTutorialBox) */
 body.mobile #tutorial { left: 2vw !important; right: auto; width: 96vw; max-width: 520px; box-sizing: border-box; border-width: 12px; border-image-width: 12px; bottom: calc(var(--bar) + 6px); }
@@ -353,10 +354,24 @@ body.mobile .admin-players td { overflow-wrap: anywhere; font-size: 12px; }
   color: #4a2c17;
   text-align: left;
   image-rendering: pixelated;
-  z-index: 80;
+  z-index: 5100;                /* above the first screen too (title.js) */
+  width: min(380px, 92vw);
+  max-height: 88dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 #install-popup[hidden], #install-button, #admin-button { display: none; }
 body.mobile #admin-button:not([hidden]) { display: inline-flex; }
+.install-steps { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.install-step { display: flex; align-items: center; gap: 10px; padding: 8px; background: #fff6dc; border: 2px solid #d8b47c; border-radius: 6px; line-height: 1.35; }
+.install-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; background: #ffd35a; border: 2px solid #c98b4f; border-radius: 50%; }
+.install-text { flex: 1; }
+.install-icon { flex: none; display: inline-flex; padding: 4px; background: #fff; border: 2px solid #d8b47c; border-radius: 6px; }
+.install-icon .px-icon { width: 22px; height: 22px; }
+#install-popup #install-now { width: 100%; min-height: 48px; font-size: 17px; }
+.title-install { position: relative; z-index: 2; margin-top: 8px; padding: 6px 12px; pointer-events: auto; font: inherit; font-size: 15px; font-weight: 700; color: #4a2c17; cursor: pointer;
+  border: 8px solid transparent; border-image: var(--px-button) 4 fill / 8px; animation: install-nudge 2.4s ease-in-out 1.5s 3; }
+@keyframes install-nudge { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
 #install-popup .install-warning { padding: 6px 8px; background: #fff1c9; border: 2px dashed #e8a427; }
 body.mobile #install-button:not([hidden]) { display: inline-flex; }
 
@@ -399,3 +414,4 @@ body.mobile.sideways #minigame-popup .mg-card { height: calc(var(--game) / 4 - 5
 body.mobile.sideways #minigame-popup :is(canvas.trip-scene, .mg-canvas) { width: auto; height: calc(var(--game) - 70px); }
 body.mobile.sideways #minigame-popup canvas.trip-scene { height: calc(var(--game) - 150px); min-height: 50px; }   /* only a picture: the button needs the room */
 body.mobile.sideways #minigame-popup .craft-button.mg-hit { min-height: 44px; padding: 2px 8px; }
+body.mobile.sideways .title-install { position: fixed; left: 8px; top: calc(8px + env(safe-area-inset-top, 0px)); margin: 0; }   /* sideways: the corner left of the name is free */

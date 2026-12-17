@@ -32,6 +32,7 @@ function whyCantTrade(resource, buying) {
 // Buys one lot of a resource.
 function buyResource(resource) {
   if (whyCantTrade(resource, true) !== "") return;          // check again: never trust the click
+  track("market:buy");   // metrics.js
   const lot = RULES.market.lot;
   addGold(-RULES.market.prices[resource][0] * lot);
   addResource(resource, lot);
@@ -42,6 +43,7 @@ function buyResource(resource) {
 // Sells one lot of a resource.
 function sellResource(resource) {
   if (whyCantTrade(resource, false) !== "") return;
+  track("market:sell");   // metrics.js
   const lot = RULES.market.lot;
   addResource(resource, -lot);
   addGold(RULES.market.prices[resource][1] * lot);
@@ -121,6 +123,7 @@ function whyCantShop(kind, id) {
 // Buys it: pay the gold, and it's delivered right away
 function buyFromShop(kind, id) {
   if (whyCantShop(kind, id) !== "") return;
+  track("buy:" + kind);   // metrics.js
   const thing = SHOP[kind].things()[id];
   addGold(-shopPrice(kind, id));
   if (kind === "room") placeFurniture(id);   // crafting.js

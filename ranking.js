@@ -42,6 +42,7 @@ const STAT_SCORES = {
   comfort:    () => homeReport().comfort,                       // home.js
   collection: () => collectionProgress().found,                 // collection.js
   clicks:     () => state.clicks,                               // speedup.js counts them
+  fourRow:    () => fourRow.wins,                               // four-in-a-row.js: from the server
 };
 
 // Your score on a board
@@ -68,7 +69,7 @@ let lastSentScores = "";
 async function publishScores() {
   if (!online.user || state.cloudUserId !== online.user.id) return;
   const scores = {};
-  for (const id of Object.keys(RULES.rankings.boards)) scores[id] = myScore(id);
+  for (const id of Object.keys(RULES.rankings.boards)) if (!RULES.rankings.boards[id].server) scores[id] = myScore(id);   // (fourRow: the server counts it)
   const text = online.user.id + JSON.stringify(scores);
   if (text === lastSentScores) return;
   await online.backend.submitScores(scores);
@@ -194,7 +195,8 @@ function drawRankingApp() {
     return `
       <p class="small">Who's the best at what?</p>
       <h3>👥 Players</h3>${list("players")}
-      <h3>🎮 Mini-games</h3>${list("games")}`;
+      <h3>🎮 Mini-games</h3>${list("games")}
+      <h3>🤝 With friends</h3>${list("together")}`;
   }
   loadRanking(appSection);
   const board = boards[appSection];
@@ -210,7 +212,7 @@ function setupRankings() {
   const saved = state.bests && typeof state.bests === "object" ? state.bests : {};
   state.bests = {};
   for (const [id, board] of Object.entries(RULES.rankings.boards)) {
-    if (board.group === "games" && Number.isInteger(saved[id]) && saved[id] > 0 && saved[id] <= board.most) state.bests[id] = saved[id];
+    if (board.group !== "players" && !board.server && Number.isInteger(saved[id]) && saved[id] > 0 && saved[id] <= board.most) state.bests[id] = saved[id];
   }
   if (!Number.isInteger(state.clicks) || state.clicks < 0) state.clicks = 0;
 }

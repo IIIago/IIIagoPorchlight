@@ -468,7 +468,7 @@ async function useInvite() {
   sessionStorage.removeItem(INVITE_KEY);                  // once, whatever happens
   try {
     if (street.code === code) return;
-    if (street.code && !confirm("Move to your friend's street (" + code + ")? You'll leave your street " + street.code + ".")) return;
+    if (street.code && !(await askPlayer("Move to your friend's street (" + code + ")? You'll leave your street " + street.code + ".", { yes: "Move", no: "Stay" }))) return;
     await online.backend.joinStreet(code);                // the server checks the code and the 9-player limit
     await refreshStreet();
     showMessage("🏮 Welcome to your friend's street! Open the Porch app to see who lives here.");

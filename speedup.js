@@ -59,6 +59,7 @@ function speedClick(x, y) {
   const now = performance.now();
   if (now - lastSpeedClick < 1000 / RULES.speedUp.click.maxPerSecond) return;   // faster than a hand: an auto-clicker
   lastSpeedClick = now;
+  track("speed:click");   // metrics.js
   const left = clickCutLeft();
   if (left < 1) return showMessage("Clicks can take off up to " + clickShareText() + " of the time. For the rest, use an energy drink or wait!");
 
@@ -138,6 +139,7 @@ function drinkSeconds(id) {
 function useDrink(id) {
   if (!canSpeedUp() || drinkCount(id) <= 0) return;
   const cut = cutActivity(drinkSeconds(id) * 1000);
+  track("speed:drink");   // metrics.js
   addDrink(id, -1);   // (also saves)
   playSound("sip");
   showMessage("⚡ " + RULES.speedUp.drinks[id].name + ": -" + durationText(cut / 1000));
@@ -153,6 +155,7 @@ function whyCantBuyDrink(id) {
 
 function buyDrink(id) {
   if (whyCantBuyDrink(id) !== "") return;   // check again: never trust the click
+  track("buy:drink");   // metrics.js
   addGold(-RULES.speedUp.drinks[id].price);
   addDrink(id, 1);
   updateHud();

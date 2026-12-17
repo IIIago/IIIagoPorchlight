@@ -152,6 +152,9 @@ function makeSupabaseBackend(config) {
     async adminFeedback() { return check(await client.rpc("admin_feedback")); },
     async adminFeedbackDone(id, done) { check(await client.rpc("admin_feedback_done", { feedback_id: id, is_done: done })); },
     async adminReturns() { return check(await client.rpc("admin_returns")); },
+    // Metrics (14-metrics.sql): add my counts of today; the owner's summary
+    async addStats(counts, info) { check(await client.rpc("add_stats", { new_counts: counts, new_info: info })); },
+    async statsOverview(days) { return check(await client.rpc("stats_overview", { days })); },
     // Four in a Row (12-four-in-a-row.sql): the server keeps the games and checks every move
     async myRowGames() { return check(await client.rpc("my_row_games")); },
     async startRowGame(userId) { return check(await client.rpc("row_start", { target: userId })); },
@@ -174,7 +177,7 @@ function makeSupabaseBackend(config) {
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, scores: {}, session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   // The street's host: who made it while they live there, else who lives there the longest
   const fakeHost = () => {
@@ -400,11 +403,25 @@ function makeFakeBackend() {
       return Object.values(fake.users).map((u) => ({ user_id: u.id, email: u.email, name: fake.profiles[u.id]?.snapshot?.name || null,
         joined: today, days: [], ...fake.playDays[u.id], today, counted: !fake.admins.includes(u.id) }));
     },
-    // Four in a Row: the same rules as supabase/12-four-in-a-row.sql
+    // Metrics: the same rules as supabase/14-metrics.sql
+    async addStats(counts) {
+      const day = (fake.stats[me()] = fake.stats[me()] || {});
+      for (const [k, n] of Object.entries(counts)) if (/^[a-z0-9:_-]{1,60}$/.test(k) && n >= 1 && n <= 20000) day[k] = Math.min((day[k] || 0) + Math.floor(n), 20000);
+    },
+    async statsOverview() {
+      if (!fake.admins.includes(me())) throw new Error("Only the game owner can do that");
+      const rows = {};
+      for (const counts of Object.values(fake.stats)) for (const [k, n] of Object.entries(counts)) {
+        const r = (rows[k] = rows[k] || { name: k, players: 0, total: 0, most: 0 });
+        r.players++; r.total += n; r.most = Math.max(r.most, n);
+      }
+      return [{ name: "players:all", players: Object.keys(fake.stats).length, total: Object.keys(fake.stats).length, most: 1 }, ...Object.values(rows).sort((a, b) => b.players - a.players)];
+    },
+    // Four in a Row: the same rules as supabase/12-four-in-a-row.sql and 13-games-ranking.sql
     async myRowGames() {
       const id = me(), all = fake.row.games, between = (g, a, b) => (g.starter === a && g.second === b) || (g.starter === b && g.second === a);
       const games = all.filter((g) => (g.starter === id || g.second === id) && (g.result === "playing" || Date.now() - g.moved_at < 3 * 86400000)).sort((a, b) => b.id - a.id);
-      return { wins: all.filter((g) => g.winner === id).length, games: games.map((g) => {
+      return { wins: all.filter((g) => g.winner === id && g.moves.length >= 7).length, games: games.map((g) => {
         const other = g.starter === id ? g.second : g.starter, p = fake.profiles[other], s = (p && p.snapshot) || {};
         return { id: g.id, other, i_start: g.starter === id, moves: g.moves, result: g.result, i_won: g.winner === id, moved_at: new Date(g.moved_at).toISOString(),
           name: s.name, player_id: s.playerId, look: s.look, last_seen: p && p.updated_at,
@@ -441,7 +458,6 @@ function makeFakeBackend() {
       if (tooLate && (g.moves.length % 2 ? g.second : g.starter) === id) throw new Error("It is your turn");
       if (tooLate && Date.now() - g.moved_at < 3 * 86400000) throw new Error("They still have time");
       fake.row.rev++;
-      if (g.moves.length < 2) { fake.row.games = fake.row.games.filter((x) => x !== g); return; }
       Object.assign(g, { result: tooLate ? "late" : "gave_up", winner: tooLate ? id : g.starter === id ? g.second : g.starter, moved_at: Date.now() });
     },
     // Friends and chat: the same rules as supabase/07-social.sql
@@ -487,6 +503,7 @@ function makeFakeBackend() {
     async submitScores(scores) {
       const mine = (fake.scores[me()] = fake.scores[me()] || {});
       for (const [id, board] of Object.entries(RULES.rankings.boards)) {
+        if (board.server) continue;
         const n = scores[id];
         if (typeof n !== "number" || n < 0 || n > board.most) continue;
         if (!mine[id] || (board.group === "games" ? n > mine[id].score : n !== mine[id].score)) mine[id] = { score: Math.floor(n), at: Date.now() };
@@ -494,6 +511,11 @@ function makeFakeBackend() {
     },
     async topScores(board) {
       const id = me();
+      if (board === "fourRow") {     // counted from the games
+        const wins = {};
+        for (const g of fake.row.games) if (g.winner && g.moves.length >= 7) wins[g.winner] = { score: (wins[g.winner] ? wins[g.winner].score : 0) + 1, at: g.moved_at };
+        for (const [u, w] of Object.entries(wins)) (fake.scores[u] = fake.scores[u] || {}).fourRow = w;
+      }
       return Object.entries(fake.scores).filter(([u, s]) => s[board] && s[board].score > 0 && fake.profiles[u])
         .sort(([, a], [, b]) => b[board].score - a[board].score || a[board].at - b[board].at)
         .map(([user_id, s], i) => { const p = fake.profiles[user_id]; return { place: i + 1, user_id, name: p.snapshot.name, player_id: String(p.snapshot.playerId), look: p.snapshot.look, last_seen: p.updated_at, score: s[board].score }; })

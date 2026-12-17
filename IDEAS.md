@@ -1706,6 +1706,49 @@ A co-op for two friends who are online. Agreed with the owner: co-op first, then
 - Rules: RULES.fourRow. Code: four-in-a-row.js.
 - Ideas for later: more pieces to choose (from sets or seasons), friends watching a game, a best of 3.
 
+## First test with a friend (2026-12-18)
+- **The challenge didn't show up** for a friend who was still in the tutorial and had no street: the games were only
+  asked for once a minute, and "look again" only reaches someone in the same street or house. Now the Games tab, the
+  Play window and a profile ask the server right away, and a failed load says so, with "Try again".
+- **No more "Cancel".** "Give up" always ends the game and the friend wins, even before the first move. So there is
+  only ever ONE game with each friend, until it really ends (13-games-ranking.sql).
+- **Trophies only for real games:** wins in games of 7 moves or more. Else two friends could give up again and again.
+- **Never the browser's own "Are you sure?" box** (it looks like a phone alarm). `askPlayer()` (ui-polish.js) asks in a
+  cozy window of the game: stopping a trip early, giving up, removing a friend, moving street, the admin gift.
+- **Ranking > With friends:** Four in a Row wins (the server counts them from the games: can't be faked) and Best cooks
+  (the most dishes in one Cook Together game).
+- **Edit layout's colors and styles, in tabs:** Wall, Floor, Window (in the yard: Walls, Roof, Door). Each tab is one card
+  with titled parts (Color, Pattern, Type, Shape, Curtains, Material). Before, all rows looked the same and the colors were
+  squeezed into thin lines on phones.
+- **Appearance shows every style:** under the arrows, small pictures of YOU with each style of the part (the eyes only,
+  the mouth only, the head for hair, the whole body for clothes). A tap wears it; a locked one is only tried on.
+  All the style names are in Portuguese now.
+
+## Metrics: what players do (built 2026-12-18)
+The owner works with data: this is to decide with numbers (do they go on trips? work? play the mini-games?).
+- metrics.js counts actions per player per day; every 3 minutes (and when the page is hidden) they go to the
+  server, which ADDS them to that day's row (supabase/14-metrics.sql). Guests: kept until they sign in.
+- Read: admin panel > 📊 Activity (big numbers + tables, today / 7 / 30 days), or supabase/metrics-queries.sql
+  (8 ready queries: tidy table to export, daily players, player profile, mini-game play rate, everything ranked,
+  tutorial funnel, coming back, trips).
+- The names: `session`, `session:phone|computer|installed`, `minutes` (on screen), `start:<work|study|trip|craft|help|street>`
+  (+ `:<trait>`), `hours:<kind>`, `done:<kind>`, `stopped:<kind>` (stopped early), `minigame:played|skipped`,
+  `minigame:played:<game>`, `craft:<recipe>`, `speed:click|drink`, `buy:<shop|drink>`, `market:buy|sell`, `merchant:deal`,
+  `app:<app>`, `phone:open`, `edit:<room|yard>`, `visit:player|neighbor`, `like`, `chat:<channel>`, `gift`, `repair`,
+  `leaf:mine|neighbor`, `quest:deliver`, `daily:claim`, `collection:claim`, `pet:adopt`, `coop:game|robot`,
+  `row:challenge|move`, `feedback`, `tutorial:<step>|done|skipped`, `install:open:<kind>|prompt|done`.
+  Info with each day: level, house level, phone, installed, language, days since they started, tutorial done.
+- Privacy: no email, names or messages; the first screen says what is counted. Only the owner can read it.
+  A player can only add to their own counts, with limits (400 names, 20000 each a day).
+- Ideas: a weekly summary in the admin panel; A/B tests (e.g. two work rewards) once there are more players.
+
+## Install guide on the first screen (built 2026-12-18)
+- "📲 Put it on your phone" under the name on the first screen (phones only, hidden when already installed).
+- Steps with pictures of the buttons to find, for THEIR browser: iPhone Safari, iPhone Chrome/Edge/Firefox, Android
+  (with its own Install button when the phone offers it), Samsung Internet, a link opened inside Instagram/Facebook/
+  TikTok ("Open in browser" first), computer.
+- The last step: open the new icon and make the account THERE (an iPhone icon has its own storage).
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1825,7 +1868,10 @@ A co-op for two friends who are online. Agreed with the owner: co-op first, then
    Visit and Marlo fixes (2026-12-17): tour buttons always on screen, Marlo can be clicked behind decorations,
        a small badge for him instead of the big sign. Done.
    Cook Together (2026-12-17): the first two-player game, a co-op. Done.
-   Four in a Row (2026-12-17): the versus game, also with a friend who is offline. Done. Next: send it to ~20 friends.
+   Four in a Row (2026-12-17): the versus game, also with a friend who is offline. Done.
+   First test with a friend (2026-12-18): Give up, in-game questions, With friends rankings, edit tabs, style gallery. Done.
+   Metrics + install guide (2026-12-18): the owner's Activity tab and SQL, "Put it on your phone" on the first screen. Done.
+       Next: send it to ~20 friends.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

@@ -522,7 +522,7 @@ function nextTutorialStep() {
   let i = steps.findIndex((step) => step.id === now) + 1;
   while (i < steps.length && steps[i].skipIf && steps[i].skipIf()) i++;
   if (i >= steps.length) return firstDay ? endTutorial(true) : endTip();
-  if (firstDay) state.tutorial.step = steps[i].id;
+  if (firstDay) { state.tutorial.step = steps[i].id; track("tutorial:" + steps[i].id); }   // metrics.js: where do people stop?
   else state.tutorial.tip.step = steps[i].id;
   saveState();
   devLog("Tutorial: " + steps[i].id);
@@ -533,6 +533,7 @@ function nextTutorialStep() {
 
 // The end of the first day: finished (with the reward) or skipped
 function endTutorial(finished) {
+  if (state.tutorial.step !== "done") track(finished ? "tutorial:done" : "tutorial:skipped");   // metrics.js
   state.tutorial.step = "done";
   // What the first day already showed doesn't need a tip later
   for (const id of ["quests", "study"]) if (!state.tutorial.seen.includes(id) && isUnlocked(id)) state.tutorial.seen.push(id);

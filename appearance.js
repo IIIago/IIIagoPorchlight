@@ -175,6 +175,37 @@ function drawColorRow(title, field) {
   return `<div class="look-colors"><span class="small">${title}</span><div class="look-row">${swatches}</div></div>`;
 }
 
+// ALL the styles of the part, as small pictures of YOU wearing each one (the first test with a
+// friend: "use the empty space to show the thing you're picking"). A tap wears it; a locked one
+// is only tried on, like with the arrows. Each picture shows only the part: the eyes, the mouth,
+// the head, or the whole body for clothes.
+// The part of the 32 × 48 picture to show: [x, y, width, height]
+const LOOK_CROPS = { head: [5, 0, 22, 22], eyes: [10, 6, 11, 11], mouth: [10, 10, 11, 11], body: [0, 0, 32, 48] };
+
+function drawLookGallery(field, zoom) {
+  const options = LOOK_OPTIONS[field];
+  const showing = tryOn && tryOn.field === field ? tryOn.value : state.character.look[field];
+  const [x, y, w, h] = LOOK_CROPS[zoom] || LOOK_CROPS.head;
+  // (background-size and -position in %, so the crop fits any tile size)
+  const crop = `background-size: ${(3200 / w).toFixed(1)}% ${(4800 / h).toFixed(1)}%; background-position: ${w < 32 ? ((x / (32 - w)) * 100).toFixed(1) : 0}% ${h < 48 ? ((y / (48 - h)) * 100).toFixed(1) : 0}%`;
+  const tiles = Object.entries(options).map(([id, name]) => {
+    const locked = lookLocked(field, id);
+    const picture = getCharacterPicture("down", "stand", false, { ...state.character.look, [field]: id }, "healthy");
+    return `<button class="look-option ${id === showing ? "chosen" : ""} ${locked ? "locked" : ""} ${zoom === "body" ? "tall" : ""}" data-look-pick="${field}" data-value="${id}" title="${name}">
+      <span class="look-crop" style="background-image: url(${picture}); ${crop}"></span>${locked ? `<span class="look-lock">🔒</span>` : ""}${isNewLook(field + ":" + id) ? `<span class="new-dot"></span>` : ""}</button>`;
+  }).join("");
+  return `<p class="small look-gallery-title">Tap one to try it:</p><div class="look-gallery">${tiles}</div>`;
+}
+
+// A tap on a picture of the gallery. SECURITY: only real styles (setLook checks it again)
+function pickLook(field, value) {
+  if (!Object.hasOwn(LOOK_OPTIONS, field) || Array.isArray(LOOK_OPTIONS[field]) || !Object.hasOwn(LOOK_OPTIONS[field], value)) return;
+  if (lookLocked(field, value)) { tryOn = { field, value }; return; }
+  tryOn = null;
+  setLook(field, value);
+  playSound("pop");
+}
+
 // "NEW" tags (unlocks.js): does a tab have a part with a new style?
 const newTag = (yes) => (yes ? ` <span class="new-tag">NEW</span>` : "");
 const partsWithNew = (parts) => Object.values(parts).some((p) => p.style && hasNewLook(p.style + ":"));
@@ -211,6 +242,7 @@ function drawAppearanceApp() {
   } else {
     if (part.style) controls += drawStepRow(part.name, part.style);
     if (part.color) controls += drawColorRow(part.style ? "Color" : part.name, part.color);
+    if (part.style) controls += drawLookGallery(part.style, part.zoom);
   }
 
   return `
@@ -237,6 +269,8 @@ function checkLook() {
 
 // The phone's click listener sends Appearance clicks here
 function appearanceClick(event) {
+  const pick = event.target.closest("[data-look-pick]");
+  if (pick) { pickLook(pick.dataset.lookPick, pick.dataset.value); return refreshPhone(); }
   const step = event.target.closest("[data-look-step]");
   const tab = event.target.closest("[data-look-tab]");
   const chip = event.target.closest("[data-look-part]");

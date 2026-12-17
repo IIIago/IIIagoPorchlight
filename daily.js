@@ -93,6 +93,7 @@ function claimMission(id) {
   checkDaily();
   const mission = state.daily.ids.includes(id) && getMission(id);
   if (!mission || !missionReady(mission)) return;
+  track("daily:claim");   // metrics.js
   const { gains, notes } = payMission(mission);
   // Two lots of gold (mission + bonus) show as one tile
   const total = {};

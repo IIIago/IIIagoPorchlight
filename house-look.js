@@ -72,16 +72,13 @@ function setHouseStyle(field, id) {
   playSound("pop");
 }
 
-// The rows under the paint colors in Edit layout (layout.js), in your yard
-function houseStyleRows() {
+// The chips of one house style in Edit layout (layout.js, the Walls / Roof tabs), in your yard
+function houseStyleChips(field) {
   const chosen = cleanHouseStyle(state.yard.style);
-  return Object.entries(HOUSE_STYLE_FIELDS).map(([field, title]) => {
-    const chips = Object.entries(RULES.houseStyles[field]).map(([id, style]) => {
-      const locked = whyLocked(style.need);
-      return `<button class="style-chip ${chosen[field] === id ? "chosen" : ""} ${locked ? "locked" : ""}"
-        data-house-style="${field}" data-id="${id}" title="${locked ? "🔒 Needs: " + locked : style.name}" ${locked ? "disabled" : ""}>${locked ? "🔒 " : ""}${style.name}${isNewLook("house:" + field + ":" + id) ? ` <span class="new-tag">NEW</span>` : ""}</button>`;
-    }).join("");
-    return `<div class="color-row style-row"><span>${title}</span>${chips}</div>`;
+  return Object.entries(RULES.houseStyles[field]).map(([id, style]) => {
+    const locked = whyLocked(style.need);
+    return `<button class="style-chip ${chosen[field] === id ? "chosen" : ""} ${locked ? "locked" : ""}"
+      data-house-style="${field}" data-id="${id}" title="${locked ? "🔒 Needs: " + locked : style.name}" ${locked ? "disabled" : ""}>${locked ? "🔒 " : ""}${style.name}${isNewLook("house:" + field + ":" + id) ? ` <span class="new-tag">NEW</span>` : ""}</button>`;
   }).join("");
 }
 

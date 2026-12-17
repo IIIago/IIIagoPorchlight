@@ -79,8 +79,7 @@ function cleanRowGame(raw) {
 const rowGame = (id) => fourRow.games.find((g) => g.id === id) || null;
 const rowGameWith = (userId) => fourRow.games.find((g) => g.other === userId && g.result === "playing") || null;
 const rowMyTurn = (g) => g.result === "playing" && (g.moves.length % 2 === 0) === g.iStart;
-// (with less than 2 moves it never really started: the server only cancels it, nobody wins)
-const rowIsLate = (g) => g.result === "playing" && g.moves.length >= 2 && !rowMyTurn(g) && Date.now() - g.movedAt > RULES.fourRow.lateDays * 86400000;
+const rowIsLate = (g) => g.result === "playing" && !rowMyTurn(g) && Date.now() - g.movedAt > RULES.fourRow.lateDays * 86400000;
 
 // The red number: games that wait for you (messages.js, phone.js)
 function rowTurnsWaiting() {
@@ -101,12 +100,15 @@ async function refreshRowGames() {
         if (myUserId() !== user) return;                        // signed out while we were asking
         if (fourRow.sending || fourRow.again) continue;         // we played meanwhile: this answer is old already
         fourRow.notReady = false;
+        fourRow.error = "";
         fourRow.wins = clampNumber(Number(data && data.wins), 0, 1e6, 0);
         fourRow.games = (Array.isArray(data && data.games) ? data.games : []).slice(0, 40).map(cleanRowGame).filter(Boolean);
         rowNews(!fourRow.loaded);
         fourRow.loaded = true;
       } catch (error) {
         fourRow.notReady = missingInDatabase(error);             // my-street.js (else: no internet for a moment)
+        fourRow.error = fourRow.notReady ? "" : "Couldn't load your games. Check your internet and try again.";
+        continue;
       }
     } while (fourRow.again);
   })();
@@ -191,10 +193,12 @@ async function rowChallenge(userId) {
   fourRow.sending = true;
   try {
     const id = await online.backend.startRowGame(userId);
+    track("row:challenge");                                      // metrics.js
     fourRow.told[id] = 0;                                        // (our own challenge is no news)
     fourRow.sending = false;
     await refreshRowGames();
     rowPing(userId);
+    if (!rowGame(Number(id))) return showMessage(fourRow.error || "Couldn't open the game. Try again in a moment.");
     openRow(Number(id));
   } catch (error) {
     fourRow.sending = false;
@@ -215,6 +219,7 @@ async function rowDrop(col) {
   playSound("thud");
   drawRow();
   let problem = "";
+  track("row:move");                                             // metrics.js
   try { await online.backend.moveRowGame(g.id, col, before.length); }
   catch (error) { problem = rowError(error); g.moves = before; }
   fourRow.sending = false;
@@ -227,8 +232,9 @@ async function rowDrop(col) {
 async function rowStop(tooLate) {
   const g = rowGame(fourRow.openId);
   if (!g || g.result !== "playing" || fourRow.sending) return;
-  const started = g.moves.length >= 2;
-  if (!tooLate && !confirm(started ? "Give up? " + g.person.name + " wins this game." : "Cancel this game?")) return;
+  // Always a real end (the first test: a "cancelled" game confused everyone). One game with each friend, until it ends.
+  if (!tooLate && !(await askPlayer("Give up? " + g.person.name + " wins this game.", { yes: "Give up", no: "Keep playing" }))) return;
+  if (!rowGame(g.id) || g.result !== "playing") return;          // (it ended while you were reading)
   fourRow.sending = true;
   try { await online.backend.stopRowGame(g.id, tooLate); } catch (error) { showMessage(rowError(error)); }
   fourRow.sending = false;
@@ -299,11 +305,12 @@ function drawRow() {
     </div>
     <p class="row-status">${status}</p>
     <div class="row-board ${myTurn ? "my-turn" : ""}">${columns}</div>
+    ${rowShortWin(g) ? `<p class="small row-paid">A short game (less than ${RULES.fourRow.prizeMoves} moves): it doesn't count for your trophies.</p>` : ""}
     ${over && g.paid ? `<p class="small row-paid">+${RULES.fourRow.prizeGold} gold for playing today!</p>` : ""}
     <div class="coop-answers">
       ${over ? `<button class="craft-button" data-row-again>Play again</button>`
         : late ? `<button class="craft-button" data-row-late>Take the win</button>` : ""}
-      ${over ? "" : `<button class="craft-button soft" data-row-stop>${g.moves.length >= 2 ? "Give up" : "Cancel this game"}</button>`}
+      ${over ? "" : `<button class="craft-button soft" data-row-stop>Give up</button>`}
     </div>`;
 }
 
@@ -315,6 +322,9 @@ function rowResultText(g) {
   return g.iWon ? `<b>Four in a row! You win! 🏆</b>` : `<b>${name} made four in a row. Good game!</b>`;
 }
 
+// Trophies (and the ranking) only count real games: else two friends could give up again and again
+const rowShortWin = (g) => g.iWon && g.result !== "playing" && g.moves.length < RULES.fourRow.prizeMoves;
+
 // ---------------------------------------------------------
 // Friends app › Games
 // ---------------------------------------------------------
@@ -324,12 +334,18 @@ function rowOpponents() {
   return all.filter((p, i) => all.findIndex((x) => x.id === p.id) === i && !rowGameWith(userIdOf(p.id)));
 }
 
+// Looking at your games: ask the server now (the first test: a friend's challenge only showed a minute later)
+function rowLookNow() {
+  if (realFriendsOn() && !fourRow.loading && Date.now() - fourRow.asked > RULES.fourRow.lookAgainMs * 5) refreshRowGames();
+}
+
 function drawRowTab() {
   if (!realFriendsOn()) return `<p class="small">Sign in to play with your friends.</p>`;
+  rowLookNow();
   if (fourRow.notReady) return online.isAdmin
     ? `<p class="small search-error">Only you see this: run supabase/12-four-in-a-row.sql in the Supabase SQL Editor. Then Four in a Row works.</p>`
     : `<p class="small">Four in a Row isn't open yet. Please try again later.</p>`;
-  if (!fourRow.loaded) return `<p class="small">Loading your games...</p>`;
+  if (!fourRow.loaded) return fourRow.error ? `<p class="small search-error">${fourRow.error}</p><button class="craft-button" data-row-retry>Try again</button>` : `<p class="small">Loading your games...</p>`;
   const rows = (list, title, note, button) => (list.length ? `<h3>${title}</h3>` + list.map((g) => rowListRow(g.person, note(g), `
       <button class="craft-button" data-row-open="${g.id}">${button}</button>`)).join("") : "");
   const playing = fourRow.games.filter((g) => g.result === "playing");
@@ -366,6 +382,7 @@ function rowListRow(person, note, buttons) {
 function rowButton(houseId) {
   const id = userIdOf(houseId);
   if (!realFriendsOn() || !findFriend(houseId) || fourRow.notReady) return "";
+  rowLookNow();
   const g = rowGameWith(id);
   return g ? `<button class="craft-button" data-row-open="${g.id}">${pixelIcon("rowBoard")} Four in a Row${rowMyTurn(g) ? `: your turn` : ""}</button>`
     : `<button class="craft-button" data-row-challenge="${id}">${pixelIcon("rowBoard")} Four in a Row</button>`;
@@ -373,6 +390,7 @@ function rowButton(houseId) {
 
 // Clicks on "Challenge" and "Play" anywhere (the phone, the Play window)
 function rowClick(event) {
+  if (event.target.closest("[data-row-retry]")) { fourRow.asked = 0; refreshRowGames(); return true; }
   const challenge = event.target.closest("[data-row-challenge]"), open = event.target.closest("[data-row-open]");
   if (challenge) rowChallenge(challenge.dataset.rowChallenge);
   if (open) openRow(Number(open.dataset.rowOpen));

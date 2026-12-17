@@ -116,6 +116,7 @@ function whyCantAdopt(species, free = false) {
 function adoptPet(species, free = false) {
   free = free || firstPetFree();
   const problem = whyCantAdopt(species, free);
+  if (!problem) track("pet:adopt");   // metrics.js
   if (problem) {
     showMessage(problem);
     return null;
