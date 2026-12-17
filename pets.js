@@ -197,7 +197,12 @@ function drawShelterPopup() {
   const content = document.getElementById("shelter-content");
 
   // After adopting: meet your new pet
+  // (Your first pet: Ana is still talking about it, so the buttons wait for her. A Close button that
+  // did nothing felt broken.)
   if (justAdopted) {
+    const tip = state.tutorial && state.tutorial.tip;
+    const withAna = !!tip && tip.chapter === "pets";
+    const anaTalks = withAna && tip.step !== "home";
     const pet = justAdopted;
     const coat = coatOfPet(pet);
     content.innerHTML = `
@@ -209,8 +214,8 @@ function drawShelterPopup() {
         <div class="small home-line">${petJobHtml(pet.species)}</div>
         <p class="small">${pet.name} is waiting for you at home.</p>
       </div>
-      <div class="friend-buttons">
-        ${state.pets.length < petSlots()   // only when there's room for one more (the playtest saw it with no slot)
+      <div class="friend-buttons" ${anaTalks ? "hidden" : ""}>
+        ${state.pets.length < petSlots() && !withAna   // only when there's room for one more (the playtest saw it with no slot)
           ? `<button class="craft-button" data-shelter-again>Adopt another (${pixelIcon("gold")} ${petCost()})</button>` : ""}
         <button class="craft-button" data-shelter-close>Close</button>
       </div>`;

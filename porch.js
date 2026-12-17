@@ -40,8 +40,9 @@ function drawMyAskStatus() {
 // 🏡 Friends
 // ---------------------------------------------------------
 function drawPorchFriends() {
+  if (appSection === "street") return drawMyStreet();   // my-street.js
   // No street yet: how to get one comes first. Then friends from anywhere (real-friends.js), then your street
-  if (!onFriendStreet()) return drawPorchNoStreet() + drawRealFriends();
+  if (!onFriendStreet()) return drawPorchNoStreet() + (street.code ? myStreetButton() : "") + drawRealFriends();
   const rows = street.friends.map((f) => {
     const likes = friendLikes(f);   // street-social.js: { likes, liked } (liked = today)
     return `
@@ -61,9 +62,9 @@ function drawPorchFriends() {
   }).join("");
   return drawRealFriends() + `
     <h3>🏘️ Your street</h3>
-    <p class="small">Your street's code: <b>${escapeHtml(street.code)}</b>
-      ${rows ? `<button class="link-button" data-porch="invite">Invite friends</button>` : ""}</p>
-    ${rows || drawStreetGuide()}`;
+    <p class="small">Your street's code: <b>${escapeHtml(street.code)}</b></p>
+    <div class="porch-buttons"><button class="craft-button" data-porch="invite">💌 Invite friends</button>${myStreetButton()}</div>
+    ${rows}`;
 }
 
 // THE STREET GUIDE (2026-12-16): how to bring your friends, in 3 steps you can do right here.
@@ -98,8 +99,7 @@ function drawPorchNoStreet() {
   if (!online.backend) return `<p class="small">Playing with friends needs the online version of the game.</p>`;
   return drawStreetGuide() + (online.user && !street.code ? `
     <p class="small">Did a friend send you a code? Move onto their street:</p>
-    <div class="porch-join"><input id="porch-code" placeholder="Code (like K7QM2P)" maxlength="6" autocomplete="off" autocapitalize="characters">
-      <button class="craft-button" data-porch="join">Join</button></div>` : "");
+    ${streetCodeBox("Join")}` : "");
 }
 
 // The ☁️ panel (sign in), from inside the phone
@@ -131,6 +131,7 @@ async function inviteFriends() {
 // ---------------------------------------------------------
 function porchClick(event) {
   friendRequestsClick(event);   // street-requests.js: "Bring it"
+  myStreetClick(event);         // my-street.js: leave, remove
   realFriendsClick(event);      // real-friends.js: add, accept, visit...
   const button = event.target.closest("[data-porch]");
   const visit = event.target.closest("[data-porch-visit]");

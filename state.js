@@ -435,6 +435,7 @@ function loadState() {
       if (typeof state.cloudUserId !== "string") delete state.cloudUserId;
       if (!Number.isFinite(state.savedAt)) state.savedAt = 0;
       savedAtOnLoad = state.savedAt;
+      if (typeof state.streetCode !== "string") state.streetCode = null;   // my-street.js: where you lived last time
       // Two devices (online.js): which cloud save this game continues, and what's not uploaded yet
       if (typeof state.cloudVersion !== "string") state.cloudVersion = null;
       if (typeof state.triedSaveId !== "string") state.triedSaveId = null;

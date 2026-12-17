@@ -229,6 +229,8 @@ body.mobile :is(#popup-close, #shelter-close, #computer-close, #speed-close, #me
 }
 /* Bigger buttons and rows, for fingers */
 body.mobile .craft-button { min-height: 40px; font-size: 15px; }
+body.mobile :is(.link-button, #account-panel button, .lang-button) { min-height: 40px; font-size: 14px; padding: 0 8px; }
+body.mobile #account-button > .badge { display: none; }   /* its number is on ☰ and on the Owner panel button next to it */
 body.mobile .shift, body.mobile .trait-row { min-height: 46px; }
 body.mobile .look-tab, body.mobile .look-chip { min-height: 34px; }
 body.mobile .craft-button.mg-hit { min-height: 60px; }
@@ -292,6 +294,8 @@ body.mobile .emote-bar { bottom: calc(var(--bar) + 8px); }
 body.mobile .emote-bar button { min-width: 44px; min-height: 44px; }
 body.mobile #scene-panel { top: calc(var(--top) + 6px); right: 6px; width: 200px; }
 body.mobile #edit-colors { top: calc(var(--top) + 6px); width: min(94vw, 560px); max-height: 38dvh; overflow-y: auto; box-sizing: border-box; overscroll-behavior: contain; }
+body.mobile #edit-colors.at-bottom { top: auto; bottom: calc(var(--bar) + 8px); }   /* the new piece is up there (mobile.js) */
+body.mobile:has(#tutorial:not([hidden])) #edit-colors { display: none; }            /* Ana says the same, and it covered the new poster */
 body.mobile #edit-colors .color-row { flex-wrap: wrap; }
 body.mobile #edit-colors .colors-toggle { width: 100%; justify-content: center; }
 

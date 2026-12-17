@@ -46,19 +46,31 @@ const camera = {
   following: false,  // on its way to the character?
   lastTime: 0,
   dragPoint: null,   // where your finger is while dragging furniture
+  newPiece: null,    // a new piece to show you once (it can land off the screen's side)
 };
+
+// crafting.js: edit mode opened for a new piece. Go there, until you touch the room.
+function cameraShowPiece(id) {
+  camera.newPiece = id;
+  camera.holdUntil = 0;
+}
 
 // The place on screen, e.g. "room:bedroom:null"
 function cameraPlace() { return [currentScene, currentRoomId, visitingId].join(":"); }
+
+// The middle of something in the room, in world pixels
+function middleOf(el) {
+  const box = el.getBoundingClientRect(), room = document.getElementById("room").getBoundingClientRect();
+  return { x: ((box.left + box.width / 2 - room.left) / room.width) * WORLD.width };
+}
 
 // What to look at, in world pixels (0-640). null = stay here.
 function cameraTarget() {
   // Ana points at something in the room: that wins, so you always find it (tutorial.js)
   const pointed = lastRingTarget && lastRingTarget.isConnected && lastRingTarget.closest("#room") ? lastRingTarget : null;
-  if (pointed) {
-    const box = pointed.getBoundingClientRect(), room = document.getElementById("room").getBoundingClientRect();
-    return { x: ((box.left + box.width / 2 - room.left) / room.width) * WORLD.width };
-  }
+  if (pointed) return middleOf(pointed);
+  const piece = editingLayout && camera.newPiece && document.getElementById(camera.newPiece);
+  if (piece) return middleOf(piece);
   if (editingLayout || character.el.hidden) return null;      // editing, or a map: you look around yourself
   return { x: character.x };
 }
@@ -115,7 +127,7 @@ function cameraFrame(now) {
 
 function setupCamera() {
   const stage = document.getElementById("stage");
-  const hold = () => { camera.holdUntil = performance.now() + CAMERA_HOLD_MS; };
+  const hold = () => { camera.holdUntil = performance.now() + CAMERA_HOLD_MS; camera.newPiece = null; };
   stage.addEventListener("touchmove", hold, { passive: true });
   // A mouse wheel (a small window on a computer) moves it too
   stage.addEventListener("wheel", (event) => {
@@ -127,7 +139,7 @@ function setupCamera() {
   stage.addEventListener("scroll", () => { if (lastRingSelector) placeTutorialRing(lastRingSelector); }, { passive: true });
   // Where the finger is while you drag furniture
   stage.addEventListener("pointermove", (event) => { camera.dragPoint = { clientX: event.clientX, clientY: event.clientY }; });
-  stage.addEventListener("pointerdown", () => { camera.dragPoint = null; });
+  stage.addEventListener("pointerdown", () => { camera.dragPoint = null; camera.newPiece = null; });
   requestAnimationFrame(cameraFrame);
 }
 
@@ -211,12 +223,24 @@ function setupChatButton() {
   button.addEventListener("click", () => { chatOpen = !chatOpen; drawChatBox(); });   // chat.js
 }
 
+// Editing: the colors bar is at the top, where new wall pieces appear (a poster hid under it).
+// Then it goes to the bottom, until that piece is placed somewhere else.
+function moveColorBar() {
+  const bar = document.getElementById("edit-colors");
+  if (bar.hidden || drag) return;                              // layout.js: not while something moves
+  const selector = newestPieceTarget();                        // tutorial.js
+  const piece = selector && document.querySelector(selector);
+  bar.classList.remove("at-bottom");
+  bar.classList.toggle("at-bottom", !!piece && overlapsBox(piece.getBoundingClientRect(), bar.getBoundingClientRect()));
+}
+
 // Every second (main.js): buttons that follow something else
 function mobileTick() {
   if (!isMobile()) return;
   document.getElementById("admin-button").hidden = !online.isAdmin;
   document.getElementById("chat-button").hidden = document.getElementById("chat").hidden;   // chat locked: no button
   document.getElementById("chat-button").classList.toggle("chosen", chatOpen);
+  moveColorBar();
   document.body.classList.toggle("busy", !document.getElementById("activity-card").hidden);
 }
 

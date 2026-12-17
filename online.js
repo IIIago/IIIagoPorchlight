@@ -94,6 +94,11 @@ function makeSupabaseBackend(config) {
     },
     async createStreet() { return check(await client.rpc("create_street")); },
     async joinStreet(code) { return check(await client.rpc("join_street", { street_code: code })); },
+    // Leaving and removing (10-street-moves.sql): the server knows who the host is
+    async streetInfo() { return check(await client.rpc("street_info")); },
+    async leaveStreet() { check(await client.rpc("leave_street")); },
+    async removeFromStreet(userId) { check(await client.rpc("remove_from_street", { target: userId })); },
+    async letBack(userId) { check(await client.rpc("let_back", { target: userId })); },
     // Likes and gifts (M3, supabase/03-likes-gifts.sql)
     async likeHouse(userId) { return check(await client.rpc("like_house", { target: userId })); },
     async streetLikes() { return check(await client.rpc("street_likes")); },
@@ -154,8 +159,15 @@ function makeSupabaseBackend(config) {
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], feedback: [], playDays: {}, chat: [], scores: {}, session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], scores: {}, session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
+  // The street's host: who made it while they live there, else who lives there the longest
+  const fakeHost = () => {
+    const code = fake.profiles[me()]?.street;
+    if (!code) return null;
+    const here = Object.entries(fake.profiles).filter(([, p]) => p.street === code).sort((a, b) => a[1].joined_at.localeCompare(b[1].joined_at)).map(([id]) => id);
+    return here.includes(fake.streets[code]) ? fake.streets[code] : here[0];
+  };
   const now = () => new Date(Date.now() + fake.clockOffset).toISOString();
   const isFriend = (other) => fake.friendships.some((f) => f.accepted && ((f.from === me() && f.to === other) || (f.from === other && f.to === me())));
   const friendCount = (who) => fake.friendships.filter((f) => f.accepted && (f.from === who || f.to === who)).length;
@@ -218,10 +230,29 @@ function makeFakeBackend() {
     async joinStreet(code) {
       const id = me(), clean = code.trim().toUpperCase();
       if (!Object.hasOwn(fake.streets, clean)) throw new Error("No street with that code");
+      if (fake.removed.some((r) => r.street === clean && r.id === id)) throw new Error("You can't move back there unless its host lets you");
       if (Object.entries(fake.profiles).filter(([u, p]) => p.street === clean && u !== id).length >= 9) throw new Error("That street is full (9 players)");
       const old = fake.profiles[id] || { snapshot: {}, updated_at: now() };
       fake.profiles[id] = { ...old, street: clean, joined_at: old.street === clean ? old.joined_at : now() };
       return clean;
+    },
+    // Leaving and removing: the same rules as supabase/10-street-moves.sql
+    async streetInfo() {
+      const host = fakeHost(), code = fake.profiles[me()]?.street;
+      return { host, removed: host === me() ? fake.removed.filter((r) => r.street === code).map((r) => ({ id: r.id, name: fake.profiles[r.id]?.snapshot?.name || null })) : [] };
+    },
+    async leaveStreet() { Object.assign(fake.profiles[me()], { street: null, joined_at: null }); },
+    async removeFromStreet(target) {
+      if (fakeHost() !== me()) throw new Error("Only the street's host can do that");
+      if (target === me()) throw new Error("That is you! Use Leave instead");
+      const code = fake.profiles[me()].street, p = fake.profiles[target];
+      if (!p || p.street !== code) throw new Error("They are not on your street");
+      Object.assign(p, { street: null, joined_at: null });
+      fake.removed.push({ street: code, id: target });
+    },
+    async letBack(target) {
+      if (fakeHost() !== me()) throw new Error("Only the street's host can do that");
+      fake.removed = fake.removed.filter((r) => !(r.id === target && r.street === fake.profiles[me()].street));
     },
     // Likes and gifts: the same rules as supabase/03-likes-gifts.sql
     async likeHouse(target) {
@@ -454,6 +485,8 @@ async function onlineSignOut() {
   online.user = null;
   online.changingPassword = false;
   online.isAdmin = false;                // admin.js: the owner's panel goes away too
+  adminFeedback = adminReturns = null;   // the next player on this device must not see them
+  showOwnerNews();
   document.getElementById("admin-panel").hidden = true;
   street.code = null;
   setFriends([]);                       // real-neighbors.js: friends' houses go back to the made-up neighbors
@@ -718,7 +751,7 @@ function updateAccountButton() {
   const button = document.getElementById("account-button");
   button.hidden = !online.backend;
   // A word, not just an icon: the playtest saw "two clouds" (this one and the weather) and a "?"
-  button.innerHTML = pixelIcon("profile") + `<span class="account-label">${online.user ? "Online" : "Sign in"}</span>`;
+  button.innerHTML = pixelIcon("profile") + `<span class="account-label">${online.user ? "Online" : "Sign in"}</span>${online.isAdmin ? redBadge(newFeedback()) : ""}`;
   button.classList.toggle("signed-in", !!online.user);
   button.title = online.user ? "Signed in: your game is saved online" : "Play online: sign in";
 }
@@ -743,7 +776,7 @@ function drawAccountPanel() {
         <input name="current" type="password" placeholder="Current password" autocomplete="current-password" required maxlength="72">
         <input name="next" type="password" placeholder="New password (8+ letters)" autocomplete="new-password" required minlength="8" maxlength="72">
         <input name="again" type="password" placeholder="New password again" autocomplete="new-password" required minlength="8" maxlength="72">
-        <div class="account-buttons"><button type="submit">Change</button><button type="button" data-account="nopassword">Cancel</button></div>
+        <div class="account-buttons"><button type="submit" class="main">Change</button><button type="button" data-account="nopassword">Cancel</button></div>
       </form>
       <p class="account-status small"></p>`;
     panel.querySelector("[name=email]").value = online.user.email;   // (so the browser saves it for the right account)
@@ -757,7 +790,7 @@ function drawAccountPanel() {
       <p class="account-status small"></p>
       <div class="account-buttons"><button type="button" data-account="save">Save now</button><button type="button" data-account="signout">Sign out</button></div>
       <button type="button" class="link-button" data-account="password">Change password</button>
-      ${online.isAdmin ? `<button type="button" class="account-admin" data-account="admin">🛠 Owner panel</button>` : ""}`;
+      ${online.isAdmin ? `<button type="button" class="account-admin" data-account="admin"><span>🛠 Owner panel</span>${redBadge(newFeedback())}</button>` : ""}`;
     panel.querySelector(".account-email").textContent = online.user.email;
     panel.querySelector(".account-ago").textContent = ago;
     drawStreetBox(panel.querySelector(".account-street"));   // real-neighbors.js
@@ -766,12 +799,12 @@ function drawAccountPanel() {
   } else {
     panel.innerHTML = `
       <div class="popup-top"><b class="popup-title">${pixelIcon("cloud")} Play online</b></div>
-      <p class="small">With an account your game is saved online (play on any device), and soon your friends can visit you.</p>
+      <p class="small">With an account your game is saved online (play on any device), and you can live next to your friends.</p>
       <form class="account-form">
         <input name="email" type="email" placeholder="Email" autocomplete="email" required maxlength="200">
         <input name="password" type="password" placeholder="Password (8+ letters)" autocomplete="current-password" required minlength="8" maxlength="72">
         <div class="account-buttons">
-          <button type="submit" data-account="signin">Sign in</button>
+          <button type="submit" class="main" data-account="signin">Sign in</button>
           <button type="submit" data-account="create">Create account</button>
         </div>
       </form>
@@ -847,6 +880,7 @@ async function setupOnline() {
     }
     if (action === "makestreet") makeStreet();          // real-neighbors.js
     if (action === "copycode") copyStreetCode();
+    if (action === "mystreet") { panel.hidden = true; openAppTab("porch", "friends", "street"); }   // my-street.js
     if (action === "usecloud") loadCloudGame(online.choice);
     if (action === "usedevice") claimThisGame(online.choice).then(() => { panel.hidden = true; });
     if (action === "admin") { panel.hidden = true; openAdminPanel(); }   // admin.js

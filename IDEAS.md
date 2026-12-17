@@ -1628,6 +1628,27 @@ Ana points to it once, from level 5, if you're signed in with no street.
   the first days, and a friend next door is the best reason to come back. So everyone gets the guide.
   Leadership can get its own thing later: e.g. the leader writes the street's welcome message, or names it.
 
+## Streets: leave, move, remove (built 2026-12-16)
+Questions from the owner: "how do we leave the street we are in? What if it's full? How do I remove someone?"
+- **Porch app › Friends › My street** (my-street.js): who lives here, invite, move, leave, remove.
+- **Leave:** one button, two taps. Your house, things and friends stay yours. The code brings you back.
+- **Move:** open another street's invite link, or type its code. One street at a time. If it fails, you stay where you were.
+- **Full** (9 players): the link opens a window that says so and what to do. The game works as usual without a street.
+- **The host** 👑 made the street. If they leave, the one who has lived there longest becomes the host.
+  Only the host can remove someone. A removed player can't use the code again until the host lets them back in.
+  They get a kind message, with no name of who did it.
+- The database checks all of it (`supabase/10-street-moves.sql`), not the browser.
+- A street you made that is empty doesn't count toward the limit of 3.
+
+**Buttons look like buttons.** No more underlined or grey links: main actions are orange, quiet ones are cream, dangerous
+ones are red, all with the pixel frame. New buttons must use these (`craft-button`, `soft`, `red`).
+
+**Tutorial fixes from a phone:** Ana and her arrow hide during a mini-game; while you wait, the timer only gets a ring, no arrow;
+the phone closes when crafting starts; the pet window only shows buttons that work. A new piece: the phone's camera goes to
+it, and the colors bar moves out of its way.
+
+**Red number** for new feedback: on ☰, Online and Owner panel (only the owner sees it; looks every 5 minutes).
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1740,6 +1761,8 @@ Ana points to it once, from level 5, if you're signed in with no street.
    Mobile (2026-12-16): upright layout, camera, touch, install icon. Done (see "Mobile"); to try on real phones.
    Ready for friends (2026-12-16): newest game wins on two devices, change password, Feedback app, who came
        back, street guide. Done (see "Ready for friends"). Next: send it to ~20 friends, then their feedback.
+   Streets and tutorial (2026-12-16): leave, move, remove, full street message, pixel buttons, phone tutorial
+       fixes. Done (see "Streets: leave, move, remove").
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

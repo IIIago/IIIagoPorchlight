@@ -9,7 +9,8 @@ Tick them in order.
       `06-admin.sql`, `07-social.sql` (friend search, friend requests and the real chat need 07!),
       `08-rankings.sql` (the top 10s in the Ranking app and the mini-games),
       `09-feedback-returns.sql` (the Feedback app and "Who came back?": run it BEFORE you invite
-      friends, days are counted from that moment)
+      friends, days are counted from that moment),
+      `10-street-moves.sql` (leave a street, remove someone from yours)
       (running one again is safe: they replace what they made).
 - [ ] Realtime > Settings: turn OFF **"Allow public access"**.
       Then only the private street channels work, and `05-live.sql` decides who gets in.

@@ -63,6 +63,10 @@ const UI_FRAMES = {
   // Buttons: orange, a light top row and a dark bottom row (looks 3D)
   button: { size: 10, slice: 4, draw(p) { drawButton(p, "#f0a33a"); } },
   buttonHover: { size: 10, slice: 4, draw(p) { drawButton(p, "#ffbe55"); } },
+  // The quieter buttons: light wood (Refresh, Change password, Never mind...), and red for "are you sure?"
+  buttonSoft: { size: 10, slice: 4, draw(p) { drawButton(p, "#f3dca6"); } },
+  buttonSoftHover: { size: 10, slice: 4, draw(p) { drawButton(p, "#fff0c4"); } },
+  buttonRed: { size: 10, slice: 4, draw(p) { drawButton(p, "#e0705c"); } },
   buttonOff: { size: 10, slice: 4, draw(p) { drawButton(p, "#b9a88c"); } },
   // Round buttons. Stretched sideways, a circle becomes a "pill" with
   // round pixel ends: that's the back button at the top of the apps.

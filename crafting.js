@@ -254,6 +254,7 @@ function startPlacing() {
   colorBarFolded = true;                  // layout.js: see the room, not the colors
   toggleEditLayout();
   pickedId = pieces[pieces.length - 1];   // the newest is picked: its ↔ shows
+  cameraShowPiece(pickedId);              // mobile.js: on a phone, go and look at it
   drawRoom();
   drawColorBar();
 }

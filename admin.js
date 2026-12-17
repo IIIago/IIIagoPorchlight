@@ -15,6 +15,7 @@
 // in every one of them. Without being in "admins", they just get an error.
 // =========================================================
 
+const OWNER_NEWS_SECONDS = 300;        // look for new feedback this often (only the owner's game asks)
 const ADMIN_GIFT_CHECK_SECONDS = 60;   // look for gifts from the owner this often (a technical timer)
 
 let adminPlayers = [];                 // the list from the server (only for an admin)
@@ -33,7 +34,28 @@ async function checkAdmin() {
   } catch (error) {
     online.isAdmin = false;            // 06-admin.sql not run yet, or no internet
   }
+  if (online.isAdmin) loadOwnerNews();
   if (!document.getElementById("account-panel").hidden) drawAccountPanel();
+}
+
+// The red number: feedback you didn't mark as done. On Online and the Owner panel button
+// (computer), and on ☰ and its Owner panel button (phone, mobile.js).
+async function loadOwnerNews() {
+  if (!online.isAdmin) return;
+  try { adminFeedback = await online.backend.adminFeedback(); } catch (error) { return; }   // 09 not run, or no internet
+  showOwnerNews();
+}
+
+function showOwnerNews() {
+  updateAccountButton();                 // online.js
+  const n = online.isAdmin ? newFeedback() : 0;
+  for (const id of ["admin-button", "hud-menu-button"]) {
+    const button = document.getElementById(id);
+    if (!button) continue;
+    const old = button.querySelector(".badge");
+    if (old) old.remove();
+    if (n) button.insertAdjacentHTML("beforeend", redBadge(n));
+  }
 }
 
 // ---------------------------------------------------------
@@ -94,6 +116,7 @@ async function loadAdminExtras() {
     adminFeedback = adminReturns = null;
     adminStatus = "Feedback and returns need supabase/09-feedback-returns.sql (run it in the SQL Editor). " + (error.message || error);
   }
+  showOwnerNews();
   // Already filling in a gift? Don't draw over it: only the tabs' number waits
   if (!document.querySelector("#admin-panel .admin-form:focus-within")) drawAdminPanel();
 }
@@ -162,6 +185,7 @@ async function toggleFeedbackDone(id) {
     message.done = !message.done;
     adminStatus = "";
   } catch (error) { adminStatus = String(error.message || error); }
+  showOwnerNews();
   drawAdminPanel();
 }
 
@@ -249,4 +273,5 @@ function setupAdmin() {
     if (button.dataset.admin === "refresh") loadAdminPlayers();
   });
   setInterval(checkAdminGifts, ADMIN_GIFT_CHECK_SECONDS * 1000);
+  setInterval(loadOwnerNews, OWNER_NEWS_SECONDS * 1000);
 }
