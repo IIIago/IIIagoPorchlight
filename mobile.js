@@ -278,7 +278,8 @@ function setupTouchHints() {
   // The click that comes after a long press would also press the button: stop it
   window.addEventListener("click", (event) => {
     if (swallow) { swallow = false; event.preventDefault(); event.stopImmediatePropagation(); return; }
-    if (!isMobile() || event.target.closest("button, a, input, select, #room")) return;
+    // (a Collection thing opens Craft when tapped: no hint on top of it)
+    if (!isMobile() || event.target.closest("button, a, input, select, #room, [data-collection-go]")) return;
     const text = hintOf(event.target);
     if (text) showMessage(text);
   }, true);

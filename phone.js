@@ -149,6 +149,7 @@ function setupPhone() {
   // closest() finds the button even if you click the emoji inside it.
   document.getElementById("phone-screen").addEventListener("click", (event) => {
     if (phoneHomeClick(event)) return;   // phone-home.js: page arrows, and edit mode (no app opens)
+    if (levelsClick(event)) return;      // levels-page.js: the level bar opens the Levels page
     const appButton = event.target.closest("[data-app]");
     const backButton = event.target.closest("[data-back]");
     const craftButton = event.target.closest("[data-craft]");
@@ -533,7 +534,7 @@ function drawCraftApp() {
     const owned = countFurniture(id);
     const reason = whyCantCraft(id);   // "" when you can craft it
     html += `
-      <div class="recipe">
+      <div class="recipe" data-recipe="${id}">
         <div class="recipe-top">
           ${furnitureThumb(id)}
           <div class="recipe-name">
@@ -557,6 +558,7 @@ function drawCraftApp() {
 // PROFILE: everything the game tracks about you.
 // It grows as the game grows (traits, health, house...).
 function drawProfileApp() {
+  if (appSection === "levels") return drawLevelsPage();   // levels-page.js
   const job = RULES.professions[state.profession];
   const best = bestTrait();
   const house = findHouse("me");

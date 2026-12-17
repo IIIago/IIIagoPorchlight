@@ -230,8 +230,10 @@ function drawCollectionCategory(categoryId) {
       const rarity = e.rarity ? `rarity-${e.rarity}` : "";
       // Stories: the text is the "name", so a found story shows its first words
       const name = have ? (categoryId === "stories" ? e.name.split(" ").slice(0, 6).join(" ") + "..." : e.name) : "???";
+      // Furniture and yard things: tap to see it where it's made (Craft, or the event)
+      const go = categoryId === "furniture" || categoryId === "decor" ? `data-collection-go="${categoryId}:${e.id}"` : "";
       return `
-        <div class="collection-cell ${have ? "have" : "missing"} ${rarity}" title="${escapeHtml(have ? e.name : e.hint)}">
+        <div class="collection-cell ${have ? "have" : "missing"} ${rarity} ${go ? "goable" : ""}" ${go} title="${escapeHtml(have ? e.name : e.hint)}">
           ${e.picture()}
           <span class="collection-name">${escapeHtml(name)}</span>
           ${have ? "" : `<span class="collection-hint">${escapeHtml(e.hint)}</span>`}
@@ -252,6 +254,29 @@ const drawCollectionFinds = () => drawCollectionHeader() + drawCollectionCategor
 function collectionClick(event) {
   const claim = event.target.closest("[data-claim]");
   if (claim) { claimReward(claim.dataset.claim); refreshPhone(); }
+  const go = event.target.closest("[data-collection-go]");
+  if (go) showInCraft(...go.dataset.collectionGo.split(":"));
+}
+
+// Tap a furniture or yard thing in the Collection (2026-12-18): see it where it's made, even when
+// you can't make it yet. Craft shows its picture, its cost and what it needs (skill level, a
+// blueprint...), so a "???" becomes a goal. A holiday item opens Quests › Events instead.
+function showInCraft(categoryId, id) {
+  const room = categoryId === "furniture";
+  const item = room ? RULES.crafting.recipes[id] : RULES.decorations.items[id];
+  if (!item) return;
+  playSound("click");
+  if (item.event) return openAppTab("quests", "events");   // phone.js (it says if Events is still locked)
+  if (room) craftFilter = "all";                          // phone.js: a filter could hide it
+  openAppTab("craft", room ? "room" : "yard", item.section);
+  // Scroll to it and make it glow for a moment
+  requestAnimationFrame(() => {
+    const card = document.querySelector(`#phone-screen [data-recipe="${id}"]`);
+    if (!card) return;
+    card.scrollIntoView({ block: "center" });
+    card.classList.add("recipe-glow");
+    setTimeout(() => card.classList.remove("recipe-glow"), 2000);
+  });
 }
 
 // ---------------------------------------------------------

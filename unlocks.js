@@ -130,11 +130,12 @@ function drawLevelBar() {
   const percent = Math.min(100, Math.round(((xp - from) / (to - from)) * 100));
   const next = nextUnlock();
   return `
-    <div class="level-bar" title="Your player level: all your XP added up">
+    <div class="level-bar">
       <div class="level-row"><b>⭐ Level ${level}</b> <span class="small">${xp} / ${to} XP</span></div>
       <div class="level-track"><div class="level-fill" style="width: ${percent}%"></div></div>
-      ${next ? `<span class="small">Next: ${pixelIcon(next.icon)} ${next.name} at level ${next.level}</span>` : ""}
-    </div>`;
+      <div class="level-row">${next ? `<span class="small">${pixelIcon(next.icon)} <span>Next: ${next.name} at level ${next.level}</span></span>` : "<span></span>"}
+        <span class="small level-all">All levels ›</span></div>
+    </div>`;   // tap it: levels-page.js
 }
 
 // ---------------------------------------------------------

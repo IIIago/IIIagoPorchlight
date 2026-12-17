@@ -1928,6 +1928,22 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
   - The little cars: real cars with windows, doors, lights and wheels (side view on the street,
     top view on the city's up/down roads, turned to face the way they drive).
 
+## Launch polish (built 2026-12-18, a few hours before the friends arrive)
+- Marlo always works: the 🧳 on the house button stays while he's here, and tapping the 🧳 opens his
+  deals from anywhere, even on a trip or at work. (On a phone the activity card covered Marlo in the
+  yard, so clicking him "did nothing".) Tapping the rest of the house button still takes you home.
+- The Levels page: tap the level bar (phone home screen, or Me › Profile) to see every level and
+  what it opens. Done levels get a ✓, the next one glows (and the page opens on it), later ones wait.
+  It's built from the rules (RULES.unlocks, house rooms, room styles and looks with a level), so a
+  new unlock shows up there by itself. Why: a clear goal ("the 3rd pet is at level 11!") pulls players.
+- Collection → Craft: tap a furniture or yard thing (even a "???") to see it in Craft: its picture,
+  cost and what it needs (skill level, blueprint). It glows when you land there. A holiday item
+  opens Quests › Events instead. Pets and finds keep their hint (nothing to craft).
+- Alive icons: in the Collection and in Craft the pictures bob and sway a little, out of step with
+  each other, and hop when you touch them. Silhouettes ("???") stay still. Off for "reduce motion".
+- Portuguese in Me › Profile: Profession, Specialty, Health, Visits, Freelancer (Autônomo); no more
+  "22 De Conforto" (the list capitalized every word).
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -2066,6 +2082,8 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
    Art pass 4 (2026-12-18): detailed maps (textured grass, trees, roads, tiny decorations) and 16 city buildings
        redrawn at double detail, the walk-in park redrawn; the street sign no longer covers the activity card.
        Done (see "Art pass 4").
+   Launch polish (2026-12-18): Marlo from anywhere, the Levels page, Collection → Craft, alive icons,
+       Profile in Portuguese. Done (see "Launch polish").
        Then: send it to ~20 friends.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.

@@ -174,7 +174,7 @@ function drawCraftYard() {
     seeLater("decor:" + id);   // unlocks.js: the NEW tag goes when you leave this page
     const reason = whyCantBuy(id);
     html += `
-      <div class="recipe">
+      <div class="recipe" data-recipe="${id}">
         <div class="recipe-top">
           ${furnitureThumb(id)}
           <div class="recipe-name"><b>${decor.name}</b>${isNewLook("decor:" + id) ? ` <span class="new-tag">NEW</span>` : ""}</div>
