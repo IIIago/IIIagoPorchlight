@@ -298,15 +298,32 @@ const FURNITURE_SPRITES = {
       // Folded sheet, then the blanket with a plaid (checkered) pattern
       p.rect(6, 52, 68, 6, sheet);
       p.rect(6, 57, 68, 2, sheetShadow);
+      // ART PASS: a patchwork quilt instead of a flat plaid: squares in 4 tones of the blanket's
+      // color (and cream), stitched edges, soft folds, light on the top edge, shadow on the sides.
       const b = c.blanket;
+      const patches = [b, shade(b, 0.16), mixColor(b, "#f3e6cf", 0.55), shade(b, -0.14)];
       p.rect(4, 59, 72, 58, b);
-      for (let y = 66; y < 117; y += 14) p.rect(4, y, 72, 3, shade(b, -0.14));
-      for (let x = 12; x < 76; x += 14) p.rect(x, 59, 3, 58, shade(b, -0.14));
-      for (let y = 66; y < 117; y += 14) for (let x = 12; x < 76; x += 14) p.rect(x, y, 3, 3, shade(b, -0.28));
-      for (let y = 71; y < 117; y += 14) p.rect(4, y, 72, 1, shade(b, 0.18));   // thin light lines
-      p.rect(4, 59, 72, 2, shade(b, 0.25));               // top edge, folded over
-      p.rect(4, 59, 2, 58, shade(b, 0.1));
-      p.rect(74, 59, 2, 58, shade(b, -0.3));
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col < 6; col++) {
+          const px0 = 4 + col * 12, py0 = 61 + row * 11, tone = patches[Math.floor(hash(row * 7.1 + col * 3.3) * patches.length)];
+          p.rect(px0, py0, 12, 11, tone);
+          if ((row + col) % 3 === 0) {                                  // a little heart / flower on some patches
+            p.px(px0 + 5, py0 + 4, shade(tone, -0.25)); p.px(px0 + 7, py0 + 4, shade(tone, -0.25));
+            p.rect(px0 + 5, py0 + 5, 3, 1, shade(tone, -0.25)); p.px(px0 + 6, py0 + 6, shade(tone, -0.25));
+          }
+          for (let sx = px0 + 1; sx < px0 + 12; sx += 2) p.px(sx, py0, shade(tone, 0.35));   // stitches
+          for (let sy = py0 + 1; sy < py0 + 11; sy += 2) p.px(px0, sy, shade(tone, 0.35));
+        }
+      }
+      for (const [fy, fx, fw] of [[78, 10, 26], [96, 40, 30], [108, 8, 22]]) {   // soft folds
+        p.rect(fx, fy, fw, 1, "rgba(60, 20, 40, 0.18)");
+        p.rect(fx + 2, fy + 1, fw - 4, 1, "rgba(255, 255, 255, 0.18)");
+      }
+      p.rect(4, 59, 72, 2, shade(b, 0.3));                // top edge, folded over
+      p.rect(4, 61, 72, 1, shade(b, -0.25));
+      p.rect(4, 59, 2, 58, "rgba(255, 255, 255, 0.12)");
+      p.rect(72, 59, 4, 58, "rgba(60, 20, 40, 0.2)");     // the side away from the light
+      p.rect(4, 112, 72, 5, "rgba(60, 20, 40, 0.14)");    // it drapes over the foot
 
       // Headboard with two panels and round posts
       p.rect(2, 2, 76, 25, frame);
@@ -334,28 +351,27 @@ const FURNITURE_SPRITES = {
   carpet: {
     w: 160, h: 80,
     flat: true,
+    // ART PASS: a braided rag rug (the coziest rug there is): rings of braid in 4 tones of
+    // its two colors and cream, each ring with little slanted stitches, and a darker edge.
     draw(p, c) {
-      p.ellipse(80, 40, 79, 39, shade(c.rug, -0.4));
-      p.ellipse(80, 40, 77, 37, c.dots);
-      p.ellipse(80, 40, 73, 34, c.rug);
-      p.ellipse(80, 40, 65, 29, shade(c.rug, 0.1));      // lighter rings
-      p.ellipse(80, 40, 62, 27, c.rug);
-      p.ellipse(80, 40, 40, 16, shade(c.rug, 0.1));
-      p.ellipse(80, 40, 37, 14, c.rug);
-
-      // Polka dots between the rings, and a flower in the middle
-      for (let y = 10; y < 72; y += 10) {
-        for (let x = 14 + (y % 20 === 0 ? 6 : 0); x < 148; x += 12) {
-          const insideRug = ((x - 80) / 68) ** 2 + ((y - 40) / 30) ** 2 < 0.85;
-          const middle = ((x - 80) / 44) ** 2 + ((y - 40) / 19) ** 2 < 1;
-          if (insideRug && !middle) {
-            p.rect(x, y, 4, 3, c.dots);
-            p.px(x, y, shade(c.dots, 0.4));
-          }
+      const cream = "#f3e6cf";
+      const tones = [c.rug, mixColor(c.rug, cream, 0.45), mixColor(c.dots, c.rug, 0.25), shade(c.rug, -0.16), cream, mixColor(c.dots, cream, 0.3)];
+      for (let y = 0; y < 80; y++) {
+        for (let x = 0; x < 160; x++) {
+          const dx = (x + 0.5 - 80) / 79, dy = (y + 0.5 - 40) / 39;
+          const r = Math.sqrt(dx * dx + dy * dy);
+          if (r > 1) continue;
+          if (r > 0.965) { p.px(x, y, shade(c.rug, -0.45)); continue; }   // the edge
+          const ring = Math.floor((1 - r) * 12.5);                         // about 3 pixels a ring
+          let color = tones[ring % tones.length];
+          const along = Math.atan2(dy, dx) * (14 + ring * 0.5);            // the braid: slanted stitches
+          const stitch = Math.floor(along + ((1 - r) * 12.5 - ring) * 2.2);
+          if (stitch % 2 === 0) color = shade(color, 0.1);
+          if (((1 - r) * 12.5 - ring) > 0.82) color = shade(color, -0.22);  // a groove between two rings
+          p.px(x, y, color);
         }
       }
-      for (const [dx, dy] of [[0, -8], [0, 8], [-12, 0], [12, 0]]) p.ellipse(80 + dx, 40 + dy, 6, 4, c.dots);
-      p.ellipse(80, 40, 4, 3, shade(c.rug, -0.25));
+      for (let i = 0; i < 4; i++) p.rect(64 - i * 3, 70 - i * 2 + 1, 32 + i * 6, 1, "rgba(60, 30, 50, 0.08)");   // a soft shade at the front
 
       // Tassels on the sides
       for (let y = 28; y < 54; y += 3) {

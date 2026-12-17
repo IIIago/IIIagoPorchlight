@@ -306,24 +306,49 @@ Object.assign(FURNITURE_SPRITES, {
 
   fireplace: {
     w: 84, h: 86,
+    // ART PASS: bricks with mortar lines, an arched opening with a keystone, soot above it,
+    // warm light on the inside bricks, logs on iron dogs, a wooden mantel, a stone hearth.
     draw(p, c, variant) {
       const on = variant === "on";
       p = shiftDown(p, 6);   // drawn 6 pixels lower, so the things on the mantel fit
-      bevelRect(p, 0, 0, 84, 8, shade(c.stone, 0.1));                     // the mantel
-      p.rect(4, 8, 76, 72, c.stone);
-      for (let y = 10; y < 78; y += 6) for (let x = 4 + ((y / 6) % 2) * 6; x < 80; x += 12) {
-        p.rect(x, y, Math.min(11, 80 - x), 5, shade(c.stone, (hash(x * 3 + y) - 0.5) * 0.15));   // the bricks (not past the edge)
+      const stone = c.stone, mortar = shade(stone, -0.28);
+      p.rect(4, 8, 76, 70, mortar);
+      for (let row = 0; row < 12; row++) {                                 // bricks
+        const y = 9 + row * 6;
+        for (let x = 4 - (row % 2) * 6; x < 80; x += 12) {
+          const a = Math.max(4, x + 1), b = Math.min(80, x + 12);
+          if (b <= a) continue;
+          const tone = shade(stone, (hash(x * 3.1 + row * 7) - 0.5) * 0.22);
+          p.rect(a, y, b - a, 5, tone);
+          p.rect(a, y, b - a, 1, shade(tone, 0.14));
+        }
       }
-      p.rect(18, 28, 48, 50, "#2b1d14");                                     // the opening
-      p.ellipse(42, 30, 24, 8, "#2b1d14");
-      p.rect(24, 70, 36, 4, "#6d4c33"); p.rect(28, 66, 28, 4, "#8a5d36");   // logs
+      p.rect(4, 8, 2, 70, "rgba(255, 255, 255, 0.12)"); p.rect(78, 8, 2, 70, "rgba(40, 20, 30, 0.18)");
+      for (let i = 0; i < 6; i++) p.ellipse(42, 26 - i, 26 - i, 6, `rgba(30, 20, 20, ${0.06})`);   // soot
+      // The arched opening, the warm inside, the keystone
+      p.ellipse(42, 34, 25, 10, shade(stone, -0.4));
+      p.rect(17, 34, 50, 44, shade(stone, -0.4));
+      p.ellipse(42, 35, 23, 9, "#2b1d14");
+      p.rect(19, 35, 46, 43, "#2b1d14");
+      const glow = on ? "#7a3b1c" : "#4a2a1a";
+      for (let y = 46; y < 76; y += 5) for (let x = 21 + ((y / 5) % 2) * 4; x < 63; x += 9) p.rect(x, y, 7, 3, shade(glow, (y - 46) / 60));   // inside bricks, lit from below
+      p.rect(38, 22, 8, 7, shade(stone, 0.18)); p.rect(38, 22, 8, 1, shade(stone, 0.35));   // keystone
+      p.rect(24, 72, 3, 6, "#3a3a40"); p.rect(57, 72, 3, 6, "#3a3a40");   // iron dogs
+      p.rect(23, 69, 38, 4, "#6d4c33"); p.rect(23, 69, 38, 1, "#8a6446");   // logs
+      p.rect(28, 65, 28, 4, "#8a5d36"); p.rect(28, 65, 28, 1, "#a87a4f"); p.rect(54, 65, 2, 4, "#d9a066");
       if (on) {                                                              // a big fire
-        p.ellipse(42, 58, 14, 12, "#f77f00"); p.ellipse(42, 62, 9, 8, "#ffd166");
-        p.ellipse(34, 60, 5, 7, "#f77f00"); p.ellipse(50, 60, 5, 7, "#f77f00");
+        p.ellipse(42, 56, 13, 12, "#e85d04"); p.ellipse(42, 60, 9, 8, "#f8a33c"); p.ellipse(42, 63, 5, 4, "#ffe08a");
+        p.ellipse(33, 60, 5, 7, "#f77f00"); p.ellipse(51, 60, 5, 7, "#f77f00");
       } else {                                                               // glowing embers
         p.ellipse(42, 64, 10, 3, "#c0392b"); p.rect(36, 63, 3, 1, "#ffd166"); p.rect(46, 64, 2, 1, "#f77f00");
       }
-      p.rect(10, -4, 6, 4, "#e63946"); p.rect(66, -6, 5, 6, "#2a9d8f");     // things on the mantel
+      // The mantel: a thick wooden shelf with a shadow under it
+      p.rect(0, -1, 84, 9, "#7a4e2d"); p.rect(0, -1, 84, 2, "#a06a3f"); p.rect(0, 6, 84, 2, "#5a3820");
+      p.rect(4, 8, 76, 2, "rgba(30, 15, 20, 0.3)");
+      p.rect(0, 76, 84, 4, shade(stone, -0.1)); p.rect(0, 76, 84, 1, shade(stone, 0.2));   // the hearth
+      p.rect(10, -5, 6, 4, "#e63946"); p.rect(10, -5, 6, 1, "#ff7b84");   // things on the mantel
+      p.rect(66, -7, 5, 6, "#2a9d8f"); p.rect(66, -7, 1, 6, "#5cc4b8");
+      p.rect(38, -6, 8, 5, "#e9c46a"); p.rect(41, -8, 2, 2, "#fff3c4");  // a little candle
       p.outline();
     },
   },
@@ -398,12 +423,24 @@ Object.assign(FURNITURE_SPRITES, {
 
   roundRug: {
     w: 96, h: 48, flat: true,
+    // ART PASS: a round wool rug: soft rings that fade into each other, a scalloped band,
+    // a little star in the middle, a fluffy woven texture and a darker edge.
     draw(p, c) {
-      p.ellipse(48, 24, 47, 23, c.color1);
-      p.ellipse(48, 24, 38, 18, c.color2);
-      p.ellipse(48, 24, 28, 13, c.color1);
-      p.ellipse(48, 24, 16, 7, c.color2);
-      p.outline(-0.3);
+      const a = c.color1, b = c.color2, cream = mixColor(a, "#f3e6cf", 0.55);
+      for (let y = 0; y < 48; y++) {
+        for (let x = 0; x < 96; x++) {
+          const dx = (x + 0.5 - 48) / 47, dy = (y + 0.5 - 24) / 23, r = Math.sqrt(dx * dx + dy * dy);
+          if (r > 1) continue;
+          const angle = Math.atan2(dy, dx);
+          let color = a;
+          if (r > 0.92) color = shade(a, -0.3);                                  // edge
+          else if (r > 0.66 + Math.cos(angle * 12) * 0.04 && r < 0.8 + Math.cos(angle * 12) * 0.04) color = b;   // scalloped band
+          else if (r > 0.5 && r < 0.56) color = cream;
+          else if (r < 0.34) color = r < 0.18 + Math.abs(Math.cos(angle * 2.5)) * 0.12 ? b : cream;   // the star
+          if ((x + y * 3) % 5 === 0) color = shade(color, 0.08);                 // woolly texture
+          p.px(x, y, color);
+        }
+      }
     },
   },
 

@@ -212,9 +212,10 @@ function yardHouseSpan(level) {
 }
 
 // Draws the whole house (sprites-yard.js calls this). look = houseLook(...)
-function drawYardHouse(p, look, snow) {
+function drawYardHouse(p, look, snow, seasonId = "summer") {
   const level = look.level;
   const parts = YARD_HOUSE_PARTS;
+  drawHouseGroundShadow(p, level);   // the house sits ON the lawn (art pass)
 
   // ---------- WINGS (behind the main house): two stories with a second floor ----------
   const tall = (part) => (look.secondFloor ? { ...part, y: part.y - 44, h: part.h + 44 } : part);
@@ -224,9 +225,12 @@ function drawYardHouse(p, look, snow) {
   // ---------- MAIN HOUSE ----------
   const m = parts.main;
   drawSiding(p, m.x, m.y, m.w, m.h, look.walls, look.siding);
+  wallLight(p, m.x, m.y, m.w, m.h);                              // light and shadow on the wall (art pass)
   p.rect(m.x, m.y, 6, m.h, "#f4f1ea");                          // corner trims
+  p.rect(m.x + 5, m.y, 1, m.h, "#d9d2c3");
   p.rect(m.x + m.w - 6, m.y, 6, m.h, "#e3ddd0");
-  p.rect(m.x, 220, m.w, 8, shade(look.walls, -0.32));            // foundation
+  p.rect(m.x + m.w - 6, m.y, 1, m.h, "#f4f1ea");
+  drawFoundation(p, m.x, m.w, look.walls);
 
   // Chimney with bricks (drawn before the roof, so the roof covers its bottom)
   p.rect(390, 40, 24, 48, "#a65a3c");
@@ -236,7 +240,7 @@ function drawYardHouse(p, look, snow) {
   }
   p.rect(388, 36, 28, 5, "#6d3d28");
   drawStyledRoof(p, 320, 32, 106, 44, 156, look.roof, look.roofStyle);
-  p.rect(184, 113, 272, 3, "rgba(0,0,0,0.15)");                 // shadow under the roof
+  eaveShadow(p, 184, 112, 272);                                 // the roof's shadow on the wall
   if (snow) drawRoofSnow(p);                                    // sprites-yard.js
 
   // Level 4: the studio's dormer, a big window in the roof
@@ -251,12 +255,18 @@ function drawYardHouse(p, look, snow) {
   // Level 5: the library tower
   if (level >= 5) drawYardTower(p, parts.tower, look, snow);
 
-  // Front steps (wider for a villa)
+  // Front steps (wider for a villa): stone, light on top, a shadow under each step
   const steps = level >= 4 ? 20 : 0;
   p.rect(286 - steps, 228, 68 + steps * 2, 6, "#c4beb3");
-  p.rect(286 - steps, 228, 68 + steps * 2, 1, "#dcd6cb");
+  p.rect(286 - steps, 228, 68 + steps * 2, 1, "#e2dcd1");
+  for (let x = 286 - steps + 11; x < 354 + steps; x += 17) p.rect(x, 229, 1, 5, "#ada69a");
   p.rect(292 - steps, 234, 56 + steps * 2, 4, "#b0a99d");
-  p.rect(292 - steps, 234, 56 + steps * 2, 1, "#c9c2b6");
+  p.rect(292 - steps, 234, 56 + steps * 2, 1, "#cfc8bc");
+  p.rect(290 - steps, 238, 60 + steps * 2, 2, "rgba(40, 50, 25, 0.22)");
+
+  // Cozy details (art pass): flowers and bushes along the house, pots and lanterns by the door
+  drawFoundationPlants(p, level, seasonId, steps);
+  drawDoorPots(p, steps, seasonId);
 
   if (look.building) drawScaffolding(p, level);
 }
@@ -264,10 +274,12 @@ function drawYardHouse(p, look, snow) {
 // A wing: lower walls, its own little roof, and its room's window
 function drawYardWing(p, part, look, kind, snow) {
   drawSiding(p, part.x, part.y, part.w, part.h, look.walls, look.siding);
-  p.rect(part.x, 220, part.w, 8, shade(look.walls, -0.32));
+  wallLight(p, part.x, part.y, part.w, part.h);
+  drawFoundation(p, part.x, part.w, look.walls);
   const outer = kind === "living" ? part.x + part.w - 5 : part.x;
   p.rect(outer, part.y, 5, part.h, kind === "living" ? "#e3ddd0" : "#f4f1ea");
   drawStyledRoof(p, part.x + part.w / 2, part.y - 30, part.y + 2, 12, 56, look.roof, look.roofStyle);
+  eaveShadow(p, part.x, part.y + 7, part.w);
   if (snow) p.rect(part.x - 6, part.y - 32, part.w + 12, 4, "#f4f8fb");
   if (part.h > 100) {                                                  // the second story: two windows and a ledge
     p.rect(part.x, part.y + 40, part.w, 3, shade(look.walls, -0.2));
@@ -315,10 +327,129 @@ function drawYardDoor(p, look) {
     p.rect(306, py, 28, 14, shade(door, -0.12));
     p.rect(306, py + 13, 28, 1, shade(door, 0.15));
   }
+  for (let i = 0; i < 9; i++) p.rect(303 + Math.floor(hash(i * 3.3) * 30), 183 + Math.floor(hash(i * 1.7) * 40), 3 + Math.floor(hash(i) * 4), 1, shade(door, -0.08));   // wood grain
   p.ellipse(333, 196, 2, 2, "#d4a017");
   p.px(332, 195, "#ffe29a");
-  p.rect(352, 166, 6, 10, "#3d3d3d");                         // the porch light (the game's name!)
-  p.rect(353, 167, 4, 7, "#ffe9a8");
+  p.rect(296, 228, 48, 1, shade(door, -0.5));                 // the threshold's shadow
+  // The porch lights (the game's name!): two little iron lanterns, glowing at night
+  for (const lx of [282, 352]) drawWallLantern(p, lx, 160);
+}
+
+// A little iron lantern on the wall (x, y = its top-left). At night it glows (pixel-art.js addLight).
+function drawWallLantern(p, x, y) {
+  const iron = "#2f2a33", lit = lightsOn();
+  p.rect(x + 2, y, 4, 2, iron);                               // the cap
+  p.rect(x, y + 2, 8, 2, iron);
+  p.rect(x + 1, y + 4, 6, 9, iron);                           // the cage
+  p.rect(x + 2, y + 5, 4, 7, lit ? "#ffe9a8" : "#f3e3b5");    // the glass
+  p.rect(x + 2, y + 5, 1, 7, lit ? "#fff6d6" : "#fff8e6");
+  if (lit) p.rect(x + 3, y + 8, 2, 3, "#ffb347");             // the flame
+  p.rect(x + 1, y + 13, 6, 2, iron);
+  p.rect(x + 3, y + 15, 2, 2, iron);
+  p.rect(x + 9, y + 7, 2, 7, "rgba(40, 24, 48, 0.16)");       // its shadow on the wall (by day)
+  addLight(x - 2, y + 2, 12, 12);
+}
+
+// ---------------------------------------------------------
+// COZY DETAILS (art pass, 2026-12-18). Why the reference picture felt cozy and ours felt
+// "flat": light and shadow (a house sits ON the ground, a roof throws a shadow on the wall),
+// texture (no big flat color), and little lived-in details (flowers, pots, warm lanterns).
+// ---------------------------------------------------------
+
+// A soft shadow on the lawn under the whole house
+function drawHouseGroundShadow(p, level) {
+  const span = yardHouseSpan(level);
+  for (let i = 0; i < 6; i++) {
+    p.rect(span.left - 6 + i * 2, 226 + i * 2, span.right - span.left + 14 - i * 4, 2, `rgba(30, 45, 20, ${0.2 - i * 0.03})`);
+  }
+}
+
+// Light on a wall: the sun comes from the upper left, so the right side is a bit darker,
+// and the wall gets a little darker near the ground. Shadows lean to purple, not grey (warmer).
+function wallLight(p, x, y, w, h) {
+  const step = Math.max(2, Math.floor(w / 40));                      // a smooth fade, in thin steps
+  for (let i = 1; i <= 8; i++) p.rect(x + w - step * i, y, step, h, `rgba(60, 30, 80, ${0.012 * (9 - i)})`);
+  p.rect(x, y + h - 22, w, 8, "rgba(60, 30, 80, 0.04)");
+  p.rect(x, y + h - 14, w, 6, "rgba(60, 30, 80, 0.07)");
+}
+
+// The roof's shadow on the wall just under it: dark at the top, fading down
+function eaveShadow(p, x, y, w) {
+  for (let i = 0; i < 7; i++) p.rect(x, y + i, w, 1, `rgba(40, 20, 50, ${0.3 - i * 0.04})`);
+}
+
+// A stone foundation under the wall (y 220-228)
+function drawFoundation(p, x, w, walls) {
+  const stone = "#9d978c";
+  p.rect(x, 219, w, 9, shade(stone, -0.3));
+  for (let row = 0; row < 2; row++) {
+    for (let bx = x - (row ? 7 : 0); bx < x + w; bx += 14) {
+      const a = Math.max(x, bx + 1), b = Math.min(x + w, bx + 13);
+      if (b > a) {
+        const tone = shade(stone, (hash(bx * 0.37 + row * 5) - 0.5) * 0.2);
+        p.rect(a, 220 + row * 4, b - a, 3, tone);
+        p.rect(a, 220 + row * 4, b - a, 1, shade(tone, 0.15));
+      }
+    }
+  }
+  p.rect(x, 219, w, 1, shade(walls, -0.35));
+}
+
+// The plants' colors in each season (fall: orange leaves; winter: dark green with snow)
+const SEASON_PLANTS = {
+  spring: { leaf: "#4f8a3c", flowers: ["#ff9ec4", "#ffd93d", "#ffffff", "#c79bff"] },
+  summer: { leaf: "#4a8238", flowers: ["#e63946", "#ffd93d", "#ff7eb6", "#ffffff"] },
+  fall:   { leaf: "#7a7a32", flowers: ["#e07a2e", "#c0392b", "#f2b134"] },
+  winter: { leaf: "#3f6b4a", flowers: [], snow: true },
+};
+
+// One round bush with flowers (cx = middle, by = the bottom)
+function drawBush(p, cx, by, r, seasonId, seed) {
+  const plant = SEASON_PLANTS[seasonId] || SEASON_PLANTS.summer;
+  const leaf = plant.leaf;
+  p.ellipse(cx, by - r + 1, r + 1, r, shade(leaf, -0.4));            // outline / shadow side
+  p.ellipse(cx, by - r, r, r - 1, leaf);
+  p.ellipse(cx - 2, by - r - 2, r - 3, r - 3, shade(leaf, 0.12));    // lit from the upper left
+  p.ellipse(cx - 3, by - r - 3, Math.max(1, r - 6), Math.max(1, r - 6), shade(leaf, 0.24));
+  for (let i = 0; i < r * 2; i++) {                                  // leaf texture
+    const lx = cx - r + Math.floor(hash(seed + i * 1.7) * r * 2), ly = by - r * 2 + 2 + Math.floor(hash(seed + i * 2.9) * (r * 2 - 3));
+    if ((lx - cx) ** 2 + (ly - (by - r)) ** 2 < (r - 1) ** 2) p.px(lx, ly, shade(leaf, hash(i + seed) > 0.5 ? 0.2 : -0.2));
+  }
+  plant.flowers.forEach((color, k) => {                              // flowers
+    for (let i = 0; i < 3; i++) {
+      const fx = cx - r + 2 + Math.floor(hash(seed * 3 + k * 7 + i) * (r * 2 - 4)), fy = by - r * 2 + 3 + Math.floor(hash(seed * 5 + k * 3 + i) * (r * 2 - 6));
+      if ((fx - cx) ** 2 + (fy - (by - r)) ** 2 >= (r - 2) ** 2) continue;
+      p.px(fx, fy, color); p.px(fx + 1, fy, shade(color, -0.2)); p.px(fx, fy + 1, shade(color, -0.25));
+    }
+  });
+  if (plant.snow) p.ellipse(cx - 1, by - r * 2 + 2, r - 2, 2, "#f4f8fb");
+}
+
+// Bushes and flowers along the front of the house (not in front of the door and steps)
+function drawFoundationPlants(p, level, seasonId, steps) {
+  const spots = [[202, 9], [230, 7], [254, 8], [386, 8], [410, 7], [438, 9]]
+    .filter(([x, r]) => x + r < 274 - steps || x - r > 366 + steps);   // not on the steps or the pots
+  if (level >= 2) spots.push([478, 8], [508, 6], [534, 8]);
+  if (level >= 3) spots.push([104, 8], [128, 6], [166, 7]);
+  spots.forEach(([x, r], i) => drawBush(p, x, 232, r, seasonId, x * 0.13 + i));
+}
+
+// Two clay pots on the sides of the steps, with a little round plant
+function drawDoorPots(p, steps, seasonId) {
+  const plant = SEASON_PLANTS[seasonId] || SEASON_PLANTS.summer;
+  for (const x of [276 - steps, 356 + steps]) {
+    p.rect(x, 222, 12, 2, "#b5603a");                          // the rim
+    p.rect(x + 1, 224, 10, 9, "#c8714a");                      // the pot
+    p.rect(x + 1, 224, 3, 9, "#dc8a60");
+    p.rect(x + 8, 224, 3, 9, "#a5532f");
+    p.rect(x + 2, 233, 8, 1, "#8c4426");
+    p.rect(x, 234, 13, 2, "rgba(30, 45, 20, 0.22)");           // its shadow
+    p.ellipse(x + 6, 216, 7, 6, shade(plant.leaf, -0.35));     // a round little tree
+    p.ellipse(x + 6, 215, 6, 5, plant.leaf);
+    p.ellipse(x + 4, 213, 3, 3, shade(plant.leaf, 0.2));
+    if (plant.snow) p.rect(x + 2, 209, 8, 2, "#f4f8fb");
+    else if (plant.flowers[0]) { p.px(x + 8, 214, plant.flowers[0]); p.px(x + 4, 217, plant.flowers[1] || plant.flowers[0]); }
+  }
 }
 
 // A porch roof on two white columns over the door. Mansion: a balcony on top, lanterns.
@@ -336,11 +467,7 @@ function drawYardPorch(p, look, grand) {
   if (!grand) return;
   p.rect(266, 120, 108, 2, "#f4f1ea");                        // balcony railing
   for (let x = 268; x < 372; x += 6) p.rect(x, 122, 2, 12, "#f4f1ea");
-  for (const x of [256, 380]) {                               // lanterns on both sides
-    p.rect(x, 176, 2, 12, "#2b2d42");
-    p.rect(x - 3, 168, 8, 9, "#2b2d42");
-    p.rect(x - 2, 169, 6, 7, "#ffe9a8");
-  }
+  // (the lanterns by the door: drawWallLantern, art pass)
 }
 
 // The library tower: round walls, tall arched windows, a pointed roof with a flag

@@ -92,6 +92,7 @@ function gameTick() {
   drawSpeedPopup(); // speedup.js:    the Speed up window's time left
   checkHealth();    // health.js:     has the health state run out?
   parkTick();       // park-together.js: time together in the park (daily hearts)
+  cozyTick();       // cozy-life.js: the rocking chair rocks while you sit in it
   updateHealthChip(); // hud.js:      count down the time left
   updateClockChip();  // game-clock.js: "☀️ Day 3 · 14:00"
   checkNewDay();      // game-clock.js: a new day? a banner says what's new

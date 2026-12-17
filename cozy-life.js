@@ -11,6 +11,12 @@
 //     - a sunbeam with floating dust in your room on sunny days
 //     - small clouds drifting over yards
 //     - butterflies on spring and summer days, fireflies on warm nights
+//   Art pass (2026-12-18, the owner's wishes):
+//     - trees: the leafy top moves softly in the breeze (the trunk stays), and now and then a
+//       leaf drifts down (green in summer, orange in fall, pink petals from a cherry in spring)
+//     - chimney smoke over the house
+//     - the rocking chair rocks while you sit in it, and slows down after you get up
+//     - in bed you breathe slowly (the bed itself stays still)
 //
 // All of it is only for the eyes: nothing here changes the game. Phones with "reduce motion"
 // turned on get none of it (style.css). The bed never moves (the owner's wish).
@@ -20,6 +26,8 @@
 const COZY_SWAY = ["plant", "monstera", "bonsai", "cactus", "tree", "pineTree", "appleTree", "cherryTree",
   "bush", "flowers", "roses", "sunflowers", "lavender", "vegetablePatch"];
 const COZY_SWAY_FROM_TOP = ["hangingPlant"];
+// Trees: the leafy top leans in the breeze (a "skew" from the ground: the trunk stays put)
+const COZY_TREES = ["tree", "appleTree", "cherryTree", "pineTree"];
 const COZY_TWINKLE = ["fairyLights", "stringLights"];
 
 // Little moving pictures on a piece: [kind, x, y, w, h] in the piece's own pixels
@@ -44,7 +52,11 @@ function cozySeed(text) {
 // ---------------------------------------------------------
 function decorateCozy(el, item) {
   const seed = cozySeed(item.id);
-  if (COZY_SWAY.includes(item.type) || COZY_SWAY_FROM_TOP.includes(item.type)) {
+  if (COZY_TREES.includes(item.type)) {
+    el.classList.add("cozy-leaves");
+    el.style.setProperty("--sway-time", (7 + seed * 4).toFixed(2) + "s");
+    el.style.setProperty("--sway-delay", (-seed * 9).toFixed(2) + "s");
+  } else if (COZY_SWAY.includes(item.type) || COZY_SWAY_FROM_TOP.includes(item.type)) {
     el.classList.add("cozy-sway");
     if (COZY_SWAY_FROM_TOP.includes(item.type)) el.classList.add("from-top");
     el.style.setProperty("--sway-time", (5 + seed * 3).toFixed(2) + "s");
@@ -54,6 +66,7 @@ function decorateCozy(el, item) {
     el.classList.add("cozy-twinkle");
     el.style.setProperty("--sway-delay", (-seed * 3).toFixed(2) + "s");
   }
+  if (item.id === cozyRocking) el.classList.add("cozy-rocking");   // still rocking after a redraw
   if (item.type === "window") windowLayers(el, item);
   const sprite = FURNITURE_SPRITES[item.type];
   (COZY_EFFECTS[item.type] || []).forEach(([kind, x, y, w, h], i) => {
@@ -168,7 +181,9 @@ function drawCozyLife(roomEl) {
   const dry = weather !== "rainy" && weather !== "snowy";
   if (scene === "room" && (time === "day" || time === "dawn") && (weather === "sunny" || weather === "windy")) drawSunbeams(roomEl);
   if (scene === "yard" || scene === "visit") drawSkyClouds(roomEl, weather, time);
+  if (scene === "yard" || scene === "visit") drawChimneySmoke(roomEl);
   const garden = ["yard", "visit", "park"].includes(scene);
+  if (garden && weather !== "rainy") drawFallingLeaves(roomEl, season);
   if (garden && dry && time === "day" && (season === "spring" || season === "summer")) drawButterflies(roomEl);
   if (garden && dry && (time === "night" || time === "dusk") && season !== "winter") drawFireflies(roomEl);
 }
@@ -183,6 +198,60 @@ function cozyExtra(roomEl, className, x, y, w, h) {
   if (h) el.style.height = worldY(h);
   roomEl.appendChild(el);
   return el;
+}
+
+// Now and then a leaf drifts down from a tree, swaying (2 per tree, each on its own slow loop)
+const FALLING_LEAF_COLORS = {
+  spring: ["#6aa84f", "#84bc62"], summer: ["#5c9a46", "#7cb35b"], fall: ["#d9822b", "#c8642c", "#e0b040"],
+};
+function drawFallingLeaves(roomEl, season) {
+  for (const item of sceneObjects()) {
+    if (!COZY_TREES.includes(item.type) || item.type === "pineTree") continue;
+    const colors = item.type === "cherryTree" && season === "spring" ? ["#ffc8dd", "#ffafcc"] : FALLING_LEAF_COLORS[season];
+    if (!colors) continue;                                     // winter: bare
+    const sprite = FURNITURE_SPRITES[item.type], seed = cozySeed(item.id);
+    for (let i = 0; i < 2; i++) {
+      const leaf = cozyExtra(roomEl, "falling-leaf" + (i ? " path-1" : ""), item.x + sprite.w * (0.25 + 0.5 * hash(seed * 7 + i)), item.y + sprite.h * 0.35, 3, 2);
+      leaf.style.background = colors[i % colors.length];
+      leaf.style.zIndex = item.y + sprite.h + 1;               // in front of its tree
+      leaf.style.animationDuration = (11 + hash(seed + i) * 7).toFixed(1) + "s";
+      leaf.style.animationDelay = (-hash(seed * 3 + i) * 18).toFixed(1) + "s";
+    }
+  }
+}
+
+// THE ROCKING CHAIR AND THE BED (main.js calls cozyTick every second)
+// Sitting in a rocking chair: the chair and you rock together. Getting up: it slows to a stop.
+// In bed: you breathe slowly (style.css, ".character.readInBed").
+let cozyRocking = null;   // the id of the chair rocking now
+function cozyTick() {
+  if (!character.el) return;
+  let chair = null;
+  if (character.state === "readOnChair" && !character.target) {
+    chair = sceneObjects().find((o) => o.type === "rockingChair" && Math.abs(o.x + 20 - character.x) < 3 && Math.abs(o.y + 52 - character.y) < 3);
+  }
+  const id = chair ? chair.id : null;
+  // (set again every second: a new state or a redrawn room drops the classes)
+  character.el.classList.toggle("cozy-rocking", !!id);
+  const now = id && document.getElementById(id);
+  if (now && !now.classList.contains("cozy-rocking")) { now.classList.remove("cozy-settle"); now.classList.add("cozy-rocking"); }
+  if (id === cozyRocking) return;
+  const before = cozyRocking && document.getElementById(cozyRocking);
+  if (before) {                                                // you got up: it slows down
+    before.classList.remove("cozy-rocking");
+    before.classList.add("cozy-settle");
+    setTimeout(() => before.classList.remove("cozy-settle"), 4200);
+  }
+  cozyRocking = id;
+}
+
+// A thin curl of smoke from the chimney (art pass): somebody's home, the fire is on.
+// The chimney's top is at x 390-414, y 36 (house-look.js), the same at every house level.
+function drawChimneySmoke(roomEl) {
+  for (let i = 0; i < 4; i++) {
+    const puff = cozyExtra(roomEl, "chimney-smoke", 398 + (i % 2) * 3, 30, 9, 9);
+    puff.style.animationDelay = (-i * 1.6) + "s";
+  }
 }
 
 // The sun comes in through each window: a soft slanted beam to the floor, dust floating in it

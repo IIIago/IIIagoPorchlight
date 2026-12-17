@@ -149,23 +149,35 @@ Object.assign(FURNITURE_SPRITES, {
 
   wardrobe: {
     w: 64, h: 108,
+    // ART PASS: wood grain, a carved crown, raised panels with a light top-left and dark
+    // bottom-right edge, brass handles, a little shadow between the doors.
     draw(p, c) {
-      p.rect(0, 4, 64, 96, c.wood);
-      p.rect(0, 0, 64, 6, shade(c.wood, 0.2));       // crown on top
-      p.rect(0, 0, 64, 1, shade(c.wood, 0.35));
-      for (const x of [3, 33]) {                     // two doors with panels
-        p.rect(x, 8, 28, 88, shade(c.wood, 0.05));
-        p.rect(x + 4, 12, 20, 34, shade(c.wood, -0.15));
-        p.rect(x + 4, 50, 20, 42, shade(c.wood, -0.15));
-        p.rect(x + 4, 45, 20, 1, shade(c.wood, 0.2));
-        p.rect(x + 4, 91, 20, 1, shade(c.wood, 0.2));
+      const w = c.wood;
+      p.rect(0, 4, 64, 96, w);
+      woodGrain(p, 0, 4, 64, 96, w, 11);
+      p.rect(0, 0, 64, 7, shade(w, 0.18));                                // crown
+      p.rect(0, 0, 64, 1, shade(w, 0.38));
+      p.rect(2, 5, 60, 2, shade(w, -0.2));
+      for (let x = 4; x < 60; x += 6) p.rect(x, 2, 3, 2, shade(w, 0.05));  // carved dentils
+      for (const x of [3, 33]) {                                          // two doors with raised panels
+        p.rect(x, 9, 28, 88, shade(w, 0.04));
+        p.rect(x, 9, 28, 1, shade(w, 0.25)); p.rect(x, 9, 1, 88, shade(w, 0.18));
+        for (const [py, ph] of [[13, 32], [50, 42]]) {
+          p.rect(x + 4, py, 20, ph, shade(w, -0.1));
+          p.rect(x + 6, py + 2, 16, ph - 4, shade(w, 0.06));
+          p.rect(x + 4, py, 20, 1, shade(w, -0.3)); p.rect(x + 4, py, 1, ph, shade(w, -0.3));
+          p.rect(x + 4, py + ph - 1, 20, 1, shade(w, 0.28)); p.rect(x + 23, py, 1, ph, shade(w, 0.2));
+        }
       }
-      p.rect(31, 8, 2, 88, shade(c.wood, -0.4));     // gap between the doors
-      p.rect(28, 50, 2, 6, "#e9c46a");               // knobs
-      p.rect(34, 50, 2, 6, "#e9c46a");
-      p.rect(0, 98, 64, 6, shade(c.wood, -0.3));     // base and feet
-      p.rect(2, 104, 6, 4, shade(c.wood, -0.45));
-      p.rect(56, 104, 6, 4, shade(c.wood, -0.45));
+      p.rect(31, 9, 2, 88, shade(w, -0.45));                              // the gap between the doors
+      for (const hx of [27, 35]) {                                        // brass handles
+        p.rect(hx, 48, 2, 9, "#b8860b"); p.rect(hx, 48, 1, 9, "#f0c75e");
+        p.rect(hx - 1, 47, 4, 1, "#8a6508"); p.rect(hx - 1, 57, 4, 1, "#8a6508");
+      }
+      p.rect(0, 98, 64, 6, shade(w, -0.3));                               // base and feet
+      p.rect(0, 98, 64, 1, shade(w, -0.1));
+      p.rect(2, 104, 6, 4, shade(w, -0.45));
+      p.rect(56, 104, 6, 4, shade(w, -0.45));
       p.outline();
     },
   },
@@ -417,14 +429,29 @@ Object.assign(FURNITURE_SPRITES, {
 
   rug: {
     w: 120, h: 64, flat: true,
+    // ART PASS: a woven kilim runner: a border with little teeth, diamonds down the middle,
+    // a woven texture (every other pixel a touch lighter), and a fringe at both ends.
     draw(p, c) {
-      p.rect(4, 0, 112, 64, c.color1);
-      for (let y = 6; y < 60; y += 12) p.rect(4, y, 112, 4, c.color2);   // stripes
-      p.rect(4, 0, 112, 2, shade(c.color1, -0.3));
-      p.rect(4, 62, 112, 2, shade(c.color1, -0.3));
-      for (let y = 2; y < 62; y += 3) {                                   // fringe
-        p.rect(0, y, 4, 1, c.color2);
-        p.rect(116, y, 4, 1, c.color2);
+      const a = c.color1, b = c.color2, cream = mixColor(b, "#f3e6cf", 0.5);
+      p.rect(4, 0, 112, 64, a);
+      p.rect(8, 4, 104, 56, shade(a, -0.12));                          // the border band
+      p.rect(12, 8, 96, 48, b);                                          // the middle field
+      for (let x = 12; x < 108; x += 4) { p.rect(x, 8, 2, 2, shade(a, -0.12)); p.rect(x + 2, 54, 2, 2, shade(a, -0.12)); }   // teeth
+      for (let i = 0; i < 4; i++) {                                      // diamonds
+        const cx = 24 + i * 24, cy = 32;
+        for (let d = 0; d <= 12; d++) {
+          const w = 12 - d;
+          p.rect(cx - w, cy - d, w * 2, 1, d % 4 < 2 ? a : cream);
+          p.rect(cx - w, cy + d, w * 2, 1, d % 4 < 2 ? a : cream);
+        }
+        p.rect(cx - 2, cy - 1, 4, 2, shade(a, -0.3));
+      }
+      for (let y = 0; y < 64; y++) for (let x = 4 + (y % 2); x < 116; x += 2) p.px(x, y, "rgba(255, 255, 255, 0.06)");   // woven
+      p.rect(4, 0, 112, 1, shade(a, -0.35));
+      p.rect(4, 63, 112, 1, shade(a, -0.35));
+      for (let y = 2; y < 62; y += 3) {                                  // fringe
+        p.rect(0, y, 4, 1, cream);
+        p.rect(116, y, 4, 1, cream);
       }
     },
   },

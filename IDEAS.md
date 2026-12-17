@@ -1796,6 +1796,31 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
 - Security: the pot and the half rule live on the server, but materials are still in the browser's save, so a
   cheater could only finish their own street's merry-go-round sooner (nothing to steal from others).
 
+## Art pass: cozy pixel art (built 2026-12-18)
+- Why: the owner felt the houses and some furniture looked "like a paint drawing" and shared a cozy
+  pixel-art cottage as a reference. What makes that picture cozy is not more detail, it's 3 things:
+  LIGHT AND SHADOW (a house sits on the ground, a roof throws a shadow on the wall), TEXTURE (no big
+  flat colors) and LIVED-IN DETAILS (flowers, pots, warm lanterns, smoke from the chimney).
+- The house (every level, yours and the neighbors'): roof shingles each with their own tone, a light
+  top and dark bottom edge, a rare mossy one; the roof's shadow on the wall; walls a bit darker on the
+  right and near the ground (purple-ish shadows, warmer than grey); a stone foundation; a shadow on
+  the lawn; windows set into the wall (frame shadow, glass in bands, two shines, curtains with folds
+  and tie-backs, a little plant on the sill; at night warm light, brighter in the middle); shutters
+  with slats; bushes with flowers along the front (they change with the season, snow in winter);
+  two clay pots by the steps; two iron lanterns by the door that glow at night; chimney smoke.
+- The room: soft shadows under furniture on the floor; the bed got a patchwork quilt; the round
+  carpet became a braided rag rug.
+- Furniture redrawn: apple and cherry trees (leafy lobes lit from the upper left, fruit with a
+  shine, blossoms), the pine (tiers with drooping tips), the kilim runner rug, the round wool rug,
+  the fireplace (bricks, arch, keystone, soot, mantel, hearth), the wardrobe (grain, panels, brass).
+- Motion (the owner's wishes): trees lean in the breeze from the ground up (the trunk stays), now
+  and then a leaf drifts down (green, orange in fall, pink petals from a cherry in spring, none in
+  winter); the rocking chair rocks while you sit in it (you rock with it) and slows down after you
+  get up; in bed you breathe slowly (the bed itself stays still: a moving bed feels strange);
+  a very soft breeze sound outside on calm dry days.
+- Still simple, for a later pass: the striped room walls, the sofa, the kitchen chair, the gazebo,
+  the statue, the doghouse, the drum kit.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1923,6 +1948,8 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
        a snore and a crackling fire. Done (see "Cozy pass").
    The park, together (2026-12-18): a swing for two, a merry-go-round the street builds, a picnic, pets playing,
        all live. Done (see "The park, together").
+   Art pass (2026-12-18): cozy pixel art for the house, windows, roofs, some furniture; trees in the breeze,
+       falling leaves, the rocking chair, breathing in bed, chimney smoke, a soft breeze. Done (see "Art pass").
        Then: send it to ~20 friends.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
