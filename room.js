@@ -65,6 +65,7 @@ function createFurnitureElement(item) {
   el.style.backgroundImage = "url(" + furniturePicture(item, variant) + ")";
   if (item.on) el.classList.add("on");   // a lamp left on stays on
   if (item.flip) el.classList.add("flipped");
+  decorateCozy(el, item);   // cozy-life.js: swaying plants, flames, steam, the window's drifting clouds
   if (editingLayout && state.toPlace.includes(item.id)) el.classList.add("to-place");   // crafting.js: new, glowing   // turned to face the other way (layout.js)
   // Edit mode: the piece you touched last gets "↔" (turn it) and "📦" (put it away)
   if (editingLayout && item.id === pickedId) {
@@ -113,6 +114,7 @@ function drawRoom() {
   drawLeaves(roomEl);                            // fallen leaves on a lawn (leaves.js)
   drawWeatherLayer(roomEl, !!scene.outdoor);     // rain, wind (weather.js)
   drawSeasonLayer(roomEl, !!scene.outdoor);      // snow, fireworks (seasons.js)
+  drawCozyLife(roomEl);                          // cozy-life.js: sunbeams, drifting clouds, butterflies, fireflies
   drawLighting(roomEl, lights);                  // game-clock.js: day and night, lit windows, lamps
   drawScenePanel();                              // whose yard, repairs (neighborhood.js)
   sparkleNewFurniture();                         // juice.js: a piece that just arrived twinkles

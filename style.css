@@ -3033,3 +3033,91 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 /* The owner's red number (admin.js) */
 #account-button, #admin-button, #hud-menu-button { position: relative; }
 #account-button > .badge, #hud-menu-button > .badge { position: absolute; top: -8px; right: -8px; }
+
+/* =========================================================
+   COZY LIFE (cozy pass 2026-12-18, cozy-life.js): small, slow things that move.
+   Everything is gentle and slow on purpose; "reduce motion" turns it off (bottom).
+   ========================================================= */
+/* Plants sway a tiny bit, each in its own time (--sway-time, --sway-delay: cozy-life.js) */
+.object.cozy-sway { transform-origin: 50% 100%; animation: cozy-sway var(--sway-time, 6s) ease-in-out var(--sway-delay, 0s) infinite alternate; }
+.object.cozy-sway.from-top { transform-origin: 50% 0; }
+@keyframes cozy-sway { from { rotate: -0.7deg; } to { rotate: 0.7deg; } }
+#room.editing .object.cozy-sway:not(.to-place) { animation: none; }   /* still while you move things */
+/* Fairy lights twinkle softly */
+.object.cozy-twinkle:not(.selected):not(:hover) { animation: cozy-twinkle 2.8s ease-in-out var(--sway-delay, 0s) infinite; }
+@keyframes cozy-twinkle { 50% { filter: brightness(1.15) saturate(1.2); } }
+
+/* Little pictures on a piece: flames, steam, bubbles (2-frame pictures flip with cozy-frames) */
+.cozy-fx { position: absolute; pointer-events: none; image-rendering: pixelated; background-size: 100% 100%; background-repeat: no-repeat; }
+.cozy-fx.flame, .cozy-fx.fire, .butterfly { background-size: 200% 100%; background-repeat: repeat-x; animation: cozy-frames 0.5s steps(2) infinite; }
+.cozy-fx.fire { animation-duration: 0.7s; }
+@keyframes cozy-frames { from { background-position: 0 0; } to { background-position: 200% 0; } }
+.cozy-fx.steam { opacity: 0; animation: cozy-steam 3.4s ease-out infinite; }
+@keyframes cozy-steam {
+  0%   { opacity: 0; translate: 0 30%; }
+  25%  { opacity: 0.8; }
+  100% { opacity: 0; translate: 20% -70%; }
+}
+.cozy-fx.fishbubble { opacity: 0; animation: cozy-bubble 3s linear infinite; }
+@keyframes cozy-bubble {
+  0%   { opacity: 0; translate: 0 0; }
+  15%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { opacity: 0; translate: 0 -450%; }
+}
+
+/* The window in layers: the clouds drift slowly behind the frame */
+.window-glass { position: absolute; left: 18.75%; top: 15%; width: 62.5%; height: 65%; overflow: hidden; pointer-events: none; }
+.window-clouds { position: absolute; top: 0; left: 0; width: 200%; height: 100%; background-size: 50% 100%; background-repeat: repeat-x;
+  image-rendering: pixelated; animation: window-drift 240s linear infinite; }
+@keyframes window-drift { from { translate: -50% 0; } to { translate: 0 0; } }
+.window-frame { position: absolute; inset: 0; background-size: 100% 100%; image-rendering: pixelated; pointer-events: none; }
+
+/* A sunbeam from the window to the floor, with dust floating in it (behind the furniture) */
+.cozy-extra { position: absolute; pointer-events: none; }
+.sunbeam { z-index: 3; mix-blend-mode: screen; background: linear-gradient(to bottom, rgba(255, 244, 210, 0.3), rgba(255, 236, 190, 0.04));
+  animation: cozy-beam 9s ease-in-out infinite alternate; }
+@keyframes cozy-beam { from { opacity: 0.7; } to { opacity: 1; } }
+.dust { z-index: 4; background: rgba(255, 249, 225, 0.9); opacity: 0; animation: cozy-dust 11s ease-in-out infinite; }
+@keyframes cozy-dust {
+  0%   { opacity: 0; translate: 0 0; }
+  25%  { opacity: 0.9; }
+  50%  { translate: 500% -500%; }
+  75%  { opacity: 0.7; }
+  100% { opacity: 0; translate: -300% 400%; }
+}
+
+/* Small clouds high over the yards, very slow */
+.sky-cloud { width: 100%; z-index: 2; animation: cozy-sky 200s linear infinite; }
+.sky-cloud img { display: block; width: 7.5%; image-rendering: pixelated; opacity: 0.9; }
+@keyframes cozy-sky { from { translate: -10% 0; } to { translate: 100% 0; } }
+
+/* Butterflies: a wandering path, wings flapping */
+.butterfly-path { z-index: 880; animation: cozy-flutter-0 26s ease-in-out infinite; }
+.butterfly-path.path-1 { animation-name: cozy-flutter-1; animation-duration: 31s; }
+.butterfly-path.path-2 { animation-name: cozy-flutter-2; animation-duration: 23s; }
+.butterfly { width: 100%; height: 100%; image-rendering: pixelated; animation-duration: 0.32s; }
+@keyframes cozy-flutter-0 { 0%, 100% { translate: 0 0; } 25% { translate: 900% -500%; } 50% { translate: 1900% 200%; } 75% { translate: 800% 800%; } }
+@keyframes cozy-flutter-1 { 0%, 100% { translate: 0 0; } 30% { translate: -800% 400%; } 60% { translate: -300% -700%; } 80% { translate: 500% -200%; } }
+@keyframes cozy-flutter-2 { 0%, 100% { translate: 0 0; } 20% { translate: 600% 600%; } 55% { translate: 1400% -300%; } 80% { translate: 400% -600%; } }
+
+/* Fireflies: soft glowing dots drifting on warm evenings (above the night tint) */
+.firefly { z-index: 975; border-radius: 50%; background: #fff7a8; box-shadow: 0 0 4px 2px rgba(255, 238, 110, 0.7);
+  animation: cozy-firefly-0 16s ease-in-out infinite, cozy-glow 2.6s ease-in-out infinite alternate; }
+.firefly.path-1 { animation-name: cozy-firefly-1, cozy-glow; animation-duration: 19s, 3.1s; }
+.firefly.path-2 { animation-name: cozy-firefly-2, cozy-glow; animation-duration: 13s, 2.2s; }
+@keyframes cozy-firefly-0 { 0%, 100% { translate: 0 0; } 33% { translate: 900% -600%; } 66% { translate: -500% -200%; } }
+@keyframes cozy-firefly-1 { 0%, 100% { translate: 0 0; } 40% { translate: -700% 500%; } 70% { translate: 400% 900%; } }
+@keyframes cozy-firefly-2 { 0%, 100% { translate: 0 0; } 50% { translate: 600% 400%; } }
+@keyframes cozy-glow { from { opacity: 0.15; } to { opacity: 1; } }
+
+/* Fires glow warm at night and flicker (game-clock.js FIRE_GLOWS) */
+.light-glow.fire { background: radial-gradient(ellipse, rgba(255, 170, 80, 0.6) 0%, rgba(255, 140, 60, 0.18) 50%, transparent 72%);
+  animation: fire-flicker 1.7s ease-in-out infinite; }
+@keyframes fire-flicker { 30% { opacity: 0.8; } 55% { opacity: 0.95; } 80% { opacity: 0.72; } }
+
+/* "Reduce motion" (the phone's setting): everything stands still */
+@media (prefers-reduced-motion: reduce) {
+  .cozy-fx.steam, .cozy-fx.fishbubble, .dust, .butterfly-path, .firefly, .sky-cloud { display: none; }
+  .object.cozy-sway, .object.cozy-twinkle, .window-clouds, .cozy-fx.flame, .cozy-fx.fire, .light-glow.fire, .sunbeam { animation: none; }
+}

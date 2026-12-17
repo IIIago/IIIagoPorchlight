@@ -1763,6 +1763,22 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
   minute (supabase/functions/send-push, 16-push-timer.sql). Setup: PUSH-SETUP.md.
 - Metrics: push:on, push:off, push:no, push:<kind>:on/off.
 
+## Cozy pass: the game comes alive (built 2026-12-18)
+- Why: the owner felt the game was "a bit still for a cozy game". Research on coziness (Project Horseshoe 2017
+  group report, Kitfox Games, 80.lv, Inverse) says cozy = safety, abundance and SOFTNESS: gentle, slow sights
+  and sounds; nothing fast, loud or demanding. So everything here is small, slow and only for the eyes.
+- In your home (cozy-life.js): plants sway a tiny bit (each in its own time); candles, the fireplace and the
+  fire pit have flickering flames, and glow warm at night; steam from a mug and a teapot; bubbles in the
+  fishbowl; fairy lights twinkle; the window's clouds drift by (the window is drawn in 3 layers); on sunny
+  mornings and days a sunbeam comes in through the window, with dust floating in it.
+- Outside: small clouds drift high over the yards; butterflies on spring and summer days; fireflies on warm
+  evenings and nights (not in winter, not in the rain).
+- Sounds (sound.js): a soft snore when asleep in bed at night; a fireplace or fire pit crackles quietly.
+  Already there before: rain, wind, birds by day, crickets and an owl at night, a wind chime in winter.
+- Not moving on purpose: the bed (the owner's wish), furniture with posts (swing, hammock, hanging chair: the
+  whole frame would swing), the rocking chair (an empty chair rocking by itself is spooky, not cozy).
+- "Reduce motion" (the phone's accessibility setting) turns all of it off.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1886,7 +1902,8 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
    First test with a friend (2026-12-18): Give up, in-game questions, With friends rankings, edit tabs, style gallery. Done.
    Metrics + install guide (2026-12-18): the owner's Activity tab and SQL, "Put it on your phone" on the first screen. Done.
    Delete my account + phone pings (2026-12-18). Done (see that section); pings need PUSH-SETUP.md once.
-   Cozy pass (next): gentle sounds (rain, birds, a snore), small idle animations, slow clouds.
+   Cozy pass (2026-12-18): swaying plants, flames, steam, drifting clouds, sunbeams, butterflies, fireflies,
+       a snore and a crackling fire. Done (see "Cozy pass").
    The park (after): a place to meet, live: a swing for two, a merry-go-round the street builds, pets playing,
        group activities.
        Then: send it to ~20 friends.
