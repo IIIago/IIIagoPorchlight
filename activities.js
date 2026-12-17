@@ -88,6 +88,7 @@ function startActivity(activity) {
   if (activity.trait) track("start:" + kind + ":" + activity.trait);
   track("hours:" + kind, activity.hours);
   rest();   // character.js: goes to the computer, or outside when gathering
+  if (typeof maybeAskPush === "function") maybeAskPush((activity.endsAt - now) / 1000);   // push.js: asked once, at a long one
 }
 
 // Called every second by main.js: is the current activity done?

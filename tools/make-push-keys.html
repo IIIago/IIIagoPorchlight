@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Porchlight: make the notification keys</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; background: #fdf3dc; color: #4a2c17; }
+  h1 { font-size: 22px; }
+  button { font: inherit; padding: 10px 18px; background: #f0a13a; border: 3px solid #8a5528; border-radius: 6px; cursor: pointer; }
+  textarea { width: 100%; box-sizing: border-box; font: 13px monospace; padding: 8px; margin: 4px 0 14px; }
+  .note { background: #fff1c9; border: 2px dashed #e8a427; padding: 8px 12px; }
+</style>
+</head>
+<body>
+<!--
+  PUSH KEYS (VAPID): a pair of keys that proves the pings really come from Porchlight.
+  Open this file in your browser (double-click it). The keys are made HERE, on your computer,
+  with the browser's own crypto: nothing is sent anywhere. See PUSH-SETUP.md.
+-->
+<h1>🏮 Porchlight: make the notification keys</h1>
+<p>Click once. Then copy each box where it says. Do it only ONE time: new keys turn off the notifications of every phone that already said yes.</p>
+<p class="note">The first box is a <b>secret</b>: paste it only in Supabase (Edge Functions &gt; Secrets). Never in the code, a chat or GitHub.</p>
+<button id="make">Make the keys</button>
+<div id="out" hidden>
+  <h2>1. For Supabase: the secret <code>VAPID_KEYS</code> (SECRET)</h2>
+  <textarea id="secret" rows="7" readonly></textarea>
+  <h2>2. For the game: <code>pushKey</code> in online-config.js (public, safe to share)</h2>
+  <textarea id="public" rows="2" readonly></textarea>
+</div>
+<script>
+  // base64url: the format the browsers and the push services use
+  const base64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  document.getElementById("make").addEventListener("click", async () => {
+    const keys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const publicKey = await crypto.subtle.exportKey("jwk", keys.publicKey);
+    const privateKey = await crypto.subtle.exportKey("jwk", keys.privateKey);
+    document.getElementById("secret").value = JSON.stringify({ publicKey, privateKey });
+    document.getElementById("public").value = base64url(await crypto.subtle.exportKey("raw", keys.publicKey));
+    document.getElementById("out").hidden = false;
+    document.getElementById("make").disabled = true;
+  });
+</script>
+</body>
+</html>

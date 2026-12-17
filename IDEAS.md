@@ -1749,6 +1749,20 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
   TikTok ("Open in browser" first), computer.
 - The last step: open the new icon and make the account THERE (an iPhone icon has its own storage).
 
+## Delete my account and phone pings (built 2026-12-18)
+- Delete my account: a quiet link at the bottom of the ☁️ panel → what will be deleted, the password, "Delete
+  forever" (red) next to "Keep my account" (orange), then one last "sure?". The server deletes the account and
+  everything of it (15-account-push.sql); this device forgets the game too and starts again at the first screen.
+- Phone pings (push notifications), only for things you WAIT for: your trip/work/study/crafting is done, your
+  home's crate is full, your turn in Four in a Row. Each one can be turned off; one switch turns all off
+  (Phone › Notifications, the card on top).
+- Cozy rules: asked ONCE, when a long trip or job starts (never in the tutorial); planned only when you leave
+  the game and taken back when you come back; never at night (22-8 local), at most 6 a day. iPhone: only with
+  the game on the Home Screen (the card says so).
+- How: sw.js shows them; push.js asks, plans and has the card; the server writes the texts and sends them every
+  minute (supabase/functions/send-push, 16-push-timer.sql). Setup: PUSH-SETUP.md.
+- Metrics: push:on, push:off, push:no, push:<kind>:on/off.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1871,7 +1885,11 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
    Four in a Row (2026-12-17): the versus game, also with a friend who is offline. Done.
    First test with a friend (2026-12-18): Give up, in-game questions, With friends rankings, edit tabs, style gallery. Done.
    Metrics + install guide (2026-12-18): the owner's Activity tab and SQL, "Put it on your phone" on the first screen. Done.
-       Next: send it to ~20 friends.
+   Delete my account + phone pings (2026-12-18). Done (see that section); pings need PUSH-SETUP.md once.
+   Cozy pass (next): gentle sounds (rain, birds, a snore), small idle animations, slow clouds.
+   The park (after): a place to meet, live: a swing for two, a merry-go-round the street builds, pets playing,
+       group activities.
+       Then: send it to ~20 friends.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

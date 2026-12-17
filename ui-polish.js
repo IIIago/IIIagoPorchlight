@@ -162,11 +162,14 @@ function setupEmojiIcons() {
 // ASKING THE PLAYER (2026-12-18): "Are you sure?" in a cozy window of the game.
 // The browser's own box (confirm) looks like a phone alarm and breaks the mood: never use it.
 //   if (!(await askPlayer("Give up?", { yes: "Give up" }))) return;
+// onYes (optional) runs INSIDE the tap on "yes": some browsers (iPhone) allow things like
+// "may I send notifications?" only right in a tap, not a moment later.
 // It answers true (yes) or false (no, ✕, the back button, a tap outside, or a new question).
 // The text is put as text: a player's name in it is safe.
 // ---------------------------------------------------------
 let askDone = null;
-function askPlayer(text, { yes = "Yes", no = "Not now" } = {}) {
+let askOnYes = null;
+function askPlayer(text, { yes = "Yes", no = "Not now", onYes = null } = {}) {
   if (askDone) askDone(false);                                   // an older question: no
   const popup = document.getElementById("ask-popup");
   popup.querySelector(".ask-text").textContent = text;
@@ -174,15 +177,21 @@ function askPlayer(text, { yes = "Yes", no = "Not now" } = {}) {
   document.getElementById("ask-no").textContent = no;
   popup.hidden = false;
   playSound("open");
+  askOnYes = onYes;
   document.getElementById("ask-yes").focus();
   return new Promise((resolve) => {
-    askDone = (answer) => { askDone = null; popup.hidden = true; resolve(answer); };
+    askDone = (answer) => { askDone = null; askOnYes = null; popup.hidden = true; resolve(answer); };
   });
 }
 
 function setupAsk() {
   const popup = document.getElementById("ask-popup");
-  document.getElementById("ask-yes").addEventListener("click", () => { if (askDone) { playSound("click"); askDone(true); } });
+  document.getElementById("ask-yes").addEventListener("click", () => { if (askDone) {
+    playSound("click");
+    const run = askOnYes;
+    askDone(true);
+    if (run) run();
+  } });
   document.getElementById("ask-no").addEventListener("click", () => askDone && askDone(false));
   popup.addEventListener("click", (event) => { if (event.target === popup && askDone) askDone(false); });   // a tap outside
   document.addEventListener("keydown", (event) => { if (event.key === "Escape" && askDone) askDone(false); });
