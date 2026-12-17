@@ -1675,6 +1675,24 @@ game's own neighbors. Porch app = your street and what it needs. Before, real fr
 **Test accounts:** `supabase/delete-test-accounts.sql` lists the accounts and says how to delete them. Not a button in the
 game, on purpose: a stolen owner password could delete everyone. Deleting a street's maker keeps the street (11).
 
+## Cook Together: the first two-player game (built 2026-12-17)
+A co-op for two friends who are online. Agreed with the owner: co-op first, then a versus (Four in a Row).
+- **One pot, two cooks.** Each has 6 of the 12 ingredients. You see only what your FRIEND must add, so you must talk: tap a card
+  and they see a bubble ("Fish"), no voice needed. A wrong ingredient costs 3 seconds. The orders grow from 2 to 6
+  ingredients, and after 4 dishes the shelves change with every order.
+- **90 seconds**, +10 if the house has a stove. A stove isn't needed: new players don't have one.
+- **Prize:** both win the same food. 3 dishes = 1, 6 = 2, 9 = 3. Your best game of the day counts, so playing more is for
+  fun and the record, not for farming.
+- **How it starts:** 🎮 Play next to the emotes when you're together, or "Invite to cook" in the Friends app and on a
+  profile when the friend is online. They say yes and come to your house. "Not now" = no more invitations for a minute.
+- Only two play. Others in the house can't watch (yet). A timer (trip, crafting) goes on while you cook.
+- How it works: the one who asked is the host, their browser keeps the pot and the clock. No new SQL: it uses the
+  live channels. With the Friends app open you also see which friends from other streets are online.
+- Security: every message is checked, and the prize has a small limit per day whatever a message says.
+- Rules: RULES.coop. Code: cook-together.js. Dev panel: "Play with a robot".
+- Next: **Four in a Row** (versus), live or one move at a time, also with a friend who is offline. It needs a new SQL file,
+  and the server checks each move. Small reward for both, wins only count for a trophy number.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1793,6 +1811,7 @@ game, on purpose: a stolen owner password could delete everyone. Deleting a stre
        Next: send it to ~20 friends, then their feedback. Idea: a "delete my account" button for players.
    Visit and Marlo fixes (2026-12-17): tour buttons always on screen, Marlo can be clicked behind decorations,
        a small badge for him instead of the big sign. Done.
+   Cook Together (2026-12-17): the first two-player game, a co-op. Done. Next: Four in a Row (versus).
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

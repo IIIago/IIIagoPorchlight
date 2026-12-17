@@ -248,6 +248,12 @@ function setupDevPanel() {
         <button data-action="food-clear">Stop the dish's bonus</button>
       </div>
 
+      <h3>Cook Together</h3>
+      <div class="dev-row">
+        <button data-action="cook-robot">Play with a robot (no prize)</button>
+        <button data-action="cook-reset">Win today's food again</button>
+      </div>
+
       <h3>Wandering merchant</h3>
       <div class="dev-row">
         <button data-action="merchant-come">Merchant now (new deals)</button>
@@ -344,6 +350,8 @@ function setupDevPanel() {
     else if (data.action === "food-all") { for (const id in RULES.food.dishes) state.food.have[id] = dishCount(id) + 1; saveState(); devLog("Food: +1 of every dish"); }
     else if (data.action === "food-cooked") { addTraitXp("cooking", 250); saveState(); devLog("Cooking: level " + getLevel(state.traits.cooking)); }
     else if (data.action === "food-clear") { state.food.eaten = null; saveState(); updateFoodChip(); devLog("Food: no bonus"); }
+    else if (data.action === "cook-robot") { if (!coopBusy()) coopStart("robot", "robot"); }   // cook-together.js
+    else if (data.action === "cook-reset") { coopSaved().foods = 0; saveState(); devLog("Cook Together: today's food is open again"); }
     else if (data.action === "merchant-come") { state.merchant = null; merchantArrives(); }
     else if (data.action === "merchant-leave") { merchantLeaves(); devLog("Merchant: left"); }
     else if (data.action === "minigame-again") {

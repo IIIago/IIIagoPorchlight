@@ -1638,6 +1638,44 @@ const RULES = {
     },
   },
 
+  // COOK TOGETHER (cook-together.js, 2026-12-17): the co-op game for two players.
+  //   seconds          -> how long a game lasts; stoveSeconds -> more time if the house has a stove
+  //   oopsSeconds      -> a wrong ingredient costs this much time
+  //   sizes            -> ingredients EACH player adds: the 1st dish, the 2nd... (the last one repeats)
+  //   shuffleFrom      -> after this many dishes the shelves change with every order
+  //   bubbleSeconds    -> how long "Fish" stays on your friend's screen
+  //   prizes           -> cook this many dishes, win this much food (both players). Your best game
+  //                       of the day counts, so a day never gives more than the last line.
+  //   answerSeconds    -> an invitation waits this long; quietSeconds -> after "Not now"
+  //   lostSeconds      -> nothing heard from the other player: the game ends
+  //   ingredients      -> always an even number: half on each shelf
+  coop: {
+    seconds: 90,
+    stoveSeconds: 10,
+    countdownSeconds: 4,
+    oopsSeconds: 3,
+    sizes: [1, 1, 2, 2, 2, 2, 3],
+    shuffleFrom: 4,
+    bubbleSeconds: 4,
+    prizes: [{ dishes: 3, foods: 1 }, { dishes: 6, foods: 2 }, { dishes: 9, foods: 3 }],
+    xpPerFood: 30,
+    maxDishes: 60,
+    answerSeconds: 30,
+    quietSeconds: 60,
+    lostSeconds: 10,
+    ingredients: [
+      { name: "Carrot", icon: "cookCarrot" }, { name: "Tomato", icon: "cookTomato" }, { name: "Fish", icon: "cookFish" },
+      { name: "Mushroom", icon: "cookMushroom" }, { name: "Egg", icon: "cookEgg" }, { name: "Cheese", icon: "cookCheese" },
+      { name: "Onion", icon: "cookOnion" }, { name: "Potato", icon: "cookPotato" }, { name: "Pepper", icon: "cookPepper" },
+      { name: "Corn", icon: "cookCorn" }, { name: "Lemon", icon: "cookLemon" }, { name: "Herbs", icon: "cookHerbs" },
+    ],
+    dishes: [
+      { name: "Veggie soup", icon: "🍲" }, { name: "Noodle bowl", icon: "🍜" }, { name: "Big salad", icon: "🥗" },
+      { name: "Street pizza", icon: "🍕" }, { name: "Curry", icon: "🍛" }, { name: "Stew", icon: "🥘" },
+      { name: "Omelette", icon: "🍳" }, { name: "Savory pie", icon: "🥧" },
+    ],
+  },
+
   // THE WANDERING MERCHANT (merchant.js, 2026-12-12): now and then a merchant stops at
   // your door for a few hours with 3 random deals. Each deal can be taken once.
   // It gives the materials you have too much of a use, and brings what you're short of.
@@ -2351,6 +2389,35 @@ function getPetCost(petCount) {
 }
 
 // ---------------------------------------------------------
+// Cook Together (cook-together.js): a shuffled copy of a list
+function shuffledCopy(list, random = Math.random) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// Every ingredient on one of the two shelves: [[the host's 6], [the friend's 6]]
+// (an ingredient is its place in RULES.coop.ingredients)
+function dealCoopShelves(random = Math.random) {
+  const all = shuffledCopy(RULES.coop.ingredients.map((_, i) => i), random);
+  return [all.slice(0, all.length / 2), all.slice(all.length / 2)];
+}
+
+// The next order: the same number of ingredients from each shelf, so nobody just watches
+function makeCoopOrder(dishesDone, shelves, random = Math.random) {
+  const sizes = RULES.coop.sizes, size = sizes[Math.min(dishesDone, sizes.length - 1)];
+  const need = shuffledCopy(shelves.flatMap((shelf) => shuffledCopy(shelf, random).slice(0, size)), random);
+  return { dish: Math.floor(random() * RULES.coop.dishes.length), need, done: need.map(() => false) };
+}
+
+// How much food this many dishes wins
+function coopFoods(dishes) {
+  return RULES.coop.prizes.reduce((most, prize) => (dishes >= prize.dishes ? Math.max(most, prize.foods) : most), 0);
+}
+
 // The wandering merchant's deals (merchant.js)
 // ---------------------------------------------------------
 // What one unit is worth in gold: the Market's buy price (special materials: quest value)
