@@ -1,0 +1,236 @@
+// =========================================================
+// COZY LIFE (cozy pass, 2026-12-18): small, slow things that move, so the game feels alive.
+// What players call "cozy" (see IDEAS.md › Cozy pass): soft, gentle sights; nothing fast or loud.
+//
+//   In the furniture (room.js calls decorateCozy for every piece):
+//     - plants and trees sway a tiny bit, each in its own time
+//     - candles, the fireplace and the fire pit have flickering flames
+//     - steam rises from a mug and a teapot; bubbles in the fishbowl
+//     - fairy lights twinkle; the window's clouds drift by
+//   In the scene (room.js calls drawCozyLife):
+//     - a sunbeam with floating dust in your room on sunny days
+//     - small clouds drifting over yards
+//     - butterflies on spring and summer days, fireflies on warm nights
+//
+// All of it is only for the eyes: nothing here changes the game. Phones with "reduce motion"
+// turned on get none of it (style.css). The bed never moves (the owner's wish).
+// =========================================================
+
+// Plants that sway (from the bottom; hanging ones from the top)
+const COZY_SWAY = ["plant", "monstera", "bonsai", "cactus", "tree", "pineTree", "appleTree", "cherryTree",
+  "bush", "flowers", "roses", "sunflowers", "lavender", "vegetablePatch"];
+const COZY_SWAY_FROM_TOP = ["hangingPlant"];
+const COZY_TWINKLE = ["fairyLights", "stringLights"];
+
+// Little moving pictures on a piece: [kind, x, y, w, h] in the piece's own pixels
+const COZY_EFFECTS = {
+  candles:   [["flame", 2, 3, 3, 5], ["flame", 7, -1, 3, 5], ["flame", 12, 5, 3, 5]],
+  fireplace: [["fire", 29, 50, 26, 22]],
+  firePit:   [["fire", 15, 8, 20, 24]],
+  mug:       [["steam", 3, -11, 6, 10]],
+  teapot:    [["steam", 6, -11, 6, 10], ["steam", 3, -9, 6, 10]],
+  fishbowl:  [["fishbubble", 7, 15, 2, 2], ["fishbubble", 12, 16, 2, 2], ["fishbubble", 15, 14, 2, 2]],
+};
+
+// A number from a text (the piece's id), so each piece sways in its own time, the same every redraw
+function cozySeed(text) {
+  let n = 0;
+  for (const ch of String(text)) n = (n * 31 + ch.charCodeAt(0)) % 9973;
+  return n / 9973;
+}
+
+// ---------------------------------------------------------
+// On one piece of furniture (room.js createFurnitureElement)
+// ---------------------------------------------------------
+function decorateCozy(el, item) {
+  const seed = cozySeed(item.id);
+  if (COZY_SWAY.includes(item.type) || COZY_SWAY_FROM_TOP.includes(item.type)) {
+    el.classList.add("cozy-sway");
+    if (COZY_SWAY_FROM_TOP.includes(item.type)) el.classList.add("from-top");
+    el.style.setProperty("--sway-time", (5 + seed * 3).toFixed(2) + "s");
+    el.style.setProperty("--sway-delay", (-seed * 8).toFixed(2) + "s");
+  }
+  if (COZY_TWINKLE.includes(item.type)) {
+    el.classList.add("cozy-twinkle");
+    el.style.setProperty("--sway-delay", (-seed * 3).toFixed(2) + "s");
+  }
+  if (item.type === "window") windowLayers(el, item);
+  const sprite = FURNITURE_SPRITES[item.type];
+  (COZY_EFFECTS[item.type] || []).forEach(([kind, x, y, w, h], i) => {
+    const fx = document.createElement("div");
+    fx.className = "cozy-fx " + kind;
+    fx.style.left = (x / sprite.w) * 100 + "%";
+    fx.style.top = (y / sprite.h) * 100 + "%";
+    fx.style.width = (w / sprite.w) * 100 + "%";
+    fx.style.height = (h / sprite.h) * 100 + "%";
+    fx.style.animationDelay = (-(seed + i * 0.37) * 3).toFixed(2) + "s";
+    if (kind === "flame" || kind === "fire") fx.style.backgroundImage = "url(" + firePicture(w, h, i) + ")";
+    if (kind === "steam") fx.style.backgroundImage = "url(" + steamPicture() + ")";
+    if (kind === "fishbubble") fx.style.backgroundImage = "url(" + bubblePicture() + ")";
+    el.appendChild(fx);
+  });
+}
+
+// THE WINDOW in 3 layers: the view (the piece's own picture), the clouds drifting by, the frame on top
+// (sprites-furniture.js draws the parts). The clouds' strip is 2 glass-widths wide and slides one width.
+function windowLayers(el, item) {
+  const variant = weatherLook() + "-" + skyTime();   // seasons.js, game-clock.js
+  el.style.backgroundImage = "url(" + furniturePicture(item, variant + "-view") + ")";
+  const glass = document.createElement("div");
+  glass.className = "window-glass";
+  const shape = (item.colors || {}).shape;
+  if (shape === "round") glass.style.clipPath = "circle(49.4% at 50% 59%)";
+  if (shape === "arched") glass.style.clipPath = archedGlassClip();
+  const strip = document.createElement("div");
+  strip.className = "window-clouds";
+  strip.style.backgroundImage = "url(" + windowCloudsPicture(variant) + ")";
+  glass.appendChild(strip);
+  const frame = document.createElement("div");
+  frame.className = "window-frame";
+  frame.style.backgroundImage = "url(" + furniturePicture(item, variant + "-frame") + ")";
+  el.append(glass, frame);
+}
+
+// The arched window's glass (x 18-78, y 12-64 of the window): its top follows the arch
+function archedGlassClip() {
+  const points = [];
+  for (let x = 18; x <= 78; x += 3) {
+    const t = (x - 48) / 34;
+    const top = 8 + 16 * (1 - Math.sqrt(Math.max(0, 1 - t * t))) + 4;   // under the arch's 4-pixel frame
+    points.push(((x - 18) / 60 * 100).toFixed(1) + "% " + (Math.max(0, top - 12) / 52 * 100).toFixed(1) + "%");
+  }
+  return "polygon(" + points.join(", ") + ", 100% 100%, 0% 100%)";
+}
+
+// The clouds of the window, on a see-through strip the size of the glass (60 × 52)
+function windowCloudsPicture(variant) {
+  const [weatherName, time] = variant.split("-");
+  const look = WINDOW_WEATHER[weatherName] || WINDOW_WEATHER.sunny;
+  return cachedPicture("window-clouds|" + variant, 60, 52, (p) => drawWindowClouds(p, look, time, -18, -12, 60));
+}
+
+// ---------------------------------------------------------
+// Tiny pictures (2 frames side by side: style.css flips between them)
+// ---------------------------------------------------------
+// A pixel flame: each column a bit taller or shorter in each frame
+function firePicture(w, h, seed = 0) {
+  return cachedPicture("cozy-fire|" + w + "|" + h + "|" + (seed % 3), w * 2, h, (p) => {
+    for (let frame = 0; frame < 2; frame++) {
+      for (let x = 0; x < w; x++) {
+        const t = (x + 0.5 - w / 2) / (w / 2);                     // -1 at the left, 1 at the right
+        const wave = 0.72 + 0.28 * hash(x * 1.7 + frame * 9.1 + seed * 3.3);
+        const height = Math.round(h * (1 - t * t) * wave);
+        for (let j = 0; j < height; j++) {
+          const y = h - 1 - j, up = j / Math.max(1, height);       // 0 at the bottom, 1 at the tip
+          const core = Math.abs(t) < 0.45 && up < 0.55;
+          const color = j === height - 1 ? "#e0521f" : core ? (up < 0.25 ? "#fff1b0" : "#ffd35a") : up > 0.7 ? "#f07a24" : "#f8a531";
+          p.px(frame * w + x, y, color);
+        }
+      }
+    }
+  });
+}
+// A wisp of steam (it rises and fades: style.css)
+function steamPicture() {
+  return cachedPicture("cozy-steam", 6, 10, (p) => {
+    for (const [x, y] of [[2, 9], [3, 8], [3, 7], [2, 6], [2, 5], [3, 4], [4, 3], [4, 2], [3, 1], [3, 0]]) p.px(x, y, "rgba(255,255,255,0.75)");
+  });
+}
+// A little bubble
+function bubblePicture() {
+  return cachedPicture("cozy-bubble", 2, 2, (p) => { p.rect(0, 0, 2, 2, "rgba(255,255,255,0.85)"); p.px(1, 1, "rgba(200,230,255,0.6)"); });
+}
+// A butterfly: wings open (frame 1) and closed (frame 2)
+function butterflyPicture(color) {
+  return cachedPicture("cozy-butterfly|" + color, 14, 5, (p) => {
+    const dark = shade(color, -0.35);
+    for (const [x, y] of [[0, 0], [1, 0], [5, 0], [6, 0], [0, 1], [1, 1], [2, 1], [4, 1], [5, 1], [6, 1], [1, 2], [2, 2], [4, 2], [5, 2], [1, 3], [5, 3]]) p.px(x, y, color);
+    for (const [x, y] of [[2, 0], [2, 1], [4, 0], [4, 1], [2, 2], [4, 2]]) p.px(7 + x, y, color);
+    for (const f of [0, 7]) for (let y = 1; y < 4; y++) p.px(f + 3, y, dark);   // the body
+  });
+}
+// A small soft cloud for the yard's sky
+function skyCloudPicture(color) {
+  return cachedPicture("cozy-cloud|" + color, 48, 14, (p) => {
+    p.ellipse(22, 8, 16, 5, color);
+    p.ellipse(30, 5, 9, 5, color);
+    p.ellipse(14, 6, 7, 4, color);
+    p.rect(8, 11, 30, 1, shade(color, -0.12));
+  });
+}
+
+// ---------------------------------------------------------
+// In the scene (room.js drawRoom, after the weather)
+// ---------------------------------------------------------
+function drawCozyLife(roomEl) {
+  const scene = currentScene;
+  const time = skyTime(), weather = weatherLook(), season = currentSeason();   // game-clock.js, seasons.js
+  const dry = weather !== "rainy" && weather !== "snowy";
+  if (scene === "room" && (time === "day" || time === "dawn") && (weather === "sunny" || weather === "windy")) drawSunbeams(roomEl);
+  if (scene === "yard" || scene === "visit") drawSkyClouds(roomEl, weather, time);
+  const garden = ["yard", "visit", "park"].includes(scene);
+  if (garden && dry && time === "day" && (season === "spring" || season === "summer")) drawButterflies(roomEl);
+  if (garden && dry && (time === "night" || time === "dusk") && season !== "winter") drawFireflies(roomEl);
+}
+
+// One cozy piece in the scene: a world box (x, y, w, h in world pixels)
+function cozyExtra(roomEl, className, x, y, w, h) {
+  const el = document.createElement("div");
+  el.className = "scene-extra cozy-extra " + className;
+  el.style.left = worldX(x);
+  el.style.top = worldY(y);
+  if (w) el.style.width = worldX(w);
+  if (h) el.style.height = worldY(h);
+  roomEl.appendChild(el);
+  return el;
+}
+
+// The sun comes in through each window: a soft slanted beam to the floor, dust floating in it
+function drawSunbeams(roomEl) {
+  for (const item of sceneObjects()) {
+    if (item.type !== "window") continue;
+    const beam = cozyExtra(roomEl, "sunbeam", item.x - 40, item.y + 12, 120, 150);
+    beam.style.clipPath = "polygon(48.3% 0%, 98.3% 0%, 56.7% 100%, 6.7% 100%)";   // the glass, sliding down-left to the floor
+    for (let i = 0; i < 6; i++) {
+      const dust = cozyExtra(roomEl, "dust", item.x - 10 + hash(i * 5.1 + item.x) * 70, item.y + 40 + hash(i * 2.3) * 90, 1.5, 1.5);
+      dust.style.animationDelay = (-i * 2.1) + "s";
+      dust.style.animationDuration = (9 + (i % 3) * 3) + "s";
+    }
+  }
+}
+
+// Small clouds high in the sky, drifting very slowly (above the roofs)
+function drawSkyClouds(roomEl, weather, time) {
+  const sky = YARD_SKIES[weather] || YARD_SKIES.sunny;          // sprites-yard.js: the same colors as the sky
+  const at = SKY_TIMES[time];
+  const color = at ? (sky.sun ? at.cloudTint : shade(at.cloudTint, -0.15)) : sky.cloud;
+  [[4, 150], [14, 210], [9, 260]].forEach(([y, seconds], i) => {
+    const track = cozyExtra(roomEl, "sky-cloud", 0, y);
+    track.style.animationDuration = seconds + "s";
+    track.style.animationDelay = (-seconds * (0.15 + i * 0.3)) + "s";
+    const cloud = document.createElement("img");
+    cloud.src = skyCloudPicture(color);
+    cloud.alt = "";
+    track.appendChild(cloud);
+  });
+}
+
+// Two butterflies fluttering around the garden
+function drawButterflies(roomEl) {
+  ["#f6a04d", "#f4f1ea", "#8ecae6"].slice(0, 2 + (Math.random() < 0.5 ? 1 : 0)).forEach((color, i) => {
+    const path = cozyExtra(roomEl, "butterfly-path path-" + (i % 3), 80 + i * 190, 200 + (i % 2) * 50, 7, 5);
+    path.style.animationDelay = (-i * 7) + "s";
+    const fly = document.createElement("div");
+    fly.className = "butterfly";
+    fly.style.backgroundImage = "url(" + butterflyPicture(color) + ")";
+    path.appendChild(fly);
+  });
+}
+
+// Fireflies: soft yellow dots that drift and glow, on warm evenings
+function drawFireflies(roomEl) {
+  for (let i = 0; i < 8; i++) {
+    const fly = cozyExtra(roomEl, "firefly path-" + (i % 3), 30 + hash(i * 3.3) * 580, 150 + hash(i * 7.7) * 170, 2.5, 2.5);
+    fly.style.animationDelay = (-i * 1.9) + "s, " + (-i * 0.7) + "s";
+  }
+}

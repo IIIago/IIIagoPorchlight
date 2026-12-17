@@ -281,7 +281,8 @@ function drawCharacter(now) {
     // An action pose: 2 frames taking turns ("type:0", "type:1"...), sprites-actions.js
     if (actionPose(pose)) pose += ":" + (Math.floor(now / (look[3] || 500)) % 2);
     // Music, typing, running...: the sound goes on while you do it (sound.js ACTION_REPEAT)
-    const repeat = ACTION_REPEAT[character.state];
+    // Asleep (in bed at night): a soft snore now and then (sound.js)
+    const repeat = pose.startsWith("sleep") ? ["snore", 4200] : ACTION_REPEAT[character.state];
     if (repeat && now - (character.lastSound || 0) > repeat[1]) {
       character.lastSound = now;
       playSound(repeat[0]);

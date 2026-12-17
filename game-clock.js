@@ -138,6 +138,15 @@ function drawLighting(roomEl, lights) {
   if (!lightsAreOn()) return;
   // Lit windows (yards and visits): a warm glow around each one
   for (const l of lights) addGlow(roomEl, l.x - l.w * 0.4, l.y - l.h * 0.4, l.w * 1.8, l.h * 1.8, "window");
+  // Fires (cozy pass): candles, the fireplace, a lantern, the fire pit glow warm and flicker
+  for (const item of sceneObjects()) {
+    const fire = FIRE_GLOWS[item.type];
+    const sprite = FURNITURE_SPRITES[item.type];
+    if (!fire || !sprite) continue;
+    const [size, height] = fire;
+    const cx = item.x + sprite.w / 2, cy = item.y + sprite.h * height;
+    addGlow(roomEl, cx - size / 2, cy - size * 0.4, size, size * 0.8, "fire");
+  }
   // Lamps that are on (your room): a big round pool of light
   if (currentScene === "room") {
     for (const item of homeRoom().objects) {
@@ -148,6 +157,9 @@ function drawLighting(roomEl, lights) {
     }
   }
 }
+
+// Pieces with a fire: [glow size, where the fire is (0 = top, 1 = bottom)] (world pixels)
+const FIRE_GLOWS = { fireplace: [170, 0.72], candles: [70, 0.2], lantern: [70, 0.5], firePit: [150, 0.5], lavaLamp: [50, 0.4] };
 
 function addGlow(roomEl, x, y, w, h, kind) {
   const glow = document.createElement("div");

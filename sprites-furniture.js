@@ -54,6 +54,30 @@ const WINDOW_WEATHER = {
   snowy:  { sun: false, cloud: "#dfe6ec", clouds: [[28, 18], [52, 16], [70, 24]], sky: "#b8c6d3", snow: true },   // winter rain (seasons.js)
 };
 
+const WINDOW_GLASS_STAND_IN = "#010203";
+// A shine on the glass (only where there IS glass: a round or arched window cuts its corners)
+function drawWindowShine(p, shape) {
+  const glass = (x, y) => shape === "round" ? Math.hypot(x + 0.5 - 48, y + 0.5 - 38) <= 26
+    : shape === "arched" ? y >= 12 + 16 * (1 - Math.sqrt(Math.max(0, 1 - ((x + 0.5 - 48) / 34) ** 2))) : true;
+  for (let i = 0; i < 6; i++) if (glass(22 + i, 22 - i)) p.px(22 + i, 22 - i, "rgba(255,255,255,0.7)");
+  for (let i = 0; i < 4; i++) if (glass(22 + i, 26 - i)) p.px(22 + i, 26 - i, "rgba(255,255,255,0.5)");
+}   // a color no window uses (the frame layer, below)
+
+// The window's clouds (WINDOW_WEATHER), moved by dx (the drifting layer in the room, cozy-life.js).
+// A cloud that goes past an edge comes back on the other side, so the strip repeats without a seam.
+function drawWindowClouds(p, look, time, dx, dy, width = 0) {
+  const timeSky = { dawn: true, dusk: true }[time];
+  const cloud = time === "night" ? shade(look.cloud, -0.65) : timeSky ? shade(look.cloud, -0.1) : look.cloud;
+  for (const [cx0, cy0] of look.clouds) {
+    for (const wrap of width ? [-width, 0, width] : [0]) {
+      const cx = cx0 + dx + wrap, cy = cy0 + dy;
+      p.ellipse(cx, cy, 7, 3, cloud);
+      p.ellipse(cx + 5, cy - 2, 5, 3, cloud);
+      p.rect(cx - 6, cy + 2, 14, 1, shade(cloud, -0.2));
+    }
+  }
+}
+
 const FURNITURE_SPRITES = {
 
   // ---------- WINDOW, on the back wall (frame, glass, sun, curtain) ----------
@@ -61,8 +85,12 @@ const FURNITURE_SPRITES = {
     w: 96, h: 80, wall: true,
     // variant = the WEATHER outside (weather.js): sunny, cloudy, rainy, windy
     // (+ the time of day, G2: "sunny-night", "rainy-dusk"... game-clock.js skyTime)
+    // COZY PASS (2026-12-18): in the room it's drawn in 3 layers, so the clouds can drift (cozy-life.js):
+    //   "...-view"  only what's behind the glass (no clouds)   "...-frame"  only the frame, curtains, sill
+    //   no part     the whole window (the shop, the edit tray)
     draw(p, c, variant) {
-      const [weatherName, time] = String(variant).split("-");
+      const [weatherName, time, part] = String(variant).split("-");
+      const back = part !== "frame", front = part !== "view";
       const weather = WINDOW_WEATHER[weatherName] ? weatherName : "sunny";
       const look = WINDOW_WEATHER[weather];
       // The view: a sky that gets lighter near the horizon (grey when it's cloudy or rainy)...
@@ -71,13 +99,13 @@ const FURNITURE_SPRITES = {
       const glass = timeSky ? (look.sun ? timeSky : shade(timeSky, -0.15)) : look.sky || c.glass;
       const sky = [shade(glass, -0.14), shade(glass, -0.06), glass, shade(glass, 0.14), shade(glass, 0.28)];
       if (time === "night") sky.reverse();   // at night the sky is darker at the top
-      sky.forEach((color, i) => p.rect(18, 12 + i * 11, 60, 11, time === "night" ? shade(glass, -0.1 + i * 0.05) : color));
-      if (time === "night") {
+      if (back) sky.forEach((color, i) => p.rect(18, 12 + i * 11, 60, 11, time === "night" ? shade(glass, -0.1 + i * 0.05) : color));
+      if (back && time === "night") {
         for (let i = 0; i < 14; i++) p.px(19 + Math.floor(hash(i * 2.7) * 58), 13 + Math.floor(hash(i * 4.1) * 36), "#e8eeff");   // stars
         if (look.sun) { p.ellipse(62, 24, 7, 7, "#f4f1de"); p.ellipse(65, 22, 6, 6, glass); }   // a crescent moon
       }
       // ...the sun (only when it's not covered by clouds; low and orange at dawn and dusk)...
-      if (look.sun && (time === "dawn" || time === "dusk")) {
+      if (!back) { /* the frame layer: no sky */ } else if (look.sun && (time === "dawn" || time === "dusk")) {
         p.ellipse(time === "dawn" ? 30 : 64, 50, 9, 9, "#ffb15c");
         p.ellipse(time === "dawn" ? 30 : 64, 50, 6, 6, "#ffd28a");
       } else if (look.sun && time !== "night") {
@@ -86,12 +114,8 @@ const FURNITURE_SPRITES = {
         p.rect(60, 20, 3, 2, shade(c.sun, 0.7));
       }
       // ...clouds (more and darker in bad weather)...
-      const cloud = time === "night" ? shade(look.cloud, -0.65) : timeSky ? shade(look.cloud, -0.1) : look.cloud;
-      for (const [cx, cy] of look.clouds) {
-        p.ellipse(cx, cy, 7, 3, cloud);
-        p.ellipse(cx + 5, cy - 2, 5, 3, cloud);
-        p.rect(cx - 6, cy + 2, 14, 1, shade(cloud, -0.2));
-      }
+      if (!part) drawWindowClouds(p, look, time, 0, 0);   // (the layers: cozy-life.js moves them)
+      if (back) {
       // ...hills with tiny trees (bent by the wind when it's windy)
       p.ellipse(34, 62, 16, 6, look.snow ? "#f4f8fb" : look.dark ? "#6f9a68" : "#8cc084");   // white hills in the snow
       p.ellipse(62, 63, 16, 7, look.snow ? "#e3eaf0" : look.dark ? "#527a3c" : "#6a994e");
@@ -114,11 +138,16 @@ const FURNITURE_SPRITES = {
         p.rect(36, 50, 2, 2, "#e07a2e");
         p.px(38, 49, "#e07a2e");
       }
+      }   // (end of the view behind the glass)
 
       // Frame around the glass, and the bars. c.shape = the window's shape (room-styles.js):
       //   classic (4 panes), cottage (6 small panes), arched (a round top), round (a big circle)
       const shape = ["cottage", "arched", "round"].includes(c.shape) ? c.shape : "classic";
       const frameDark = shade(c.frame, -0.22);
+      if (front) {
+      // The frame layer: the glass is a stand-in color while the outline is drawn (else the outline
+      // would draw dark lines inside the empty glass), then it's made see-through (clearColor below)
+      if (part === "frame") p.rect(18, 12, 60, 52, WINDOW_GLASS_STAND_IN);
       p.rect(14, 8, 68, 4, c.frame);
       p.rect(14, 64, 68, 4, frameDark);
       p.rect(14, 8, 4, 60, c.frame);
@@ -128,9 +157,8 @@ const FURNITURE_SPRITES = {
       for (const x of bars) { p.rect(x, 12, 4, 52, c.frame); p.rect(x + 3, 12, 1, 52, frameDark); }
       p.rect(18, 36, 60, 4, c.frame);
       p.rect(18, 39, 60, 1, frameDark);
-      // A shine on the glass
-      for (let i = 0; i < 6; i++) p.px(22 + i, 22 - i, "rgba(255,255,255,0.7)");
-      for (let i = 0; i < 4; i++) p.px(22 + i, 26 - i, "rgba(255,255,255,0.5)");
+      if (part !== "frame") drawWindowShine(p, shape);   // (the frame layer: after its glass is cleared)
+      }   // (end of the frame; the cut below is for every layer)
       // Arched and round: cut away what's outside the shape, and frame its edge (4 pixels)
       if (shape === "arched" || shape === "round") {
         for (let x = 12; x < 84; x++) {
@@ -147,11 +175,12 @@ const FURNITURE_SPRITES = {
               edge = !outside && d > 26;
             }
             if (outside) p.clear(x, y, 1, 1);
-            else if (edge) p.px(x, y, y < 38 ? c.frame : frameDark);
+            else if (edge && front) p.px(x, y, y < 38 ? c.frame : frameDark);
           }
         }
       }
 
+      if (!front) return;
       // Sill: light top, dark front
       p.rect(10, 67, 76, 2, shade(c.frame, 0.2));
       p.rect(10, 69, 76, 3, frameDark);
@@ -175,6 +204,7 @@ const FURNITURE_SPRITES = {
       p.rect(92, 1, 4, 5, "#4a3428");
 
       p.outline();
+      if (part === "frame") { p.clearColor(WINDOW_GLASS_STAND_IN); drawWindowShine(p, shape); }
       p.rect(14, 73, 68, 3, "rgba(0,0,0,0.12)");   // shadow on the wall under the sill
     },
   },

@@ -66,6 +66,14 @@ function makePicture(w, h, draw) {
     clear(x, y, rw, rh) {
       ctx.clearRect(x, y, rw, rh);
     },
+    // Makes every pixel of one exact color ("#010203") see-through (the window's glass, cozy pass)
+    clearColor(hex) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      const image = ctx.getImageData(0, 0, w, h);
+      const d = image.data;
+      for (let i = 0; i < d.length; i += 4) if (d[i] === r && d[i + 1] === g && d[i + 2] === b) d[i + 3] = 0;
+      ctx.putImageData(image, 0, 0);
+    },
     // An oval, filled row by row so the edges stay pixel-sharp
     ellipse(cx, cy, rx, ry, color) {
       ctx.fillStyle = color;

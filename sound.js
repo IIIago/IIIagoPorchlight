@@ -74,6 +74,25 @@ function noiseHit(when, dur, { filter = "lowpass", freq = 1000, sweepTo = null, 
   source.stop(when + dur + 0.05);
 }
 
+// A breath: noise that swells slowly and fades (the snore). freq -> sweepTo: the filter moves
+function breath(when, dur, freq, sweepTo, volume) {
+  const ctx = audio.ctx;
+  const source = ctx.createBufferSource();
+  source.buffer = audio.noise;
+  const shape = ctx.createBiquadFilter();
+  shape.type = "bandpass";
+  shape.Q.value = 1.2;
+  shape.frequency.setValueAtTime(freq, when);
+  shape.frequency.exponentialRampToValueAtTime(sweepTo, when + dur);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, when);
+  gain.gain.exponentialRampToValueAtTime(volume, when + dur * 0.55);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  source.connect(shape).connect(gain).connect(audio.sfxGain);
+  source.start(when, Math.random() * 1.5);
+  source.stop(when + dur + 0.05);
+}
+
 // Notes one after the other: arpeggio([72, 76, 79], when, 0.08)
 function arpeggio(notes, when, gap, options) {
   notes.forEach((note, i) => tone(noteHz(note), when + i * gap, options.dur || 0.3, options));
@@ -152,6 +171,8 @@ const SOUNDS = {
   },
   steps:   (t) => [0, 0.28, 0.56, 0.84].forEach((d) => tone(95, t + d, 0.06, { volume: 0.05, slideTo: 60 })),
   whirr:   (t) => { tone(180, t, 1.6, { type: "triangle", volume: 0.02, slideTo: 210, attack: 0.3 }); noiseHit(t, 1.4, { filter: "bandpass", freq: 600, volume: 0.015 }); },
+  // A soft snore (asleep in bed at night, character.js): a slow breath in, a low "hmmm" out
+  snore:   (t) => { breath(t, 1.1, 420, 680, 0.035); breath(t + 1.3, 1.2, 300, 200, 0.03); tone(95, t + 1.3, 1.1, { volume: 0.022, attack: 0.35, slideTo: 80 }); },
   crackle: (t) => { for (let i = 0; i < 8; i++) noiseHit(t + Math.random() * 1.5, 0.02, { filter: "highpass", freq: 2000 + Math.random() * 3000, volume: 0.04 }); },
   munch:   (t) => [0, 0.25, 0.5].forEach((d) => noiseHit(t + d, 0.08, { filter: "bandpass", freq: 600, volume: 0.06 })),
   clack:   (t) => { tone(2000, t, 0.04, { type: "triangle", volume: 0.05 }); noiseHit(t, 0.03, { filter: "highpass", freq: 2500, volume: 0.05 }); },
@@ -307,6 +328,18 @@ function soundTick() {
   audio.musicBus.frequency.setTargetAtTime(time === "night" ? 1300 : time === "day" ? 2400 : 1800, now, 3);
 
   natureTick(time, weather, level);
+  fireTick();
+}
+
+// A fireplace or a fire pit in the scene: soft little crackles now and then (cozy pass)
+function fireTick() {
+  if (!soundSettings.sounds || Math.random() > 0.45) return;
+  if (!sceneObjects().some((item) => item.type === "fireplace" || item.type === "firePit")) return;   // scenes.js
+  const t = audio.ctx.currentTime + Math.random() * 0.6;
+  for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) {
+    noiseHit(t + Math.random() * 0.9, 0.015, { filter: "highpass", freq: 2200 + Math.random() * 2500, volume: 0.02 });
+  }
+  if (Math.random() < 0.25) noiseHit(t, 0.5, { filter: "lowpass", freq: 500, volume: 0.012 });   // a soft "fff" of the flames
 }
 
 // ---------------------------------------------------------
