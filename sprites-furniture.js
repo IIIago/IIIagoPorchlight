@@ -480,50 +480,59 @@ const FURNITURE_SPRITES = {
   // ---------- SOFA, facing us (fabric) ----------
   sofa: {
     w: 112, h: 64,
+    // ART PASS 2: a soft fabric look: a woven texture, a deep-tufted back with buttons and
+    // creases, plump cushions with piping and a dip where you sit, rolled arms, a knitted
+    // throw over one arm and a pillow.
     draw(p, c) {
       const f = c.fabric;
-
-      // Back, with a rolled top and tufting buttons
-      roundRectF(p, 8, 0, 96, 28, shade(f, -0.12));
-      p.rect(9, 1, 94, 5, shade(f, 0.12));
-      p.rect(9, 1, 94, 1, shade(f, 0.3));
-      for (let x = 22; x < 100; x += 18) {
-        for (const [dx, y] of [[0, 12], [9, 20]]) {
-          p.px(x + dx, y, shade(f, -0.4));
-          p.px(x + dx + 1, y + 1, shade(f, 0.05));
+      const weave = (x, y, w, h, color) => {                     // fabric texture on a part
+        for (let yy = y; yy < y + h; yy++) for (let xx = x + (yy % 2); xx < x + w; xx += 2) p.px(xx, yy, shade(color, 0.04));
+      };
+      // The back: rolled top, deep tufting (a diamond pattern of buttons and creases)
+      roundRectF(p, 8, 0, 96, 28, shade(f, -0.1));
+      weave(9, 1, 94, 26, shade(f, -0.1));
+      p.rect(9, 1, 94, 5, shade(f, 0.12)); p.rect(9, 1, 94, 1, shade(f, 0.3)); p.rect(9, 6, 94, 1, shade(f, -0.22));
+      for (let row = 0; row < 2; row++) {
+        for (let x = 20 + row * 9; x < 100; x += 18) {
+          const y = 11 + row * 8;
+          p.px(x - 2, y - 2, shade(f, -0.2)); p.px(x - 1, y - 1, shade(f, -0.25)); p.px(x + 1, y + 1, shade(f, -0.25)); p.px(x + 2, y + 2, shade(f, -0.2));   // creases
+          p.px(x + 2, y - 2, shade(f, -0.2)); p.px(x + 1, y - 1, shade(f, -0.25));
+          p.rect(x, y, 2, 2, shade(f, -0.45)); p.px(x, y, shade(f, 0.1));   // the button
         }
       }
-
-      // Two seat cushions: top face light, front darker, a seam between them
+      // Two seat cushions: piping on the edge, a soft dip, a darker front
       for (const x of [14, 56]) {
-        roundRectF(p, x, 24, 42, 14, shade(f, 0.15));
+        roundRectF(p, x, 24, 42, 14, shade(f, 0.14));
+        weave(x + 1, 25, 40, 12, shade(f, 0.14));
         p.rect(x + 2, 25, 30, 2, shade(f, 0.3));
-        p.rect(x, 38, 42, 9, f);
-        p.rect(x, 38, 42, 1, shade(f, -0.15));
+        p.ellipse(x + 21, 31, 12, 3, shade(f, 0.08));                   // the dip
+        p.rect(x, 37, 42, 1, shade(f, 0.32));                           // piping
+        p.rect(x, 38, 42, 9, f); weave(x, 38, 42, 9, f);
+        p.rect(x, 46, 42, 1, shade(f, -0.2));
       }
-      p.rect(55, 24, 2, 23, shade(f, -0.3));
-
-      // Base
-      p.rect(8, 47, 96, 8, shade(f, -0.35));
-
-      // Arms: round light top, darker front
+      p.rect(55, 24, 2, 23, shade(f, -0.32));
+      p.rect(8, 47, 96, 8, shade(f, -0.35));                            // base
+      p.rect(8, 47, 96, 1, shade(f, -0.15));
+      // Rolled arms
       for (const x of [0, 96]) {
-        roundRectF(p, x, 12, 16, 9, shade(f, 0.15));
-        p.rect(x + 2, 13, 10, 2, shade(f, 0.3));
-        p.rect(x, 20, 16, 35, f);
-        p.rect(x + 14, 20, 2, 35, shade(f, -0.25));
+        roundRectF(p, x, 12, 16, 10, shade(f, 0.15));
+        p.rect(x + 2, 13, 10, 2, shade(f, 0.32));
+        p.ellipse(x + 8, 17, 4, 3, shade(f, 0.05)); p.ellipse(x + 8, 17, 2, 1, shade(f, -0.15));   // the roll's spiral
+        p.rect(x, 21, 16, 34, f); weave(x, 21, 16, 34, f);
+        p.rect(x + 14, 21, 2, 34, shade(f, -0.25));
         p.rect(x, 52, 16, 3, shade(f, -0.3));
       }
-
-      // A yellow throw pillow
+      // A knitted throw over the right arm (cream, with stitches and a fringe)
+      p.rect(92, 10, 20, 30, "#efe3cc"); p.rect(92, 10, 20, 2, "#fff6e3");
+      for (let y = 13; y < 40; y += 3) for (let x = 93; x < 111; x += 3) { p.px(x, y, "#d9c9ab"); p.px(x + 1, y + 1, "#d9c9ab"); }
+      p.rect(92, 10, 1, 30, "#d9c9ab");
+      for (let x = 93; x < 112; x += 2) p.rect(x, 40, 1, 3, "#e3d5ba");
+      // A pillow
       roundRectF(p, 20, 14, 18, 16, "#ffd166");
       p.rect(22, 15, 10, 2, "#ffe29a");
       p.rect(20, 26, 18, 3, "#e0a800");
-      p.px(29, 21, "#c99400");
-
-      // Little wooden legs
-      for (const x of [6, 100]) p.rect(x, 55, 6, 9, "#4a3428");
-
+      p.px(29, 21, "#c99400"); p.px(19, 14, "#e0a800"); p.px(38, 14, "#e0a800");
+      for (const x of [6, 100]) { p.rect(x, 55, 6, 9, "#4a3428"); p.rect(x, 55, 2, 9, "#6d4c3a"); }   // wooden legs
       p.outline();
     },
   },
@@ -552,21 +561,24 @@ const FURNITURE_SPRITES = {
 // Each one draws on the wall (y 10-100) or the floor (y 128-399), in the color you chose.
 // ---------------------------------------------------------
 const WALLPAPERS = {
-  // Thin stripes and little diamonds (the first wallpaper)
+  // Stripes (the first wallpaper). ART PASS 2: soft wide bands with thin double pinstripes,
+  // a little leafy sprig in every other band, and a paper texture, like an old cozy cottage.
   stripes(p, wall) {
-    for (let x = 8; x < 640; x += 32) {
-      p.rect(x, 10, 4, 96, shade(wall, -0.05));
-      p.rect(x + 6, 10, 1, 96, shade(wall, 0.06));
+    for (let x = 0; x < 640; x += 32) {
+      p.rect(x + 16, 10, 16, 96, shade(wall, 0.05));                     // a lighter band
+      p.rect(x + 15, 10, 1, 96, shade(wall, -0.1));                      // double pinstripe
+      p.rect(x + 13, 10, 1, 96, shade(wall, -0.07));
     }
-    for (let y = 26; y < 100; y += 24) {
-      for (let x = 24 + ((y / 24) % 2) * 16; x < 640; x += 32) {
-        p.px(x, y - 2, shade(wall, 0.2));
-        p.rect(x - 1, y - 1, 3, 1, shade(wall, 0.2));
-        p.rect(x - 2, y, 5, 1, shade(wall, 0.14));
-        p.rect(x - 1, y + 1, 3, 1, shade(wall, 0.2));
-        p.px(x, y + 2, shade(wall, 0.2));
+    for (let y = 24; y < 100; y += 28) {                                  // leafy sprigs
+      for (let x = 24 + (((y - 24) / 28) % 2) * 0; x < 640; x += 64) {
+        const sy = y + (Math.floor(x / 64) % 2) * 14;
+        const leaf = shade(wall, -0.16), stem = shade(wall, -0.22), bud = shade(wall, 0.22);
+        p.rect(x, sy, 1, 7, stem);
+        p.px(x - 1, sy + 2, leaf); p.px(x - 2, sy + 1, leaf); p.px(x + 1, sy + 4, leaf); p.px(x + 2, sy + 3, leaf);
+        p.px(x, sy - 1, bud); p.px(x - 1, sy - 2, bud); p.px(x + 1, sy - 2, bud);
       }
     }
+    for (let i = 0; i < 700; i++) p.px(Math.floor(hash(i * 1.37) * 640), 10 + Math.floor(hash(i * 2.11) * 96), shade(wall, (hash(i * 3.3) - 0.5) * 0.06));   // paper
   },
   // Plain paint, with a soft brush texture
   plain(p, wall) {
@@ -661,30 +673,41 @@ const WALLPAPERS = {
 };
 
 const FLOORS = {
-  // Wooden planks, 16 pixels tall (the first floor)
+  // Wooden planks (the first floor). ART PASS 2: the rows get a little wider toward you
+  // (perspective), every plank has its own length and tone, the grain flows in long wavy
+  // lines, and the seams are soft (a dark line with a light one under it), not brick-like.
   planks(p, floor) {
-    for (let row = 0; row < 17; row++) {
-      const y = 128 + row * 16;
-      const offset = (row * 37) % 96;
-      for (let k = -1; k < 8; k++) {
-        const x = offset + k * 96;
-        const plank = shade(floor, (hash(row * 31 + k) - 0.5) * 0.12);   // each plank a bit different
-        p.rect(x, y, 96, 15, plank);
-        p.rect(x, y, 96, 1, shade(plank, 0.1));                          // light top edge
-        for (const gy of [4, 8, 11]) {                                   // grain
-          const gx = x + 4 + Math.floor(hash(row * 7 + k * 3 + gy) * 60);
-          p.rect(gx, y + gy, 10 + Math.floor(hash(gy + k + row) * 24), 1, shade(plank, -0.1));
+    let y = 128, row = 0;
+    while (y < 400) {
+      const h = Math.round(13 + (y - 128) / 272 * 7);                   // 13 at the wall, 20 at the front
+      let x = -Math.floor(hash(row * 3.7) * 140);
+      let k = 0;
+      while (x < 640) {
+        const len = 90 + Math.floor(hash(row * 31.3 + k * 7.1) * 150);    // 90 to 240 long
+        const plank = shade(floor, (hash(row * 31 + k * 1.7) - 0.5) * 0.14);
+        p.rect(x, y, len, h, plank);
+        p.rect(x, y, len, 1, shade(plank, 0.12));                        // light top edge
+        p.rect(x, y + h - 2, len, 1, shade(plank, -0.06));
+        for (let g = 0; g < 3; g++) {                                     // long wavy grain lines
+          const gy = y + 3 + Math.floor(hash(row * 5 + k * 3 + g) * (h - 6));
+          const gx = x + Math.floor(hash(row + k * 9 + g) * len * 0.3), glen = Math.floor(len * (0.35 + hash(g + k + row) * 0.5));
+          for (let i = 0; i < glen; i += 1) p.px(gx + i, gy + Math.round(Math.sin((gx + i) / 17 + g) * 0.8), shade(plank, -0.09));
         }
-        if (hash(row * 13 + k * 17) > 0.82) {                            // a knot in the wood
-          const kx = x + 20 + Math.floor(hash(k + row) * 50);
-          p.ellipse(kx, y + 7, 3, 2, shade(plank, -0.18));
-          p.px(kx, y + 7, shade(plank, -0.35));
+        if (hash(row * 13 + k * 17) > 0.86) {                             // a knot in the wood, with rings
+          const kx = x + 20 + Math.floor(hash(k + row) * (len - 40)), ky = y + Math.floor(h / 2);
+          p.ellipse(kx, ky, 4, 2, shade(plank, -0.1));
+          p.ellipse(kx, ky, 2, 1, shade(plank, -0.25));
         }
-        p.rect(x, y, 2, 15, shade(floor, -0.3));                         // plank end
-        p.rect(x + 2, y, 1, 15, shade(plank, 0.12));
+        p.rect(x, y, 1, h - 1, shade(plank, -0.28));                      // the plank's end: a soft seam
+        p.rect(x + 1, y, 1, h - 1, shade(plank, 0.08));
+        x += len;
+        k++;
       }
-      p.rect(0, y + 15, 640, 1, shade(floor, -0.32));                    // gap between rows
+      p.rect(0, y + h - 1, 640, 1, shade(floor, -0.3));                    // the seam between rows
+      y += h;
+      row++;
     }
+    for (let i = 0; i < 40; i++) p.rect(0, 128 + i * 7, 640, 7, `rgba(255, 240, 220, ${0.012 * Math.max(0, 6 - i)})`);   // a soft sheen near the wall
   },
   // Checker tiles: your color and a light one
   tiles(p, floor) {
@@ -704,19 +727,41 @@ const FLOORS = {
     for (let i = 0; i < 2600; i++) p.px(Math.floor(hash(i * 1.9) * 640), 128 + Math.floor(hash(i * 2.9) * 272), shade(floor, (hash(i * 4.1) - 0.5) * 0.2));
     p.rect(0, 136, 640, 2, shade(floor, -0.2));
   },
-  // Big stone flags, grey with a hint of your color
+  // Stone flags, grey with a hint of your color. ART PASS 2: stones of different sizes with
+  // rounded corners, light on the top-left edge and shade on the bottom-right, little speckles,
+  // a crack here and there; rows a bit taller toward you.
   stone(p, floor) {
-    const stone = shade("#9a9a94", 0);
-    p.rect(0, 128, 640, 272, shade(stone, -0.35));                     // the gaps
-    for (let row = 0; row < 9; row++) {
-      for (let k = -1; k < 14; k++) {
-        const w = 44 + Math.floor(hash(row * 5 + k) * 12);
-        const x = k * 50 + (row % 2) * 24, y = 128 + row * 32;
-        const tinted = hash(row * 23 + k * 7) > 0.7;                    // some stones in your color
-        const color = shade(tinted ? floor : stone, (hash(row * 17 + k * 3) - 0.5) * 0.2);
-        p.rect(x + 1, y + 1, w - 2, 30, color);
-        p.rect(x + 1, y + 1, w - 2, 2, shade(color, 0.15));
+    const stone = "#9a9a94";
+    p.rect(0, 128, 640, 272, shade(stone, -0.38));                     // the mortar between them
+    let y = 128, row = 0;
+    while (y < 400) {
+      const h = Math.round(26 + (y - 128) / 272 * 12);
+      let x = -Math.floor(hash(row * 2.3) * 30), k = 0;
+      while (x < 640) {
+        const w = 34 + Math.floor(hash(row * 5.1 + k * 1.3) * 40);
+        const sh = h - 2 - Math.floor(hash(row * 7 + k) * 4);
+        const tinted = hash(row * 23 + k * 7) > 0.72;                   // some stones in your color
+        const color = shade(tinted ? mixColor(stone, floor, 0.55) : stone, (hash(row * 17 + k * 3) - 0.5) * 0.22);
+        const sx = x + 2, sy = y + 1 + Math.floor(hash(k * 3 + row) * 2), sw = w - 3;
+        p.rect(sx + 2, sy, sw - 4, sh, color);                          // rounded corners
+        p.rect(sx, sy + 2, sw, sh - 4, color);
+        p.rect(sx + 1, sy + 1, sw - 2, sh - 2, color);
+        p.rect(sx + 2, sy, sw - 4, 1, shade(color, 0.2));               // lit edge
+        p.rect(sx, sy + 2, 1, sh - 4, shade(color, 0.12));
+        p.rect(sx + 2, sy + sh - 1, sw - 4, 1, shade(color, -0.22));    // shaded edge
+        p.rect(sx + sw - 1, sy + 2, 1, sh - 4, shade(color, -0.16));
+        for (let i = 0; i < sw * sh / 40; i++) {                        // speckles
+          p.px(sx + 2 + Math.floor(hash(i * 1.7 + k + row * 9) * (sw - 4)), sy + 2 + Math.floor(hash(i * 2.3 + k * 5 + row) * (sh - 4)), shade(color, hash(i + k) > 0.5 ? 0.1 : -0.12));
+        }
+        if (hash(row * 11 + k * 13) > 0.85) {                           // a little crack
+          let cx = sx + 6 + Math.floor(hash(k + row * 3) * (sw - 12)), cy = sy + 3;
+          for (let i = 0; i < sh - 6; i++) { p.px(cx, cy + i, shade(color, -0.35)); if (hash(i + cx) > 0.6) cx += hash(i * 3 + cx) > 0.5 ? 1 : -1; }
+        }
+        x += w;
+        k++;
       }
+      y += h;
+      row++;
     }
   },
   // Parquet: blocks of 4 short strips, turning a quarter each time

@@ -3074,7 +3074,7 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 /* The window in layers: the clouds drift slowly behind the frame */
 .window-glass { position: absolute; left: 18.75%; top: 15%; width: 62.5%; height: 65%; overflow: hidden; pointer-events: none; }
 .window-clouds { position: absolute; top: 0; left: 0; width: 200%; height: 100%; background-size: 50% 100%; background-repeat: repeat-x;
-  image-rendering: pixelated; animation: window-drift 240s linear infinite; }
+  image-rendering: pixelated; animation: window-drift 75s linear infinite; }   /* art pass 2: 240 s looked still */
 @keyframes window-drift { from { translate: -50% 0; } to { translate: 0 0; } }
 .window-frame { position: absolute; inset: 0; background-size: 100% 100%; image-rendering: pixelated; pointer-events: none; }
 
@@ -3164,6 +3164,28 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 .character.readInBed .sprite { transform-origin: 50% 100%; animation: cozy-breathe 4.2s ease-in-out infinite; }
 @keyframes cozy-breathe { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(1.035); } }
 
+/* Sparrows on the sidewalk (art pass 2): hop, peck, turn around */
+.sidewalk-bird { z-index: 330; background-size: 100% 100%; image-rendering: pixelated; pointer-events: none; animation: sparrow 14s linear infinite; }
+.sidewalk-bird.path-1 { animation-name: sparrow-1; animation-duration: 17s; }
+@keyframes sparrow {
+  0%, 100% { translate: 0 0; scale: 1 1; rotate: 0deg; }
+  6% { translate: 60% -60%; } 9% { translate: 120% 0; }
+  14% { rotate: 25deg; } 17% { rotate: 0deg; } 20% { rotate: 25deg; } 23% { rotate: 0deg; }
+  30% { translate: 120% 0; } 34% { translate: 180% -60%; } 37% { translate: 240% 0; }
+  50% { translate: 240% 0; scale: -1 1; } 54% { translate: 180% -60%; } 57% { translate: 120% 0; }
+  65% { rotate: 25deg; } 68% { rotate: 0deg; }
+  80% { translate: 120% 0; scale: -1 1; } 84% { translate: 60% -60%; } 88% { translate: 0 0; scale: -1 1; }
+  95% { scale: 1 1; }
+}
+@keyframes sparrow-1 {
+  0%, 100% { translate: 0 0; scale: -1 1; rotate: 0deg; }
+  10% { rotate: -25deg; } 13% { rotate: 0deg; }
+  20% { translate: -60% -60%; } 23% { translate: -120% 0; }
+  40% { translate: -120% 0; scale: 1 1; } 44% { translate: -60% -60%; } 47% { translate: 0 0; }
+  60% { rotate: 25deg; } 63% { rotate: 0deg; } 66% { rotate: 25deg; } 69% { rotate: 0deg; }
+  85% { scale: -1 1; }
+}
+
 /* Chimney smoke (art pass): soft puffs that rise, drift right with the wind and fade */
 .chimney-smoke { z-index: 6; border-radius: 50%; background: rgba(236, 236, 242, 0.75); opacity: 0;
   animation: chimney-smoke 6.4s ease-out infinite; }
@@ -3175,7 +3197,7 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 
 /* "Reduce motion" (the phone's setting): everything stands still */
 @media (prefers-reduced-motion: reduce) {
-  .cozy-fx.steam, .cozy-fx.fishbubble, .dust, .butterfly-path, .firefly, .sky-cloud, .chimney-smoke, .falling-leaf { display: none; }
+  .cozy-fx.steam, .cozy-fx.fishbubble, .dust, .butterfly-path, .firefly, .sky-cloud, .chimney-smoke, .falling-leaf, .sidewalk-bird { display: none; }
   .object.cozy-leaves, .object.cozy-rocking, .object.cozy-settle, .character.cozy-rocking .sprite, .character.readInBed .sprite { animation: none; }
   .object.cozy-sway, .object.cozy-twinkle, .window-clouds, .cozy-fx.flame, .cozy-fx.fire, .light-glow.fire, .sunbeam { animation: none; }
 }

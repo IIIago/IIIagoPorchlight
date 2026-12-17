@@ -826,11 +826,187 @@ const PIXEL_ICONS = {
 
 // The icon as a picture (data URL), drawn once and remembered.
 function iconPicture(name) {
+  // Art pass 2: icons with a 32 × 32 drawing (more detail) are doubled once, the 16 × 16 ones
+  // twice, with Scale2x (pixel-art.js): 64 × 64 either way, smooth edges, still pixel art.
+  if (PIXEL_ICONS_32[name]) {
+    return cachedPicture("icon32|" + name, 32, 32, (p) => { PIXEL_ICONS_32[name](p); p.outline(); }, 1);
+  }
   return cachedPicture("icon|" + name, 16, 16, (p) => {
     PIXEL_ICONS[name](p);
     p.outline();
-  });
+  }, 2);
 }
+
+// ---------------------------------------------------------
+// BIGGER ICONS (art pass 2): the bottom bar's buttons, drawn on 32 × 32 with light and shadow.
+// The 16 × 16 versions in PIXEL_ICONS stay as a fallback (same names).
+// ---------------------------------------------------------
+const PIXEL_ICONS_32 = {
+  // ---- The phone's apps (art pass 2) ----
+  // My Home: a cottage with a big heart on its front
+  myhome(p) {
+    for (let y = 3; y < 15; y++) { const h = 2 + Math.round((y - 3) * 1.15); p.rect(16 - h, y, h * 2, 1, (y - 3) % 3 === 2 ? "#a83226" : "#d1483a"); p.rect(16 - h, y, 2, 1, "#e8695a"); }
+    p.rect(2, 15, 28, 2, "#7d2219");
+    p.rect(5, 17, 22, 13, "#fbefd8"); p.rect(5, 17, 22, 2, "#e3d3b5"); p.rect(24, 19, 3, 11, "#eadbc0");
+    p.rect(11, 20, 4, 3, "#e63946"); p.rect(17, 20, 4, 3, "#e63946"); p.rect(10, 21, 12, 3, "#e63946");   // the heart
+    p.rect(11, 24, 10, 1, "#e63946"); p.rect(12, 25, 8, 1, "#c92a37"); p.rect(14, 26, 4, 1, "#c92a37"); p.rect(15, 27, 2, 1, "#a8202c");
+    p.px(12, 21, "#ff8a94"); p.px(13, 21, "#ffb3ba");
+  },
+  // Quests: a cork board with pinned notes
+  quests(p) {
+    p.rect(2, 4, 28, 24, "#8a5a33"); p.rect(2, 4, 28, 2, "#a8723f"); p.rect(2, 26, 28, 2, "#6b4426");
+    p.rect(5, 7, 22, 18, "#c99a62");
+    for (let i = 0; i < 30; i++) p.px(5 + Math.floor(hash(i * 1.3) * 22), 7 + Math.floor(hash(i * 2.7) * 18), "#b5874f");
+    p.rect(7, 9, 8, 7, "#fff8e1"); p.rect(8, 11, 6, 1, "#c9b38a"); p.rect(8, 13, 5, 1, "#c9b38a"); p.px(11, 9, "#e63946");
+    p.rect(17, 10, 8, 6, "#ffe08a"); p.rect(18, 12, 6, 1, "#d4a63a"); p.px(21, 10, "#2a9d8f");
+    p.rect(10, 18, 10, 6, "#cdeaf7"); p.rect(11, 20, 8, 1, "#8fb8cc"); p.px(15, 18, "#f4a261");
+    p.rect(6, 28, 3, 3, "#6b4426"); p.rect(23, 28, 3, 3, "#6b4426");
+  },
+  // Notifications: a golden bell with a shine and a clapper
+  notifications(p) {
+    p.rect(15, 2, 2, 3, "#b8860b");
+    for (let y = 5; y < 23; y++) { const h = 4 + Math.round(Math.sqrt(y - 5) * 2.5); p.rect(16 - h, y, h * 2, 1, "#f2c037"); p.rect(16 + h - 3, y, 3, 1, "#c9961a"); }
+    p.rect(4, 23, 24, 3, "#d9a520"); p.rect(4, 23, 24, 1, "#ffe07a");
+    p.rect(11, 7, 2, 12, "#fff0a8"); p.px(13, 7, "#fffbe0");
+    p.ellipse(16, 28, 3, 2, "#a87010");
+  },
+  // Craft: a hammer with a wooden handle and a steel head
+  craft(p) {
+    for (let i = 0; i < 18; i++) { p.rect(8 + i, 26 - i, 3, 3, i % 3 ? "#b07a45" : "#a06a3a"); p.px(8 + i, 26 - i, "#d4a06a"); }
+    p.rect(17, 3, 12, 8, "#9aa3ad"); p.rect(17, 3, 12, 2, "#dfe5ea"); p.rect(17, 9, 12, 2, "#6d747b");
+    p.rect(13, 5, 4, 4, "#868f99"); p.rect(28, 4, 2, 6, "#6d747b");
+  },
+  // Market: a stall with a striped awning and crates of produce
+  market(p) {
+    for (let x = 2; x < 30; x += 4) { p.rect(x, 4, 4, 8, (x / 4) % 2 ? "#ffffff" : "#e63946"); p.ellipse(x + 2, 12, 2, 2, (x / 4) % 2 ? "#ffffff" : "#e63946"); }
+    p.rect(2, 4, 28, 1, "#9b1d26");
+    p.rect(4, 14, 2, 14, "#8a5a33"); p.rect(26, 14, 2, 14, "#8a5a33");
+    p.rect(4, 19, 24, 10, "#b07a45"); p.rect(4, 19, 24, 2, "#d4a06a"); p.rect(4, 24, 24, 1, "#8a5a33");
+    for (const [x, c] of [[7, "#e63946"], [11, "#f4a261"], [15, "#6aa84f"], [19, "#ffd166"], [23, "#e63946"]]) { p.ellipse(x, 18, 2, 2, c); p.px(x - 1, 17, "#ffffff"); }
+  },
+  // Pets: a big paw print
+  pets(p) {
+    p.ellipse(16, 21, 8, 7, "#b5523b"); p.ellipse(14, 19, 4, 3, "#d4735a");
+    for (const [x, y] of [[7, 11], [13, 7], [19, 7], [25, 11]]) { p.ellipse(x, y, 3, 4, "#b5523b"); p.px(x - 1, y - 2, "#e8917a"); }
+  },
+  // Friends: two smiling people side by side
+  friends(p) {
+    const person = (x, skin, hair, shirt) => {
+      p.ellipse(x, 10, 5, 5, skin); p.rect(x - 5, 4, 10, 4, hair); p.rect(x - 5, 5, 2, 5, hair);
+      p.px(x - 2, 10, "#2d2238"); p.px(x + 2, 10, "#2d2238"); p.rect(x - 1, 13, 3, 1, "#b5523b");
+      p.ellipse(x, 25, 7, 7, shirt); p.rect(x - 7, 25, 14, 6, shirt); p.rect(x - 7, 25, 3, 6, shade(shirt, 0.2));
+    };
+    person(22, "#c98b5f", "#4a3428", "#e76f51");
+    person(10, "#f2c9a0", "#8a5a33", "#3d7dd1");
+  },
+  // Porch (Vizinhança): a warm lantern on a hook, glowing
+  porch(p) {
+    p.ellipse(16, 18, 13, 12, "#fff2c2"); p.ellipse(16, 18, 10, 9, "#ffe9a8");
+    p.rect(15, 1, 2, 4, "#4a3527"); p.rect(10, 5, 12, 3, "#4a3527"); p.rect(12, 4, 8, 1, "#6b4f3a");
+    p.rect(10, 8, 12, 15, "#4a3527"); p.rect(12, 10, 8, 11, "#ffc93c"); p.rect(13, 11, 2, 9, "#fff4c2");
+    p.ellipse(16, 17, 2, 3, "#ff9f1c"); p.px(16, 15, "#fff4c2");
+    p.rect(8, 23, 16, 3, "#4a3527"); p.rect(8, 23, 16, 1, "#6b4f3a");
+  },
+  // Messages: an envelope with a red heart seal
+  messages(p) {
+    p.rect(3, 8, 26, 18, "#fbf3e2"); p.rect(3, 24, 26, 2, "#e3d3b5");
+    for (let i = 0; i < 13; i++) { p.px(3 + i, 8 + Math.round(i * 0.75), "#c9b38a"); p.px(28 - i, 8 + Math.round(i * 0.75), "#c9b38a"); }
+    for (let i = 0; i < 10; i++) { p.px(3 + i, 25 - Math.round(i * 0.6), "#e3d3b5"); p.px(28 - i, 25 - Math.round(i * 0.6), "#e3d3b5"); }
+    p.ellipse(16, 18, 3, 3, "#e63946"); p.px(15, 17, "#ff8a94");
+  },
+  // Street: a round tree and a park bench
+  street(p) {
+    p.rect(11, 16, 4, 12, "#7a4b2a"); p.rect(11, 16, 1, 12, "#a06a3a");
+    p.ellipse(13, 11, 10, 9, "#3f7d36"); p.ellipse(11, 9, 7, 6, "#5e9444"); p.ellipse(9, 7, 3, 2, "#84bc62");
+    p.rect(17, 21, 13, 2, "#b07a45"); p.rect(17, 24, 13, 2, "#a06a3a"); p.rect(18, 26, 2, 3, "#5a3820"); p.rect(27, 26, 2, 3, "#5a3820");
+    p.rect(2, 29, 28, 2, "#7cb35b");
+  },
+  // Ranking: a golden trophy with handles and a star
+  ranking(p) {
+    p.rect(9, 4, 14, 12, "#f2c037"); p.ellipse(16, 15, 7, 5, "#f2c037"); p.rect(9, 4, 14, 2, "#ffe07a");
+    p.rect(20, 5, 3, 11, "#c9961a");
+    p.rect(4, 6, 5, 2, "#d9a520"); p.rect(4, 6, 2, 7, "#d9a520"); p.rect(4, 12, 5, 2, "#d9a520");
+    p.rect(23, 6, 5, 2, "#c9961a"); p.rect(26, 6, 2, 7, "#c9961a"); p.rect(23, 12, 5, 2, "#c9961a");
+    p.rect(14, 20, 4, 4, "#c9961a"); p.rect(10, 24, 12, 3, "#8a5a33"); p.rect(8, 27, 16, 3, "#6b4426");
+    p.px(16, 8, "#ffffff"); p.rect(15, 9, 3, 1, "#fff3b8"); p.px(16, 10, "#fff3b8");
+  },
+  // Collection: an open album with photos and a gold star
+  collection(p) {
+    p.rect(2, 6, 28, 21, "#8a5a33"); p.rect(4, 7, 12, 19, "#fbf3e2"); p.rect(16, 7, 12, 19, "#f3e6cc"); p.rect(15, 6, 2, 21, "#6b4426");
+    p.rect(6, 9, 8, 6, "#7ec8e3"); p.rect(6, 13, 8, 2, "#6aa84f"); p.rect(6, 17, 8, 6, "#f4a261"); p.ellipse(10, 20, 2, 2, "#ffd166");
+    p.rect(18, 9, 8, 6, "#cdb4db"); p.ellipse(22, 20, 4, 4, "#f2c037"); p.px(21, 18, "#fff3b8");
+  },
+  // Me (profile): a smiling person, head and shoulders
+  profile(p) {
+    p.ellipse(16, 27, 11, 7, "#3d7dd1"); p.rect(5, 27, 22, 5, "#3d7dd1"); p.rect(5, 27, 4, 5, "#5f9be0");
+    p.ellipse(16, 12, 7, 8, "#f2c9a0"); p.ellipse(14, 9, 3, 3, "#ffe0c2");
+    p.rect(9, 3, 14, 5, "#8a5a33"); p.rect(9, 3, 3, 9, "#8a5a33"); p.rect(20, 3, 3, 7, "#8a5a33");
+    p.rect(12, 12, 2, 3, "#2d2238"); p.rect(18, 12, 2, 3, "#2d2238"); p.px(12, 12, "#ffffff"); p.px(18, 12, "#ffffff");
+    p.rect(14, 17, 4, 1, "#b5523b"); p.px(13, 16, "#b5523b"); p.px(18, 16, "#b5523b");
+  },
+
+  // A yellow pencil lying from bottom-left to top-right: graphite tip, wood, 3-tone body,
+  // a silver band and a pink eraser
+  pencil(p) {
+    const band = (t, colors) => {                     // one slice across the pencil, at step t
+      const cx = 5 + t, cy = 26 - t;
+      colors.forEach((color, i) => { const k = i - 3; p.rect(cx + k, cy + k, 2, 1, color); });
+    };
+    for (let t = 0; t <= 22; t++) {
+      if (t < 2) band(t, [null, null, "#3d3d3d", "#3d3d3d", null, null].map((c) => c || "rgba(0,0,0,0)"));
+      else if (t < 6) { const w = t - 1; band(t, ["", "", "", "", "", ""].map((_, i) => Math.abs(i - 2.5) <= w ? (i < 3 ? "#f2d0a4" : "#d9a874") : "rgba(0,0,0,0)")); }
+      else if (t < 17) band(t, ["#fff1a8", "#ffd84d", "#ffd84d", "#f2b632", "#d9962a", "#b9781f"]);
+      else if (t < 19) band(t, ["#ffffff", "#d7dde3", "#c3ccd4", "#aab4be", "#8e99a4", "#727d88"]);
+      else band(t, ["#ffd0e2", "#ff9ec4", "#ff9ec4", "#f27aa8", "#dc5e8e", "#c24b78"]);
+    }
+    p.px(4, 27, "#2b2b2b");
+  },
+  // A cozy little house: a red shingled roof, a chimney with a puff, a door, a warm window
+  house(p) {
+    p.rect(21, 4, 4, 8, "#a65a3c"); p.rect(21, 4, 1, 8, "#c57a5a"); p.rect(20, 3, 6, 2, "#7d4029");   // chimney
+    p.ellipse(25, 1, 2, 1, "#dfe3ea");
+    for (let y = 6; y < 17; y++) {                     // roof
+      const half = 3 + Math.round((y - 6) * 1.2);
+      p.rect(16 - half, y, half * 2, 1, (y - 6) % 3 === 2 ? "#a83226" : "#d1483a");
+      p.rect(16 - half, y, 2, 1, "#e8695a");
+    }
+    p.rect(2, 17, 28, 2, "#7d2219");
+    p.rect(5, 19, 22, 11, "#f4e1c1"); p.rect(5, 19, 22, 2, "#d9c3a0");   // walls, shadow under the roof
+    p.rect(24, 21, 3, 9, "#e3cda8");
+    p.rect(13, 21, 7, 9, "#8b5a2b"); p.rect(13, 21, 2, 9, "#a8723f"); p.px(18, 25, "#f2c94c");   // door
+    p.rect(7, 22, 5, 4, "#ffd36b"); p.rect(7, 22, 5, 1, "#fff0b5"); p.rect(9, 22, 1, 4, "#f4e1c1");   // warm window
+    p.rect(21, 22, 4, 4, "#7ec8e3"); p.rect(21, 22, 4, 1, "#bfe6f5");
+    p.rect(3, 30, 26, 1, "#6aa84f"); p.ellipse(5, 29, 3, 2, "#5e9444"); p.ellipse(27, 29, 3, 2, "#5e9444");
+  },
+  // A bed seen from the side: a round headboard, a white pillow, a blue blanket with a fold
+  bed(p) {
+    p.rect(2, 9, 5, 19, "#8b5a2b"); p.ellipse(4, 9, 3, 3, "#8b5a2b"); p.rect(2, 9, 2, 19, "#a8723f");   // headboard
+    p.rect(26, 17, 4, 11, "#8b5a2b"); p.rect(26, 17, 2, 11, "#a8723f");   // footboard
+    p.rect(7, 19, 19, 5, "#f4f1ea");                                      // mattress
+    p.ellipse(11, 17, 5, 3, "#ffffff"); p.rect(7, 19, 9, 1, "#d9d4c8");  // pillow
+    p.rect(14, 16, 12, 8, "#5fa8d3"); p.rect(14, 16, 12, 2, "#8cc6e6");  // blanket
+    p.rect(14, 18, 12, 1, "#3f86b3"); p.rect(14, 23, 12, 1, "#3f86b3");
+    p.rect(7, 24, 19, 3, "#6d4320"); p.rect(7, 24, 19, 1, "#8b5a2b");    // frame
+    p.rect(3, 28, 3, 2, "#5a3820"); p.rect(27, 28, 3, 2, "#5a3820");      // legs
+  },
+  // A folded paper map in three panels: green land, a blue river, a dotted path, a red pin
+  map(p) {
+    const panels = [[2, 6, "#cfe7a8"], [12, 3, "#b7d98c"], [22, 6, "#cfe7a8"]];
+    panels.forEach(([x, y, color], i) => {
+      p.rect(x, y, 10, 22, color);
+      p.rect(x, y, 10, 1, i === 1 ? "#d9edbd" : "#e2f2c6");
+      p.rect(i === 1 ? x + 9 : x, y, 1, 22, "rgba(60, 80, 30, 0.25)");   // the folds
+    });
+    for (let x = 2; x < 32; x++) {                     // a river winding across
+      const y = 18 + Math.round(Math.sin(x / 4) * 2) + (x >= 12 && x < 22 ? -3 : 0);
+      p.rect(x, y, 1, 2, "#5fa8d3"); p.px(x, y, "#8cc6e6");
+    }
+    for (const [x, y] of [[5, 12], [8, 10], [11, 9], [15, 9], [18, 11]]) p.px(x, y, "#a0522d");   // a dotted path
+    p.ellipse(7, 23, 2, 1, "#7cb35b"); p.ellipse(27, 12, 2, 2, "#7cb35b");   // little trees
+    p.ellipse(22, 9, 4, 4, "#e63946"); p.ellipse(21, 8, 1, 1, "#ff8a94");   // the pin
+    p.rect(22, 12, 1, 4, "#9b1d26"); p.px(23, 16, "rgba(0,0,0,0.3)");
+  },
+};
 
 // The icon as HTML, ready to put in a page: <img class="px-icon" ...>
 // Unknown names fall back to nothing (so a typo never breaks a screen).

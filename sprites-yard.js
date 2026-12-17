@@ -276,15 +276,7 @@ function drawYardPicture(house, weather = "sunny", damage = null, seasonId = "su
     }
 
     // ---------- SIDEWALK AND STREET ----------
-    p.rect(0, 320, 640, 32, "#d2d2d2");
-    p.rect(0, 320, 640, 2, "#a6a6a6");
-    for (let x = 0; x < 640; x += 40) { p.rect(x, 322, 1, 30, "#b5b5b5"); p.rect(x + 1, 322, 1, 30, "#e2e2e2"); }
-    for (let i = 0; i < 80; i++) p.px(Math.floor(hash(i + 0.5) * 640), 324 + Math.floor(hash(i + 9) * 26), "#bdbdbd");
-    p.rect(0, 352, 640, 2, "#bababa");                          // curb
-    p.rect(0, 354, 640, 4, "#9a9a9a");
-    p.rect(0, 358, 640, 42, "#4a4a50");
-    for (let i = 0; i < 120; i++) p.px(Math.floor(hash(i * 1.3) * 640), 360 + Math.floor(hash(i * 2.9) * 40), "#55555c");
-    for (let x = 12; x < 640; x += 56) p.rect(x, 378, 28, 3, "#e8e8e8");   // lane marks
+    drawSidewalkAndStreet(p, season);
 
     // ---------- BUS STOP sign (click it to go out into the city) ----------
     p.rect(594, 276, 6, 72, "#6b6b6b");
@@ -308,6 +300,53 @@ function drawYardPicture(house, weather = "sunny", damage = null, seasonId = "su
     if (damage === "flood") drawFloodDamage(p);
     if (damage) drawYardDamageExtra(p, house, damage);   // house-look.js: wings, dormer, tower
   });
+}
+
+// THE SIDEWALK AND THE STREET (y 320-400). ART PASS 2: they looked flat and "too still".
+//   - sidewalk slabs, each a slightly different warm grey, with soft joints, a few cracks,
+//     grass growing in some joints, the lawn's edge spilling over it, a granite curb
+//   - asphalt in two tones of grain, a darker patch, worn lane marks with chips, a drain,
+//     faint tire tracks
+function drawSidewalkAndStreet(p, season) {
+  const slab = "#d3cfc6";
+  p.rect(0, 320, 640, 32, shade(slab, -0.2));                          // the joints
+  for (let x = 0, k = 0; x < 640; x += 40, k++) {
+    for (const [y, h] of [[321, 15], [337, 14]]) {
+      const tone = shade(slab, (hash(k * 3.1 + y) - 0.5) * 0.08);
+      p.rect(x + 1, y, 38, h, tone);
+      p.rect(x + 1, y, 38, 1, shade(tone, 0.1));
+      p.rect(x + 1, y + h - 1, 38, 1, shade(tone, -0.07));
+      for (let i = 0; i < 14; i++) p.px(x + 2 + Math.floor(hash(i * 1.3 + k * 7 + y) * 36), y + 1 + Math.floor(hash(i * 2.7 + k + y) * (h - 2)), shade(tone, (hash(i + k) - 0.5) * 0.16));
+      if (hash(k * 5.3 + y) > 0.85) {                                  // a crack
+        let cx = x + 8 + Math.floor(hash(k + y) * 24);
+        for (let cy = y + 1; cy < y + h - 1; cy++) { p.px(cx, cy, shade(tone, -0.25)); if (hash(cy * 1.7 + cx) > 0.55) cx += hash(cy + k) > 0.5 ? 1 : -1; }
+      }
+    }
+    if (!season.snow && hash(k * 2.9) > 0.55) {                         // grass in a joint
+      const gx = x + (hash(k) > 0.5 ? 0 : 20);
+      for (let i = 0; i < 3; i++) p.px(gx + i - 1, 335 - (i === 1 ? 1 : 0), season.tufts[0]);
+    }
+  }
+  for (let x = 0; x < 640; x += 3) {                                    // the lawn's edge spills over a little
+    const d = Math.floor(hash(x * 0.7) * 3);
+    if (d) p.rect(x, 320, 3, d, season.snow ? "#e9eff4" : season.lawn);
+    if (!season.snow && hash(x * 1.3) > 0.8) p.px(x + 1, 320 + d, season.tufts[0]);
+  }
+  p.rect(0, 352, 640, 2, "#c4c0b8");                                    // the granite curb
+  p.rect(0, 354, 640, 4, "#9d9890");
+  for (let x = 0; x < 640; x += 64) p.rect(x, 352, 1, 6, "#85807a");
+  p.rect(0, 358, 640, 1, "rgba(20, 20, 30, 0.35)");                     // the curb's shadow on the road
+  // The asphalt
+  p.rect(0, 359, 640, 41, "#4b4b52");
+  for (let i = 0; i < 520; i++) p.px(Math.floor(hash(i * 1.3) * 640), 359 + Math.floor(hash(i * 2.9) * 41), hash(i * 5.1) > 0.5 ? "#56565e" : "#43434a");
+  p.rect(150, 364, 70, 12, "#47474e"); p.rect(150, 364, 70, 1, "#3f3f46");   // a patched spot
+  for (const ty of [368, 391]) for (let x = 0; x < 640; x += 2) if (hash(x * 0.37 + ty) > 0.35) p.px(x, ty, "#46464d");   // tire tracks
+  for (let x = 12; x < 640; x += 56) {                                  // worn lane marks
+    for (let i = 0; i < 28; i++) for (let j = 0; j < 3; j++) {
+      if (hash(x * 3 + i * 7 + j) > 0.12) p.px(x + i, 378 + j, j === 0 ? "#f2f0e8" : "#dedbd2");
+    }
+  }
+  p.rect(452, 359, 20, 4, "#2f2f35"); for (let x = 454; x < 470; x += 3) p.rect(x, 360, 1, 2, "#5c5c64");   // a drain at the curb
 }
 
 // Winter: a white cap of snow on the roof and the chimney
@@ -679,23 +718,36 @@ Object.assign(FURNITURE_SPRITES, {
 
   doghouse: {
     w: 48, h: 48,
+    // ART PASS 2: wooden planks with grain, a shingled roof with a ridge, an arched doorway
+    // with trim, the dog peeking out (with a shine in its eyes), a bone sign and a water bowl.
     draw(p, c) {
       p.rect(4, 18, 40, 28, c.walls);
-      for (let y = 22; y < 46; y += 5) p.rect(4, y, 40, 1, shade(c.walls, -0.15));   // planks
-      for (let y = 2; y < 20; y++) {                          // pointy roof
+      for (let y = 22; y < 46; y += 5) { p.rect(4, y, 40, 1, shade(c.walls, -0.18)); p.rect(4, y + 1, 40, 1, shade(c.walls, 0.08)); }   // planks
+      for (let i = 0; i < 12; i++) p.rect(6 + Math.floor(hash(i * 2.1) * 32), 19 + Math.floor(hash(i * 3.7) * 26), 4, 1, shade(c.walls, -0.08));   // grain
+      p.rect(40, 18, 4, 28, shade(c.walls, -0.15));                    // shade side
+      for (let y = 2; y < 20; y++) {                                    // roof with shingle rows
         const half = Math.round(((y - 2) / 18) * 24) + 2;
-        p.rect(24 - half, y, half * 2, 1, (y % 4 === 3) ? shade(c.roof, -0.2) : c.roof);
+        const row = Math.floor((y - 2) / 4);
+        p.rect(24 - half, y, half * 2, 1, (y - 2) % 4 === 3 ? shade(c.roof, -0.28) : shade(c.roof, (row % 2) * 0.06));
+        p.rect(24 - half, y, 2, 1, shade(c.roof, 0.2));
       }
-      p.ellipse(24, 34, 9, 12, "#2b1d14");                    // the doorway (round top)
+      p.rect(22, 0, 4, 3, shade(c.roof, -0.3));                         // ridge cap
+      p.rect(0, 19, 48, 2, shade(c.roof, -0.4));                        // eave
+      p.rect(4, 21, 40, 2, "rgba(30, 15, 10, 0.2)");
+      p.ellipse(24, 33, 11, 13, shade(c.walls, 0.25));                  // door trim
+      p.rect(13, 33, 22, 13, shade(c.walls, 0.25));
+      p.ellipse(24, 34, 9, 12, "#2b1d14");                              // doorway
       p.rect(15, 34, 18, 12, "#2b1d14");
-      p.rect(19, 34, 10, 8, "#c58b4e");                       // the dog, peeking out
-      p.rect(17, 33, 3, 6, "#8a5d36");                        // ears
-      p.rect(28, 33, 3, 6, "#8a5d36");
-      p.px(21, 36, OUTLINE); p.px(26, 36, OUTLINE);
-      p.rect(23, 38, 2, 2, OUTLINE);                          // nose
-      p.rect(14, 4, 20, 3, "#f4f1ea");                        // name sign
+      p.rect(19, 35, 10, 9, "#c58b4e"); p.rect(20, 35, 8, 2, "#d9a066"); // the dog
+      p.rect(17, 34, 3, 6, "#8a5d36"); p.rect(28, 34, 3, 6, "#8a5d36"); // ears
+      p.rect(21, 37, 2, 2, OUTLINE); p.rect(26, 37, 2, 2, OUTLINE);
+      p.px(21, 37, "#ffffff"); p.px(26, 37, "#ffffff");                 // eye shine
+      p.rect(23, 40, 3, 2, OUTLINE); p.px(24, 42, "#e76f51");           // nose, tongue
+      p.rect(16, 5, 16, 4, "#f4f1ea"); p.rect(14, 6, 2, 2, "#f4f1ea"); p.rect(32, 6, 2, 2, "#f4f1ea");   // a bone sign
+      p.rect(18, 6, 12, 1, "#c9c2b6");
+      p.ellipse(40, 44, 5, 2, "#3d7dd1"); p.ellipse(40, 43, 4, 1, "#7ec8e3");   // a water bowl
       p.outline();
-      p.ellipse(24, 46, 20, 2, "rgba(0,0,0,0.2)");
+      p.ellipse(24, 46, 22, 2, "rgba(0,0,0,0.2)");
     },
   },
 

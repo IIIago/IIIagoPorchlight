@@ -47,7 +47,7 @@ function shade(hex, amount) {
 //   p.grid(rows, colors, x, y)   a picture from text (see below)
 //   p.outline()                  a soft outline around everything drawn
 // Returns the picture as an image address (a "data URL").
-function makePicture(w, h, draw) {
+function makePicture(w, h, draw, smooth = 0) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
@@ -117,15 +117,56 @@ function makePicture(w, h, draw) {
   };
 
   draw(p);
-  return canvas.toDataURL();
+  if (!smooth) return canvas.toDataURL();
+  // SHARPER PIXELS (art pass 2, 2026-12-18): the picture is doubled with "Scale2x", a classic
+  // pixel-art upscaler: each pixel becomes 4, and where two same-color pixels touch only at a
+  // corner, the step is filled in. Stairs become smooth lines, round things get round, but it
+  // still looks like pixel art. smooth = how many times (1: 2x, 2: 4x). Then "after" can
+  // draw fine details at the new size (the eyes: sprites-character.js).
+  let image = ctx.getImageData(0, 0, w, h);
+  let size = [w, h];
+  for (let i = 0; i < smooth; i++) { image = scale2x(image, size[0], size[1]); size = [size[0] * 2, size[1] * 2]; }
+  const big = document.createElement("canvas");
+  big.width = size[0];
+  big.height = size[1];
+  const bctx = big.getContext("2d");
+  bctx.putImageData(image, 0, 0);
+  if (typeof draw.after === "function") {
+    const fine = { px: (x, y, color) => { bctx.fillStyle = color; bctx.fillRect(x, y, 1, 1); },
+                   rect: (x, y, rw, rh, color) => { bctx.fillStyle = color; bctx.fillRect(x, y, rw, rh); } };
+    draw.after(fine, 2 ** smooth);
+  }
+  return big.toDataURL();
+}
+
+// Scale2x (also called EPX): returns a picture twice as big. For each pixel P with neighbors
+// A (above), B (right), C (left), D (below), its 4 new pixels copy a neighbor when two
+// neighbors around that corner are the same color (and the other two are not).
+function scale2x(image, w, h) {
+  const src = new Uint32Array(image.data.buffer.slice(0));
+  const out = new Uint32Array(w * h * 4);
+  const at = (x, y) => src[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const P = at(x, y), A = at(x, y - 1), B = at(x + 1, y), C = at(x - 1, y), D = at(x, y + 1);
+      let e0 = P, e1 = P, e2 = P, e3 = P;
+      if (C === A && C !== D && A !== B) e0 = A;
+      if (A === B && A !== C && B !== D) e1 = B;
+      if (D === C && D !== B && C !== A) e2 = C;
+      if (B === D && B !== A && D !== C) e3 = D;
+      const o = y * 2 * w * 2 + x * 2;
+      out[o] = e0; out[o + 1] = e1; out[o + w * 2] = e2; out[o + w * 2 + 1] = e3;
+    }
+  }
+  return new ImageData(new Uint8ClampedArray(out.buffer), w * 2, h * 2);
 }
 
 // Drawing the same picture again and again is slow, so we remember
 // every picture by a "key" (its name + colors) and reuse it.
 const pictureCache = {};
 
-function cachedPicture(key, w, h, draw) {
-  if (!pictureCache[key]) pictureCache[key] = makePicture(w, h, draw);
+function cachedPicture(key, w, h, draw, smooth = 0) {
+  if (!pictureCache[key]) pictureCache[key] = makePicture(w, h, draw, smooth);
   return pictureCache[key];
 }
 

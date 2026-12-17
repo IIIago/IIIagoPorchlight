@@ -474,15 +474,29 @@ Object.assign(FURNITURE_SPRITES, {
 
   drumKit: {
     w: 72, h: 60,
+    // ART PASS 2: shiny shells with metal hoops and lugs, cymbals with a gold sheen, a hi-hat,
+    // chrome stands, a bass drum with a round logo and a pedal.
     draw(p, c, variant) {
-      p.rect(4, 2, 1, 30, "#9a9a9a"); p.ellipse(8, 2, 9, 2, "#e9c46a");   // a cymbal
-      p.ellipse(36, 38, 20, 20, c.drum);                                    // the big bass drum
-      p.ellipse(36, 38, 16, 16, "#f4f1ea");
-      p.ellipse(36, 38, 6, 6, c.drum);
-      p.ellipse(16, 30, 10, 4, "#f4f1ea"); p.rect(6, 30, 20, 8, c.drum);    // snare
-      p.ellipse(58, 26, 10, 4, "#f4f1ea"); p.rect(48, 26, 20, 10, c.drum);  // tom
-      for (const x of [14, 60]) p.rect(x, 38, 2, 22, "#9a9a9a");             // stands
-      if (variant === "on") for (const [x, y] of [[26, 4], [44, 0]]) p.rect(x, y, 3, 4, "#2b2d42");   // music notes
+      const chrome = "#b8c0c8", chromeDark = "#7d858e";
+      const cymbal = (x, y, r) => { p.ellipse(x, y, r, 2, "#c9a227"); p.rect(x - r + 2, y - 1, r * 2 - 4, 1, "#f0d878"); p.px(x, y - 1, "#fff3b8"); };
+      p.rect(5, 4, 1, 30, chromeDark); p.rect(6, 4, 1, 30, chrome); cymbal(8, 4, 9);   // crash
+      p.rect(66, 10, 1, 26, chromeDark); cymbal(64, 10, 7); cymbal(64, 13, 7);        // hi-hat
+      // the bass drum: shell, white head, hoop, logo
+      p.ellipse(36, 38, 20, 20, shade(c.drum, -0.25));
+      p.ellipse(36, 38, 18, 18, "#f4f1ea");
+      p.ellipse(34, 35, 14, 13, "#ffffff");
+      p.ellipse(36, 38, 7, 7, c.drum); p.ellipse(35, 37, 3, 3, shade(c.drum, 0.35));
+      for (let a = 0; a < 8; a++) p.rect(36 + Math.round(Math.cos(a * Math.PI / 4) * 19) - 1, 38 + Math.round(Math.sin(a * Math.PI / 4) * 19) - 1, 2, 2, chrome);   // lugs
+      // snare and tom: shells with a shine, white heads, hoops
+      for (const [x, y, w, h] of [[6, 30, 20, 8], [48, 26, 20, 10]]) {
+        p.rect(x, y, w, h, c.drum); p.rect(x, y, w, 2, shade(c.drum, 0.3)); p.rect(x + w - 3, y, 3, h, shade(c.drum, -0.25));
+        p.rect(x + 3, y + 2, 2, h - 3, shade(c.drum, 0.4));
+        p.ellipse(x + w / 2, y, w / 2, 3, "#f4f1ea"); p.rect(x + 2, y - 1, w - 4, 1, "#ffffff");
+        p.rect(x, y + h - 1, w, 1, chrome); p.rect(x, y, w, 1, chrome);
+      }
+      for (const x of [14, 60]) { p.rect(x, 38, 2, 22, chrome); p.rect(x, 38, 1, 22, "#e6ebf0"); p.rect(x - 3, 58, 8, 2, chromeDark); }   // stands
+      p.rect(30, 56, 10, 3, chromeDark); p.rect(32, 52, 3, 5, chrome);      // the pedal
+      if (variant === "on") for (const [x, y] of [[26, 4], [44, 0]]) { p.rect(x, y, 3, 4, "#2b2d42"); p.rect(x + 2, y - 4, 1, 4, "#2b2d42"); }   // music notes
       p.outline();
     },
   },

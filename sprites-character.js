@@ -863,7 +863,7 @@ function getCharacterPicture(dir, pose, eyesClosed, look = state.character.look,
   const key = ["char", dir, pose, closed, health, ...Object.values(ids),
     skin, look.hair, look.shirt, look.pants].join("|");
 
-  return cachedPicture(key, 32, 48, (p) => {
+  const draw = (p) => {
     // 3 shades of each color: light, normal, dark
     const c = {
       skin: skin, skinLight: shade(skin, 0.2), skinDark: shade(skin, -0.15),
@@ -905,7 +905,34 @@ function getCharacterPicture(dir, pose, eyesClosed, look = state.character.look,
     if (action && action.pose.front) action.pose.front(p, b, action.frame);   // a mug at the mouth, a book in bed
 
     p.outline();   // the soft outline around the whole character
-  });
+  };
+  // SHARPER PIXELS (art pass 2): the character is doubled with Scale2x (pixel-art.js), then the
+  // eyes get finer details at the new size, so blinking and looks read clearly.
+  draw.after = (f) => drawFineEyes(f, dir, closed, ids, skin);
+  return cachedPicture(key, 32, 48, draw, 1);
+}
+
+// The eyes at double size (f paints on the doubled picture). Eyes are at columns 11 and 19,
+// rows 11-13 (doubled: 22-27). Sunglasses cover them: nothing to do.
+const FINE_EYE_STYLES = ["normal", "lashes", "angry", "sad"];   // the round dark eyes
+function drawFineEyes(f, dir, closed, ids, skin) {
+  if (dir === "up" || ids.accessory === "sunglasses") return;
+  const eyes = dir === "side" ? [[19, 1]] : [[11, -1], [19, 1]];
+  for (const [ex, out] of eyes) {
+    const x = ex * 2;
+    if (closed) {
+      // Closed: a soft curved line with a little lash, instead of a flat bar
+      f.rect(x - 1, 25, 6, 3, skin);
+      f.px(x, 26, EYE_COLOR); f.px(x + 1, 27, EYE_COLOR); f.px(x + 2, 27, EYE_COLOR); f.px(x + 3, 26, EYE_COLOR);
+      f.px(out < 0 ? x - 1 : x + 4, 25, EYE_COLOR);
+    } else if (FINE_EYE_STYLES.includes(ids.eyes)) {
+      // Open: a rounded oval, a shine at the top and a soft glint at the bottom
+      f.rect(x, 22, 4, 6, EYE_COLOR);
+      for (const [cx, cy] of [[x, 22], [x + 3, 22], [x, 27], [x + 3, 27]]) f.px(cx, cy, skin);
+      f.rect(x + 1, 23, 1, 2, "#ffffff");
+      f.px(x + 2, 26, "#7d6c9c");
+    }
+  }
 }
 
 // ---------------------------------------------------------
