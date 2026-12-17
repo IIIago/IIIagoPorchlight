@@ -1886,6 +1886,40 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
   home") instead of a red ✖ that looked like "close"; made-up neighbors don't send friend requests
   once you live on a street with real players.
 
+## Art pass 4: detailed maps and city buildings (built 2026-12-18)
+- Why: the owner felt the street and city still looked "like a bad drawing in Paint" next to the
+  cozy house: flat colors, no texture, no light.
+- A shared map kit (sprites-map-kit.js): grass in soft light and dark patches with little blades
+  (never one flat green), leafy trees made of clumps with ground shadows, pines, stone sidewalks
+  with joints, curbs with a lit top and a dark face, grainy asphalt with tire tracks, cracks and
+  a manhole, and tiny drawings for every yard decoration (they were colored blocks).
+- Your street: the kit everywhere, shutters, a lit door window, porch lights, chimney bricks,
+  flagstone paths, mailboxes with a red flag, pointed picket fences. The park strip: wild grass
+  with a few bare patches, junk and a "park soon" sign; each park stage is drawn in detail.
+- The city: every block is now drawn at DOUBLE detail (like the pets). The 16 buildings were
+  redrawn: real bricks, boards and stones, framed windows with glass and sills, striped awnings,
+  plazas, parking lots with cars, lamps, flags, trees and tiny people (a fountain at the City Hall,
+  a fire truck peeking out, a school bus, an ambulance, pets playing at the Adoption Center, a
+  taxi at the hotel, a patio with string lights at the restaurant...). Empty plots, farm fields
+  (with a red barn) and neighborhood blocks got the same detail. Everything follows the season.
+- How it works: a building is drawn on a see-through picture, gets its soft outline, then the
+  lawn is painted UNDER it (p.under in pixel-art.js) with the buildings' shadows.
+- The street's sign moved to the LEFT of the second road (on the right it covered the activity
+  card's minimize arrow). On phones it hides while you're busy: the activity card and its
+  "Help out" button need that space.
+- The walk-in park was redrawn too: the yard's sky (weather, dawn, dusk, night with lit windows
+  and glowing lamps), the backs of the street's houses behind a wooden fence and a flowering
+  hedge, textured grass by season. The empty lot has wild grass, real junk (tires, crates, bags,
+  planks, a stump, an old cart) and a "park soon" sign. Each stage: a notice board for the
+  street's projects, a gravel path with benches and lamps, a sandy playground (slide, spring
+  rider), a pond with a stone rim, lily pads, fish, a duck and a fountain, a fenced dog park
+  (doghouse, jump bar, ball, bowl). The swing, picnic blanket (now with lemonade, an apple and a
+  sandwich) and merry-go-round got wood grain, light and shadows. The finished clock tower moved
+  to the end of the path (it stood on the swing), and the community garden has raised beds with
+  lettuces, tomatoes and sunflowers.
+- Still old style (next candidates): the Adoption Center inside, the 6 trip scenes in the activity
+  card, the street projects on the map (lamps, drains, windbreak trees), the little cars.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -2021,6 +2055,9 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
        eye odds in the shelter, blinking, wagging, breathing, pets saying hi in the park and at home. Done.
    Art pass 3 (2026-12-18): a cozy neighborhood and city, disaster badges, Craft icon, minimize the activity
        card, a clear Stop button, no made-up friend requests on a real street, "Vizinhança" fix. Done.
+   Art pass 4 (2026-12-18): detailed maps (textured grass, trees, roads, tiny decorations) and 16 city buildings
+       redrawn at double detail, the walk-in park redrawn; the street sign no longer covers the activity card.
+       Done (see "Art pass 4").
        Then: send it to ~20 friends.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.

@@ -2477,7 +2477,9 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 /* Points toward the next heart (neighbors.js friendshipRowHtml) */
 .heart-bar { display: inline-block; width: 40px; height: 6px; background: #e8d5b5; border: 1px solid #b08a5a; border-radius: 3px; vertical-align: middle; overflow: hidden; }
 .heart-bar span { display: block; height: 100%; background: #e76f51; }
-#scene-panel.on-map { top: 75.5%; }   /* over the SECOND road: on the first it hid a top-row name on some screens (2026-12-18) */
+/* Your street's map: over the SECOND road (on the first it hid a top-row name on some screens), and on the
+   LEFT, so it never covers the activity card's minimize arrow on the right (art pass 4, 2026-12-18) */
+#scene-panel.on-map { top: 75.5%; right: auto; left: max(2vw, 10px); }
 
 /* App tabs stay at the top of the phone while you scroll (playtest: "the My Home tabs scroll out of view") */
 #phone-screen .app-tabs { position: sticky; top: -2px; z-index: 3; background: #fff8e7; padding-bottom: 2px; }

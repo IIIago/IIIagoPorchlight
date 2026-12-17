@@ -128,7 +128,7 @@ function drawCityExtras(roomEl) {
   for (const cell of [CITY_HALL_CELL, ...CITY_PLOTS]) {
     const type = buildingAt(cell);
     const el = type
-      ? placeCityCell(roomEl, cell, cityBuildingPicture(type), "city-building", RULES.cityBuildings[type].name)
+      ? placeCityCell(roomEl, cell, cityBuildingPicture(type, seasonId), "city-building", RULES.cityBuildings[type].name)
       : placeCityCell(roomEl, cell, emptyPlotPicture(allCells().indexOf(cell) % 4, seasonId), "city-plot", "Empty plot: the mayor can build here");
     if (type) el.dataset.building = type;
     if (type && type === selectedBuilding) el.classList.add("selected");
