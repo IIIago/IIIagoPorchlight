@@ -153,7 +153,7 @@ function drawCityCars(roomEl) {
   for (const c of [1, 3, 5]) {
     const x = CITY_GRID.x0 + c * CITY_GRID.stepX - 10;           // the road left of column c
     const up = c === 3;
-    const car = carElement(cityCarPicture(CAR_COLORS[(c + 2) % CAR_COLORS.length], true));
+    const car = carElement(cityCarPicture(CAR_COLORS[(c + 2) % CAR_COLORS.length], true, up));
     car.className += " scene-extra city-car vertical" + (up ? " up" : "");
     car.style.left = worldX(x);
     car.style.animationDuration = (8 + c * 2) + "s";
