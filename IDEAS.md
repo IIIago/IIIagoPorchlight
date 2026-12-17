@@ -1779,6 +1779,23 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
   whole frame would swing), the rocking chair (an empty chair rocking by itself is spooky, not cozy).
 - "Reduce motion" (the phone's accessibility setting) turns all of it off.
 
+## The park, together (built 2026-12-18)
+- Why: the owner wanted the park to be "a place you can meet and enjoy": things friends do TOGETHER, live,
+  each seeing the other. Code: park-together.js (+ live.js, street.js), server: 17-park-together.sql.
+- Live: when you stand in your street's park, friends there see you walk, sit and play (place "park:<street>").
+  "{name} came to the park 🌳" when a friend arrives.
+- 🪢 A swing for two: tap it, you sit on a free seat; both seats swing to the same clock on every screen.
+- 🎠 A merry-go-round the street builds: 60 wood, 80 metal, 40 parts, 20 cloth in a pot on the server, and each
+  player can give at most HALF of each material, so it always takes at least two friends. Built: tap to sit
+  (4 seats), tap again to push; the spin is sent to everyone, so it turns the same on every screen.
+- 🧺 A picnic blanket (4 spots) to sit together.
+- 🐕 Your first dog or cat (else a bird) comes along, follows you, and plays with friends' pets.
+- 💛 Being in the park with a friend for 20 seconds: a little heart, and once a day +2 Street hearts.
+- Design note: the park's background stages (pond, garden, clock tower...) are still each player's own; the
+  swing, the merry-go-round and the blanket are the same for everyone.
+- Security: the pot and the half rule live on the server, but materials are still in the browser's save, so a
+  cheater could only finish their own street's merry-go-round sooner (nothing to steal from others).
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1904,8 +1921,8 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
    Delete my account + phone pings (2026-12-18). Done (see that section); pings need PUSH-SETUP.md once.
    Cozy pass (2026-12-18): swaying plants, flames, steam, drifting clouds, sunbeams, butterflies, fireflies,
        a snore and a crackling fire. Done (see "Cozy pass").
-   The park (after): a place to meet, live: a swing for two, a merry-go-round the street builds, pets playing,
-       group activities.
+   The park, together (2026-12-18): a swing for two, a merry-go-round the street builds, a picnic, pets playing,
+       all live. Done (see "The park, together").
        Then: send it to ~20 friends.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.

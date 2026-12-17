@@ -11,6 +11,8 @@
 //   - EMOTES: 👋 ❤️ ... (from a fixed list: no free text, nothing to moderate)
 //   - COOK: the messages of the Cook Together game (cook-together.js checks them)
 //   - ROW: "our Four in a Row game changed, ask the server" (four-in-a-row.js)
+//   - PARK: the merry-go-round was pushed / built (park-together.js). In the park, your pet
+//     comes along in your moves, so friends see it play.
 //
 // Friends from ANOTHER street meet you too (2026-12-16): every house has its own
 // channel ("home:<owner id>", supabase/11-visits-accounts.sql). You're in the channel
@@ -22,6 +24,7 @@
 //
 // Places look like:  "yard:<user id>"           someone's yard
 //                    "room:<user id>:<room id>"  a room in someone's house
+//                    "park:<street code>"        your street's park (park-together.js)
 //                    "away"                      the map, the city...
 //
 // SECURITY: a live message comes from another player's browser, so it
@@ -31,10 +34,10 @@
 // nothing here ever gives gold or items. (Cook Together's food has a small limit per day.)
 // =========================================================
 
-const LIVE_EVENTS = ["move", "emote", "look", "cook", "row"];        // the broadcast messages we listen to (online.js)
+const LIVE_EVENTS = ["move", "emote", "look", "cook", "row", "park"];        // the broadcast messages we listen to (online.js)
 const LIVE_TICK_MS = 100;                     // how often we check (and draw friends)
 const GHOST_SPEED = 90;                       // friends' characters walk this fast to catch up (pixels/second)
-const PLACE_PATTERN = /^(yard:[0-9a-f-]{36}|room:[0-9a-f-]{36}:[a-zA-Z]{1,20}|away)$/;
+const PLACE_PATTERN = /^(yard:[0-9a-f-]{36}|room:[0-9a-f-]{36}:[a-zA-Z]{1,20}|park:[A-Z0-9]{4,12}|away)$/;
 const STILL_HERE_MS = 5000;                   // standing still with a friend: say where we are again this often
 const SLEPT_MS = 20000;                       // hidden longer than this (a locked phone): connect again
 const HOME_RETRY_MS = 300000;                 // a house's channel refused us: try again this much later
@@ -70,6 +73,7 @@ function myPlace() {
   if (currentScene === "room") return "room:" + me + ":" + currentRoomId;                 // house.js
   if (currentScene === "visit" && friend) return "yard:" + userIdOf(friend.id);
   if (currentScene === "tour" && friend) return "room:" + userIdOf(friend.id) + ":" + tourRoomId;   // house-tour.js
+  if (currentScene === "park" && street.code && onFriendStreet()) return "park:" + street.code;   // park-together.js
   return "away";
 }
 
@@ -93,6 +97,7 @@ function isOnlineNow(houseId) {
 // "in their yard", "visiting you!"... for the Porch app
 function placeText(place) {
   if (!place || place === "away") return "out and about";
+  if (place.startsWith("park:")) return "in the park";
   const [kind, owner] = place.split(":");
   const whose = owner === myUserId() ? "your" : findFriend("u-" + owner) ? findFriend("u-" + owner).name + "'s" : "a";
   if (owner === myUserId()) return kind === "yard" ? "visiting your yard!" : "touring your house!";
@@ -265,6 +270,7 @@ function onLiveMessage(event, payload) {
     other.dir = ["down", "up", "side"].includes(payload.dir) ? payload.dir : "down";
     other.facing = payload.facing === -1 ? -1 : 1;
     other.doing = typeof payload.doing === "string" && Object.hasOwn(STATE_LOOKS, payload.doing) ? payload.doing : "idle";   // sitting, dancing... (character.js)
+    other.pet = payload.place.startsWith("park:") ? cleanPet(payload.pet) : null;   // park-together.js: their pet came along
   }
   if (event === "look") {
     // New clothes! cleanLook (real-neighbors.js) keeps only real options: never trust their data
@@ -273,6 +279,7 @@ function onLiveMessage(event, payload) {
   }
   if (event === "cook") onCoopMessage(payload);          // cook-together.js
   if (event === "row") onRowPing(payload);               // four-in-a-row.js
+  if (event === "park") onParkMessage(payload);          // park-together.js
   if (event === "emote") {
     const emote = RULES.online.emotes[payload.e];      // an index into OUR list: never their text
     const ghost = live.ghosts[payload.from];
@@ -282,6 +289,13 @@ function onLiveMessage(event, payload) {
 
 // "Maya is visiting your yard!" (once in a while, not every time they step in and out)
 function knockKnock(userId, place) {
+  // A friend came to the park while we're there (park-together.js)
+  if (place.startsWith("park:") && place === live.place) {
+    if (Date.now() - (live.knocked[userId] || 0) < RULES.online.knockMinutes * 60000) return;
+    live.knocked[userId] = Date.now();
+    smallToasts.push({ icon: "house", text: findFriend("u-" + userId).name + " came to the park 🌳" });   // street-social.js
+    return;
+  }
   if (!place.startsWith("yard:" + myUserId()) && !place.startsWith("room:" + myUserId())) return;
   live.greeted = { id: userId, until: Date.now() + 6000 };           // mobile.js: the camera shows who came
   if (Date.now() - (live.knocked[userId] || 0) < RULES.online.knockMinutes * 60000) return;
@@ -312,10 +326,13 @@ function liveTick() {
   if (companyHere()) {
     const s = live.sent, age = s ? Date.now() - s.at : Infinity;
     if (character.state === "away") rest();             // busy somewhere else? Come and say hi (canMoveFreely)
-    const moved = !s || Math.abs(s.x - character.x) > 1 || Math.abs(s.y - character.y) > 1 || s.doing !== character.state;
+    const at = parkSendSpot() || character;               // park-together.js: riding the merry-go-round = its middle
+    const moved = !s || Math.abs(s.x - at.x) > 1 || Math.abs(s.y - at.y) > 1 || s.doing !== character.state;
     if ((moved && age >= RULES.online.liveSendMs) || age >= STILL_HERE_MS) {   // (a lost message: they still see us soon)
-      live.sent = { x: character.x, y: character.y, doing: character.state, at: Date.now() };
-      const move = { from: myUserId(), place, x: Math.round(character.x), y: Math.round(character.y), dir: character.dir, facing: character.facing, doing: character.state };
+      live.sent = { x: at.x, y: at.y, doing: character.state, at: Date.now() };
+      const move = { from: myUserId(), place, x: Math.round(at.x), y: Math.round(at.y), dir: character.dir, facing: character.facing, doing: character.state };
+      const pet = parkPetInfo();                          // park-together.js: our pet, in the park
+      if (pet) move.pet = pet;
       for (const channel of liveChannels(place)) channel.send("move", move);
     }
   }
@@ -333,12 +350,15 @@ function drawGhosts() {
     if (!show) { removeGhost(id); continue; }
     let ghost = live.ghosts[id];
     if (!ghost || !ghost.el.isConnected) ghost = live.ghosts[id] = makeGhost(friend, other);
-    // Walk smoothly toward the last position they sent (far away? just appear there)
-    const dx = other.x - ghost.x, dy = other.y - ghost.y, distance = Math.hypot(dx, dy);
+    // Walk smoothly toward the last position they sent (far away? just appear there).
+    // On a seat in the park (the swing, the merry-go-round...): right on it (park-together.js)
+    const seat = parkGhostSpot(other.doing);
+    const goal = seat || other;
+    const dx = goal.x - ghost.x, dy = goal.y - ghost.y, distance = Math.hypot(dx, dy);
     const step = GHOST_SPEED * (LIVE_TICK_MS / 1000) * 1.5;
-    if (distance <= step || distance > 250) { ghost.x = other.x; ghost.y = other.y; }
+    if (seat || distance <= step || distance > 250) { ghost.x = goal.x; ghost.y = goal.y; }
     else { ghost.x += (dx / distance) * step; ghost.y += (dy / distance) * step; }
-    const walking = distance > 1;
+    const walking = !seat && distance > 1;
     let pose = walking && Math.floor(performance.now() / FRAME_MS) % 2 ? "walkA" : "stand";
     let dir = walking && Math.abs(dx) > Math.abs(dy) ? "side" : other.dir;
     let facing = walking ? Math.sign(dx) || other.facing : other.facing;

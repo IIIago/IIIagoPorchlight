@@ -510,7 +510,7 @@ button { font-family: inherit; }
    POPUP (the bus stop's "go out into the city" menu)
    Centered on the screen with "fixed" + translate(-50%, -50%).
    ========================================================= */
-#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup, #merchant-popup, #speed-popup, #cook-popup, #row-popup {
+#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup, #merchant-popup, #speed-popup, #cook-popup, #row-popup, #park-popup {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -3121,3 +3121,15 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
   .cozy-fx.steam, .cozy-fx.fishbubble, .dust, .butterfly-path, .firefly, .sky-cloud { display: none; }
   .object.cozy-sway, .object.cozy-twinkle, .window-clouds, .cozy-fx.flame, .cozy-fx.fire, .light-glow.fire, .sunbeam { animation: none; }
 }
+
+/* =========================================================
+   THE PARK, TOGETHER (park-together.js)
+   ========================================================= */
+.street-sprite.park-thing { pointer-events: auto; cursor: pointer; }
+.street-sprite.park-thing:hover { filter: brightness(1.08); }
+.park-seat { transform-origin: 50% 0; }          /* the swing's seat hangs from the bar */
+.park-site-label { position: absolute; z-index: 990; translate: -50% 0; padding: 1px 6px; background: #fdf3dc; border: 2px solid #8a5528;
+  border-radius: 4px; font-size: 12px; font-weight: 700; color: #4a2c17; cursor: pointer; white-space: nowrap; }
+.park-pet { transition: none; pointer-events: none; }
+#park-popup { width: 400px; max-height: 90vh; overflow-y: auto; z-index: 909; }
+#park-popup[hidden] { display: none; }
