@@ -144,7 +144,7 @@ function drawMerchantInYard(roomEl) {
   el.style.height = worldY(MERCHANT_H);
   el.style.zIndex = depthInFront(x, y, MERCHANT_W, MERCHANT_H);   // room.js: no tree or bench on top of him
   el.title = "Trade with " + MERCHANT_NAME;
-  el.innerHTML = `<span class="neighbor-bubble">🧳</span>`;
+  el.innerHTML = `<span class="neighbor-bubble">🧳</span><span class="visitor-tag merchant-tag">${MERCHANT_NAME} · Trade</span>`;
   // A tap opens his deals. Safety net for iPhones (2026-12-18): Safari sometimes drops the "click"
   // after a tap, so a finger lifted on him (that didn't move: not a swipe) opens them too.
   const open = () => {

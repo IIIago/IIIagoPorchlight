@@ -1958,6 +1958,11 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
   his window ignores taps for its first 0.4 s (the same tap must not take a deal). The yellow sliver
   behind the room buttons was the chosen room's outline, cut off by the bar on phones: now a yellow
   bar inside the button.
+- Visitor fix (branch visitor-fix, version 2026-12-18.4): a neighbor visiting your yard who had left
+  your street (a real friend took the house) stood there and ignored every tap, and players took
+  her for the merchant. Now: everyone standing in a yard has a name tag at their feet (Marlo's says
+  "Marlo · Trade"), a visitor who moved away leaves on the next redraw, and a tap ALWAYS answers
+  (the chat, or "👋 Carla waves at you!"). Rule: never draw someone who ignores a tap.
 
 ## Roadmap (suggested order)
 1. Starter room (done).
