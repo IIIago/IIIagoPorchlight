@@ -11,6 +11,9 @@
 // Left empty = the game works offline only (no account button).
 // =========================================================
 const ONLINE_CONFIG = {
+  // PHONE PINGS (push.js): the PUBLIC key from tools/make-push-keys.html (see PUSH-SETUP.md).
+  // Empty = no pings (nothing about them shows in the game).
+  pushKey: "",
   url: "https://ixyvnjrnitqbetbahdjc.supabase.co",   // like "https://abcdefgh.supabase.co"
   key: "sb_publishable_vpbKKOVh1lgSgKEIUJTBCw_ogQb3phJ",   // the "publishable" key (sb_publishable_...) or the old "anon" key
 };

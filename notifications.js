@@ -41,7 +41,8 @@ function drawNotificationsApp() {
     saveState();
     updateMessageBadges();   // the phone button's number goes down
   }
-  if (!state.notifications.length) return `<p class="small">Nothing yet. What happens in the game shows up here.</p>`;
+  const pings = pushSettingsHtml();   // push.js: phone pings on/off (empty when not set up)
+  if (!state.notifications.length) return pings + `<p class="small">Nothing yet. What happens in the game shows up here.</p>`;
 
   // SECURITY: the save can be edited, so the text is escaped (never HTML)
   const rows = state.notifications.map((n) => `
@@ -49,7 +50,7 @@ function drawNotificationsApp() {
       <span>${escapeHtml(n.text)}</span>
       <small>${timeAgo(n.time)}</small>
     </div>`).join("");
-  return `
+  return pings + `
     <p class="small">Your last ${NOTIFICATIONS_KEPT} notifications, newest first.</p>
     ${rows}
     <button class="link-button" data-clear-notifications>Clear all</button>`;
@@ -57,6 +58,7 @@ function drawNotificationsApp() {
 
 // Clicks inside the app (phone.js sends every click here)
 function notificationsClick(event) {
+  pushSettingsClick(event);   // push.js
   if (!event.target.closest("[data-clear-notifications]")) return;
   state.notifications = [];
   saveState();

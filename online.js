@@ -34,6 +34,7 @@ let online = {
   status: "",           // a short line in the panel ("Wrong password", ...)
   choice: null,         // the cloud save waiting for the player to choose (see askWhichGame)
   changingPassword: false,   // the "Change password" form is open
+  deletingAccount: false,    // the "Delete my account" form is open
   isAdmin: false,       // the game owner (the SERVER says so: supabase/06-admin.sql). Only shows the panel.
 };
 
@@ -103,6 +104,21 @@ function makeSupabaseBackend(config) {
       check(await client.auth.updateUser({ password: next }));
       await client.auth.signOut({ scope: "others" }).catch(() => {});   // other devices must sign in again
     },
+    // DELETE MY ACCOUNT (15-account-push.sql): the password is checked first (like above), then the
+    // server deletes the account and EVERYTHING of it (save, house, friends, games, messages).
+    async deleteMyAccount(email, password) {
+      const { error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw /invalid login/i.test(error.message) ? new Error("That password isn't right.") : error;
+      check(await client.rpc("delete_my_account"));
+      await client.auth.signOut({ scope: "local" }).catch(() => {});
+    },
+    // NOTIFICATIONS (push.js, 15-account-push.sql)
+    async pushSubscribe(sub, want, lang, tz) {
+      check(await client.rpc("push_subscribe", { sub_endpoint: sub.endpoint, sub_p256dh: sub.keys.p256dh, sub_auth: sub.keys.auth, want, sub_lang: lang, sub_tz: tz }));
+    },
+    async pushUnsubscribe(endpoint) { check(await client.rpc("push_unsubscribe", { sub_endpoint: endpoint })); },
+    async pushPlan(kind, seconds, detail) { check(await client.rpc("push_plan", { plan_kind: kind, seconds, plan_detail: detail || "" })); },
+    async pushCancel(kinds) { check(await client.rpc("push_cancel", { kinds })); },
     async serverTime() { return Date.parse(check(await client.rpc("server_now"))); },
     // Streets (M2, supabase/02-streets.sql). Writing goes through the server's functions.
     async saveProfile(snapshot) { check(await client.rpc("save_profile", { new_snapshot: snapshot })); },
@@ -177,7 +193,7 @@ function makeSupabaseBackend(config) {
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, push: { subs: {}, queue: {} }, session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   // The street's host: who made it while they live there, else who lives there the longest
   const fakeHost = () => {
@@ -223,6 +239,30 @@ function makeFakeBackend() {
       if (next === current) throw new Error("New password should be different from the old password.");
       fake.users[email].password = next;
     },
+    async deleteMyAccount(email, password) {
+      if (!fake.users[email] || fake.users[email].password !== password) throw new Error("That password isn't right.");
+      const id = me();
+      delete fake.users[email];
+      delete fake.saves[id];
+      delete fake.profiles[id];
+      delete fake.stats[id];
+      delete fake.push.queue[id];
+      for (const [endpoint, sub] of Object.entries(fake.push.subs)) if (sub.user_id === id) delete fake.push.subs[endpoint];
+      fake.friendships = fake.friendships.filter((f) => f.from !== id && f.to !== id);
+      fake.row.games = fake.row.games.filter((g) => g.starter !== id && g.second !== id);
+      fake.session = null;
+    },
+    async pushSubscribe(sub, want, lang, tz) {
+      const mine = Object.entries(fake.push.subs).filter(([endpoint, s]) => s.user_id === me() && endpoint !== sub.endpoint);
+      if (mine.length >= 5) delete fake.push.subs[mine[0][0]];   // at most 5 phones: the oldest goes
+      fake.push.subs[sub.endpoint] = { user_id: me(), kinds: { activity: true, storage: true, row: true, ...want }, lang: lang === "pt" ? "pt" : "en", tz };
+    },
+    async pushUnsubscribe(endpoint) { if (fake.push.subs[endpoint]?.user_id === me()) delete fake.push.subs[endpoint]; },
+    async pushPlan(kind, seconds, detail) {
+      if (!Object.values(fake.push.subs).some((s) => s.user_id === me())) return;   // nobody to ping
+      (fake.push.queue[me()] ||= {})[kind] = { detail: detail || "", seconds: Math.max(0, Math.min(3 * 86400, Math.round(seconds))) };
+    },
+    async pushCancel(kinds) { for (const kind of kinds) delete (fake.push.queue[me()] || {})[kind]; },
     async serverTime() { return Date.now() + fake.clockOffset; },
     // Streets: the same rules as supabase/02-streets.sql
     async saveProfile(snapshot) {
@@ -572,9 +612,10 @@ async function onlineSignIn(email, password, create) {
 async function onlineSignOut() {
   await uploadSave(false);   // the last changes first
   if (savesPaused || online.choice) return;   // another device has a newer game: that comes first
+  if (typeof forgetPushHere === "function") await forgetPushHere();   // push.js: no pings for the old account here
   await online.backend.signOut();
   online.user = null;
-  online.changingPassword = false;
+  online.changingPassword = online.deletingAccount = false;
   online.isAdmin = false;                // admin.js: the owner's panel goes away too
   adminFeedback = adminReturns = null;   // the next player on this device must not see them
   showOwnerNews();
@@ -816,6 +857,37 @@ async function changePassword(form) {
 }
 
 // ---------------------------------------------------------
+// Delete my account (the ☁️ panel). Asked twice (the panel, then "sure?"), with the password.
+// Then this device forgets the game too, and the game starts again from the title.
+// ---------------------------------------------------------
+async function deleteMyAccount(form) {
+  const password = form.password.value;
+  const sure = await askPlayer("Delete your account and your whole game forever? This can't be undone.", { yes: "Delete forever", no: "Keep it" });
+  if (!sure) return;
+  const button = form.querySelector("[type=submit]");
+  button.disabled = true;
+  online.status = "Deleting...";
+  drawAccountPanel();
+  try {
+    await online.backend.deleteMyAccount(online.user.email, password);
+  } catch (error) {
+    online.status = String(error.message || error);
+    button.disabled = false;
+    return drawAccountPanel();
+  }
+  if (typeof forgetPushHere === "function") await forgetPushHere();   // push.js: this phone forgets its ping address
+  savesPaused = true;         // state.js: nothing may save the old game again
+  localStorage.removeItem(SAVE_KEY);
+  localStorage.removeItem(METRICS_KEY);
+  sessionStorage.removeItem(TITLE_SEEN_KEY);   // title.js: back to the first screen
+  online.status = "Your account is deleted. Thank you for playing! 🏮";
+  online.deletingAccount = false;
+  online.user = null;
+  drawAccountPanel();
+  setTimeout(() => location.reload(), 2500);
+}
+
+// ---------------------------------------------------------
 // The account button (HUD) and its panel
 // ---------------------------------------------------------
 Object.assign(PIXEL_ICONS, {
@@ -853,13 +925,30 @@ function drawAccountPanel() {
   if (online.choice) return drawChoice(panel);
   // Typing a password? The panel redraws by itself after each save: only change the message then
   const typing = panel.querySelector(".password-form");
+  if (online.user && online.deletingAccount && panel.querySelector(".delete-form")) {
+    panel.querySelector(".account-status").textContent = online.status;
+    return;
+  }
   if (online.user && online.changingPassword && typing) {
     panel.querySelector(".account-status").textContent = online.status;
     return;
   }
   const codeBox = panel.querySelector(".street-form [name=code]");
   const typedCode = codeBox ? codeBox.value : "", codeFocus = document.activeElement === codeBox;   // a friend's code, half typed
-  if (online.user && online.changingPassword) {
+  if (online.user && online.deletingAccount) {
+    panel.innerHTML = `
+      <div class="popup-top"><b class="popup-title">${pixelIcon("cloudOn")} Delete my account</b></div>
+      <p>This deletes your account and everything in it, for good:</p>
+      <p class="small">your game, your house, your street, your friends, messages and games. Your friends' games stay as they are.</p>
+      <p class="small">To be sure it's you, type your password.</p>
+      <form class="account-form delete-form">
+        <input name="email" type="email" autocomplete="username" hidden>
+        <input name="password" type="password" placeholder="Your password" autocomplete="current-password" required maxlength="72">
+        <div class="account-buttons"><button type="submit" class="red">Delete forever</button><button type="button" data-account="nodelete" class="main">Keep my account</button></div>
+      </form>
+      <p class="account-status small"></p>`;
+    panel.querySelector("[name=email]").value = online.user.email;
+  } else if (online.user && online.changingPassword) {
     panel.innerHTML = `
       <div class="popup-top"><b class="popup-title">${pixelIcon("cloudOn")} Change password</b></div>
       <form class="account-form password-form">
@@ -880,7 +969,10 @@ function drawAccountPanel() {
       <div class="account-street"></div>
       <p class="account-status small"></p>
       <div class="account-buttons"><button type="button" data-account="save">Save now</button><button type="button" data-account="signout">Sign out</button></div>
-      <button type="button" class="link-button" data-account="password">Change password</button>
+      <div class="account-links">
+        <button type="button" class="link-button" data-account="password">Change password</button>
+        <button type="button" class="link-button account-delete" data-account="delete">Delete my account</button>
+      </div>
       ${online.isAdmin ? `<button type="button" class="account-admin" data-account="admin"><span>🛠 Owner panel</span>${redBadge(newFeedback())}</button>` : ""}`;
     panel.querySelector(".account-email").textContent = online.user.email;
     panel.querySelector(".account-ago").textContent = ago;
@@ -946,14 +1038,15 @@ async function setupOnline() {
     if (!panel.hidden) drawAccountPanel();
   });
   document.addEventListener("click", (event) => {
-    // Clicks outside close it (but not while it asks which game to keep)
-    if (!panel.hidden && !online.choice && !panel.contains(event.target) && event.target.isConnected) panel.hidden = true;
+    // Clicks outside close it (but not while it asks which game to keep, nor an answer to "sure?")
+    if (!panel.hidden && !online.choice && !panel.contains(event.target) && event.target.isConnected && !event.target.closest("#ask-popup")) panel.hidden = true;
   });
   panel.addEventListener("submit", (event) => {
     event.preventDefault();
     const form = event.target;
     if (form.classList.contains("street-form")) return joinStreet(form.code.value);   // real-neighbors.js
     if (form.classList.contains("password-form")) return changePassword(form);
+    if (form.classList.contains("delete-form")) return deleteMyAccount(form);
     const create = event.submitter && event.submitter.dataset.account === "create";
     onlineSignIn(form.email.value.trim(), form.password.value, create);
   });
@@ -963,8 +1056,9 @@ async function setupOnline() {
     const action = button.dataset.account;
     if (action === "save") uploadSave(true).then(drawAccountPanel);
     if (action === "signout") onlineSignOut();
-    if (action === "password" || action === "nopassword") {
+    if (["password", "nopassword", "delete", "nodelete"].includes(action)) {
       online.changingPassword = action === "password";
+      online.deletingAccount = action === "delete";
       online.status = "";
       panel.innerHTML = "";       // drop the old form (and what was typed in it)
       drawAccountPanel();

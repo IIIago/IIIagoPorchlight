@@ -232,6 +232,7 @@ body.mobile :is(#popup-close, #shelter-close, #computer-close, #speed-close, #me
 /* Bigger buttons and rows, for fingers */
 body.mobile .craft-button { min-height: 40px; font-size: 15px; }
 body.mobile :is(.link-button, #account-panel button, .lang-button) { min-height: 40px; font-size: 14px; padding: 0 8px; }
+body.mobile :is(.push-switch, .push-kind) { min-height: 40px; font-size: 14px; }
 body.mobile #account-button > .badge { display: none; }   /* its number is on ☰ and on the Owner panel button next to it */
 body.mobile .shift, body.mobile .trait-row { min-height: 46px; }
 body.mobile .look-tab, body.mobile .look-chip { min-height: 34px; }

@@ -1521,6 +1521,20 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .notification { display: flex; justify-content: space-between; gap: 6px; padding: 4px 6px; margin-bottom: 3px; background: #fff6dd; border: 2px solid #e6d1a3; font-size: 12px; }
 .notification small { flex-shrink: 0; color: #9a7a55; }
 .notification.new { background: #fff1c4; border-color: #e6b450; }
+/* Phone pings: the card on top of the Notifications app (push.js) */
+.push-card { margin: 0 0 8px; padding: 6px 8px; background: #fdf0d2; border: 2px solid #d9b77a; border-radius: 6px; }
+.push-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.push-card p { margin: 4px 0; }
+.push-problem { color: #8a4a2a; }
+.push-rules { color: #8a6a45; }
+/* The switch: a little pill, green when on */
+.push-switch { min-width: 58px; padding: 3px 8px; border: 2px solid #9a7a55; border-radius: 12px; background: #e9dcc0; color: #5a4028; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.push-switch.on { background: #7cc47f; border-color: #3f8a46; color: #fff; }
+.push-switch:disabled { opacity: 0.55; cursor: default; }
+.push-kinds { display: grid; gap: 3px; margin-top: 6px; }
+.push-kind { display: flex; align-items: center; gap: 6px; padding: 3px 6px; background: #fffaf0; border: 2px solid #e6d1a3; border-radius: 4px; font: inherit; font-size: 12px; color: #4a2c17; text-align: left; cursor: pointer; }
+.push-check { display: inline-grid; place-items: center; width: 14px; height: 14px; border: 2px solid #9a7a55; background: #fff; font-size: 11px; font-weight: 700; color: #3f8a46; flex-shrink: 0; }
+.push-kind:not(.on) { color: #9a8468; }
 #report-popup { width: 360px; z-index: 75; text-align: center; }
 #report-popup[hidden] { display: none; }
 .gains { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0 8px; }
@@ -3003,6 +3017,9 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 .craft-button.red, .craft-button.red:hover { border-image-source: var(--px-buttonRed); }
 :is(.link-button, .title-buttons button, .title-play, .craft-button.soft, .craft-button.red, #account-panel button):disabled { border-image-source: var(--px-buttonOff); cursor: default; opacity: 0.8; }
 #account-panel .link-button { display: block; width: 100%; margin-top: 6px; }
+/* Delete my account (online.js): a quiet small link, and a red "Delete forever" */
+#account-panel .account-delete { color: #9a4a3a; font-size: 11px; opacity: 0.85; }
+#account-panel button.red, #account-panel button.red:hover { border-image-source: var(--px-buttonRed); }
 .friend-buttons[hidden] { display: none; }
 
 /* My street (my-street.js) */
