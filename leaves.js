@@ -134,6 +134,7 @@ function cleanLeaf(houseId, leafId, el) {
   const place = leafPlace(houseId);
   const index = place.leaves.findIndex((leaf) => leaf.id === leafId);
   if (index === -1) return;                                // already cleaned
+  track(houseId === "me" ? "leaf:mine" : "leaf:neighbor");   // metrics.js
   const leaf = place.leaves[index];
   place.leaves.splice(index, 1);
   playSound("rustle");   // sound.js

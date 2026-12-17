@@ -382,6 +382,8 @@ function coopFinish(why = "") {
   if (game.host && !game.data.over) { game.data.over = true; coopSendState(); }
   coop.game = null;
   const result = game.partner === "robot" ? { won: 0 } : coopPrize(dishes, game.data ? game.data.food : 0);
+  if (game.partner !== "robot") noteBestScore("cook", dishes);   // ranking.js: the "Best cooks" ranking
+  track(game.partner === "robot" ? "coop:robot" : "coop:game");   // metrics.js
   coop.end = { partner: game.partner, dishes, why, ...result };
   playSound(result.won ? "reward" : "ding");
   drawCoop();

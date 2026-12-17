@@ -48,6 +48,8 @@ function setupLayout() {
   document.getElementById("edit-colors").addEventListener("click", (event) => {
     if (event.target.closest("[data-open-storage]")) return openFurnitureStorage();
     if (event.target.closest("[data-colors-toggle]")) { colorBarFolded = !colorBarFolded; return drawColorBar(); }
+    const tab = event.target.closest("[data-edit-tab]");
+    if (tab && (EDIT_LOOK_TABS[currentScene] || []).some((t) => t.id === tab.dataset.editTab)) { editLookTab[currentScene] = tab.dataset.editTab; playSound("click"); return drawColorBar(); }
     const style = event.target.closest("[data-style]");
     if (style) { setRoomStyle(style.dataset.style, style.dataset.id); return drawColorBar(); }   // room-styles.js
     const houseStyle = event.target.closest("[data-house-style]");
@@ -63,30 +65,51 @@ function setupLayout() {
 // (the playtest: "the palette covers the top third of the room")
 let colorBarFolded = false;
 
-// The color bar: one row per part (wall, floor / walls, roof, door).
+// The color bar, in tabs: ONE thing of the house at a time (the first test with a friend: "it's hard
+// to tell where the floor options end and the window starts"). Each tab = one card with its color
+// and its styles, each with a small title.
+//   color  -> the part of SCENE_COLOR_CHOICES (scenes.js)
+//   styles -> [field, title] of the room styles (room-styles.js) / house: of the house styles (house-look.js)
+const EDIT_LOOK_TABS = {
+  room: [
+    { id: "wall",   name: "Wall",   color: "wall",  styles: [["wallpaper", "Pattern"]] },
+    { id: "floor",  name: "Floor",  color: "floor", styles: [["floorType", "Type"]] },
+    { id: "window", name: "Window", styles: [["window", "Shape"], ["palette", "Curtains"]] },
+  ],
+  yard: [
+    { id: "walls", name: "Walls", color: "walls", house: [["siding", "Material"]] },
+    { id: "roof",  name: "Roof",  color: "roof",  house: [["roof", "Material"]] },
+    { id: "door",  name: "Door",  color: "door" },
+  ],
+};
+const editLookTab = { room: "wall", yard: "walls" };   // the open tab (not saved)
+
 function drawColorBar() {
   const fold = placingBannerHtml() +   // crafting.js: "New: Band poster. Drag it..."
-    `<button class="style-chip colors-toggle" data-colors-toggle>${colorBarFolded ? "🎨 Show colors and styles ▾" : "Hide ▴"}</button>` + storageButton();   // furniture-storage.js
-  if (colorBarFolded) return void (document.getElementById("edit-colors").innerHTML = fold);
-  const choices = SCENE_COLOR_CHOICES[currentScene];
+    `<div class="edit-top"><button class="style-chip colors-toggle" data-colors-toggle>${colorBarFolded ? "🎨 Colors and styles ▾" : "Hide ▴"}</button>` + storageButton() + `</div>`;   // furniture-storage.js
+  const tabs = EDIT_LOOK_TABS[currentScene];
+  if (colorBarFolded || !tabs) return void (document.getElementById("edit-colors").innerHTML = fold);
+  const tab = tabs.find((t) => t.id === editLookTab[currentScene]) || tabs[0];
+  const part = (title, inside, kind) => `<div class="edit-part"><b class="edit-part-title">${title}</b><div class="edit-${kind}">${inside}</div></div>`;
+  const cardOf = (t) => (t.color ? part("Color", colorSwatches(t.color), "swatches") : "")
+    + (t.styles || []).map(([field, title]) => part(title, roomStyleChips(field), "chips")).join("")   // room-styles.js
+    + (t.house || []).map(([field, title]) => part(title, houseStyleChips(field), "chips")).join("");   // house-look.js
+  const tabButtons = tabs.map((t) => `<button class="edit-tab ${t === tab ? "chosen" : ""}" data-edit-tab="${t.id}">${t.name}${
+    t !== tab && cardOf(t).includes("new-tag") ? ` <span class="new-dot"></span>` : ""}</button>`).join("");
+  document.getElementById("edit-colors").innerHTML = fold + `<div class="edit-tabs">${tabButtons}</div><div class="edit-card">${cardOf(tab)}</div>`;
+}
+
+// The color squares of one part. The yard has extra colors that open with the house level: 🔒 until then.
+function colorSwatches(part) {
   const colors = SCENES[currentScene].colors();
-  let html = fold;
-  for (const part in choices) {
-    let swatches = "";
-    // The yard has extra colors that open with the house level (house-look.js): 🔒 until then
-    const paints = currentScene === "yard" ? yardPaints(part) : choices[part].map((color) => ({ color, house: 1 }));
-    for (const { color, house } of paints) {
-      const chosen = colors[part] === color ? "chosen" : "";
-      const locked = house > 1 ? whyLocked({ house }) : "";
-      const fresh = isNewLook("paint:" + part + ":" + color) ? " new" : "";
-      swatches += `<button class="swatch ${chosen}${locked ? " locked" : ""}${fresh}" style="background: ${color}"
-        data-part="${part}" data-color="${color}" ${locked ? `disabled title="🔒 Needs: ${locked}"` : ""}>${locked ? "🔒" : ""}</button>`;
-    }
-    html += `<div class="color-row"><span>${part}</span>${swatches}</div>`;
-  }
-  if (currentScene === "room") html += roomStyleRows();   // room-styles.js: wallpaper, floor, window, curtains
-  if (currentScene === "yard") html += houseStyleRows();  // house-look.js: walls and roof material
-  document.getElementById("edit-colors").innerHTML = html;
+  const paints = currentScene === "yard" ? yardPaints(part) : SCENE_COLOR_CHOICES[currentScene][part].map((color) => ({ color, house: 1 }));   // house-look.js
+  return paints.map(({ color, house }) => {
+    const chosen = colors[part] === color ? "chosen" : "";
+    const locked = house > 1 ? whyLocked({ house }) : "";
+    const fresh = isNewLook("paint:" + part + ":" + color) ? " new" : "";
+    return `<button class="swatch ${chosen}${locked ? " locked" : ""}${fresh}" style="background: ${color}"
+      data-part="${part}" data-color="${color}" ${locked ? `disabled title="🔒 Needs: ${locked}"` : ""}>${locked ? "🔒" : ""}</button>`;
+  }).join("");
 }
 
 // Turns edit mode on or off.
@@ -99,6 +122,7 @@ function toggleEditLayout() {
     return;
   }
   editingLayout = !editingLayout;
+  if (editingLayout) track("edit:" + currentScene);   // metrics.js
 
   document.getElementById("room").classList.toggle("editing", editingLayout);
   document.getElementById("edit-colors").hidden = !editingLayout;

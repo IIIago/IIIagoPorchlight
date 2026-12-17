@@ -605,6 +605,9 @@ const RULES = {
       chop:       { group: "games", name: "Timber!",          picture: "wood",    most: 300,  unit: "logs",    how: "Logs chopped in one game." },
       catch:      { group: "games", name: "Catch it!",        picture: "parts",   most: 60,   unit: "caught",  how: "Good parts caught in one game." },
       whack:      { group: "games", name: "Shoo the pests!",  picture: "flowers", most: 60,   unit: "shooed",  how: "Pests shooed in one game." },
+      // With friends (2026-12-18). fourRow: "server" = the server counts it from the games, the browser never sends it
+      fourRow:    { group: "together", name: "Four in a Row",  picture: "rowBoard", most: 1e6, unit: "wins", server: true, how: "Four in a Row wins. Short games (less than 7 moves) don't count." },
+      cook:       { group: "together", name: "Best cooks",     picture: "cookPot",  most: 60,  unit: "dishes",  how: "The most dishes in one game of Cook Together." },
       memory:     { group: "games", name: "Bargain pairs",    picture: "cloth",   most: 125,  unit: "points",  how: "10 points a pair. All found? +1 for every second left." },
     },
   },
@@ -1676,10 +1679,14 @@ const RULES = {
     ],
   },
 
+  // METRICS (metrics.js, 2026-12-18): what players do, counted per day (supabase/14-metrics.sql: the same limits)
+  metrics: { maxKeys: 400, maxPerKey: 20000 },
+
   // FOUR IN A ROW (four-in-a-row.js, 2026-12-17): the versus game. The server has the real rules
   // (supabase/12-four-in-a-row.sql: the same 3 days there).
   //   prizeGold  -> for the first game you finish each day, win or lose
-  //   prizeMoves -> only if the game had at least this many moves (not for giving up at once)
+  //   prizeMoves -> only if the game had at least this many moves (not for giving up at once).
+  //                 The same for trophies and the ranking (supabase/13-games-ranking.sql: 7 there too)
   //   lateDays   -> no answer for this long: you can take the win
   //   lookAgainMs -> asks the server at most once in this time when a friend plays live
   //   seenKept   -> how many ended games the save remembers (so each one is told once)

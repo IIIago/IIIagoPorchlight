@@ -103,6 +103,7 @@ function deliverQuest(slot) {
   if (![0, 1, 2].includes(slot)) return;
   const quest = todaysQuests()[slot];
   if (whyCantDeliver(quest)) return showMessage(whyCantDeliver(quest));
+  track("quest:deliver");   // metrics.js
 
   const gold = payQuest(quest);
   state.quests.done[slot] = true;

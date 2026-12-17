@@ -60,6 +60,7 @@ async function sendFeedback() {
   if (feedbackSending) return;
   feedbackShown = feedbackDraft;   // a redraw is coming: keep what you typed
   if (text.length < RULES.online.feedbackMinLength) { feedbackNote = "Write a little more, please."; return refreshPhone(); }
+  track("feedback");   // metrics.js
   feedbackSending = true;
   feedbackNote = "";
   refreshPhone();

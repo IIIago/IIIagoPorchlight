@@ -391,6 +391,7 @@ function refreshNeighborhoodLabels() {
 // ---------------------------------------------------------
 function visitHouse(id) {
   if (id === "me" || !findHouse(id)) return;          // only real houses, not yours
+  track(id.startsWith("u-") ? "visit:player" : "visit:neighbor");   // metrics.js
   visitingId = id;
   // Count the visit (just tracked for now; later: "most visited house" ranking)
   const visits = state.neighborhood.visits;
@@ -405,6 +406,7 @@ function visitHouse(id) {
 // Like (or un-like) a house. One like per house per player.
 function toggleLike(id) {
   if (id === "me" || !findHouse(id)) return;          // you can't like your own house
+  track("like");   // metrics.js
   if (findFriend(id)) return likeFriendHouse(id);     // a real friend: once a day, on the server (street-social.js)
   const likes = state.neighborhood.likes;
   if (Object.hasOwn(likes, id)) delete likes[id];
@@ -473,6 +475,7 @@ function whyCantRepair(houseId) {
 function repairHouse(houseId) {
   const house = findHouse(houseId);
   if (!house || whyCantRepair(houseId) !== "") return;   // check again: never trust the click
+  track("repair");   // metrics.js
 
   const cost = RULES.disasters[house.damage].repair;
   for (const thing in cost) {

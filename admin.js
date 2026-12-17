@@ -21,7 +21,10 @@ const ADMIN_GIFT_CHECK_SECONDS = 60;   // look for gifts from the owner this oft
 let adminPlayers = [];                 // the list from the server (only for an admin)
 let adminChoice = { target: "", item: "gold", amount: 100, message: "" };   // "" = everyone
 let adminStatus = "";
-let adminTab = "players";              // "players" | "feedback" | "returns"
+let adminTab = "players";              // "players" | "feedback" | "returns" | "activity"
+let adminStats = null;                 // metrics.js: what players did (null = not loaded / 14 not run)
+let adminStatsDays = 7;                // the period of the Activity tab
+let adminStatsError = "";
 let adminFeedback = null;              // the messages (null = not loaded yet)
 let adminReturns = null;               // each player's days
 
@@ -116,6 +119,7 @@ async function loadAdminExtras() {
     adminFeedback = adminReturns = null;
     adminStatus = "Feedback and returns need supabase/09-feedback-returns.sql (run it in the SQL Editor). " + (error.message || error);
   }
+  await loadAdminStats();
   showOwnerNews();
   // Already filling in a gift? Don't draw over it: only the tabs' number waits
   if (!document.querySelector("#admin-panel .admin-form:focus-within")) drawAdminPanel();
@@ -159,6 +163,58 @@ function drawAdminReturns() {
     <p>Came back after a week: <b class="return-week">${returnRate(adminReturns, "week")}</b></p>
     <div class="admin-players"><table><tr><th>Name</th><th>Joined (days ago)</th><th>Days played</th><th>Next day</th><th>Week</th><th>Last</th></tr>${rows}</table></div>
     <p class="small">… = too early to know. — = you, or an account from before we counted days.</p>`;
+}
+
+// ---------------------------------------------------------
+// Activity: what players do (metrics.js, supabase/14-metrics.sql)
+// ---------------------------------------------------------
+async function loadAdminStats() {
+  try {
+    const rows = await online.backend.statsOverview(adminStatsDays);
+    adminStats = (Array.isArray(rows) ? rows : []).map((r) => ({ name: String(r.name), players: Number(r.players) || 0, total: Number(r.total) || 0, most: Number(r.most) || 0 }));
+    adminStatsError = "";
+  } catch (error) {
+    adminStats = null;
+    adminStatsError = missingInDatabase(error) ? "Run supabase/14-metrics.sql in the SQL Editor to start counting." : String(error.message || error);
+  }
+}
+
+// The groups of the table, by the start of the name (metrics.js says what each one counts)
+const STATS_GROUPS = [
+  ["Activities", /^(start|done|stopped|hours|craft):/], ["Mini-games", /^minigame:/], ["Speed ups", /^(speed|buy:drink)/],
+  ["With others", /^(visit|like|chat|gift|row|coop|leaf|repair|quest|feedback)/], ["Shopping", /^(buy|market|merchant):/],
+  ["Phone apps", /^(app|phone):/], ["Tutorial", /^tutorial:/], ["Other", /./],
+];
+
+function drawAdminActivity() {
+  if (!adminStats) return `<p class="small">${escapeHtml(adminStatsError || "Loading...")}</p>`;
+  const all = (adminStats.find((r) => r.name === "players:all") || {}).players || 0;
+  if (!all) return `<p class="small">Nobody played in this period yet (or 14-metrics.sql was run just now).</p>`;
+  const get = (name) => adminStats.find((r) => r.name === name) || { players: 0, total: 0 };
+  const pct = (n) => Math.round((n / all) * 100) + "%";
+  const played = get("minigame:played").total, skipped = get("minigame:skipped").total;
+  const highlights = [
+    ["Players", all],
+    ["Minutes per player", Math.round(get("minutes").total / all)],
+    ["Did a trip", pct(get("start:trip").players)], ["Worked", pct(get("start:work").players)],
+    ["Studied", pct(get("start:study").players)], ["Crafted", pct(get("start:craft").players)],
+    ["Mini-games played (when offered)", played + skipped ? Math.round((played / (played + skipped)) * 100) + "%" : "—"],
+    ["On a phone", pct(get("session:phone").players)], ["Installed", pct(get("session:installed").players)],
+  ].map(([what, value]) => `<div class="stat-box"><b>${value}</b><span class="small">${what}</span></div>`).join("");
+  const used = new Set();
+  const groups = STATS_GROUPS.map(([title, test]) => {
+    const rows = adminStats.filter((r) => r.name !== "players:all" && !used.has(r.name) && test.test(r.name));
+    rows.forEach((r) => used.add(r.name));
+    if (!rows.length) return "";
+    return `<h3>${title}</h3><div class="admin-players"><table><tr><th>What</th><th>Players</th><th>Times</th><th>Per player</th><th>Most</th></tr>${rows.map((r) => `
+      <tr><td class="stat-name" data-no-translate>${escapeHtml(r.name)}</td><td>${r.players} (${pct(r.players)})</td><td>${r.total}</td><td>${(r.total / Math.max(1, r.players)).toFixed(1)}</td><td>${r.most}</td></tr>`).join("")}</table></div>`;
+  }).join("");
+  const periods = [1, 7, 30].map((d) => `<button type="button" class="style-chip ${d === adminStatsDays ? "chosen" : ""}" data-admin-days="${d}">${d === 1 ? "Today" : d + " days"}</button>`).join("");
+  return `
+    <div class="stat-periods">${periods}</div>
+    <div class="stat-boxes">${highlights}</div>
+    <p class="small">For your own analysis: supabase/metrics-queries.sql (copy one query into the SQL Editor, then download the CSV).</p>
+    ${groups}`;
 }
 
 // ---------------------------------------------------------
@@ -206,14 +262,14 @@ function drawAdminPanel() {
     <tr><td>${escapeHtml(p.name || "—")}</td><td class="small">${escapeHtml(p.email || "")}</td>
       <td>${escapeHtml(p.street || "—")}</td><td class="small">${p.last_played ? timeAgo(Date.parse(p.last_played)) : "never"}</td></tr>`).join("");
 
-  const tabs = [["players", "👥 Players"], ["feedback", "💌 Feedback"], ["returns", "📅 Who came back?"]].map(([id, name]) =>
+  const tabs = [["players", "👥 Players"], ["feedback", "💌 Feedback"], ["returns", "📅 Who came back?"], ["activity", "📊 Activity"]].map(([id, name]) =>
     `<button type="button" class="look-tab ${id === adminTab ? "chosen" : ""}" data-admin-tab="${id}"><span>${name}</span>${id === "feedback" ? redBadge(newFeedback()) : ""}</button>`).join("");
   const top = `
     <div class="popup-top"><b class="popup-title">🛠 Owner panel</b>
       <button type="button" class="gift-close" data-admin="close">×</button></div>
     <div class="look-tabs">${tabs}</div>`;
   if (adminTab !== "players") {
-    panel.innerHTML = top + `<p class="admin-status small"></p>` + (adminTab === "feedback" ? drawAdminFeedback() : drawAdminReturns())
+    panel.innerHTML = top + `<p class="admin-status small"></p>` + (adminTab === "feedback" ? drawAdminFeedback() : adminTab === "activity" ? drawAdminActivity() : drawAdminReturns())
       + `<button type="button" class="link-button" data-admin="refresh">Refresh</button>`;
     panel.querySelector(".admin-status").textContent = adminStatus;
     return;
@@ -244,7 +300,7 @@ async function sendAdminGift(form) {
   const { target, item, amount, message } = adminChoice;
   if (!(amount >= 1 && amount <= RULES.online.adminMaxAmount)) { adminStatus = "Pick an amount from 1 to " + RULES.online.adminMaxAmount; return drawAdminPanel(); }
   const who = target ? (adminPlayers.find((p) => p.user_id === target) || {}).name || "that player" : "EVERYONE";
-  if (!confirm("Send " + amount + " " + item + " to " + who + "?")) return;
+  if (!(await askPlayer("Send " + amount + " " + item + " to " + who + "?", { yes: "Send" }))) return;
   try {
     const sent = await online.backend.adminSendGift(target || null, item, amount, message);   // the server checks you're the owner
     adminStatus = "✅ Sent to " + sent + " player" + (sent === 1 ? "" : "s") + ". They'll get it next time they play.";
@@ -268,6 +324,13 @@ function setupAdmin() {
     const done = event.target.closest("[data-admin-done]");
     if (tab) { adminTab = tab.dataset.adminTab; drawAdminPanel(); }
     if (done) toggleFeedbackDone(Number(done.dataset.adminDone));
+    const days = event.target.closest("[data-admin-days]");
+    if (days && [1, 7, 30].includes(Number(days.dataset.adminDays))) {
+      adminStatsDays = Number(days.dataset.adminDays);
+      adminStats = null;
+      drawAdminPanel();
+      loadAdminStats().then(drawAdminPanel);
+    }
     if (!button) return;
     if (button.dataset.admin === "close") closeAdminPanel();
     if (button.dataset.admin === "refresh") loadAdminPlayers();

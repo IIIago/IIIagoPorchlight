@@ -134,6 +134,7 @@ function drawTitleCard(card) {
       </div>
     </form>
     <p class="title-status"></p>
+    <p class="title-privacy small">The game counts what players do (like trips and mini-games) to get better. Never your email or messages.</p>
     <button type="button" class="title-link" data-title="guest">Play as a guest <span class="small">(saved on this device only)</span></button>`;
   card.querySelector(".title-status").textContent = online.status;
 }
@@ -165,6 +166,7 @@ function setupTitle(onlineReady) {
     <div class="title-top">
       <h1 class="title-name">Porchlight</h1>
       <p class="title-tagline">A cozy street where neighbors need each other</p>
+      ${isMobile() && !isInstalled() ? `<button type="button" class="title-install">📲 <span>Put it on your phone</span></button>` : ""}
     </div>
     <div class="title-lang">${languagePickerHtml()}</div>
     <div class="title-card"><p class="title-hello">...</p></div>`;
@@ -172,6 +174,10 @@ function setupTitle(onlineReady) {
   drawTitleScene(screen.querySelector(".title-scene"));
   const card = screen.querySelector(".title-card");
   Promise.resolve(onlineReady).finally(() => drawTitleCard(card));
+
+  // mobile.js: the steps to put the game on the home screen (above the title screen)
+  const install = screen.querySelector(".title-install");
+  if (install) install.addEventListener("click", openInstall);
 
   card.addEventListener("submit", async (event) => {
     event.preventDefault();

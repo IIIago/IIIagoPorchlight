@@ -108,7 +108,7 @@ async function realFriendAction(action, id) {
     }
     if (action === "decline") await online.backend.answerFriendRequest(userId, false);
     if (action === "cancel" || action === "remove") {
-      if (action === "remove" && !confirm("Remove " + name + " from your friends?")) return;
+      if (action === "remove" && !(await askPlayer("Remove " + name + " from your friends?", { yes: "Remove" }))) return;
       await online.backend.removeFriend(userId);
     }
     await refreshRealFriends();

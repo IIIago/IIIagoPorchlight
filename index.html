@@ -102,6 +102,16 @@
     </div>
     <div id="cook-content"></div>
   </div>
+  <!-- A QUESTION: "Are you sure?" in the game's own style, never the browser's box (ui-polish.js askPlayer) -->
+  <div id="ask-popup" hidden>
+    <div class="ask-box" role="dialog" aria-modal="true">
+      <p class="ask-text"></p>
+      <div class="ask-buttons">
+        <button id="ask-no" class="craft-button soft"></button>
+        <button id="ask-yes" class="craft-button"></button>
+      </div>
+    </div>
+  </div>
   <!-- FOUR IN A ROW: the versus game (four-in-a-row.js fills it) -->
   <div id="row-popup" hidden>
     <div class="popup-top">
@@ -303,6 +313,7 @@
   <script src="real-friends.js"></script>
   <script src="cook-together.js"></script>
   <script src="four-in-a-row.js"></script>
+  <script src="metrics.js"></script>
   <script src="porch.js"></script>
   <script src="my-street.js"></script>
   <script src="feedback.js"></script>

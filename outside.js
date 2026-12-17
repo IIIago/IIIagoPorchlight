@@ -25,7 +25,7 @@ function setupOutside() {
     const tripButton = event.target.closest("[data-trip]");
     const backButton = event.target.closest("[data-back]");
     const walkButton = event.target.closest("[data-walk-pet]");
-    if (event.target.closest("[data-stop-activity]")) { stopActivity(); return refreshOutside(); }   // activities.js
+    if (event.target.closest("[data-stop-activity]")) { stopActivity().then(refreshOutside); return refreshOutside(); }   // activities.js
 
     if (!traitButton && !tripButton && !backButton && !walkButton) return;   // a click on nothing special
     if (walkButton) walkPetId = walkButton.dataset.walkPet;   // trip-events.js: the pet coming along

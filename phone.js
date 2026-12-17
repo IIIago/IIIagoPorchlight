@@ -268,7 +268,7 @@ function togglePhone() {
   const phone = document.getElementById("phone");
   phone.hidden = !phone.hidden;
   playSound(phone.hidden ? "close" : "open");   // sound.js
-  if (!phone.hidden) showHomeScreen();   // always open on the home screen
+  if (!phone.hidden) { showHomeScreen(); track("phone:open"); }   // always open on the home screen; metrics.js
   else {
     stopArrangingApps();                 // phone-home.js: closing ends edit mode
     flushSeen();                         // unlocks.js: the NEW things you looked at are seen
@@ -291,6 +291,7 @@ function showHomeScreen() {
 function openApp(appId) {
   const app = PHONE_APPS.find((a) => a.id === appId);
   if (!app || !isUnlocked(app.unlock)) return showHomeScreen();   // unlocks.js: not open yet
+  if (openAppId !== appId) track("app:" + appId);   // metrics.js (openApp also redraws the open app)
   openAppId = appId;
   stopArrangingApps();   // phone-home.js: the edit buttons only show on the home screen
   updatePhoneClock();

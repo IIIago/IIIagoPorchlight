@@ -660,6 +660,17 @@ button { font-family: inherit; }
 .look-preview.zoom-head  { transform: translateY(-1px) scale(2.2); }
 .look-preview.zoom-eyes  { transform: translateY(-42px) scale(3.4); }
 .look-preview.zoom-mouth { transform: translateY(-76px) scale(3.4); }
+/* The gallery: every style of the part, on you (appearance.js drawLookGallery) */
+.look-gallery-title { margin: 8px 0 4px; }
+.look-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
+.look-option { position: relative; padding: 3px; cursor: pointer; background: #fbefd0; border: 2px solid #d4b077; border-radius: 6px; }
+.look-option:hover { background: #ffeab0; }
+.look-option.chosen { border-color: #e76f51; background: #ffd9a0; box-shadow: 0 0 0 2px #ffd93d; }
+.look-option.locked .look-crop { filter: grayscale(0.7) opacity(0.55); }
+.look-crop { display: block; width: 100%; aspect-ratio: 1; background-repeat: no-repeat; image-rendering: pixelated; }
+.look-option.tall .look-crop { aspect-ratio: 2 / 3; }
+.look-lock { position: absolute; right: 3px; bottom: 2px; font-size: 13px; }
+.look-option .new-dot { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; background: #2fa37a; border-radius: 50%; }
 .look-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
 .look-style {
   padding: 2px 6px;
@@ -2060,6 +2071,24 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 .coop-count span { font-size: 80px; font-weight: 800; color: #b5523b; text-shadow: 0 4px 0 #fff; }
 .emote-bar .play-button { font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; color: #4a2c17; background: #ffd35a; }
 
+/* The owner's Activity tab (admin.js): big numbers first, then the tables */
+.stat-periods { display: flex; gap: 4px; margin: 6px 0; }
+.stat-boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; margin: 6px 0; }
+.stat-box { display: flex; flex-direction: column; padding: 6px; background: #fff6dc; border: 2px solid #d8b47c; border-radius: 6px; }
+.stat-box b { font-size: 20px; color: #9a6233; }
+.stat-name { font-family: monospace; font-size: 12px; }
+
+/* ---------------------------------------------------------
+   "Are you sure?" (ui-polish.js askPlayer): above everything, the game dimmed behind
+   --------------------------------------------------------- */
+#ask-popup { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(40, 24, 12, 0.45); }
+#ask-popup[hidden] { display: none; }
+.ask-box { width: min(360px, 100%); box-sizing: border-box; padding: 6px 8px; border: 12px solid transparent; border-image: var(--px-panel) 5 fill / 12px;
+  color: #4a2c17; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35)); animation: toast-in 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.ask-text { margin: 4px 2px 12px; font-size: 16px; line-height: 1.35; text-align: center; }
+.ask-buttons { display: flex; gap: 8px; }
+.ask-buttons .craft-button { flex: 1; width: auto; min-height: 44px; }
+
 /* ---------------------------------------------------------
    Four in a Row (four-in-a-row.js)
    --------------------------------------------------------- */
@@ -2368,7 +2397,18 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 
 /* The name next to a material's icon (phone.js thingLabel) */
 .cost-name { font-size: 0.85em; opacity: 0.8; }
-.colors-toggle { float: right; margin-left: 6px; }
+/* Edit layout's colors and styles (layout.js): tabs (Wall, Floor, Window), then one card with titled parts */
+.edit-top { display: flex; justify-content: flex-end; gap: 6px; margin: 2px 0; }
+.edit-tabs { display: flex; gap: 4px; margin-top: 4px; padding: 0 4px; }
+.edit-tab { flex: 1; min-height: 32px; padding: 2px 8px; font: inherit; font-size: 14px; font-weight: 700; color: #7a4f2c; cursor: pointer;
+  background: #f1d9a4; border: 2px solid #d8b47c; border-bottom: none; border-radius: 6px 6px 0 0; position: relative; }
+.edit-tab:hover { background: #ffeab0; }
+.edit-tab.chosen { background: #fff6dc; color: #4a2c17; border-color: #c98b4f; margin-bottom: -2px; z-index: 1; }
+.edit-tab .new-dot { position: absolute; top: 3px; right: 4px; width: 8px; height: 8px; background: #2fa37a; border-radius: 50%; }
+.edit-card { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 10px; max-width: 560px; background: #fff6dc; border: 2px solid #c98b4f; border-radius: 0 0 6px 6px; }
+.edit-part-title { display: block; margin-bottom: 4px; font-size: 12px; color: #9a6233; text-transform: uppercase; letter-spacing: 0.5px; }
+.edit-swatches, .edit-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.edit-swatches .swatch { flex: none; }
 
 /* Points toward the next heart (neighbors.js friendshipRowHtml) */
 .heart-bar { display: inline-block; width: 40px; height: 6px; background: #e8d5b5; border: 1px solid #b08a5a; border-radius: 3px; vertical-align: middle; overflow: hidden; }
@@ -2842,6 +2882,7 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 .lang-button.chosen { opacity: 1; font-weight: 700; border-image-source: var(--px-button) !important; }
 .lang-flag { width: 32px; height: 32px; image-rendering: pixelated; }
 .title-lang { position: absolute; top: 12px; right: 12px; z-index: 2; }
+.title-privacy { margin: 6px 0 0; opacity: 0.75; line-height: 1.3; }
 
 /* The account button (online.js): an icon and a word, so it never looks like the weather */
 #account-button { display: inline-flex; align-items: center; gap: 4px; }

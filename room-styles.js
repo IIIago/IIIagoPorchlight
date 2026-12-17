@@ -1,6 +1,6 @@
 // =========================================================
 // ROOM STYLES (2026-12-12)
-// Every room has its own look, picked in Edit layout (under the colors):
+// Every room has its own look, picked in Edit layout (the Wall / Floor / Window tabs, layout.js):
 //   wallpaper -> the wall's pattern: striped, plain, dots, brick, wood panels, flowers, starry
 //   floorType -> the floor: planks, checker tiles, carpet, stone, parquet, marble
 //   window    -> the shape of the room's windows: classic, cottage, arched, round
@@ -52,17 +52,14 @@ function setRoomStyle(field, id) {
   playSound("pop");
 }
 
-// The rows under the colors in Edit layout (layout.js): one chip per style, 🔒 = locked
-function roomStyleRows() {
+// The chips of one style in Edit layout (layout.js, the Wall / Floor / Window tabs): 🔒 = locked
+function roomStyleChips(field) {
   const look = roomLook(homeRoom());
-  return Object.entries(ROOM_STYLE_FIELDS).map(([field, title]) => {
-    const chips = Object.entries(RULES.roomStyles[field]).map(([id, style]) => {
-      const locked = whyLocked(style.need);
-      const swatch = field === "palette" ? `<i style="background: ${style.frame}"></i><i style="background: ${style.curtain}"></i>` : "";
-      return `<button class="style-chip ${look[field] === id ? "chosen" : ""} ${locked ? "locked" : ""}"
-        data-style="${field}" data-id="${id}" title="${locked ? "🔒 Needs: " + locked : style.name}" ${locked ? "disabled" : ""}>${swatch}${locked ? "🔒 " : ""}${style.name}${isNewLook("style:" + field + ":" + id) ? ` <span class="new-tag">NEW</span>` : ""}</button>`;
-    }).join("");
-    return `<div class="color-row style-row"><span>${title}</span>${chips}</div>`;
+  return Object.entries(RULES.roomStyles[field]).map(([id, style]) => {
+    const locked = whyLocked(style.need);
+    const swatch = field === "palette" ? `<i style="background: ${style.frame}"></i><i style="background: ${style.curtain}"></i>` : "";
+    return `<button class="style-chip ${look[field] === id ? "chosen" : ""} ${locked ? "locked" : ""}"
+      data-style="${field}" data-id="${id}" title="${locked ? "🔒 Needs: " + locked : style.name}" ${locked ? "disabled" : ""}>${swatch}${locked ? "🔒 " : ""}${style.name}${isNewLook("style:" + field + ":" + id) ? ` <span class="new-tag">NEW</span>` : ""}</button>`;
   }).join("");
 }
 

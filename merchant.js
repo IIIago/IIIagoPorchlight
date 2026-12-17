@@ -168,6 +168,7 @@ function whyCantTakeDeal(deal) {
 function takeDeal(index) {
   const deal = state.merchant && state.merchant.deals[index];
   if (!deal || whyCantTakeDeal(deal)) return;
+  track("merchant:deal");   // metrics.js
   for (const [thing, amount] of Object.entries(deal.give)) {
     if (thing === "gold") addGold(-amount);
     else addResource(thing, -amount);

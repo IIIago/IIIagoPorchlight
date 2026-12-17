@@ -172,6 +172,7 @@ function startCraft(recipeId) {
   if (!Object.hasOwn(RULES.crafting.recipes, recipeId)) return;   // only real recipes (see below)
   const recipe = RULES.crafting.recipes[recipeId];
   if (whyCantCraft(recipeId) !== "") return;
+  track("craft:" + recipeId);   // metrics.js
 
   // Pay. Negative numbers remove gold / resources. A blueprint is used up too.
   const cost = craftCost(recipeId);

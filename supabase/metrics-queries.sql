@@ -1,0 +1,92 @@
+-- =========================================================
+-- PORCHLIGHT: READY QUERIES FOR THE METRICS (14-metrics.sql)
+-- NOT a file to run all at once: copy ONE query into the Supabase SQL Editor and Run it.
+-- The result can be downloaded as CSV (the button above the result), for Excel, Power BI, Python...
+--
+-- The data: public.play_stats = one row per player per day.
+--   counts -> {"start:trip:forest": 3, "minutes": 42, ...}   (the names: IDEAS.md, "Metrics")
+--   info   -> {"level": 7, "house": 2, "mobile": true, "installed": false, "lang": "pt", "days": 3, "tutorial": true}
+-- Players are shown by their game name and #id (profiles), never their email.
+-- =========================================================
+
+
+-- 1. THE TIDY TABLE: one line per player, day and thing. The best one to export and explore.
+select s.day, p.snapshot ->> 'name' as player, p.snapshot ->> 'playerId' as player_id,
+       c.key as what, c.value::text::int as times,
+       s.info ->> 'level' as level, s.info ->> 'mobile' as phone, s.info ->> 'installed' as installed, s.info ->> 'lang' as lang
+from public.play_stats s
+join public.profiles p on p.user_id = s.user_id
+cross join jsonb_each(s.counts) c
+order by s.day desc, player, what;
+
+
+-- 2. EVERY DAY: how many played, minutes and sessions per player
+select day, count(*) as players,
+       round(avg((counts ->> 'minutes')::int), 1) as avg_minutes,
+       round(avg((counts ->> 'session')::int), 1) as avg_sessions,
+       count(*) filter (where (info ->> 'mobile')::boolean) as on_phone,
+       count(*) filter (where (info ->> 'installed')::boolean) as installed
+from public.play_stats
+group by day order by day desc;
+
+
+-- 3. THE PLAYER'S PROFILE: what share of their activities is work, study, trips, crafting
+--    (a "worker", an "explorer", a "crafter"...). Last 14 days.
+with starts as (
+  select s.user_id, split_part(c.key, ':', 2) as kind, sum(c.value::text::int) as n
+  from public.play_stats s cross join jsonb_each(s.counts) c
+  where c.key like 'start:%' and s.day > current_date - 14
+  group by 1, 2
+)
+select p.snapshot ->> 'name' as player, sum(n) as activities,
+       round(100.0 * sum(n) filter (where kind = 'work')  / sum(n)) as work_pct,
+       round(100.0 * sum(n) filter (where kind = 'study') / sum(n)) as study_pct,
+       round(100.0 * sum(n) filter (where kind = 'trip')  / sum(n)) as trip_pct,
+       round(100.0 * sum(n) filter (where kind = 'craft') / sum(n)) as craft_pct,
+       round(100.0 * sum(n) filter (where kind = 'help')  / sum(n)) as help_pct
+from starts join public.profiles p using (user_id)
+group by player order by activities desc;
+
+
+-- 4. MINI-GAMES: of the activities that had one, how many times did they play it?
+select p.snapshot ->> 'name' as player,
+       sum(coalesce((s.counts ->> 'minigame:played')::int, 0)) as played,
+       sum(coalesce((s.counts ->> 'minigame:skipped')::int, 0)) as skipped,
+       round(100.0 * sum(coalesce((s.counts ->> 'minigame:played')::int, 0))
+         / nullif(sum(coalesce((s.counts ->> 'minigame:played')::int, 0) + coalesce((s.counts ->> 'minigame:skipped')::int, 0)), 0)) as play_rate_pct
+from public.play_stats s join public.profiles p using (user_id)
+group by player order by play_rate_pct desc nulls last;
+
+
+-- 5. EVERYTHING, RANKED: how many players did each thing, and how often (last 7 days).
+--    The same as the admin panel's "Activity" tab. Things nobody does = ideas to fix or remove.
+with t as (
+  select s.user_id, c.key, sum(c.value::text::int) as n
+  from public.play_stats s cross join jsonb_each(s.counts) c
+  where s.day > current_date - 7
+  group by 1, 2
+)
+select key as what, count(*) as players, sum(n) as total, round(avg(n), 1) as per_player,
+       round(100.0 * count(*) / (select count(distinct user_id) from t)) as pct_of_players
+from t group by key order by players desc, total desc;
+
+
+-- 6. THE TUTORIAL FUNNEL: how many players reached each step (where do people stop?)
+select replace(c.key, 'tutorial:', '') as step, count(distinct s.user_id) as players
+from public.play_stats s cross join jsonb_each(s.counts) c
+where c.key like 'tutorial:%'
+group by step order by players desc;
+
+
+-- 7. COMING BACK: on how many different days each player played, first and last day
+select p.snapshot ->> 'name' as player, count(*) as days_played, min(day) as first_day, max(day) as last_day,
+       sum(coalesce((counts ->> 'minutes')::int, 0)) as minutes_in_all
+from public.play_stats s join public.profiles p using (user_id)
+group by player order by days_played desc;
+
+
+-- 8. TRIPS: which places and how long (the hours), last 14 days
+select c.key as what, count(distinct s.user_id) as players, sum(c.value::text::int) as total
+from public.play_stats s cross join jsonb_each(s.counts) c
+where (c.key like 'start:trip:%' or c.key like 'hours:%') and s.day > current_date - 14
+group by c.key order by total desc;

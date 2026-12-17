@@ -562,11 +562,14 @@ function setupDevPanel() {
       console.log(state);   // the FULL state goes to the browser console (press F12)
       devLog("Full state printed in the console (F12)");
     }
-    else if (data.action === "reset" && confirm("Erase the save and start over?")) {
-      resetState();
-      drawRoom();
-      applyCharacterLook();
-      devLog("Save reset. New game started.");
+    else if (data.action === "reset") {
+      askPlayer("Erase the save and start over?", { yes: "Erase it" }).then((yes) => {
+        if (!yes) return;
+        resetState();
+        drawRoom();
+        applyCharacterLook();
+        devLog("Save reset. New game started.");
+      });
     }
 
     updateHud();   // show the new numbers

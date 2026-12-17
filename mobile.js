@@ -295,7 +295,7 @@ function setupTouchHints() {
 // that step, and we add it again while there was something to close.
 // ---------------------------------------------------------
 const BACK_CLOSES = [   // the window on top first: [window, its close button]
-  ["cook-popup", "cook-close"], ["row-popup", "row-close"],
+  ["ask-popup", "ask-no"], ["cook-popup", "cook-close"], ["row-popup", "row-close"],
   ["install-popup", "install-close"], ["merchant-popup", "merchant-close"], ["talk-popup", "talk-close"],
   ["minigame-popup", "minigame-close"], ["speed-popup", "speed-close"], ["popup", "popup-close"],
   ["shelter-popup", "shelter-close"], ["computer-popup", "computer-close"],
@@ -362,25 +362,79 @@ function setupKeyboard() {
 
 // ---------------------------------------------------------
 // PUT IT ON THE HOME SCREEN (a "PWA": an installed website)
-// Android gives us an event with its own "Install" question. iPhones have no such
-// event: we explain the steps. Already opened from the icon? No button.
+// The first screen has a button for it (the user: "the game gives a very cozy vibe when it's
+// installed"), and the game's top bar too. Android gives us its own "Install" question; the
+// others get short steps, with pictures of the buttons to look for, for THEIR browser.
+// Already opened from the icon? No button.
 // ---------------------------------------------------------
 let installEvent = null;   // Android's question, kept until you tap our button
 
+// The buttons people must find, as small pictures (16 × 16)
+Object.assign(PIXEL_ICONS, {
+  shareBox(p) {   // iPhone's Share: a box with an arrow going up
+    const c = "#2f6fd6";
+    p.rect(7, 1, 2, 9, c); p.rect(5, 3, 2, 2, c); p.rect(9, 3, 2, 2, c); p.rect(4, 4, 1, 1, c); p.rect(11, 4, 1, 1, c);
+    p.rect(2, 7, 4, 2, c); p.rect(10, 7, 4, 2, c); p.rect(2, 7, 2, 8, c); p.rect(12, 7, 2, 8, c); p.rect(2, 13, 12, 2, c);
+  },
+  addBox(p) {     // "Add to Home Screen": a box with a plus
+    const c = "#4a2c17";
+    p.rect(3, 3, 10, 10, "#ffffff");
+    p.rect(2, 2, 12, 2, c); p.rect(2, 12, 12, 2, c); p.rect(2, 2, 2, 12, c); p.rect(12, 2, 2, 12, c);
+    p.rect(7, 5, 2, 6, c); p.rect(5, 7, 6, 2, c);
+  },
+  dotsDown(p) {   // Android's menu: ⋮
+    for (const y of [2, 7, 12]) p.rect(7, y, 3, 3, "#4a2c17");
+  },
+  dotsSide(p) {   // the "more" button: ⋯
+    for (const x of [2, 7, 12]) p.rect(x, 7, 3, 3, "#4a2c17");
+  },
+});
+
+// Which phone and browser: the steps are different for each
+function installKind() {
+  const ua = navigator.userAgent;
+  const iPhone = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (/FBAN|FBAV|Instagram|Line\/|Snapchat|musical_ly|TikTok/.test(ua)) return "inApp";   // a link opened inside an app
+  if (iPhone) return /CriOS|EdgiOS|FxiOS/.test(ua) ? "iPhoneOther" : "iPhone";
+  if (/Android/.test(ua)) return /SamsungBrowser/.test(ua) ? "samsung" : "android";
+  return "computer";
+}
+
+const isInstalled = () => window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone === true;
+
+// One step: a number, what to do, and a picture of the button to look for
+const installStep = (n, text, icon) => `<li class="install-step"><b class="install-n">${n}</b><span class="install-text">${text}</span>${icon ? `<span class="install-icon">${pixelIcon(icon)}</span>` : ""}</li>`;
+
 function openInstall() {
   const popup = document.getElementById("install-popup");
-  // Playing as a guest, the progress lives in THIS browser. On iPhone the icon gets its own,
-  // empty storage: without an account the game would start from zero there.
-  const guest = typeof online === "undefined" || !online.user;
-  const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const kind = installKind();
+  // On iPhone the icon gets its own, empty storage: a guest would start from zero there.
+  // From the first screen, the best order is: install, open the icon, THEN make your account.
+  const onTitle = !document.getElementById("title-screen").hidden;
+  const guest = !onTitle && (typeof online === "undefined" || !online.user);
+  const last = installStep("✓", onTitle ? "Open Porchlight from the new icon on your home screen, and make your account there."
+    : "Open Porchlight from the new icon on your home screen.");
+  const steps = {
+    inApp: [installStep(1, "You opened the link inside an app. Tap the menu (at the top or bottom) and pick \"Open in browser\".", "dotsSide"),
+      installStep(2, "In the browser, tap \"Put it on your phone\" again.")],
+    iPhone: [installStep(1, "Tap the Share button at the bottom of the screen. (On some iPhones, tap ⋯ first.)", "shareBox"),
+      installStep(2, "Scroll down and tap \"Add to Home Screen\".", "addBox"), installStep(3, "Tap \"Add\" at the top right."), last],
+    iPhoneOther: [installStep(1, "Tap the Share button next to the address, at the top.", "shareBox"),
+      installStep(2, "Tap \"Add to Home Screen\".", "addBox"), installStep(3, "Tap \"Add\"."), last],
+    android: [installStep(1, "Tap the menu at the top right.", "dotsDown"),
+      installStep(2, "Tap \"Add to Home screen\" or \"Install app\".", "addBox"), installStep(3, "Tap \"Install\" (or \"Add\")."), last],
+    samsung: [installStep(1, "Tap the menu ☰ at the bottom right."), installStep(2, "Tap \"Add page to\", then \"Home screen\".", "addBox"), last],
+    computer: [installStep(1, "Open this page on your phone to put it on the home screen."),
+      installStep(2, "On this computer: click the install icon at the right of the address bar, or the browser's menu > \"Install Porchlight\".")],
+  }[kind];
   popup.innerHTML = `
-    <div class="popup-top"><b class="popup-title">Porchlight on your home screen</b><button id="install-close" class="gift-close" title="Close">✕</button></div>
-    <p>It opens full screen, like an app. It's free and takes almost no space.</p>
+    <div class="popup-top"><b class="popup-title">📲 Porchlight on your phone</b><button id="install-close" class="gift-close" title="Close">✕</button></div>
+    <p>Like an app: full screen, one tap away, cozy. It's free and takes almost no space.</p>
     ${guest ? `<p class="install-warning">Sign in first! Without an account, your progress may not come along.</p>` : ""}
-    ${installEvent ? `<button id="install-now" class="craft-button">Install</button>`
-      : iPhone ? `<p>Tap your browser's Share button, then "Add to Home Screen".</p>`
-      : `<p>Open your browser's menu, then tap "Add to Home screen" or "Install".</p>`}`;
+    ${installEvent ? `<button id="install-now" class="craft-button">📲 Install Porchlight</button><p class="small">Or by hand:</p>` : ""}
+    <ol class="install-steps">${steps.join("")}</ol>`;
   popup.hidden = false;
+  track("install:open:" + kind);   // metrics.js: do people try? On which phones?
 }
 
 function setupInstall() {
@@ -393,14 +447,15 @@ function setupInstall() {
   button.className = "hud-chip";
   button.textContent = "Install the game";
   document.querySelector("#hud .hud-right").append(button);
-  button.hidden = window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone === true;
+  button.hidden = isInstalled();
 
   window.addEventListener("beforeinstallprompt", (event) => { event.preventDefault(); installEvent = event; });
-  window.addEventListener("appinstalled", () => { button.hidden = true; popup.hidden = true; });
+  window.addEventListener("appinstalled", () => { button.hidden = true; popup.hidden = true; track("install:done"); document.querySelectorAll(".title-install").forEach((b) => b.remove()); });
   button.addEventListener("click", openInstall);
   popup.addEventListener("click", (event) => {
     if (event.target.closest("#install-close")) popup.hidden = true;
     if (event.target.closest("#install-now") && installEvent) {
+      track("install:prompt");    // metrics.js
       installEvent.prompt();      // the phone asks "Install Porchlight?"
       installEvent = null;        // it can only be used once
       popup.hidden = true;

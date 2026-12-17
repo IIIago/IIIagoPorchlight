@@ -83,6 +83,10 @@ function startActivity(activity) {
   saveState();
   if (activity.type === "gather") playSound("whoosh");   // sound.js: off you go
   devLog("Started " + activity.type + " (" + activity.hours + "h) " + (activity.trait || activity.recipe || ""));
+  const kind = activity.type === "gather" ? "trip" : activity.type;   // metrics.js: what players choose to do
+  track("start:" + kind);
+  if (activity.trait) track("start:" + kind + ":" + activity.trait);
+  track("hours:" + kind, activity.hours);
   rest();   // character.js: goes to the computer, or outside when gathering
 }
 
@@ -99,8 +103,9 @@ function checkActivity() {
 // crafting gives everything back; helping or building for the street gives nothing.
 const STOP_QUESTIONS = { work: "Stop working?", study: "Stop studying?", gather: "Come back home now?",
   craft: "Stop crafting?", help: "Stop helping?", street: "Stop building?" };
+const STOP_YES = { work: "Stop", study: "Stop", gather: "Come back", craft: "Stop", help: "Stop", street: "Stop" };
 const STOP_DONE = { craft: "You stopped crafting: everything you paid is back.", help: "You stopped helping.", street: "You stopped building." };
-function stopActivity() {
+async function stopActivity() {
   const activity = state.activity;
   if (!activity) return;
   if (tutorialActive()) return showMessage("Let's finish this step of the tutorial first!");   // tutorial.js
@@ -111,7 +116,8 @@ function stopActivity() {
   const what = rules.paysShare.includes(activity.type) ? "You'll get " + percent + "% of the reward (the part you did)."
     : rules.refunds.includes(activity.type) ? "You'll get back everything you paid. Nothing is built."
     : "You won't get anything for it.";
-  if (!confirm(STOP_QUESTIONS[activity.type] + " " + what)) return;
+  if (!(await askPlayer(STOP_QUESTIONS[activity.type] + " " + what, { yes: STOP_YES[activity.type], no: "Keep going" }))) return;
+  if (state.activity !== activity) return;   // (it ended by itself while you were reading)
 
   if (rules.paysShare.includes(activity.type)) {
     activity.share = share;
@@ -146,6 +152,10 @@ function finishActivity() {
   // Stopped early (stopActivity below)? Only the share you did: 0.4 = 40%
   const share = Number.isFinite(activity.share) ? activity.share : 1;
   const early = share < 1;
+  const kind = activity.type === "gather" ? "trip" : activity.type;    // metrics.js
+  track((early ? "stopped:" : "done:") + kind);
+  if (activityGame(activity)) track(activity.minigame ? "minigame:played" : "minigame:skipped");   // minigame.js
+  if (activity.minigame) track("minigame:played:" + activityGame(activity));
   if (early) report.notes.push({ text: "⏹ You stopped early: you got " + Math.round(share * 100) + "% of it." });
 
   // XP with the dish you ate (food.js: a Harvest pie gives more), and the beginner bonus (unlocks.js)
