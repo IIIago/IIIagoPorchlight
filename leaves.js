@@ -43,6 +43,9 @@ function growLeaves(houseId) {
 
 // One fallen leaf, somewhere on the lawn (fromX, toX: a narrower strip, e.g. the middle)
 function newLeaf(i, fromX = 30, toX = 600) {
+  // Never on the bus stop (the way out of the yard, scenes.js): a leaf there hid it in the
+  // phone tutorial, and the tap swept the leaf instead (pre-launch check). A leaf is 10 wide.
+  toX = Math.min(toX, BUS_STOP.x - 14);
   return {
     id: "leaf-" + Date.now() + "-" + i + "-" + Math.floor(Math.random() * 1000),
     x: Math.round(randomBetween(fromX, toX)),

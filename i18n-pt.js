@@ -3574,6 +3574,13 @@ loadDictionary([
   ["Picnic blanket", "Toalha de piquenique"],
   ["Merry-go-round", "Carrossel"],
   ["The merry-go-round (the street builds it)", "O carrossel (a rua constrói)"],
+  ["Full! Your home stopped making things.", "Cheio! Sua casa parou de produzir."],
+  ["Collect to start again.", "Colete para voltar a produzir."],
+  ["computer", "computador"],
+  ["Message {0}...", "Mensagem para {0}..."],
+  ["Message", "Mensagem"],
+  ["# visits", "# visitas"],
+  ["# visit", "# visita"],
 ], {
  "resources": "recursos",
  "wood": "madeira",
