@@ -129,14 +129,10 @@ function coopInviteButton(houseId) {
   return isOnlineNow(houseId) ? `<button class="craft-button" data-coop-invite="${houseId}">🍲 Invite to cook</button>` : "";
 }
 
-// Sends a message to our partner, through ONE channel where they are
+// Sends a message to our partner
 function coopSend(to, t, info = {}) {
   if (to === "robot") return;
-  const payload = { from: myUserId(), to, t, i: ++coop.count, ...info };
-  const inIt = (from) => (live.lists[from] || []).some((e) => e && e.id === to);
-  const house = Object.entries(live.homes).find(([owner, home]) => home.api && inIt(owner));
-  const channel = live.channel && inIt("street") ? live.channel : house && house[1].api;
-  if (channel) channel.send("cook", payload);
+  sendToFriend(to, "cook", { from: myUserId(), to, t, i: ++coop.count, ...info });   // live.js
 }
 
 // ---------------------------------------------------------
@@ -465,6 +461,9 @@ function drawCoop() {
   const popup = document.getElementById("cook-popup");
   const open = !!(coop.game || coop.ask || coop.invite || coop.end || coop.choosing);
   popup.hidden = !open;
+  const title = coop.choosing && !coop.game && !coop.ask && !coop.invite && !coop.end ? "🎮 Play together" : "🍲 Cook Together";
+  const titleEl = popup.querySelector(".popup-title");
+  if (titleEl.dataset.title !== title) { titleEl.dataset.title = title; titleEl.textContent = title; }
   document.body.classList.toggle("cooking-together", open);
   if (!open) return void (document.getElementById("cook-content").innerHTML = "");
   document.getElementById("cook-content").innerHTML =
@@ -476,13 +475,16 @@ function drawCoop() {
 function coopChooseHtml() {
   const best = coopSaved().best;
   return `
-    <p>One pot, two cooks! You see what your friend must add, and they see what you must add. Tell each other!</p>
     ${coopFriendsHere().map((id) => `
-      <div class="coop-person">${coopFace(id)}<b data-no-translate>${escapeHtml(coopName(id))}</b>
-        <button class="craft-button" data-coop-ask="${id}">Let's cook!</button></div>`).join("")}
-    <p class="small">You both win the same food. Your best game of the day counts:</p>
+      <div class="coop-person">${coopFace(id)}<div class="coop-games"><b data-no-translate>${escapeHtml(coopName(id))}</b>
+        <button class="craft-button" data-coop-ask="${id}">🍲 Cook Together</button>
+        ${rowButton("u-" + id)}</div></div>`).join("")}
+    <h3>🍲 <span>Cook Together</span></h3>
+    <p class="small">One pot, two cooks! You see what your friend must add, and they see what you must add. Tell each other! You both win the same food. Your best game of the day counts:</p>
     <p class="small coop-prizes">${RULES.coop.prizes.map((p) => `<span>${p.dishes} dishes: ${p.foods} 🍲</span>`).join(" ")}</p>
-    ${best ? `<p class="small">Your record: ${best} dishes</p>` : ""}`;
+    ${best ? `<p class="small">Your record: ${best} dishes</p>` : ""}
+    ${fourRow.notReady ? "" : `<h3>${pixelIcon("rowBoard")} <span>Four in a Row</span></h3>
+    <p class="small">One against the other: four of your pieces in a line wins. No hurry, you can finish it another day.</p>`}`;
 }
 
 function coopAskHtml() {
@@ -616,6 +618,7 @@ function setupCoop() {
     if (t.closest("[data-coop-yes]")) coopAnswer(true);
     if (t.closest("[data-coop-no]")) coopAnswer(false);
     if (t.closest("[data-coop-close]")) closeCoop();
+    if (rowClick(event)) { coop.choosing = false; drawCoop(); }          // four-in-a-row.js
   });
   document.getElementById("cook-close").addEventListener("click", closeCoop);
   // "Invite to cook" in the Friends app and on a profile

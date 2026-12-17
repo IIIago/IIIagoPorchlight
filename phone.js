@@ -43,6 +43,7 @@ const PHONE_APPS = [
   // Apps with TABS: several small apps in one (decided 2026-12-11, fewer icons)
   { id: "friends",  name: "Friends",  icon: "👥", tabs: [   // open from level 1: a social game (2026-12-12)
     { id: "list",     name: "Friends",     draw: drawFriendList },                     // friends.js
+    { id: "games",    name: "Games",       draw: () => drawRowTab(), badge: () => redBadge(rowTurnsWaiting()) },   // four-in-a-row.js
     { id: "requests", name: "Requests",    draw: drawFriendRequests, badge: () => redBadge(pendingRequests() + realFriendBadge()) },
     { id: "search",   name: "Find people", draw: drawSearchApp },                      // search.js
   ] },

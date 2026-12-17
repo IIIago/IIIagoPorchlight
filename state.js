@@ -161,6 +161,7 @@ function createNewState() {
     hire: null,              // hire.js: the job you posted (a helper builds in your room), or null
     help: null,              // help-jobs.js: { day, done: [false, true, false], helped: 4 } (help wanted)
     cookTogether: null,      // cook-together.js: { day, foods, best, games } (the food you won today, your record)
+    fourRow: null,           // four-in-a-row.js: { day, paid, seen } (the games are on the server)
     merchant: null,          // merchant.js: the wandering merchant at your door: { until, deals, line }
     merchantRolledHour: null, // merchant.js: the last game hour we rolled for a visit
     leafHelp: null,          // leaves.js: neighbors' leaves that paid today: { day, count }

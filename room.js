@@ -148,6 +148,11 @@ function selectFurniture(item) {
     if (document.getElementById("phone").hidden) togglePhone();
     return openApp("messages");
   }
+  // The chess table: your games with friends (four-in-a-row.js). Your character sits down too.
+  if (item.type === "chessTable" && realFriendsOn() && !tutorialActive()) {
+    if (getSpot(item) && canMoveFreely()) goUse(item, true);
+    return openAppTab("friends", "games");
+  }
   if (getSpot(item) && !canMoveFreely()) {   // live.js: with a visitor you can, even busy
     showMessage("Busy: " + activityLabel(state.activity) + ". You do one thing at a time; the card at the bottom shows the time left.");
   } else if (getSpot(item)) {

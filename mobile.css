@@ -203,7 +203,7 @@ body.mobile .phone-chat-log { height: calc((100dvh - 320px) / 1.2); }
    THE OTHER WINDOWS: as wide as the screen, the ✕ always in reach
    --------------------------------------------------------- */
 body.mobile :is(#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup,
-  #talk-popup, #merchant-popup, #speed-popup, #cook-popup, #gift-panel, #admin-panel, #install-popup) {
+  #talk-popup, #merchant-popup, #speed-popup, #cook-popup, #row-popup, #gift-panel, #admin-panel, #install-popup) {
   width: min(96vw, 520px);
   max-height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
@@ -225,7 +225,7 @@ body.mobile :is(#bag-panel, #sound-panel, #account-panel) {
 /* The window's title stays at the top while you scroll its list */
 body.mobile .popup-top { position: sticky; top: 0; z-index: 3; min-height: 40px; font-size: 18px; background: #f8e7bd; }
 body.mobile #computer-popup .popup-top { background: #2b2d42; }
-body.mobile :is(#popup-close, #shelter-close, #computer-close, #speed-close, #merchant-close, #cook-close, #talk-close, #minigame-close, .gift-close) {
+body.mobile :is(#popup-close, #shelter-close, #computer-close, #speed-close, #merchant-close, #cook-close, #row-close, #talk-close, #minigame-close, .gift-close) {
   min-width: 44px; min-height: 40px; font-size: 22px;
   background: none; border: none; color: inherit;
 }
@@ -300,6 +300,15 @@ body.mobile .friend-buttons .craft-button { flex: 1 1 40%; }
 body.mobile .emote-bar button { min-width: 44px; min-height: 44px; }
 /* 🎮 Play sits over the emotes: one row of 7 buttons is too wide for a small phone */
 body.mobile .emote-bar .play-button { position: absolute; right: -3px; bottom: calc(100% + 8px); padding: 0 12px; border: 3px solid #4a2c17; }
+/* Four in a Row, sideways: as high as the screen, the board on the left */
+body.mobile.sideways #row-popup { width: min(96vw, 640px); }
+body.mobile.sideways #row-popup .popup-top { min-height: 30px; margin-bottom: 0; }
+body.mobile.sideways #row-content { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 14px; }
+body.mobile.sideways .row-board { grid-column: 1; grid-row: 1 / 5; width: calc((100dvh - 100px) * 1.13); }
+body.mobile.sideways #row-content > :not(.row-board) { grid-column: 2; }
+body.mobile.sideways #row-content > .coop-answers { align-self: start; }
+body.mobile.sideways .row-players { flex-direction: column; }
+body.mobile.sideways .row-player:last-child { justify-content: flex-start; flex-direction: row-reverse; }
 /* Cook Together, sideways: the order on the left, your shelf on the right */
 body.mobile.sideways #cook-popup { width: min(96vw, 720px); }
 body.mobile.sideways #cook-popup .coop-play { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

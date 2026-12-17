@@ -199,7 +199,7 @@ function findFriend(id) {
 // Loading the street
 // ---------------------------------------------------------
 async function refreshStreet() {
-  if (!online.user) return setFriends([]);
+  if (!online.user) { refreshRowGames(); return setFriends([]); }
   try {
     street.code = await online.backend.myStreet(online.user.id);
     street.loaded = true;
@@ -217,6 +217,7 @@ async function refreshStreet() {
     if (pendingInvite()) useInvite();                        // live.js: came from a friend's invite link
     await refreshSocial();                                   // street-social.js: likes and your mailbox
     await refreshRealFriends().catch(() => {});              // real-friends.js (needs 07-social.sql)
+    await refreshRowGames();                                 // four-in-a-row.js (needs 12-four-in-a-row.sql)
   } catch (error) {
     // No internet for a moment: keep the friends we had
   }

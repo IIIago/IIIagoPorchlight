@@ -510,7 +510,7 @@ button { font-family: inherit; }
    POPUP (the bus stop's "go out into the city" menu)
    Centered on the screen with "fixed" + translate(-50%, -50%).
    ========================================================= */
-#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup, #merchant-popup, #speed-popup, #cook-popup {
+#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup, #merchant-popup, #speed-popup, #cook-popup, #row-popup {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -1996,10 +1996,15 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 #cook-popup { width: 440px; max-height: 94vh; z-index: 910; image-rendering: pixelated; }   /* over the emotes */
 #cook-popup[hidden] { display: none; }
 #cook-popup p { margin: 4px 0; }
-body.cooking-together #emote-bar { display: none; }
+body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 .coop-person { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .coop-person b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.coop-person .craft-button { width: auto; padding-left: 8px; padding-right: 8px; }
+.coop-games { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.coop-games b { flex: 1 0 100%; }
+.coop-games .craft-button { flex: 1 1 130px; width: auto; padding-left: 4px; padding-right: 4px; }
+.coop-games .px-icon { width: 18px; height: 18px; vertical-align: -3px; }
+#cook-popup h3 { margin: 10px 0 2px; font-size: 14px; color: #9a6233; }
+#cook-popup h3 .px-icon { width: 18px; height: 18px; vertical-align: -3px; }
 .coop-prizes { display: flex; flex-wrap: wrap; gap: 4px; }
 .coop-prizes span { white-space: nowrap; }
 .coop-prizes > span { padding: 2px 6px; background: #fff1c4; border: 2px solid #e6b450; }
@@ -2054,6 +2059,40 @@ body.cooking-together #emote-bar { display: none; }
 .coop-count[hidden] { display: none; }
 .coop-count span { font-size: 80px; font-weight: 800; color: #b5523b; text-shadow: 0 4px 0 #fff; }
 .emote-bar .play-button { font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; color: #4a2c17; background: #ffd35a; }
+
+/* ---------------------------------------------------------
+   Four in a Row (four-in-a-row.js)
+   --------------------------------------------------------- */
+#row-popup { width: 440px; max-height: 94vh; z-index: 909; image-rendering: pixelated; }
+#row-popup[hidden] { display: none; }
+.row-title { display: flex; align-items: center; gap: 6px; }
+.row-title .small { margin-left: auto; font-weight: 400; }
+.row-players { display: flex; gap: 6px; }
+.row-player { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 4px 6px; background: #f1d9a4; border: 3px solid transparent; opacity: 0.75; }
+.row-player:last-child { justify-content: flex-end; }
+.row-player.turn { background: #fff1c4; border-color: #e6b450; opacity: 1; }
+.row-player b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-player .px-icon { width: 24px; height: 24px; flex-shrink: 0; }
+.row-score { font-size: 18px; font-weight: 800; color: #9a6233; }
+.row-status { margin: 6px 0; min-height: 22px; text-align: center; }
+.row-board { display: grid; grid-template-columns: repeat(7, 1fr); width: 100%; max-width: 380px; margin: 0 auto; box-sizing: border-box; overflow: hidden;
+  background: #a8662f; border: 4px solid #6b3f1f; box-shadow: inset 0 3px 0 #c98b4f; }
+.row-column { display: flex; flex-direction: column; min-width: 0; padding: 2px 0; background: none; border: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.row-column:disabled { cursor: default; }
+.row-column.picked { background: rgba(255, 211, 90, 0.35); }
+.row-cell { position: relative; display: block; width: 88%; aspect-ratio: 1; margin: 5% auto; background: #5b3a1e; border-radius: 22%; box-shadow: inset 0 3px 0 #43290f; }
+.row-cell .px-icon { display: block; width: 100%; height: 100%; }
+.row-cell.drop > .px-icon { animation: row-drop calc(0.09s * var(--fall)) ease-in; }
+@keyframes row-drop { from { translate: 0 calc(-114% * var(--fall)); } }
+.row-cell.last { outline: 2px solid #fff6c8; }
+.row-cell.line { background: #ffe08a; outline: 3px solid #fff; z-index: 1; animation: row-line 0.8s steps(2) infinite 0.4s; }
+@keyframes row-line { 50% { outline-color: #ffc93a; } }
+.row-ghost { display: block; opacity: 0; }
+.row-ghost.picked { opacity: 0.75; }
+@media (hover: hover) { .row-column:not(:disabled):hover { background: rgba(255, 211, 90, 0.25); } .row-column:hover .row-ghost { opacity: 0.6; } }
+.row-column:focus-visible .row-ghost { opacity: 0.6; }
+.row-paid { text-align: center; color: #3f7a2f; font-weight: 700; }
+#row-popup .coop-answers { margin-top: 8px; }
 
 /* ---------------------------------------------------------
    Neighbors with personality (neighbors.js)
@@ -2656,6 +2695,7 @@ body.cooking-together #emote-bar { display: none; }
   image-rendering: pixelated;
   animation: toast-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
+.gift-toast.can-open { pointer-events: auto; cursor: pointer; }
 .gift-toast[hidden] { display: none; }
 .gift-toast.leaving { animation: toast-out 0.4s ease-in both; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, -30px); } }

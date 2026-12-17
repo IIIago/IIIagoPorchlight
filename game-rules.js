@@ -1676,6 +1676,21 @@ const RULES = {
     ],
   },
 
+  // FOUR IN A ROW (four-in-a-row.js, 2026-12-17): the versus game. The server has the real rules
+  // (supabase/12-four-in-a-row.sql: the same 3 days there).
+  //   prizeGold  -> for the first game you finish each day, win or lose
+  //   prizeMoves -> only if the game had at least this many moves (not for giving up at once)
+  //   lateDays   -> no answer for this long: you can take the win
+  //   lookAgainMs -> asks the server at most once in this time when a friend plays live
+  //   seenKept   -> how many ended games the save remembers (so each one is told once)
+  fourRow: {
+    prizeGold: 40,
+    prizeMoves: 7,
+    lateDays: 3,
+    lookAgainMs: 400,
+    seenKept: 80,
+  },
+
   // THE WANDERING MERCHANT (merchant.js, 2026-12-12): now and then a merchant stops at
   // your door for a few hours with 3 random deals. Each deal can be taken once.
   // It gives the materials you have too much of a use, and brings what you're short of.
@@ -2389,6 +2404,39 @@ function getPetCost(petCount) {
 }
 
 // ---------------------------------------------------------
+// Four in a Row (four-in-a-row.js): a game is the columns played so far, like "3324".
+// The board: 42 places (row * 7 + column, row 0 = the bottom) -> 0 (who started), 1 (the other), -1 (empty)
+function rowBoard(moves) {
+  const board = Array(42).fill(-1), heights = Array(7).fill(0);
+  [...moves].forEach((col, i) => { board[heights[col]++ * 7 + Number(col)] = i % 2; });
+  return board;
+}
+
+// The row where a piece would land in this column (-1 = full)
+function rowSpot(moves, col) {
+  const height = [...moves].filter((c) => Number(c) === col).length;
+  return height < 6 ? height : -1;
+}
+
+// The places of the winning line (4 or more), or null. Only the last move can make one.
+function rowLine(moves) {
+  if (moves.length < 7) return null;
+  const board = rowBoard(moves), col = Number(moves[moves.length - 1]);
+  const row = [...moves].filter((c) => Number(c) === col).length - 1, who = board[row * 7 + col];
+  for (const [dc, dr] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+    const line = [row * 7 + col];
+    for (const side of [1, -1]) {
+      for (let step = 1; ; step++) {
+        const c = col + dc * side * step, r = row + dr * side * step;
+        if (c < 0 || c > 6 || r < 0 || r > 5 || board[r * 7 + c] !== who) break;
+        line.push(r * 7 + c);
+      }
+    }
+    if (line.length >= 4) return line;
+  }
+  return null;
+}
+
 // Cook Together (cook-together.js): a shuffled copy of a list
 function shuffledCopy(list, random = Math.random) {
   const copy = [...list];

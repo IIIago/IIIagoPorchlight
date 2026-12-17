@@ -10,6 +10,7 @@
 //     friend is in the SAME place (they see you walking there).
 //   - EMOTES: 👋 ❤️ ... (from a fixed list: no free text, nothing to moderate)
 //   - COOK: the messages of the Cook Together game (cook-together.js checks them)
+//   - ROW: "our Four in a Row game changed, ask the server" (four-in-a-row.js)
 //
 // Friends from ANOTHER street meet you too (2026-12-16): every house has its own
 // channel ("home:<owner id>", supabase/11-visits-accounts.sql). You're in the channel
@@ -30,7 +31,7 @@
 // nothing here ever gives gold or items. (Cook Together's food has a small limit per day.)
 // =========================================================
 
-const LIVE_EVENTS = ["move", "emote", "look", "cook"];        // the broadcast messages we listen to (online.js)
+const LIVE_EVENTS = ["move", "emote", "look", "cook", "row"];        // the broadcast messages we listen to (online.js)
 const LIVE_TICK_MS = 100;                     // how often we check (and draw friends)
 const GHOST_SPEED = 90;                       // friends' characters walk this fast to catch up (pixels/second)
 const PLACE_PATTERN = /^(yard:[0-9a-f-]{36}|room:[0-9a-f-]{36}:[a-zA-Z]{1,20}|away)$/;
@@ -151,7 +152,8 @@ function wantedHomes() {
   const visiting = ["visit", "tour"].includes(currentScene) && visitingId && far.includes(userIdOf(visitingId));
   const homes = new Set([myUserId()]);
   if (visiting) homes.add(userIdOf(visitingId));
-  if (far.includes(coopPartner())) homes.add(coopPartner());                 // cook-together.js
+  const board = rowGame(fourRow.openId);                                     // four-in-a-row.js: the board on screen
+  for (const partner of [coopPartner(), board && board.other]) if (far.includes(partner)) homes.add(partner);   // cook-together.js
   if (openAppId === "friends" && !document.getElementById("phone").hidden) far.slice(0, FAR_LOOK_MAX).forEach((id) => homes.add(id));
   return [...homes];
 }
@@ -209,6 +211,14 @@ function liveChannels(place = null) {
   return list;
 }
 
+// A message for ONE friend, through ONE channel where they are (the two-player games)
+function sendToFriend(userId, event, payload) {
+  const inIt = (from) => (live.lists[from] || []).some((e) => e && e.id === userId);
+  const house = Object.entries(live.homes).find(([owner, home]) => home.api && inIt(owner));
+  const channel = live.channel && inIt("street") ? live.channel : house && house[1].api;
+  if (channel) channel.send(event, payload);
+}
+
 // ---------------------------------------------------------
 // Receiving
 // ---------------------------------------------------------
@@ -262,6 +272,7 @@ function onLiveMessage(event, payload) {
     if (friend) friend.look = cleanLook(payload.look);
   }
   if (event === "cook") onCoopMessage(payload);          // cook-together.js
+  if (event === "row") onRowPing(payload);               // four-in-a-row.js
   if (event === "emote") {
     const emote = RULES.online.emotes[payload.e];      // an index into OUR list: never their text
     const ghost = live.ghosts[payload.from];
