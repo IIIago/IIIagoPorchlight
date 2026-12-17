@@ -66,6 +66,7 @@ setupTutorial();  // tutorial.js:  a neighbor shows new players around
 // title.js:  the title screen waits for it, then shows Sign in or Play.
 setupTitle(setupOnline());
 setupRealNeighbors();
+setupFeedback();        // feedback.js: the Feedback app
 setupAdmin();           // admin.js: the owner's panel, and gifts from the Porchlight team
 setupLive();            // live.js: friends online now, walking together, emotes
 setupStreetSocial();    // street-social.js: likes and gifts with friends   // real-neighbors.js: friends' houses on your street (checks for changes now and then)

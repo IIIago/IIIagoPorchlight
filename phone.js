@@ -11,7 +11,7 @@
 // The DEFAULT order (players can arrange their own: phone-home.js).
 // Grouped in rows of 3, most used first:
 //   every day | your home (craft, market, pets) | friends, messages, city | you.
-// 11 apps = one page. (Work and Study are on the computer in your room: computer.js.
+// 14 apps = one page (15 fit). (Work and Study are on the computer in your room: computer.js.
 // Yard decorations are the Craft app's Yard tab.)
 // If you change this order, raise PHONE_LAYOUT_VERSION in phone-home.js.
 // unlock: the app (or tab) only shows from that player level on (RULES.unlocks, unlocks.js).
@@ -79,6 +79,7 @@ const PHONE_APPS = [
     { id: "looks",   name: "👕 Looks",   draw: drawAppearanceApp },     // appearance.js
     { id: "profile", name: "👤 Profile", draw: drawProfileApp },
   ] },
+  { id: "feedback", name: "Feedback", icon: "💌", draw: () => drawFeedbackApp() },   // feedback.js: ideas and problems, to the owner
 ];
 
 // The tab open in each app with tabs, e.g. { city: "ranking" }.
@@ -176,6 +177,7 @@ function setupPhone() {
     eventsClick(event);                                                     // seasons.js: gift, goals, limited items
     questsClick(event);                                                     // quests.js
     if (openAppId === "porch") porchClick(event);                           // porch.js: real friends
+    if (openAppId === "feedback") feedbackClick(event);                     // feedback.js
     notificationsClick(event);                                              // notifications.js
     marketClick(event);                                                     // market.js: the shop
     const medicineButton = event.target.closest("[data-medicine]");

@@ -32,6 +32,7 @@ let street = {
   friends: [],          // real players on it (in the same shape as made-up players)
   lastPublished: "",    // the snapshot text sent last
   lastPublishAt: 0,
+  loaded: false,        // do we know yet if you have a street?
   signature: "",        // to redraw only when something changed
 };
 
@@ -199,6 +200,7 @@ async function refreshStreet() {
   if (!online.user) return setFriends([]);
   try {
     street.code = await online.backend.myStreet(online.user.id);
+    street.loaded = true;
     const rows = street.code ? await online.backend.loadStreet(street.code) : [];
     const others = rows.filter((row) => row.user_id !== online.user.id).slice(0, REPLACE_ORDER.length);
     setFriends(others.map(cleanFriend).filter(Boolean));
@@ -230,7 +232,7 @@ async function makeStreet() {
   drawAccountPanel();
   try {
     street.code = await online.backend.createStreet();
-    online.status = "Your street is ready! Send the code to your friends.";
+    online.status = "Your street is ready! Now invite your friends.";
   } catch (error) { online.status = String(error.message || error); }
   await refreshStreet();
   drawAccountPanel();

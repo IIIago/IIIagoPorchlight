@@ -359,6 +359,7 @@ function moveOldKey(oldKey, newKey) {
 
 // true while the page reloads with the online game (online.js): stop saving the old one
 let savesPaused = false;
+let savedAtOnLoad = 0;   // when the game in this browser was last saved, before this visit (online.js)
 
 // Writes the state into localStorage as text (JSON).
 // savedAt = when (online.js compares it with the cloud save to find the newest game)
@@ -433,6 +434,11 @@ function loadState() {
       // Online (online.js): which account this game belongs to, and when it was saved
       if (typeof state.cloudUserId !== "string") delete state.cloudUserId;
       if (!Number.isFinite(state.savedAt)) state.savedAt = 0;
+      savedAtOnLoad = state.savedAt;
+      // Two devices (online.js): which cloud save this game continues, and what's not uploaded yet
+      if (typeof state.cloudVersion !== "string") state.cloudVersion = null;
+      if (typeof state.triedSaveId !== "string") state.triedSaveId = null;
+      if (!Number.isFinite(state.unsyncedPlay) || state.unsyncedPlay < 0) state.unsyncedPlay = 0;
       if (!Number.isFinite(state.likesSeenAt)) state.likesSeenAt = 0;
       if (!Array.isArray(state.toPlace)) state.toPlace = [];
       state.toPlace = state.toPlace.filter((id) => typeof id === "string").slice(0, 50);   // an edited save   // street-social.js: likes already told

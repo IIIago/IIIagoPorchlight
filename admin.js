@@ -6,6 +6,8 @@
 // from the Supabase dashboard). From it you can:
 //   - see every player: name, email, street, when they last played
 //   - send gold or a material, with a message, to ONE player or EVERYONE
+//   - read the feedback (the Feedback app) and mark it as done
+//   - see who came back the next day, and after a week (supabase/09-feedback-returns.sql)
 // Players get it as a wrapped present: "🏮 A gift from the Porchlight team!"
 //
 // SECURITY: hiding the button is only for looks. Anyone can open their
@@ -18,6 +20,9 @@ const ADMIN_GIFT_CHECK_SECONDS = 60;   // look for gifts from the owner this oft
 let adminPlayers = [];                 // the list from the server (only for an admin)
 let adminChoice = { target: "", item: "gold", amount: 100, message: "" };   // "" = everyone
 let adminStatus = "";
+let adminTab = "players";              // "players" | "feedback" | "returns"
+let adminFeedback = null;              // the messages (null = not loaded yet)
+let adminReturns = null;               // each player's days
 
 // ---------------------------------------------------------
 // Are we the owner? (online.js afterSignIn calls this)
@@ -42,7 +47,7 @@ function isGoodAdminGift(gift) {
 }
 
 async function checkAdminGifts() {
-  if (!online.user) return;
+  if (!(await isNewestGame())) return;                            // online.js: never into an old game (it would be lost)
   try {
     const rows = await online.backend.claimAdminGifts();
     const gifts = rows.map((row) => ({ kind: "admin", from: "Porchlight team", item: row.item, amount: row.amount,
@@ -52,6 +57,7 @@ async function checkAdminGifts() {
       state.mailbox.push(gift);                                   // street-social.js shows the toast
       notify("🏮 The Porchlight team sent you " + gift.amount + " " + (gift.item === "gold" ? "gold" : thingName(gift.item)) + "!");
     }
+    markPlayed();                                                 // online.js: upload it
     saveState();
   } catch (error) {
     // 06-admin.sql not run yet, or no internet: try again later
@@ -77,6 +83,86 @@ async function loadAdminPlayers() {
     adminStatus = String(error.message || error);
   }
   drawAdminPanel();
+  await loadAdminExtras();
+}
+
+// Feedback and returns come from 09: without it, the gifts and the players still work
+async function loadAdminExtras() {
+  try {
+    [adminFeedback, adminReturns] = await Promise.all([online.backend.adminFeedback(), online.backend.adminReturns()]);
+  } catch (error) {
+    adminFeedback = adminReturns = null;
+    adminStatus = "Feedback and returns need supabase/09-feedback-returns.sql (run it in the SQL Editor). " + (error.message || error);
+  }
+  // Already filling in a gift? Don't draw over it: only the tabs' number waits
+  if (!document.querySelector("#admin-panel .admin-form:focus-within")) drawAdminPanel();
+}
+
+// ---------------------------------------------------------
+// Who came back? (a game people like = they come back the next day, and after a week)
+// ---------------------------------------------------------
+const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+
+// One player -> { next, week }: true = came back, false = no, null = too early to know
+function returnOf(player) {
+  const played = player.days.map((day) => daysBetween(player.joined, day));
+  const age = daysBetween(player.joined, player.today);
+  const next = played.includes(1), week = played.some((n) => n >= 7);
+  return { next: next || (age > 1 ? false : null), week: week || (age > 7 ? false : null) };
+}
+
+// "6 of 10 (60%)", counting only players we can know about
+function returnRate(players, which) {
+  const known = players.filter((p) => p.counted).map((p) => returnOf(p)[which]).filter((r) => r !== null);
+  if (!known.length) return "too early to know";
+  const back = known.filter(Boolean).length;
+  return `${back} of ${known.length} (${Math.round((back / known.length) * 100)}%)`;
+}
+
+function drawAdminReturns() {
+  if (!adminReturns) return `<p class="small">Nothing to show yet.</p>`;
+  const mark = (p, r) => (!p.counted ? "—" : r === null ? "…" : r ? "✅" : "❌");
+  const rows = adminReturns.map((p) => {
+    const back = returnOf(p);
+    const last = p.days[p.days.length - 1];
+    const ago = last ? daysBetween(last, p.today) : null;
+    return `<tr><td data-no-translate>${escapeHtml(p.name || p.email || "?")}</td>
+      <td>${daysBetween(p.joined, p.today)}</td><td>${p.days.length}</td>
+      <td>${mark(p, back.next)}</td><td>${mark(p, back.week)}</td>
+      <td class="small">${ago === null ? "—" : ago === 0 ? "today" : ago + " days ago"}</td></tr>`;
+  }).join("");
+  return `
+    <p>Came back the next day: <b class="return-next">${returnRate(adminReturns, "next")}</b></p>
+    <p>Came back after a week: <b class="return-week">${returnRate(adminReturns, "week")}</b></p>
+    <div class="admin-players"><table><tr><th>Name</th><th>Joined (days ago)</th><th>Days played</th><th>Next day</th><th>Week</th><th>Last</th></tr>${rows}</table></div>
+    <p class="small">… = too early to know. — = you, or an account from before we counted days.</p>`;
+}
+
+// ---------------------------------------------------------
+// Feedback
+// ---------------------------------------------------------
+const newFeedback = () => (adminFeedback || []).filter((f) => !f.done).length;
+
+function drawAdminFeedback() {
+  if (!adminFeedback || !adminFeedback.length) return `<p class="small">No feedback yet.</p>`;
+  return adminFeedback.map((f) => `
+    <div class="admin-feedback ${f.done ? "done" : ""}">
+      <div class="small"><span>${Object.hasOwn(FEEDBACK_KINDS, f.kind) ? FEEDBACK_KINDS[f.kind].name : "?"}</span> ·
+        <b data-no-translate>${escapeHtml(f.name || f.email || "?")}</b> · <span>${timeAgo(Date.parse(f.sent_at))}</span> · <span data-no-translate>${escapeHtml(f.info || "")}</span></div>
+      <p data-no-translate>${escapeHtml(f.body)}</p>
+      <button type="button" class="link-button" data-admin-done="${Number(f.id)}">${f.done ? "Not done" : "Mark as done"}</button>
+    </div>`).join("");
+}
+
+async function toggleFeedbackDone(id) {
+  const message = (adminFeedback || []).find((f) => Number(f.id) === id);
+  if (!message) return;
+  try {
+    await online.backend.adminFeedbackDone(id, !message.done);   // the server checks you're the owner
+    message.done = !message.done;
+    adminStatus = "";
+  } catch (error) { adminStatus = String(error.message || error); }
+  drawAdminPanel();
 }
 
 function closeAdminPanel() {
@@ -96,9 +182,19 @@ function drawAdminPanel() {
     <tr><td>${escapeHtml(p.name || "—")}</td><td class="small">${escapeHtml(p.email || "")}</td>
       <td>${escapeHtml(p.street || "—")}</td><td class="small">${p.last_played ? timeAgo(Date.parse(p.last_played)) : "never"}</td></tr>`).join("");
 
-  panel.innerHTML = `
+  const tabs = [["players", "👥 Players"], ["feedback", "💌 Feedback"], ["returns", "📅 Who came back?"]].map(([id, name]) =>
+    `<button type="button" class="look-tab ${id === adminTab ? "chosen" : ""}" data-admin-tab="${id}"><span>${name}</span>${id === "feedback" ? redBadge(newFeedback()) : ""}</button>`).join("");
+  const top = `
     <div class="popup-top"><b class="popup-title">🛠 Owner panel</b>
       <button type="button" class="gift-close" data-admin="close">×</button></div>
+    <div class="look-tabs">${tabs}</div>`;
+  if (adminTab !== "players") {
+    panel.innerHTML = top + `<p class="admin-status small"></p>` + (adminTab === "feedback" ? drawAdminFeedback() : drawAdminReturns())
+      + `<button type="button" class="link-button" data-admin="refresh">Refresh</button>`;
+    panel.querySelector(".admin-status").textContent = adminStatus;
+    return;
+  }
+  panel.innerHTML = top + `
     <h3>🎁 Send a gift</h3>
     <form class="admin-form">
       <label>To <select name="target">${targetOptions}</select></label>
@@ -144,6 +240,10 @@ function setupAdmin() {
   });
   panel.addEventListener("click", (event) => {
     const button = event.target.closest("[data-admin]");
+    const tab = event.target.closest("[data-admin-tab]");
+    const done = event.target.closest("[data-admin-done]");
+    if (tab) { adminTab = tab.dataset.adminTab; drawAdminPanel(); }
+    if (done) toggleFeedbackDone(Number(done.dataset.adminDone));
     if (!button) return;
     if (button.dataset.admin === "close") closeAdminPanel();
     if (button.dataset.admin === "refresh") loadAdminPlayers();

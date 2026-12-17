@@ -1760,6 +1760,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 #account-panel p { margin: 6px 0; }
 .account-email { overflow-wrap: anywhere; }
 .account-form input { display: block; width: 100%; box-sizing: border-box; margin: 4px 0; padding: 5px; font: inherit; }
+.account-form input[hidden] { display: none; }
 .account-buttons { display: flex; gap: 6px; margin-top: 6px; }
 .account-buttons button { flex: 1; }
 .account-choice { flex-direction: column; }
@@ -2749,6 +2750,9 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .admin-players { max-height: 220px; overflow-y: auto; }
 .admin-players table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .admin-players th, .admin-players td { text-align: left; padding: 3px 4px; border-bottom: 1px solid #e3c79a; }
+.admin-feedback { border-bottom: 1px solid #e3c79a; padding: 4px 0; }
+.admin-feedback p { margin: 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-feedback.done { opacity: 0.55; }
 .account-admin { margin-top: 8px; width: 100%; background: #ffe7a8; }
 
 /* Language flags (i18n.js): on the title screen (top right) and in Me › Profile */
@@ -2830,3 +2834,13 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .mission-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .mission-row .craft-button { width: auto; margin: 0; white-space: nowrap; }
 .search-error { color: #b23a2a; font-weight: 700; }
+
+/* The street guide in the Porch app (porch.js): 3 steps, the next one stands out */
+.street-guide ol { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.street-guide li { padding: 6px 8px; border: 2px solid #e3c79a; border-radius: 6px; opacity: 0.7; }
+.street-guide li.now { border-color: #f0a33a; background: #fff3cf; opacity: 1; }
+.porch-join { display: flex; gap: 6px; align-items: center; }
+.porch-join input { flex: 1; min-width: 0; padding: 5px; font: inherit; text-transform: uppercase; }
+.porch-join input::placeholder { text-transform: none; }
+.porch-join .craft-button { margin: 0; width: auto; flex: none; }
+.feedback-note { font-weight: 700; color: #2a7d3c; }

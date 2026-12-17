@@ -7,7 +7,9 @@ Tick them in order.
 - [ ] SQL Editor: run each file in `supabase/` once, in order:
       `01-saves.sql`, `02-streets.sql`, `03-likes-gifts.sql`, `04-requests.sql`, `05-live.sql`,
       `06-admin.sql`, `07-social.sql` (friend search, friend requests and the real chat need 07!),
-      `08-rankings.sql` (the top 10s in the Ranking app and the mini-games)
+      `08-rankings.sql` (the top 10s in the Ranking app and the mini-games),
+      `09-feedback-returns.sql` (the Feedback app and "Who came back?": run it BEFORE you invite
+      friends, days are counted from that moment)
       (running one again is safe: they replace what they made).
 - [ ] Realtime > Settings: turn OFF **"Allow public access"**.
       Then only the private street channels work, and `05-live.sql` decides who gets in.
@@ -39,5 +41,8 @@ Tick them in order.
 - Live messages (walking, emotes) are only for show: they never give gold or items.
 
 ## 5. Friends play
-- [ ] Send the invite link. Up to 9 friends per street.
+- [ ] Send the invite link. Up to 9 players per street: 20 friends = 3 streets, so ask 2 friends to make
+      a street too (Porch app: the guide shows how).
+- [ ] Read the Owner panel: Feedback, and "Who came back?" the next day and after a week.
+- [ ] Someone forgot their password? Use `supabase/reset-a-password.sql` (never save real values in the file).
 - [ ] Watch what confuses them, write it down, and bring it back for the next update.
