@@ -166,8 +166,18 @@ function goToRoom(roomId) {
 }
 
 // The room bar: one button per room (only in your house, and only with 2+ rooms)
+// On a house tour it shows THEIR rooms and the way out (house-tour.js)
 function drawRoomBar() {
   const bar = document.getElementById("room-bar");
+  if (currentScene === "tour") {
+    const html = tourBarHtml();
+    bar.hidden = false;
+    if (bar.dataset.lastHtml !== html) {
+      bar.innerHTML = html;
+      bar.dataset.lastHtml = html;
+    }
+    return;
+  }
   const rooms = builtRooms();
   const building = state.house.building;
   const show = currentScene === "room" && (rooms.length > 1 || building);
@@ -276,5 +286,8 @@ function setupHouse() {
   document.getElementById("room-bar").addEventListener("click", (event) => {
     const tab = event.target.closest("[data-room]");
     if (tab) goToRoom(tab.dataset.room);
+    const tourTab = event.target.closest("[data-tour-room]");   // a house tour (house-tour.js)
+    if (tourTab) goToTourRoom(tourTab.dataset.tourRoom);
+    if (event.target.closest("[data-tour-exit]")) enterScene("visit");
   });
 }

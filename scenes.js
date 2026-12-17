@@ -194,6 +194,7 @@ function enterScene(name) {
 
   // The view button: from your yard it goes inside, from anywhere else to your yard
   document.getElementById("view-button").innerHTML = pixelIcon(name === "yard" ? "bed" : "house");
+  updateMerchantBadge();                            // merchant.js: a small 🧳 on it while Marlo waits in your yard
   if (name !== "room") showMessage(scene.info());   // a short hint about the place (not for your own room)
   drawRoomBar();                                    // house.js: the room buttons (only inside)
   devLog("Scene: " + name);

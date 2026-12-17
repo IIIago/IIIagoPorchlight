@@ -45,7 +45,7 @@ function merchantTick() {
   if (state.merchant && !merchantHere()) merchantLeaves();
   const hour = Math.floor(Date.now() / gameHourMsM());
   if (!Number.isInteger(state.merchantRolledHour) || state.merchantRolledHour > hour) state.merchantRolledHour = hour;
-  if (hour === state.merchantRolledHour) return updateMerchantButton();
+  if (hour === state.merchantRolledHour) return updateMerchantBadge();
   const missed = Math.min(hour - state.merchantRolledHour, 24);
   state.merchantRolledHour = hour;
   saveState();
@@ -53,7 +53,7 @@ function merchantTick() {
     const chance = 1 - Math.pow(1 - RULES.merchant.chancePerGameHour, missed);   // at least once in "missed" hours
     if (Math.random() < chance) merchantArrives();
   }
-  updateMerchantButton();
+  updateMerchantBadge();
 }
 
 // The blueprints Marlo may sell: ones you never found first, else any
@@ -73,7 +73,7 @@ function merchantArrives() {
   playSound("knock");
   setTimeout(() => playSound("knock"), 250);
   devLog("Merchant: " + JSON.stringify(deals));
-  updateMerchantButton();
+  updateMerchantBadge();
 }
 
 function merchantLeaves() {
@@ -81,7 +81,7 @@ function merchantLeaves() {
   saveState();
   drawSceneIfVisitor();   // Marlo leaves the yard
   closeMerchant();
-  updateMerchantButton();
+  updateMerchantBadge();
 }
 
 // ---------------------------------------------------------
@@ -137,7 +137,7 @@ function drawMerchantInYard(roomEl) {
   el.style.top = worldY(y);
   el.style.width = worldX(MERCHANT_W);
   el.style.height = worldY(MERCHANT_H);
-  el.style.zIndex = y + MERCHANT_H;
+  el.style.zIndex = depthInFront(x, y, MERCHANT_W, MERCHANT_H);   // room.js: no tree or bench on top of him
   el.title = "Trade with " + MERCHANT_NAME;
   el.innerHTML = `<span class="neighbor-bubble">🧳</span>`;
   el.addEventListener("click", () => {
@@ -195,7 +195,6 @@ function takeDeal(index) {
     return merchantLeaves();
   }
   drawMerchant();
-  updateMerchantButton();   // one deal fewer on the button
 }
 
 // ---------------------------------------------------------
@@ -250,25 +249,15 @@ function drawMerchantTimeLeft() {
   el.textContent = "Leaving in " + hours + " hour" + (hours === 1 ? "" : "s") + ".";
 }
 
-// The 🧳 button (bottom left) while the merchant is here, with the time left.
-// Clicking it takes you to the yard, where Marlo stands (or opens the deals if you're there).
-function merchantButtonClick() {
-  if (currentScene === "yard") return openMerchant();
-  enterScene("yard");   // scenes.js
-  showMessage("🧳 Click Marlo, next to your door, to see the deals.");
-}
-
-function updateMerchantButton() {
-  const button = document.getElementById("merchant-button");
-  const here = merchantHere();
-  button.hidden = !here;
-  if (here) {
-    const hours = Math.ceil((state.merchant.until - Date.now()) / gameHourMsM());
-    const open = state.merchant.deals.filter((d) => !d.done).length;
-    const text = "🧳 Marlo is at your door · " + open + " deal" + (open === 1 ? "" : "s") + " · " + hours + "h";
-    if (button.textContent !== text) button.textContent = text;
-    drawMerchantTimeLeft();
-  }
+// While Marlo waits in your yard and you're somewhere else: a small 🧳 on the house button,
+// which takes you there. (It was a big sign over every room: too much for a small visit.)
+function updateMerchantBadge() {
+  const button = document.getElementById("view-button");
+  const badge = button.querySelector(".marlo-badge");
+  const show = merchantHere() && currentScene !== "yard";
+  if (show && !badge) button.insertAdjacentHTML("beforeend", `<span class="marlo-badge">🧳</span>`);
+  if (!show && badge) badge.remove();
+  drawMerchantTimeLeft();
 }
 
 // ---------------------------------------------------------
@@ -290,11 +279,10 @@ function setupMerchant() {
   state.merchant = ok ? { until: m.until, line: MERCHANT_LINES.includes(m.line) ? m.line : MERCHANT_LINES[0],
     deals: m.deals.map((d) => ({ kind: d.kind, give: d.give, get: d.get, blueprint: d.blueprint, done: d.done === true })) } : null;
 
-  document.getElementById("merchant-button").addEventListener("click", merchantButtonClick);
   document.getElementById("merchant-close").addEventListener("click", closeMerchant);
   document.getElementById("merchant-popup").addEventListener("click", (event) => {
     const button = event.target.closest("[data-deal]");
     if (button) takeDeal(Number(button.dataset.deal));
   });
-  updateMerchantButton();
+  updateMerchantBadge();
 }

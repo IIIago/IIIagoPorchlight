@@ -38,6 +38,19 @@ function positionFurniture(el, item) {
   if (table) el.style.zIndex = table.y + FURNITURE_SPRITES[table.type].h + 1;
 }
 
+// The depth for someone you can click who stands still (Marlo, a visiting neighbor): in front
+// of every piece that touches them. A decoration on top of them took the click, so "nothing
+// happened" when you clicked Marlo. (x, y, w, h = their picture's box, in world pixels)
+function depthInFront(x, y, w, h) {
+  let depth = y + h;
+  for (const item of sceneObjects()) {
+    const sprite = FURNITURE_SPRITES[item.type];
+    const touches = item.x < x + w && item.x + sprite.w > x && item.y < y + h && item.y + sprite.h > y;
+    if (touches && !sprite.flat) depth = Math.max(depth, item.y + sprite.h + 1);
+  }
+  return depth;
+}
+
 // Builds ONE furniture element from its data and returns it.
 function createFurnitureElement(item) {
   const el = document.createElement("div");
