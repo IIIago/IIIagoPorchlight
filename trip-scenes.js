@@ -396,7 +396,7 @@ function tripSceneHtml() {
 
 // Draws every trip scene on the screen (about 12 times a second)
 function drawAllTripScenes() {
-  document.querySelectorAll("canvas.trip-scene").forEach(drawTripScene);
+  document.querySelectorAll("canvas.trip-scene").forEach((c) => { if (c.offsetParent) drawTripScene(c); });   // (not the hidden one of a minimized card)
 }
 
 let lastTripFrame = 0;
@@ -425,12 +425,28 @@ function activityTitle(activity) {
   return "Busy";
 }
 
+// MINIMIZE (2026-12-18, the owner's idea): the card can be made small (one line: title, progress,
+// time left) and big again. It's how YOU like it, not game data: kept in this browser (localStorage).
+let activityMini = localStorage.getItem("porchlight-activity-mini") === "1";
+function toggleActivityMini() {
+  activityMini = !activityMini;
+  localStorage.setItem("porchlight-activity-mini", activityMini ? "1" : "");
+  updateActivityCard();
+  if (typeof updateMinigameButton === "function") updateMinigameButton();
+}
+// The stop button says what it does (the old red ✖ in the corner looked like "close / minimize")
+const STOP_LABELS = { gather: "Come back home" };
+
 // main.js calls this every second
 function updateActivityCard() {
   const card = document.getElementById("activity-card");
   const activity = state.activity;
   card.hidden = !activity;
-  if (!activity) return;
+  if (!activity) return document.body.classList.remove("activity-mini");
+  // Small or big (always big in the tutorial: it points at the card's buttons)
+  const mini = activityMini && !(typeof tutorialActive === "function" && tutorialActive());
+  card.classList.toggle("mini", mini);
+  document.body.classList.toggle("activity-mini", mini);
 
   const isTrip = activity.type === "gather";
   if (card.dataset.kind !== activity.type + activity.trait) {   // a new activity: build the card again
@@ -443,8 +459,12 @@ function updateActivityCard() {
         <span class="speed-chip" role="button" data-speed-click title="Each click makes it faster"></span>
         <span class="speed-chip" role="button" data-speed-open title="Energy drinks"></span>
       </span>
-      <span class="activity-stop" role="button" data-stop-activity title="Stop">✖</span>`;   // a span: the card is a button already
+      <span class="activity-stop" role="button" data-stop-activity></span>
+      <span class="activity-min" role="button" data-activity-min></span>`;   // spans: the card is a button already
   }
+  const minButton = card.querySelector("[data-activity-min]");
+  minButton.title = mini ? "Show more" : "Minimize";
+  card.querySelector("[data-stop-activity]").textContent = STOP_LABELS[activity.type] || "Stop";
   card.querySelector(".activity-title").textContent = activityTitle(activity);
   card.querySelector(".progress span").style.width = activityProgress() + "%";
   card.querySelector(".activity-time").textContent = "⏳ " + formatTime(secondsLeft()) + " left";
@@ -473,7 +493,8 @@ function openActivity() {
 // main.js calls this once
 function setupTripScenes() {
   document.getElementById("activity-card").addEventListener("click", (event) => {
-    if (event.target.closest("[data-stop-activity]")) return stopActivity();   // activities.js: the ✖
+    if (event.target.closest("[data-activity-min]")) return toggleActivityMini();   // small / big
+    if (event.target.closest("[data-stop-activity]")) return stopActivity();   // activities.js: Stop
     if (event.target.closest("[data-speed-open]")) return openSpeedPopup();      // speedup.js: the drinks
     if (event.target.closest(".speed-row")) return;                              // 👆: speedup.js counts it (pointerdown)
     openActivity();

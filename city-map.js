@@ -111,24 +111,25 @@ function placeCityLabel(roomEl, cell, text) {
 
 // scenes.js calls this when the city is drawn
 function drawCityExtras(roomEl) {
+  const seasonId = currentSeason();   // seasons.js: trees, flowers and fields follow the season
   // The neighborhoods
   for (const [nhId, cell] of Object.entries(CITY_NEIGHBORHOOD_CELLS)) {
     const houses = housesIn(nhId);
-    const el = placeCityCell(roomEl, cell, cityNeighborhoodPicture(houses), "city-neighborhood",
+    const el = placeCityCell(roomEl, cell, cityNeighborhoodPicture(houses, seasonId), "city-neighborhood",
       neighborhoodName(nhId) + " · " + houses.length + " houses");
     if (nhId === MY_NEIGHBORHOOD) el.classList.add("mine");
     placeCityLabel(roomEl, cell, neighborhoodName(nhId));
   }
   // Space to grow
   for (const cell of CITY_EXPANSION_CELLS) {
-    placeCityCell(roomEl, cell, expansionPicture(), "city-expansion", "Future neighborhood: the city grows with investments");
+    placeCityCell(roomEl, cell, expansionPicture(seasonId), "city-expansion", "Future neighborhood: the city grows with investments");
   }
   // The City Hall and the plots
   for (const cell of [CITY_HALL_CELL, ...CITY_PLOTS]) {
     const type = buildingAt(cell);
     const el = type
       ? placeCityCell(roomEl, cell, cityBuildingPicture(type), "city-building", RULES.cityBuildings[type].name)
-      : placeCityCell(roomEl, cell, emptyPlotPicture(), "city-plot", "Empty plot");
+      : placeCityCell(roomEl, cell, emptyPlotPicture(allCells().indexOf(cell) % 4, seasonId), "city-plot", "Empty plot: the mayor can build here");
     if (type) el.dataset.building = type;
     if (type && type === selectedBuilding) el.classList.add("selected");
   }

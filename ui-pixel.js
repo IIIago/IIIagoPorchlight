@@ -842,6 +842,34 @@ function iconPicture(name) {
 // The 16 × 16 versions in PIXEL_ICONS stay as a fallback (same names).
 // ---------------------------------------------------------
 const PIXEL_ICONS_32 = {
+  // ---- Storm damage (cozy art pass 3): the badges over damaged houses, and the repair box ----
+  // Flood: rising blue waves with white foam, and a raindrop
+  flood(p) {
+    p.rect(14, 2, 4, 2, "#9fd4f2"); p.rect(13, 4, 6, 4, "#5aa8e0"); p.rect(14, 8, 4, 2, "#3d84c4"); p.px(14, 5, "#e8f6ff");
+    const waves = [[13, "#7cc0ec", "#e8f6ff"], [19, "#4a94d6", "#cfeaff"], [25, "#2f6fb0", "#a8d4f6"]];
+    for (const [top, color, foam] of waves) {
+      for (let x = 0; x < 32; x++) {
+        const crest = top + Math.round(Math.sin((x + top) * 0.55) * 1.6);
+        p.rect(x, crest, 1, 31 - crest, color);
+        p.px(x, crest, foam);
+        if ((x + top) % 7 === 0) p.px(x, crest + 2, shade(color, 0.25));
+      }
+    }
+  },
+  // Hurricane: a thick grey-blue swirl with an eye in the middle, and wind lines
+  hurricane(p) {
+    for (let t = 0; t < Math.PI * 3.6; t += 0.03) {
+      const r = 2.5 + t * 1.15, x = 16 + Math.cos(t) * r, y = 16 + Math.sin(t) * r * 0.9;
+      const w = 1.5 + t * 0.32;
+      p.ellipse(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(w * 0.8)), t < 4 ? "#8fa6c4" : "#6b82a6");
+    }
+    for (let t = 0.5; t < Math.PI * 3.4; t += 0.05) {
+      const r = 2.5 + t * 1.15;
+      p.px(Math.round(16 + Math.cos(t) * r - 1), Math.round(16 + Math.sin(t) * r * 0.9 - 1), "#d6e2f0");
+    }
+    p.ellipse(16, 16, 2, 2, "#eef4fa");                // the eye
+    p.rect(1, 5, 7, 1, "#b9c8dc"); p.rect(24, 27, 7, 1, "#b9c8dc"); p.rect(3, 26, 5, 1, "#b9c8dc");
+  },
   // ---- The phone's apps (art pass 2) ----
   // My Home: a cottage with a big heart on its front
   myhome(p) {
@@ -870,11 +898,43 @@ const PIXEL_ICONS_32 = {
     p.rect(11, 7, 2, 12, "#fff0a8"); p.px(13, 7, "#fffbe0");
     p.ellipse(16, 28, 3, 2, "#a87010");
   },
-  // Craft: a hammer with a wooden handle and a steel head
+  // Craft: a hammer crossed over a handsaw, the classic "make things" sign (2026-12-18: it was a
+  // lone hammer that looked like a mallet). Each tool lies on a diagonal, so every pixel is
+  // turned into "along" (a) and "across" (b) the tool's diagonal, and the tool's shape is
+  // decided there: straight edges, no stairs.
   craft(p) {
-    for (let i = 0; i < 18; i++) { p.rect(8 + i, 26 - i, 3, 3, i % 3 ? "#b07a45" : "#a06a3a"); p.px(8 + i, 26 - i, "#d4a06a"); }
-    p.rect(17, 3, 12, 8, "#9aa3ad"); p.rect(17, 3, 12, 2, "#dfe5ea"); p.rect(17, 9, 12, 2, "#6d747b");
-    p.rect(13, 5, 4, 4, "#868f99"); p.rect(28, 4, 2, 6, "#6d747b");
+    for (let y = 0; y < 32; y++) {
+      for (let x = 0; x < 32; x++) {
+        const cx = x + 0.5 - 16, cy = y + 0.5 - 16;
+        let c = null;
+        // THE SAW lies on the "\" diagonal: handle at the bottom right, tip at the top left
+        // (sb < 0 = toward the bottom left: the blade hangs on that side, away from the hammer's head)
+        const sa = (cx + cy) / Math.SQRT2, sb = (cx - cy) / Math.SQRT2;
+        if (sa > -14 && sa < 4) {
+          const w = 2.4 + ((sa + 14) / 18) * 4;                           // wider toward the handle
+          if (sb < 0.8 && sb > -w) c = sb > -0.4 ? "#eef3f6" : sb < 1.2 - w ? "#7d8791" : "#b9c4cd";
+          if (sb <= -w && sb > -w - 1.2 && Math.floor(sa * 1.3) % 2 === 0) c = "#6f7983";   // the teeth
+        }
+        if (sa >= 4 && sa < 12.5 && sb > -7.5 && sb < 1.5) {              // the wooden handle with a hole
+          const hole = sa > 6.4 && sa < 10.2 && sb > -5 && sb < -1.6;
+          if (!hole) c = sb < -6.4 || sa > 11.4 ? "#8a5a33" : sb > 0.5 ? "#d4a06a" : "#b07a45";
+        }
+        // THE HAMMER lies on the "/" diagonal: handle at the bottom left, head at the top right
+        const ha = (cx - cy) / Math.SQRT2, hb = (cx + cy) / Math.SQRT2;
+        if (ha > -15 && ha < 6 && Math.abs(hb) < 1.6) {                    // the handle
+          c = ha < -9 ? (hb > 0.4 ? "#8f2f25" : "#c0453a") : hb > 0.5 ? "#8a5a33" : hb < -0.7 ? "#e0b07a" : "#c08850";
+        }
+        if (ha >= 5 && ha < 10.5 && hb > -4 && hb < 7.5) {                 // the head and its flat face
+          c = ha > 9.4 ? "#eef3f6" : ha < 6 ? "#5f6770" : hb > 6.3 ? "#7d8791" : "#a7b1bb";
+        }
+        if (hb <= -4 && hb > -9.5) {                                       // the claw, curving down
+          const t = (-4 - hb) / 5.5;                                       // 0 at the head, 1 at the tip
+          const mid = 7.6 - t * t * 3.5, half = 1.7 - t * 0.9;
+          if (Math.abs(ha - mid) < half) c = ha - mid > half - 0.9 ? "#d3dbe2" : "#8d97a1";
+        }
+        if (c) p.px(x, y, c);
+      }
+    }
   },
   // Market: a stall with a striped awning and crates of produce
   market(p) {

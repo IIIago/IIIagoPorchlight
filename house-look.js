@@ -639,16 +639,6 @@ function drawMiniHouseBody(p, look) {
   }
 }
 
-// Storm damage on the mini house's bigger parts
-function drawMiniDamageExtra(p, look, damage) {
-  const o = MINI_OFFSET;
-  if (damage === "hurricane") {
-    if (look.level >= 2) p.rect(o + 84, 42, 6, 4, "#2b1d14");
-    if (look.level >= 3) p.rect(o - 4, 42, 5, 4, "#2b1d14");
-    if (look.level >= 5) p.rect(o + 3, 6, 4, 6, "#9cc9e8");
-  }
-}
-
 // =========================================================
 // NEW YARD DECORATIONS for bigger houses (RULES.decorations: need: { house })
 // =========================================================

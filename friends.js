@@ -122,6 +122,9 @@ function receiveFriendRequest(id) {
 // main.js calls this every second
 function friendsTick() {
   if (tutorialActive()) return;   // tutorial.js: Ana's request comes first, strangers wait
+  // On a street with REAL players (real-neighbors.js), made-up people don't ask to be your friend:
+  // your friends are the people who live there (the owner's feedback, 2026-12-18)
+  if (typeof street !== "undefined" && street.code && street.friends.length) return;
   const now = Date.now();
   if (nextNpcFriendRequest === null) nextNpcFriendRequest = now + RULES.friends.npcRequestSeconds * 1000 * 0.5;
   if (now < nextNpcFriendRequest) return;

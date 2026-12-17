@@ -88,7 +88,7 @@ const SCENES = {
   city: {
     outdoor: true,
     info: () => "The city of " + CITY.name + ". Click a neighborhood or a building.",
-    picture: () => drawCityPicture(currentWeather()),
+    picture: () => drawCityPicture(currentWeather(), currentSeason()),
     objects: () => [],
     colors: () => ({}),
     hotspots: [],
