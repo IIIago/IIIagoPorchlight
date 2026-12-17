@@ -2256,6 +2256,13 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
   font-size: 24px; animation: bubble-bob 1.2s ease-in-out infinite;
 }
 @keyframes bubble-bob { 50% { translate: -50% -4px; } }
+/* Their name at their feet, so you know who's who (neighbors.js, merchant.js) */
+.visitor-tag {
+  position: absolute; left: 50%; bottom: -14px; translate: -50% 0; white-space: nowrap;
+  padding: 0 4px; font-size: 11px; line-height: 14px; font-weight: 700; color: #4a2c17;
+  background: #fff6dc; border: 1px solid #a37b45; border-radius: 3px; pointer-events: none;
+}
+.merchant-tag { background: #ffe9a8; border-color: #8a5a1a; }
 
 /* =========================================================
    BIGGER HOUSE + COLLECTION (fun pass F5)

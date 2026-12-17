@@ -251,7 +251,10 @@ let talkPicking = false;  // choosing a gift?
 // Opens the talk window with a neighbor (from a quest card, the Neighbors tab, a visit, their yard)
 function openNeighborTalk(id) {
   const player = PLAYERS.find((p) => p.id === id);
-  if (!player || !isStreetNeighbor(id)) return;
+  if (!player) return;
+  // Not on your street any more (a real friend took the house): they can't chat, but a tap
+  // never does "nothing" (2026-12-18: a visitor who had moved away ignored every tap)
+  if (!isStreetNeighbor(id)) return showMessage("👋 " + player.name + " waves at you!");
   talkingTo = id;
   talkPicking = false;
   talkNote = "";
@@ -454,7 +457,8 @@ function drawNeighborStanding(roomEl, id, x, y) {
   el.style.zIndex = depthInFront(x, y, 32, 48);   // room.js: nothing on top of them
   el.style.backgroundImage = "url(" + getCharacterPicture("down", "stand", false, player.look, "healthy") + ")";
   el.title = "Talk to " + player.name;
-  el.innerHTML = `<span class="neighbor-bubble">💬</span>`;
+  // A name tag at their feet (2026-12-18: a visitor without one looked like "the merchant")
+  el.innerHTML = `<span class="neighbor-bubble">💬</span><span class="visitor-tag">${escapeHtml(player.name)}</span>`;
   el.addEventListener("click", () => {
     if (!editingLayout) openNeighborTalk(id);
   });
@@ -465,6 +469,7 @@ function drawNeighborStanding(roomEl, id, x, y) {
 // Your yard: the visitor, near the mailbox
 function drawVisitor(roomEl) {
   if (!state.visitor || !visitorHere(state.visitor.id)) return;
+  if (!isStreetNeighbor(state.visitor.id)) { state.visitor = null; saveState(); return; }   // moved away: the visit ends
   const el = drawNeighborStanding(roomEl, state.visitor.id, 400, 252);
   startChore(el, PLAYERS.find((p) => p.id === state.visitor.id), "stand", 400, 252);   // street-life.js: waves hello
 }
