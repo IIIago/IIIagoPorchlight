@@ -442,11 +442,12 @@ function updateActivityCard() {
   const card = document.getElementById("activity-card");
   const activity = state.activity;
   card.hidden = !activity;
-  if (!activity) return document.body.classList.remove("activity-mini");
+  if (!activity) return document.body.classList.remove("activity-mini", "activity-big");
   // Small or big (always big in the tutorial: it points at the card's buttons)
   const mini = activityMini && !(typeof tutorialActive === "function" && tutorialActive());
   card.classList.toggle("mini", mini);
   document.body.classList.toggle("activity-mini", mini);
+  document.body.classList.toggle("activity-big", !mini);
 
   const isTrip = activity.type === "gather";
   if (card.dataset.kind !== activity.type + activity.trait) {   // a new activity: build the card again

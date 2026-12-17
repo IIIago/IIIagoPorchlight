@@ -464,61 +464,92 @@ function parkPetsMeet(list, now) {
 }
 
 // ---------------------------------------------------------
-// The pictures
+// The pictures (art pass 4, 2026-12-18: wood grain, light and shadows, a real picnic)
 // ---------------------------------------------------------
 function swingFrameDraw(p) {
-  const blue = "#3d5a80", dark = shade(blue, -0.3);
-  for (const [x0, dir] of [[3, 1], [60, -1]]) {        // two A-frame legs (seen from the front: slanted posts)
-    for (let y = 4; y < 64; y++) { const x = x0 + Math.round(((y - 4) / 60) * 3 * -dir); p.rect(x, y, 3, 1, y % 8 === 0 ? dark : blue); }
+  const wood = "#a8723f", lit = "#c99a62", dark = "#7d5532";
+  for (const [x0, dir] of [[4, 1], [57, -1]]) {        // two wooden A-frame legs (seen from the front: slanted posts)
+    for (let y = 6; y < 64; y++) {
+      const x = x0 + Math.round(((y - 6) / 58) * 3 * -dir);
+      p.rect(x, y, 4, 1, wood); p.px(x, y, lit); p.px(x + 3, y, dark);
+      if (y % 11 === 0) p.px(x + 1, y, dark);         // wood grain
+    }
   }
-  p.rect(1, 3, 62, 4, blue);
-  p.rect(1, 3, 62, 1, shade(blue, 0.3));
-  p.rect(0, 62, 8, 3, "#6c757d"); p.rect(56, 62, 8, 3, "#6c757d");   // feet
+  p.rect(0, 2, 64, 5, wood); p.rect(0, 2, 64, 1, lit); p.rect(0, 6, 64, 1, dark);   // the top beam
+  for (let x = 6; x < 60; x += 9) p.px(x, 4, dark);
+  for (const hx of [16, 20, 44, 48]) p.rect(hx, 7, 2, 2, "#6b6b75");              // hooks
+  p.rect(0, 62, 10, 3, "#8f897d"); p.rect(54, 62, 10, 3, "#8f897d");             // stone feet
+  p.rect(0, 62, 10, 1, "#b0a99c"); p.rect(54, 62, 10, 1, "#b0a99c");
   p.outline();
 }
 function swingSeatDraw(h) {
   return (p) => {
-    p.rect(1, 0, 1, h - 3, "#8d99ae"); p.rect(12, 0, 1, h - 3, "#8d99ae");   // chains
-    p.rect(0, h - 4, 14, 3, "#c58b52"); p.rect(0, h - 4, 14, 1, "#e0a96d"); p.rect(0, h - 1, 14, 1, "#7a4e2a");   // the seat
+    for (let y = 0; y < h - 3; y++) { const c = y % 3 === 0 ? "#b8bec8" : "#7d848f"; p.px(1, y, c); p.px(12, y, c); }   // chains
+    p.rect(0, h - 4, 14, 3, "#e07a3a"); p.rect(0, h - 4, 14, 1, "#f4a261"); p.rect(0, h - 1, 14, 1, "#a8501f");   // the seat
   };
 }
 function picnicDraw(p) {
-  // A checkered blanket seen from above-front (a slanted rectangle), and a basket
+  // A gingham blanket seen from above-front (a slanted rectangle), soft folds, a basket and a snack
   for (let y = 0; y < 22; y++) {
     const inset = Math.round((22 - y) * 0.25);
-    for (let x = inset; x < 72 - inset; x++) p.px(x, y + 2, (Math.floor((x - inset) / 6) + Math.floor(y / 4)) % 2 ? "#f4f1ea" : "#e63946");
+    for (let x = inset; x < 72 - inset; x++) {
+      const a = Math.floor((x - inset) / 5) % 2, b = Math.floor(y / 4) % 2;
+      let c = a && b ? "#c92a3a" : a || b ? "#ec8f96" : "#fbf3ec";
+      if (y === 10 || y === 11) c = shade(c, -0.08);                          // a soft fold
+      p.px(x, y + 3, c);
+    }
   }
-  p.rect(0, 24, 72, 1, "rgba(0,0,0,0.15)");
-  p.rect(50, 0, 14, 9, "#b07d48"); p.rect(50, 0, 14, 2, "#d4a373"); p.rect(53, -1, 8, 2, "#8a5a2b");   // the basket
-  p.rect(54, 2, 6, 2, "#e9c46a");
+  p.rect(1, 25, 70, 1, "#a8202e");
+  p.ellipse(36, 26, 36, 2, "rgba(30, 40, 20, 0.2)");
+  p.rect(48, 0, 18, 11, "#b07d48"); p.rect(48, 0, 18, 2, "#d4a373");            // the basket, woven
+  for (let x = 49; x < 66; x += 3) p.rect(x, 3, 1, 7, "#8a5a2b");
+  p.rect(48, 6, 18, 1, "#8a5a2b"); p.rect(52, 0, 10, 1, "#e9c46a");
+  p.rect(10, 10, 6, 8, "#f6e7a0"); p.rect(10, 10, 6, 2, "#ffffff"); p.rect(11, 8, 4, 2, "#e8e4d8");   // lemonade
+  p.ellipse(24, 15, 3, 2, "#e63946"); p.px(23, 13, "#3f7d32");                    // an apple
+  p.rect(30, 13, 9, 4, "#e8c27a"); p.rect(30, 13, 9, 1, "#f6dca0"); p.rect(30, 15, 9, 1, "#6aa84f");   // a sandwich
 }
 function merryDraw(p) {
-  const w = PARK_MERRY.rx * 2 + 8, h = PARK_MERRY.ry * 2 + 10, cx = w / 2, cy = PARK_MERRY.ry + 2;
-  p.ellipse(cx, cy + 4, PARK_MERRY.rx + 2, PARK_MERRY.ry + 2, "#6c757d");                  // the base, under it
-  p.ellipse(cx, cy, PARK_MERRY.rx + 2, PARK_MERRY.ry + 2, "#8d99ae");
-  p.ellipse(cx, cy, PARK_MERRY.rx, PARK_MERRY.ry, "#e9c46a");                              // the platform
-  p.ellipse(cx, cy, PARK_MERRY.rx - 10, PARK_MERRY.ry - 3, "#f4a261");
-  p.ellipse(cx, cy, 6, 3, "#e63946");                                                      // the middle
-  p.rect(cx - 2, cy - 4, 4, 5, "#c1121f");
+  const w = PARK_MERRY.rx * 2 + 8, h = PARK_MERRY.ry * 2 + 10, cx = w / 2, cy = PARK_MERRY.ry + 2, rx = PARK_MERRY.rx, ry = PARK_MERRY.ry;
+  p.ellipse(cx + 3, cy + 6, rx + 3, ry + 2, "rgba(30, 40, 20, 0.25)");
+  p.ellipse(cx, cy + 4, rx + 2, ry + 2, "#6b6b75");                             // the base, under it
+  p.ellipse(cx, cy, rx + 2, ry + 2, "#9aa1ac");
+  const colors = ["#e63946", "#ffd93d", "#2a9d8f", "#457b9d"];
+  for (let y = -ry; y <= ry; y++) {                                             // the platform in colored wedges
+    const half = Math.round(rx * Math.sqrt(1 - (y * y) / (ry * ry)));
+    for (let x = -half; x < half; x++) {
+      const a = Math.atan2(y / ry, x / rx), k = Math.floor(((a + Math.PI) / (Math.PI * 2)) * 8) % 4;
+      p.px(cx + x, cy + y, y < -ry / 2 ? shade(colors[k], 0.15) : colors[k]);
+    }
+  }
+  p.ellipse(cx, cy, 8, 3, "#d6d0c4"); p.ellipse(cx, cy - 1, 6, 2, "#ece7dd");    // the middle
+  p.rect(cx - 2, cy - 7, 4, 7, "#c0392b"); p.rect(cx - 2, cy - 7, 1, 7, "#e85a4a");
+  p.ellipse(cx, cy - 8, 3, 1, "#ffd93d");
   p.outline();
 }
 function merryPostDraw(k) {
   const color = ["#e63946", "#2a9d8f", "#457b9d", "#f4a261"][k];
-  return (p) => { p.rect(1, 0, 2, 16, color); p.rect(0, 0, 4, 2, shade(color, 0.3)); p.rect(1, 16, 2, 2, shade(color, -0.3)); };
+  return (p) => {
+    p.rect(1, 0, 2, 16, "#b8bec8"); p.px(1, 0, "#e1e5ea");                     // a shiny bar
+    p.rect(0, 0, 4, 2, color); p.rect(0, 0, 4, 1, shade(color, 0.3));           // with a colored handle
+    p.rect(1, 16, 2, 2, "#6b6b75");
+  };
 }
 function merrySiteDraw(p) {
   const w = PARK_MERRY.rx * 2 + 8, cx = w / 2, cy = PARK_MERRY.ry + 22;
-  // A dashed circle on the grass, and a little sign
+  // A string circle on stakes, a little sign, planks and a toolbox waiting
   for (let i = 0; i < 64; i++) {
     if (i % 4 > 1) continue;
     const a = (i / 64) * Math.PI * 2;
     p.rect(Math.round(cx + Math.cos(a) * PARK_MERRY.rx), Math.round(cy + Math.sin(a) * PARK_MERRY.ry), 2, 1, "#f4f1ea");
   }
-  p.rect(cx - 1, 6, 3, 18, "#6d4c33");
-  p.rect(cx - 12, 0, 26, 12, "#e9c46a");
-  p.rect(cx - 10, 2, 22, 8, "#f4d58d");
-  p.rect(cx - 6, 5, 14, 2, "#6d4c33");
-  for (const [x, y] of [[cx - 30, cy + 2], [cx + 26, cy - 2]]) { p.rect(x, y, 10, 3, "#a0673a"); p.rect(x + 2, y - 2, 8, 2, "#c58b52"); }   // planks waiting
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; p.rect(Math.round(cx + Math.cos(a) * PARK_MERRY.rx), Math.round(cy + Math.sin(a) * PARK_MERRY.ry) - 4, 2, 5, "#8a5a33"); }
+  p.rect(cx - 1, 6, 3, 18, "#6d4c33"); p.rect(cx + 1, 6, 1, 18, "#4f3524");
+  p.rect(cx - 13, 0, 28, 12, "#a8723f"); p.rect(cx - 12, 1, 26, 10, "#f4d58d"); p.rect(cx - 12, 1, 26, 1, "#fff0b8");
+  p.ellipse(cx + 1, 6, 5, 2, "#e63946"); p.rect(cx, 2, 2, 4, "#457b9d");          // a tiny merry-go-round on the sign
+  for (const [x, y] of [[cx - 34, cy + 2], [cx + 22, cy - 2]]) {                 // planks waiting
+    for (let k = 0; k < 3; k++) { p.rect(x + (k % 2) * 2, y - k * 2, 14, 2, k % 2 ? "#c99a62" : "#b07a45"); p.rect(x + (k % 2) * 2, y - k * 2, 14, 1, "#ddb47e"); }
+  }
+  p.rect(cx + 8, cy + 6, 12, 6, "#c0392b"); p.rect(cx + 8, cy + 6, 12, 1, "#e85a4a"); p.rect(cx + 12, cy + 4, 4, 2, "#6b6b75");   // a toolbox
   p.outline();
 }
 

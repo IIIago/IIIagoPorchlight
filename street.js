@@ -387,7 +387,7 @@ function drawParkExtras(roomEl) {
 SCENES.park = {
   outdoor: true,
   info: () => (projectProgress("park") < 1 ? "The empty lot. The street wants a park here!" : "The park: " + projectProgress("park") + " of " + projectRules("park").stages.length + " stages built"),
-  picture: () => drawParkScene(projectProgress("park"), currentWeather() === "rainy"),
+  picture: () => drawParkScene(projectProgress("park"), weatherLook(), currentSeason(), skyTime()),   // the yard's sky and seasons
   objects: () => [],
   colors: () => ({}),
   hotspots: [

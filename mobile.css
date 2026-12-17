@@ -318,7 +318,9 @@ body.mobile.sideways #cook-popup { width: min(96vw, 720px); }
 body.mobile.sideways #cook-popup .coop-play { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 body.mobile.sideways #cook-popup .popup-top { min-height: 30px; margin-bottom: 0; }
 body.mobile #scene-panel { top: calc(var(--top) + 6px); right: 6px; width: 200px; }
-body.mobile #scene-panel.on-map { top: 75.5%; }   /* the map: over the second road, never over the names */
+body.mobile #scene-panel.on-map { top: 75.5%; right: auto; left: calc(var(--side, 0px) + 6px); }   /* the map: over the second road, on the left */
+/* While you are busy, the activity card and its "Help out" button need that space on a phone: the street box waits */
+body.mobile:is(.activity-big, .activity-mini) #scene-panel.on-map { display: none; }
 body.mobile #edit-colors { top: calc(var(--top) + 6px); width: min(94vw, 560px); max-height: 38dvh; overflow-y: auto; box-sizing: border-box; overscroll-behavior: contain; }
 body.mobile #edit-colors.at-bottom { top: auto; bottom: calc(var(--bar) + 8px); }   /* the new piece is up there (mobile.js) */
 body.mobile:has(#tutorial:not([hidden])) #edit-colors { display: none; }            /* Ana says the same, and it covered the new poster */

@@ -92,6 +92,36 @@ function makePicture(w, h, draw, smooth = 0) {
         }
       });
     },
+    // Fills a box pixel by pixel FAST (maps, art pass 4): color(x, y) gives "#rrggbb" or null (= leave it).
+    // Much quicker than p.px for big areas like a whole lawn: it writes all the pixels at once.
+    field(x0, y0, fw, fh, color) {
+      const image = ctx.getImageData(x0, y0, fw, fh);
+      const d = image.data;
+      const parsed = new Map();
+      for (let y = 0; y < fh; y++) {
+        for (let x = 0; x < fw; x++) {
+          const hex = color(x0 + x, y0 + y);
+          if (!hex) continue;
+          let rgb = parsed.get(hex);
+          if (!rgb) { const n = parseInt(hex.slice(1), 16); rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255]; parsed.set(hex, rgb); }
+          const i = (y * fw + x) * 4;
+          d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(image, x0, y0);
+    },
+    // Draws the GROUND UNDER what is already there (city buildings, art pass 4): what was drawn so far
+    // is lifted off, drawGround() paints the lawn and shadows, then the drawing goes back on top.
+    // So a building can get its outline first, and its lawn after.
+    under(drawGround) {
+      const top = document.createElement("canvas");
+      top.width = w;
+      top.height = h;
+      top.getContext("2d").drawImage(canvas, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      drawGround();
+      ctx.drawImage(top, 0, 0);
+    },
     // A SOFT OUTLINE: every empty pixel touching a colored one becomes a
     // DARK version of that color. A red shirt gets a dark red edge, hair a
     // dark hair edge... softer than black lines (pixel artists call it "sel-out").
@@ -212,6 +242,21 @@ function timedPicture(key, w, h, time, draw) {
   lastPictureLights = pictureLights[fullKey] || [];
   return pictureCache[fullKey];
 }
+
+// Smooth "value noise" from 0 to 1: soft blobs about "size" pixels big (grass patches, calico coats).
+// The same (x, y, size, seed) always gives the same number.
+function valueNoise(x, y, size, seed = 0) {
+  const gx = x / size, gy = y / size, x0 = Math.floor(gx), y0 = Math.floor(gy);
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const u = smooth(gx - x0), w = smooth(gy - y0);
+  const v = (a, b) => hash(a * 12.9898 + b * 78.233 + seed);
+  const a = v(x0, y0), b = v(x0 + 1, y0), c = v(x0, y0 + 1), d = v(x0 + 1, y0 + 1);
+  return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w;
+}
+
+// A 4 × 4 "ordered dither" pattern (0-15): pixel art mixes two colors with a checker-like pattern
+// instead of a blur, so soft changes still look like pixels.
+const BAYER4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 
 // A "random" number from 0 to 1 that is always the same for the same n.
 // Used for natural-looking details (wood grain, grass) that don't
