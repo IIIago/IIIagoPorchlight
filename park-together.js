@@ -423,14 +423,43 @@ function parkPets(now) {
     }
     const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), step = 1.2;
     const moving = d > step;
-    if (moving) { p.x += (dx / d) * step; p.y += (dy / d) * step; }
-    p.el.classList.toggle("left", dx < -0.5);
+    if (moving) { p.x += (dx / d) * step; p.y += (dy / d) * step; p.left = dx < 0; }
+    p.el.classList.toggle("left", !!p.left);
+    p.el.classList.toggle("walking", moving);   // a little bounce while it runs (style.css)
+    // Pet art pass: standing still it blinks now and then; happy, it wags its tail
+    let pose = "";
+    if (!moving && now < (p.wagUntil || 0)) pose = Math.floor(now / 130) % 2 ? "" : "wag";
+    else if (!moving) {
+      if (!p.blinkAt) p.blinkAt = now + 1500 + Math.random() * 3000;
+      if (now >= p.blinkAt + 150) p.blinkAt = now + 2500 + Math.random() * 3500;
+      else if (now >= p.blinkAt) pose = "blink";
+    }
     const img = p.el.querySelector("img");
-    const src = petPicture(p.pet.species, getPetCoats(p.pet.species).find((c) => c.id === p.pet.coat), p.pet.eyes, p.pet.eyeColor, moving ? 1 + (Math.floor(now / 150) % 2) : 0);
+    const src = petPicture(p.pet.species, getPetCoats(p.pet.species).find((c) => c.id === p.pet.coat), p.pet.eyes, p.pet.eyeColor, moving ? 1 + (Math.floor(now / 150) % 2) : 0, pose);
     if (img.getAttribute("src") !== src) img.src = src;
     p.el.style.left = worldX(p.x);
     p.el.style.top = worldY(p.y);
     p.el.style.zIndex = Math.round(p.y);
+  }
+  parkPetsMeet(ids.map((id) => park.pets[id]), now);
+}
+
+// Two pets close together say hi: they stop, look at each other, wag and hop, and a heart
+// pops up (pets.js petsSayHi). Then not again for a few seconds. Only on this screen (a friend's
+// screen has its own pets running around), so it's just for fun: no rewards.
+function parkPetsMeet(list, now) {
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      if (Math.hypot(a.x - b.x, a.y - b.y) > 34 || now < (a.metAt || 0) || now < (b.metAt || 0)) continue;
+      a.metAt = b.metAt = now + 6000 + Math.random() * 4000;
+      a.wagUntil = b.wagUntil = now + 1600;
+      for (const q of [a, b]) { q.tx = q.x; q.ty = q.y; q.next = now + 1700; }   // stop to say hi
+      a.left = a.x > b.x;
+      b.left = b.x > a.x;
+      const top = Math.min(a.y - PET_SPRITES[a.pet.species].h * PET_HOME_SCALE, b.y - PET_SPRITES[b.pet.species].h * PET_HOME_SCALE);
+      petsSayHi([[a.el, null], [b.el, null]], (a.x + b.x) / 2, top);
+    }
   }
 }
 

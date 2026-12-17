@@ -1362,7 +1362,7 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 }
 .coat-card:hover { background: #fff6dd; }
 .coat-card.wished { border-color: #e6a700; background: #fff1b8; box-shadow: 0 0 0 2px #ffd35a; }
-.coat-card img { height: 26px; image-rendering: pixelated; }
+.coat-card img { height: 34px; max-width: 100%; object-fit: contain; image-rendering: pixelated; }
 .coat-card b { font-size: 11px; line-height: 1.1; min-height: 22px; display: flex; align-items: center; text-align: center; }
 .coat-card small { font-size: 11px; }
 .coat-card s { opacity: 0.55; }
@@ -1422,6 +1422,18 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .pet-heart { position: absolute; left: 50%; top: -40%; translate: -50% 0; animation: heart-up 1.2s forwards; pointer-events: none; }
 .pet-heart .px-icon { width: 16px; height: 16px; }
 
+/* Pet art pass (2026-12-18): a soft shadow under every pet, and slow breathing while it stands
+   still (the "scale" property, so it doesn't fight the flip, which uses "transform") */
+.pet:not(.bowl)::before {
+  content: ""; position: absolute; z-index: -1; left: 14%; right: 14%; bottom: -5%; height: 16%;
+  background: radial-gradient(ellipse, rgba(60, 40, 30, 0.3), transparent 70%);
+}
+.pet:not(.walking):not(.happy):not(.bowl) img { animation: pet-breathe 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes pet-breathe { 50% { scale: 1.015 1.045; } }
+/* When two pets meet (park and home): a heart pops up between them */
+.pet-meet-heart { position: absolute; z-index: 999; translate: -50% -100%; pointer-events: none; animation: meet-heart 1.4s ease-out forwards; }
+.pet-meet-heart .px-icon { width: 20px; height: 20px; }
+@keyframes meet-heart { 0% { opacity: 0; scale: 0.4; } 20% { opacity: 1; scale: 1.15; } 35% { scale: 1; } 100% { opacity: 0; translate: -50% -260%; } }
 @keyframes pet-bounce { to { translate: 0 -8%; } }
 @keyframes pet-jump { 50% { translate: 0 -30%; } }
 @keyframes fish-swim { from { translate: -18% 0; } to { translate: 18% -10%; } }
@@ -1429,7 +1441,28 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 
 /* The Pets app */
 .pet-row { display: flex; gap: 8px; align-items: center; padding: 6px; margin-bottom: 6px; background: #fbefd0; border: 2px solid #d4b077; }
-.pet-portrait { width: 56px; image-rendering: pixelated; }
+.pet-portrait { width: 64px; image-rendering: pixelated; }
+/* Pet art pass: close-ups of a pet's random parts (pets.js petZoomHtml / petTraitsHtml) */
+.pet-zoom {
+  display: inline-block; flex: none; background-repeat: no-repeat; image-rendering: pixelated;
+  background-color: #fff8e6; border: 2px solid #d4b077; box-shadow: inset 0 0 0 1px #fff;
+}
+.pet-traits { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; justify-content: center; }
+.pet-row .pet-traits { justify-content: flex-start; gap: 4px; }
+.pet-row .pet-trait { padding: 2px 4px 2px 2px; gap: 4px; }
+.pet-trait { display: flex; gap: 5px; align-items: center; text-align: left; padding: 3px 6px 3px 3px; background: #fff3d6; border: 1px solid #e2c48c; }
+.pet-trait > span { display: flex; flex-direction: column; line-height: 1.15; }
+.pet-trait small { font-size: 10px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.5px; }
+.pet-trait b { font-size: 12px; }
+.swatches { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; }
+.swatches i { display: inline-block; width: 10px; height: 10px; border: 1px solid rgba(0, 0, 0, 0.35); }
+.swatches > span { margin-left: 2px; }
+.eye-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 4px 0; }
+.eye-card { display: flex; flex-direction: column; align-items: center; padding: 3px 1px; background: #fbefd0; border: 1px solid #e2c48c; }
+.eye-card b { font-size: 10px; line-height: 1.1; text-align: center; min-height: 22px; display: flex; align-items: center; }
+.eye-card small { font-size: 10px; }
+.eye-colors { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center; margin-bottom: 6px; }
+.eye-colors small { opacity: 0.75; }
 .pet-portrait.bird, .pet-portrait.fish { width: 36px; }
 .pet-info { flex: 1; min-width: 0; }
 
@@ -3200,6 +3233,7 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
   .cozy-fx.steam, .cozy-fx.fishbubble, .dust, .butterfly-path, .firefly, .sky-cloud, .chimney-smoke, .falling-leaf, .sidewalk-bird { display: none; }
   .object.cozy-leaves, .object.cozy-rocking, .object.cozy-settle, .character.cozy-rocking .sprite, .character.readInBed .sprite { animation: none; }
   .object.cozy-sway, .object.cozy-twinkle, .window-clouds, .cozy-fx.flame, .cozy-fx.fire, .light-glow.fire, .sunbeam { animation: none; }
+  .pet img, .pet-meet-heart { animation: none !important; }
 }
 
 /* =========================================================

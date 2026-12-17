@@ -26,8 +26,10 @@ let releasingPetId = null;
 
 // Where each pet is in your room (not saved: they wander around)
 const petSpots = {};
-// Pets are drawn a bit bigger at home, so they look right next to the character
-const PET_HOME_SCALE = 1.5;
+// Pets are drawn a bit bigger at home, so they look right next to the character.
+// (Pet art pass: 1.5 -> 1.75, so their faces and coats show. Fish bowls stay 1.5.)
+const PET_HOME_SCALE = 1.75;
+const BOWL_SCALE = 1.5;
 
 // ---------------------------------------------------------
 // Looking things up
@@ -37,8 +39,9 @@ function coatOfPet(pet) {
   return getPetCoats(pet.species).find((c) => c.id === pet.coat);
 }
 
-function petImage(pet, step = 0) {
-  return petPicture(pet.species, coatOfPet(pet), pet.eyes, pet.eyeColor, step);
+// pose (pet art pass): "" normal, "wag" tail wagging, "blink" eyes closed
+function petImage(pet, step = 0, pose = "") {
+  return petPicture(pet.species, coatOfPet(pet), pet.eyes, pet.eyeColor, step, pose);
 }
 
 function rarityChip(rarity) {
@@ -46,12 +49,38 @@ function rarityChip(rarity) {
   return `<span class="rarity-chip" style="background:${info.color}">${info.name}</span>`;
 }
 
-// "Sparkly green eyes": a friendly name for the eyes
-const EYE_COLOR_NAMES = ["black", "brown", "green", "blue", "amber"];
-function eyesText(pet) {
-  const color = EYE_COLOR_NAMES[RULES.pets.eyes.colors.indexOf(pet.eyeColor)] || "";
-  const style = pet.eyes[0].toUpperCase() + pet.eyes.slice(1);
-  return style + " " + color + " eyes";
+// Friendly names for the random parts of a pet (in the same order as RULES.pets.eyes)
+const EYE_COLOR_NAMES = ["Black", "Brown", "Green", "Blue", "Amber"];
+const EYE_STYLE_NAMES = { round: "Round", big: "Big", sleepy: "Sleepy", happy: "Happy", sparkly: "Sparkly", wide: "Wide open" };
+const PATTERN_NAMES = { plain: "Plain", belly: "Two-tone", points: "Colored tips", stripes: "Stripes",
+  spots: "Spots", patches: "Patches", sparkle: "Sparkles" };
+const eyeColorName = (color) => EYE_COLOR_NAMES[RULES.pets.eyes.colors.indexOf(color)] || "";
+
+// CLOSE-UPS (pet art pass, 2026-12-18): a pet is small on screen, so its random parts are shown
+// zoomed in: the same picture, made big with CSS and moved so the eye (or the coat) is in the middle.
+function petZoomHtml(src, species, part, size = 44) {
+  const sprite = PET_SPRITES[species];
+  const [cx, cy] = part === "eye" ? [sprite.eye[0] + 1.5, sprite.eye[1] + 1.5] : sprite.body;
+  const zoom = part === "eye" ? 6 : species === "bird" || species === "fish" ? 4 : 3;   // screen px per world px
+  return `<span class="pet-zoom" style="width:${size}px;height:${size}px;background-image:url(${src});` +
+    `background-size:${sprite.w * zoom}px ${sprite.h * zoom}px;` +
+    `background-position:${size / 2 - cx * zoom}px ${size / 2 - cy * zoom}px"></span>`;
+}
+
+// "What makes this pet one of a kind": its eyes and its coat, each with a close-up
+// size = the close-ups' size in screen pixels (smaller in the Pets app's list)
+function petTraitsHtml(pet, size = 44) {
+  const coat = coatOfPet(pet);
+  const src = petImage(pet);
+  const swatches = coat.colors.map((c) => `<i style="background:${c}"></i>`).join("");
+  return `
+    <div class="pet-traits">
+      <div class="pet-trait">${petZoomHtml(src, pet.species, "eye", size)}
+        <span><small>Eyes</small><b>${EYE_STYLE_NAMES[pet.eyes]}</b>
+          <span class="swatches"><i style="background:${pet.eyeColor}"></i><span>${eyeColorName(pet.eyeColor)}</span></span></span></div>
+      <div class="pet-trait">${petZoomHtml(src, pet.species, "coat", size)}
+        <span><small>Coat</small><b>${PATTERN_NAMES[coat.pattern]}</b><span class="swatches">${swatches}</span></span></div>
+    </div>`;
 }
 
 // A species' job at home (RULES.home.petProduction), e.g. "Job: [metal]0.4/h [parts]0.2/h"
@@ -211,7 +240,7 @@ function drawShelterPopup() {
         <img class="pet-big ${pet.species}" src="${petImage(pet)}" alt="">
         <h3>Meet ${pet.name}!</h3>
         <div>${coat.name} · ${info.name} ${rarityChip(coat.rarity)}</div>
-        <div class="small">${eyesText(pet)}</div>
+        ${petTraitsHtml(pet)}
         <div class="small home-line">${petJobHtml(pet.species)}</div>
         <p class="small">${pet.name} is waiting for you at home.</p>
       </div>
@@ -250,11 +279,26 @@ function drawShelterPopup() {
       Tap a coat to <b>wish</b> for it: its chance goes up by ${Math.round((RULES.pets.wishBonus - 1) * 100)}%. A wish never guarantees it.</p>
     <p class="small home-line">${petJobHtml(species)}. Every ${info.name.toLowerCase()} does this job, whatever its coat.</p>
     <div class="coat-grid">${cards}</div>
+    ${eyeOddsHtml(species)}
     <p class="small">${wish ? "🌠 Wishing for: <b>" + getPetCoats(species).find((c) => c.id === wish).name + "</b>" : "No wish yet."}</p>
     <p class="small">${pity ? "✨ This adoption is guaranteed <b>Rare or better</b>!" : "Rare or better guaranteed within <b>" + left + "</b> adoptions."}</p>
     <p class="small">Pets at home: ${state.pets.length} / ${petSlots()}${nextPetSlotLevel() ? " (another slot at level " + nextPetSlotLevel() + ")" : ""}</p>
     <button class="craft-button adopt-button" data-adopt ${problem ? "disabled" : ""}>${free ? "Adopt for free 🎁" : `Adopt for ${pixelIcon("gold")} ${petCost()}`}</button>
     ${problem ? `<p class="small warn">${problem}</p>` : ""}`;
+}
+
+// The eyes in the shelter: every style and every color, with its chance (a wish is only for the coat)
+function eyeOddsHtml(species) {
+  const { styles, colors } = RULES.pets.eyes;
+  const sample = getPetCoats(species)[0];
+  const cards = styles.map((style) => `
+    <div class="eye-card">${petZoomHtml(petPicture(species, sample, style, colors[3]), species, "eye", 38)}
+      <b>${EYE_STYLE_NAMES[style]}</b><small>${formatChance(100 / styles.length)}</small></div>`).join("");
+  const dots = colors.map((c) => `<span class="swatches"><i style="background:${c}"></i><span>${eyeColorName(c)}</span> <small>${formatChance(100 / colors.length)}</small></span>`).join("");
+  return `
+    <p class="small"><b>Eyes:</b> every pet also gets an eye style and an eye color, all equally likely. A wish is only for the coat.</p>
+    <div class="eye-grid">${cards}</div>
+    <div class="eye-colors">${dots}</div>`;
 }
 
 // 17 -> "17%", 3.5 -> "3.5%", 1.2468 -> "1.25%"
@@ -382,8 +426,8 @@ function drawPetsAtHome(roomEl) {
     if (spot.bowl) {
       // The bowl, and the fish swimming inside it
       el.classList.add("bowl");
-      el.style.width = worldX(FISHBOWL.w * PET_HOME_SCALE);
-      el.style.height = worldY(FISHBOWL.h * PET_HOME_SCALE);
+      el.style.width = worldX(FISHBOWL.w * BOWL_SCALE);
+      el.style.height = worldY(FISHBOWL.h * BOWL_SCALE);
       el.style.backgroundImage = "url(" + fishbowlPicture() + ")";
       el.innerHTML = `<img class="pet-fish" src="${petImage(pet)}" alt="">`;
     } else {
@@ -452,8 +496,9 @@ function petsTick() {
   for (const pet of state.pets) {
     const spot = petSpots[pet.id];
     const el = document.querySelector(`.pet[data-pet="${pet.id}"]`);
-    if (!spot || spot.bowl || !el || el.classList.contains("happy")) continue;
-    if (Math.random() > 0.25) continue;   // most seconds, stay put
+    if (!spot || !el || el.classList.contains("happy") || el.classList.contains("walking") || petFrameTimers.has(el)) continue;
+    // Most seconds, stay put (and maybe blink or wag). Fish never leave their bowl.
+    if (spot.bowl || Math.random() > 0.25) { petIdleLife(el, pet); continue; }
     const x = area.x1 + Math.random() * (area.x2 - area.x1);
     const y = area.y1 + Math.random() * (area.y2 - area.y1);
     spot.left = x < spot.x;
@@ -464,10 +509,95 @@ function petsTick() {
     animatePetWalk(el, pet);   // legs move while it walks
     placePet(el, spot);
   }
+  maybePetsMeetAtHome();
+}
+
+// ---------------------------------------------------------
+// PET LIFE (pet art pass, 2026-12-18): pets blink, wag their tail when happy,
+// and two pets at home now and then walk up to each other and say hi (a heart).
+// The pictures come from sprites-pets.js (pose "blink" / "wag").
+// ---------------------------------------------------------
+const petFrameTimers = new Map();   // a pet's element -> the timer of the little animation it's playing
+
+// Plays a few pictures in a row, e.g. [["wag", 130], ["", 130]], then back to normal
+function playPetFrames(el, pet, frames) {
+  const img = el.querySelector("img.pet-fish") || el.querySelector("img");
+  if (!img) return;
+  stopPetFrames(el);
+  let i = 0;
+  const next = () => {
+    if (!img.isConnected) return petFrameTimers.delete(el);
+    if (i >= frames.length) { img.src = petImage(pet); return petFrameTimers.delete(el); }
+    const [pose, ms] = frames[i++];
+    img.src = petImage(pet, 0, pose);
+    petFrameTimers.set(el, setTimeout(next, ms));
+  };
+  next();
+}
+function stopPetFrames(el) {
+  clearTimeout(petFrameTimers.get(el));
+  petFrameTimers.delete(el);
+}
+const PET_BLINK = [["blink", 150]];
+const petWag = (times) => Array.from({ length: times * 2 }, (_, i) => [i % 2 ? "" : "wag", 130]);
+
+// A pet standing still: now and then it blinks, sometimes it wags (not a fish: it has no tail to wag)
+function petIdleLife(el, pet) {
+  const r = Math.random();
+  if (r < 0.12) playPetFrames(el, pet, PET_BLINK);
+  else if (r < 0.16 && pet.species !== "fish") playPetFrames(el, pet, petWag(2));
+}
+
+// Two pets are happy to see each other: they hop, wag, and a heart pops up between them.
+// (x, y) = where the heart goes (world pixels). Used at home and in the park (park-together.js).
+function petsSayHi(list, x, y) {
+  for (const [el, pet] of list) {
+    if (pet) playPetFrames(el, pet, petWag(5));   // (the park wags its pets itself: pet = null)
+    el.classList.remove("happy");
+    void el.offsetWidth;   // restarts the hop
+    el.classList.add("happy");
+    setTimeout(() => el.classList.remove("happy"), 850);
+  }
+  const room = document.getElementById("room");
+  const heart = document.createElement("span");
+  heart.className = "scene-extra pet-meet-heart";
+  heart.innerHTML = pixelIcon("heart");
+  heart.style.left = worldX(x);
+  heart.style.top = worldY(y);
+  room.appendChild(heart);
+  setTimeout(() => heart.remove(), 1500);
+}
+
+// At home, with 2 pets or more: once in a while one walks over to another to say hi
+function maybePetsMeetAtHome() {
+  if (Math.random() > 0.06) return;
+  const idle = state.pets.filter((p) => p.species !== "fish" && !isOnWalk(p))
+    .map((pet) => ({ pet, spot: petSpots[pet.id], el: document.querySelector(`.pet[data-pet="${pet.id}"]`) }))
+    .filter((o) => o.el && o.spot && !o.spot.bowl && !o.el.classList.contains("walking") && !o.el.classList.contains("happy"));
+  if (idle.length < 2) return;
+  const a = idle.splice(Math.floor(Math.random() * idle.length), 1)[0];
+  const b = idle[Math.floor(Math.random() * idle.length)];
+  const area = SCENES.room.wanderArea;
+  const side = a.spot.x < b.spot.x ? -1 : 1;   // stay on your side, next to the other one
+  a.spot.x = Math.max(area.x1, Math.min(area.x2, b.spot.x + side * 30));
+  a.spot.y = b.spot.y + 1;
+  a.spot.left = a.spot.x > b.spot.x;           // look at each other
+  b.spot.left = b.spot.x > a.spot.x;
+  a.el.classList.toggle("left", a.spot.left);
+  b.el.classList.toggle("left", b.spot.left);
+  a.el.classList.add("walking");
+  animatePetWalk(a.el, a.pet);
+  placePet(a.el, a.spot);
+  setTimeout(() => {
+    if (!a.el.isConnected || !b.el.isConnected) return;
+    const top = Math.min(a.spot.y - PET_SPRITES[a.pet.species].h * PET_HOME_SCALE, b.spot.y - PET_SPRITES[b.pet.species].h * PET_HOME_SCALE);
+    petsSayHi([[a.el, a.pet], [b.el, b.pet]], (a.spot.x + b.spot.x) / 2, top);
+  }, 2050);
 }
 
 // The walk: legs apart, legs together... for the 2 s the walk takes (style.css)
 function animatePetWalk(el, pet) {
+  stopPetFrames(el);
   const img = el.querySelector("img");
   let frame = 0;
   const timer = setInterval(() => { img.src = petImage(pet, 1 + (frame++ % 2)); }, 150);
@@ -498,7 +628,8 @@ function petClick(event) {
   noteDaily("pet");    // daily.js
   playSound(PET_SOUNDS[pet.species]);   // sound.js: woof, meow, "ah ah!", bubbles, tweet
 
-  // A little jump and a heart (style.css animations)
+  // A little jump, a wag and a heart (style.css animations)
+  playPetFrames(el, pet, petWag(4));
   el.classList.remove("happy");
   void el.offsetWidth;   // restarts the animation if you click again quickly
   el.classList.add("happy");
@@ -551,7 +682,8 @@ function drawPetsApp() {
         <div class="pet-info">
           <b>${escapeHtml(pet.name)}</b>
           <div class="small">${coat.name} · ${species} ${rarityChip(coat.rarity)}</div>
-          <div class="small">${eyesText(pet)} · adopted ${new Date(pet.adoptedAt).toLocaleDateString()}</div>
+          ${petTraitsHtml(pet, 34)}
+          <div class="small"><span>Adoption day:</span> ${new Date(pet.adoptedAt).toLocaleDateString()}</div>
           <div class="small home-line">${petJobHtml(pet.species)}</div>
           <div class="small">${bondText(pet)}${isOnWalk(pet) ? " · out on a walk with you" : ""}</div>
           <button class="craft-button small-button" data-pet-release="${pet.id}">Put up for adoption</button>

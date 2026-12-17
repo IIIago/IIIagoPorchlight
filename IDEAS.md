@@ -1840,6 +1840,27 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
   a knitted throw), the doghouse (planks, shingles, a dog peeking out, a bowl), the drum kit, the
   gazebo (shingles, lace trim, roses) and the statue (a reader with a book, moss on the pedestal).
 
+## Pet art pass (built 2026-12-18)
+- Why: pets matter a lot (many people play for the pets), and after the art passes they looked left
+  behind. Worse, their random parts (coat pattern, eye style, eye color) were so small that two pets
+  looked the same. The owner asked to make every random part easy to see.
+- Pets are drawn at DOUBLE detail (the same size on screen): rounder bodies, light from above,
+  a little fur texture, soft corners, a thin outline. Patterns got real shapes: wavy tabby stripes,
+  round spots, big soft patches (calico, koi), little stars on legendary coats.
+- Eyes: 6 clearly different shapes (round, big with two shines, sleepy with a lid, happy ^ arcs,
+  sparkly with a star and a twinkle, wide open with white around). The eye color shows in the iris.
+  Dark coats (a black cat) get a light ring around the eyes, so they don't disappear.
+- Close-ups: the Meet screen and the Pets app show a zoomed EYES and COAT card (style, color,
+  pattern, color swatches), so you can tell exactly how your pet is unique.
+- The shelter (the odds screen): every coat with its chance, plus the eyes: all 6 styles as
+  close-ups with their chance, and the 5 colors with theirs. A wish is only for the coat.
+- Life: pets breathe while standing, blink now and then, wag their tail (or flap, or swish a fin);
+  petting one makes it wag. At home a bit bigger (1.75x) with a soft shadow.
+- Pets meeting: in the park (yours and your friends' pets, who were already visible to everyone
+  there), two pets that run into each other stop, look at each other, wag, hop, and a heart pops up.
+  At home, with 2 pets or more, now and then one walks over to another to say hi. Just for fun,
+  no rewards (each screen runs its own pets, so it can't be counted fairly).
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -1971,6 +1992,8 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
        falling leaves, the rocking chair, breathing in bed, chimney smoke, a soft breeze. Done (see "Art pass").
    Art pass 2 (2026-12-18): sharper pixels (Scale2x), finer eyes, 32 px icons, wood and stone floors, sidewalk
        and sparrows, moving window clouds, sofa, wallpaper, doghouse, drums, gazebo, statue. Done (see "Art pass 2").
+   Pet art pass (2026-12-18): double-detail pets, clear eyes and patterns, close-ups of the random parts,
+       eye odds in the shelter, blinking, wagging, breathing, pets saying hi in the park and at home. Done.
        Then: send it to ~20 friends.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
