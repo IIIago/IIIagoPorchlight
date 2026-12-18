@@ -12,8 +12,7 @@
 // Every friend sees the same: where you sit is in your "doing" ("swing0", "ride2", "picnic1"),
 // so their screen puts you on the right seat (live.js asks parkGhostSpot).
 //
-// Each player's PARK (paths, pond...) is still built with the made-up neighbors (street.js): friends
-// may see different stages behind. The swing, the merry-go-round and the blanket are the same for all.
+// The park itself (paths, pond...) is the same for everyone on the street too: shared-street.js.
 //
 // SECURITY: live messages come from another player's browser. A spin is only a time (checked: near
 // now) and an angle (a number); a pet is checked against the real lists. Nothing here gives gold or
@@ -144,6 +143,7 @@ function startSpin(at, from) {
 
 // A friend's message (live.js)
 function onParkMessage(payload) {
+  if (payload.projects === 1) return onSharedPing();   // shared-street.js: they gave, built or voted
   const other = live.others[payload.from];
   if (!other || other.place !== live.place || currentScene !== "park") return;
   if (Number.isFinite(payload.spin) && Number.isFinite(payload.angle) && Math.abs(payload.spin - parkNow()) < 30000) {

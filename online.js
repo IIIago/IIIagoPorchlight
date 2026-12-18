@@ -122,6 +122,13 @@ function makeSupabaseBackend(config) {
     // THE PARK (17-park-together.sql): the street's merry-go-round pot
     async parkState() { return check(await client.rpc("park_state")); },
     async parkGive(which, item, amount) { return check(await client.rpc("park_give", { which, item, amount })); },
+    // THE STREET'S PROJECTS (shared-street.js, 20-shared-street.sql)
+    async streetState(bring) { return check(await client.rpc("street_state", { bring })); },
+    async streetGive(for_project, for_stage, item, amount) { return check(await client.rpc("street_give", { for_project, for_stage, item, amount })); },
+    async streetBuild(for_project, for_stage, seconds, npc) { check(await client.rpc("street_build", { for_project, for_stage, seconds, npc })); },
+    async streetBuildEnd(finished) { check(await client.rpc("street_build_end", { finished })); },
+    async streetVote(for_project) { check(await client.rpc("street_vote", { for_project })); },
+    async streetThanks() { return check(await client.rpc("street_thanks")); },
     async serverTime() { return Date.parse(check(await client.rpc("server_now"))); },
     // Streets (M2, supabase/02-streets.sql). Writing goes through the server's functions.
     async saveProfile(snapshot) { check(await client.rpc("save_profile", { new_snapshot: snapshot })); },
@@ -210,10 +217,143 @@ function makeSupabaseBackend(config) {
   };
 }
 
+// The fake backend's shared street projects: the same rules as supabase/20-shared-street.sql.
+//   fake.projects[code] = { progress, builders, project, given, share, started, build: { by, started, ends }, vote: ends, votes, helpers }
+function fakeStreetProjects(fake, me) {
+  const S = RULES.streetProjects, ids = Object.keys(S.projects), HOUR = 3600000;
+  const now = () => Date.now() + fake.clockOffset;
+  const members = (code) => Object.keys(fake.profiles).filter((id) => fake.profiles[id].street === code);
+  const count = (id) => S.projects[id].stages.length;
+  const options = (p) => ids.filter((id) => (p.progress[id] || 0) < count(id));
+  const stageOf = (p) => S.projects[p.project].stages[p.progress[p.project] || 0];
+  const npcGave = (p, need) => Math.floor(need * p.share * Math.min(1, Math.max(0, (now() - p.started) / HOUR / S.npcFillHours)));
+  const helper = (p, id) => (p.helpers[id] ||= { points: 0, stage: 0 });
+  const start = (code, p, id) => Object.assign(p, { project: id, given: {}, started: now(), build: null, vote: null, votes: {},
+    share: Math.max(0, S.npcShare - S.npcShareLess * (members(code).length - 1)) });
+  const thank = (p, project, stage, by) => {
+    for (const [id, h] of Object.entries(p.helpers)) if (h.stage > 0) { (fake.streetThanks ||= []).push({ user: id, project, stage, points: h.stage, built_by: by }); h.stage = 0; }
+  };
+  const materialsIn = (p) => Object.entries(stageOf(p).needs).every(([k, n]) => (p.given[k] || 0) + npcGave(p, n) >= n);
+  function complete(code, p, by) {
+    const id = p.project, stage = p.progress[id] || 0;
+    if (fake.profiles[by]) { helper(p, by).points += S.buildPoints; helper(p, by).stage += S.buildPoints; }
+    thank(p, id, stage, by);
+    p.progress[id] = stage + 1;
+    (p.builders[id] ||= []).push(by);
+    start(code, p, stage + 1 < count(id) ? id : null);
+  }
+  function advance(code, p) {
+    for (let i = 0; i < 10; i++) {
+      if (!p.project) {
+        const left = options(p);
+        if (!left.length) return;
+        if (!p.vote) { p.vote = now() + S.voteHours * HOUR; return; }
+        if (now() < p.vote && members(code).some((id) => !p.votes[id])) return;
+        const votes = (id) => members(code).filter((m) => p.votes[m] === id).length;
+        start(code, p, left.reduce((best, id) => (votes(id) > votes(best) ? id : best)));
+      } else if (p.build) {
+        if (now() < p.build.ends) return;
+        complete(code, p, p.build.by);
+      } else if (!materialsIn(p) || stageOf(p).build) return;
+      else complete(code, p, "street");
+    }
+  }
+  function merge(code, p, theirs) {
+    for (const id of ids) {
+      const have = p.progress[id] || 0, n = Math.min(count(id), Math.floor(Number(theirs && theirs[id]) || 0));
+      if (n <= have) continue;
+      if (id === p.project) thank(p, id, have, "street");
+      p.progress[id] = n;
+      p.builders[id] = [...(p.builders[id] || []), ...Array(n - have).fill("street")];
+      if (id === p.project) start(code, p, n < count(id) ? id : null);
+    }
+    if (p.project || p.vote) return;
+    const begun = options(p).filter((id) => id === S.first || p.progress[id] > 0)
+      .sort((a, b) => (b === S.first) - (a === S.first) || p.progress[b] - p.progress[a]);
+    if (begun.length) start(code, p, begun[0]);
+  }
+  function open() {
+    const code = fake.profiles[me()]?.street;
+    if (!code) throw new Error("Join a street first");
+    let p = fake.projects[code];
+    if (!p) {
+      p = fake.projects[code] = { progress: {}, builders: {}, helpers: {}, project: null, vote: null, votes: {}, given: {} };
+      merge(code, p, {});
+      for (const id of members(code)) merge(code, p, fake.profiles[id].snapshot?.projects);
+    }
+    advance(code, p);
+    return [code, p];
+  }
+  const here = (p, project, stage) => p.project === project && (p.progress[project] || 0) === stage;
+  const iso = (t) => new Date(t).toISOString();
+  return {
+    async streetState(bring) {
+      const [code, p] = open(), brought = (fake.brought ||= new Set());
+      if (bring && !brought.has(me())) {
+        brought.add(me());
+        merge(code, p, bring.progress);
+        helper(p, me()).points += Math.min(20000, Math.max(0, bring.points || 0));
+        advance(code, p);
+      }
+      const mine = p.helpers[me()] || { points: 0, stage: 0 }, votes = {};
+      for (const id of members(code)) if (p.votes[id]) votes[p.votes[id]] = (votes[p.votes[id]] || 0) + 1;
+      return JSON.parse(JSON.stringify({
+        progress: p.progress, builders: p.builders, project: p.project, given: p.given, npc_share: p.share, stage_started: iso(p.started || now()),
+        build: p.build ? { by: p.build.by, started: iso(p.build.started), ends: iso(p.build.ends) } : null,
+        vote: p.vote ? { ends: iso(p.vote), mine: p.votes[me()] || null, votes } : null,
+        mine: { points: mine.points, stage_points: mine.stage },
+        helpers: Object.entries(p.helpers).filter(([, h]) => h.points > 0).map(([id, h]) => ({ id, points: h.points })).sort((a, b) => b.points - a.points),
+        names: Object.fromEntries(Object.keys(p.helpers).map((id) => [id, fake.profiles[id]?.snapshot?.name || null])),
+        thanks: (fake.streetThanks || []).filter((t) => t.user === me()).length,
+      }));
+    },
+    async streetGive(project, stage, item, amount) {
+      const [code, p] = open();
+      if (!Number.isInteger(amount) || amount < 1 || amount > 100) throw new Error("Bad amount");
+      if (!here(p, project, stage)) return 0;
+      const need = stageOf(p).needs[item];
+      if (!need) throw new Error("Not needed");
+      const take = Math.max(0, Math.min(amount, need - (p.given[item] || 0) - npcGave(p, need)));
+      if (!take) return 0;
+      p.given[item] = (p.given[item] || 0) + take;
+      const points = take * RULES.market.prices[item][0];
+      helper(p, me()).points += points;
+      helper(p, me()).stage += points;
+      advance(code, p);
+      return take;
+    },
+    async streetBuild(project, stage, seconds, npc) {
+      const [, p] = open();
+      if (!here(p, project, stage)) throw new Error("The street already moved on");
+      if (p.build) throw new Error("Someone is building it already");
+      const build = stageOf(p).build;
+      if (!build || !materialsIn(p)) throw new Error("Materials first");
+      p.build = { by: npc || me(), started: now(), ends: now() + (npc ? build.hours * HOUR : Math.min(Math.max(1, seconds), build.hours * 3600) * 1000) };
+    },
+    async streetBuildEnd(finished) {
+      const [code, p] = open();
+      if (!p.build || p.build.by !== me()) return;
+      if (finished) { p.build.ends = now(); advance(code, p); } else p.build = null;
+    },
+    async streetVote(id) {
+      const [code, p] = open();
+      if (!p.vote) throw new Error("The vote is over");
+      if (!options(p).includes(id)) throw new Error("Not an option");
+      p.votes[me()] = id;
+      advance(code, p);
+    },
+    async streetThanks() {
+      const mine = (fake.streetThanks || []).filter((t) => t.user === me());
+      fake.streetThanks = (fake.streetThanks || []).filter((t) => t.user !== me());
+      return mine.map(({ user, ...t }) => t);
+    },
+  };
+}
+
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, push: { subs: {}, queue: {} }, park: {}, streetNames: {}, helperJobs: [], visitIds: {}, invites: [], session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, push: { subs: {}, queue: {} }, park: {}, projects: {}, streetNames: {}, helperJobs: [], visitIds: {}, invites: [], session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   // The street's host: who made it while they live there, else who lives there the longest
   const fakeHost = () => {
@@ -310,6 +450,8 @@ function makeFakeBackend() {
       b.done = Object.entries(RULES.park.merry.needs).every(([k, n]) => (b.given[k] || 0) >= n);
       return take;
     },
+    // The street's projects: the same rules as 20-shared-street.sql (fakeStreetProjects, below)
+    ...fakeStreetProjects(fake, me),
     async serverTime() { return Date.now() + fake.clockOffset; },
     // Streets: the same rules as supabase/02-streets.sql
     async saveProfile(snapshot) {

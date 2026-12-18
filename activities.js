@@ -133,6 +133,7 @@ async function stopActivity() {
     }
     if (activity.usedBlueprint) state.blueprintCopies[activity.recipe] = blueprintCopies(activity.recipe) + 1;   // blueprints.js
   }
+  if (activity.type === "street" && activity.shared) shareBuildEnd(false);   // shared-street.js: someone else can build it
   if (activity.type === "help") giveJobBack(activity);   // friend-helpers.js: a friend's job is open again
   state.activity = null;
   if (currentScene === "job" || currentScene === "park") enterScene("yard");   // walk home

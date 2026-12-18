@@ -825,6 +825,7 @@ const RULES = {
   //     garden: free things once a day · fasterTrips: trip time × (1 - x) · visitHearts: + on park visits
   streetProjects: {
     npcShare: 0.6,
+    npcShareLess: 0.1,   // on a shared street: this much less for every real neighbor (the same numbers are in supabase/20-shared-street.sql)
     npcFillHours: 72,
     giveSteps: [5, 20],
     rewardGold: 0.3,
