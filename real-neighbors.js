@@ -32,7 +32,7 @@ let street = {
   friends: [],          // real players on it (in the same shape as made-up players)
   lastPublished: "",    // the snapshot text sent last
   lastPublishAt: 0,
-  info: null,           // { host, removed } from the server (my-street.js), or null if we don't know
+  info: null,           // { host, name, removed } from the server (my-street.js), or null if we don't know
   notReady: false,      // true = the database doesn't know hosts yet (10-street-moves.sql)
   loaded: false,        // do we know yet if you have a street?
   signature: "",        // to redraw only when something changed
@@ -208,7 +208,7 @@ async function refreshStreet() {
       street.notReady = missingInDatabase(error);            // my-street.js: 10-street-moves.sql wasn't run
       return street.notReady ? null : street.info;           // only a bad connection: keep what we knew
     }) : null;
-    street.info = info && info.host ? { host: String(info.host), removed: (Array.isArray(info.removed) ? info.removed : [])
+    street.info = info && info.host ? { host: String(info.host), name: cleanStreetName(info.name), removed: (Array.isArray(info.removed) ? info.removed : [])
       .map((p) => ({ id: String(p.id), name: String(p.name || "Player").slice(0, 20) })) } : null;
     noticeStreetChange();                                    // my-street.js: did the host remove you?
     const rows = street.code ? await online.backend.loadStreet(street.code) : [];
@@ -226,7 +226,7 @@ async function refreshStreet() {
 // Puts the friends on the street and redraws what's on screen, only if something changed
 function setFriends(friends) {
   street.friends = friends;
-  const signature = street.code + "|" + friends.map((f) => f.id + f.lastLogin + f.houseLevel + f.name).join(",");
+  const signature = street.code + "|" + myStreetName() + "|" + friends.map((f) => f.id + f.lastLogin + f.houseLevel + f.name).join(",");
   if (signature === street.signature) return;
   street.signature = signature;
   // Visiting a friend who left the street? Back home.
@@ -264,24 +264,38 @@ async function joinStreet(code) {
 }
 
 // The street part of the account panel (online.js drawAccountPanel)
+// The street part of the ☁️ panel. Since 2026-12-18 (friends' feedback: "the online button at the
+// top isn't easy to find") everything about streets lives in the Porch app: here, only a door to it.
 function drawStreetBox(box) {
-  if (street.code) {
-    const n = street.friends.length;
-    box.innerHTML = `
-      <p><b>Your street</b> · code <b class="street-code"></b> </p>
-      <div class="account-buttons"><button type="button" data-account="copycode">Copy invite</button><button type="button" data-account="mystreet">My street</button></div>
-      <p class="small">${n ? n + " friend" + (n === 1 ? "" : "s") + " live here. Open the map to visit!" : "No friends here yet: send them the code."}</p>`;
-    box.querySelector(".street-code").textContent = street.code;
-  } else {
-    box.innerHTML = `
+  box.innerHTML = street.code ? `
+      <p><b>Your street:</b> <span class="street-name"></span></p>
+      <button type="button" class="main" data-account="mystreet">🏘️ Open my street</button>
+      <p class="small">Invite friends, see your street's scores and more in the phone's Porch app.</p>`
+    : `
       <p><b>Play with friends</b></p>
-      <p class="small">Make a street and send its code to your friends, or type a friend's code to move onto theirs.</p>
-      <button type="button" class="main" data-account="makestreet">Make a street</button>
-      <form class="street-form">
-        <input name="code" placeholder="Code (like K7QM2P)" maxlength="6" autocomplete="off" required>
-        <button type="submit">Join</button>
-      </form>`;
-  }
+      <button type="button" class="main" data-account="mystreet">🏘️ Make or join a street</button>
+      <p class="small">It's in the phone's Porch app.</p>`;
+  const name = box.querySelector(".street-name");
+  if (name) name.textContent = myStreetName();   // a name players wrote: textContent only
+}
+
+// ---------------------------------------------------------
+// The street's name (2026-12-18): the host picks it (my-street.js), the server keeps it
+// (supabase/18-street-names-scores.sql). No name yet = the old "Maple Street".
+// SECURITY: the name comes from another player. Keep only letters, numbers, spaces, - and .
+// (what the server allows), so it can never be HTML, wherever it's shown.
+// ---------------------------------------------------------
+function cleanStreetName(name) {
+  const clean = typeof name === "string" ? name.replace(/[^\p{L}\p{N} .-]/gu, "").replace(/\s+/g, " ").trim().slice(0, RULES.streetNames.max) : "";
+  return clean.length >= RULES.streetNames.min ? clean : null;
+}
+
+// Your street's name (or null: no real street, or no name yet)
+function myCustomStreetName() {
+  return street.code && street.info && street.info.name ? street.info.name : null;
+}
+function myStreetName() {
+  return myCustomStreetName() || NEIGHBORHOODS[0].name;   // neighborhood.js
 }
 
 // Copies the invite link (live.js), or just the code when playing from a file

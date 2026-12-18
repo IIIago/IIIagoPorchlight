@@ -618,8 +618,18 @@ const RULES = {
       fourRow:    { group: "together", name: "Four in a Row",  picture: "rowBoard", most: 1e6, unit: "wins", server: true, how: "Four in a Row wins. Short games (less than 7 moves) don't count." },
       cook:       { group: "together", name: "Best cooks",     picture: "cookPot",  most: 60,  unit: "dishes",  how: "The most dishes in one game of Cook Together." },
       memory:     { group: "games", name: "Bargain pairs",    picture: "cloth",   most: 125,  unit: "points",  how: "10 points a pair. All found? +1 for every second left." },
+      // Streets (2026-12-18, friends' feedback: "work for something bigger than you"). "street" = the
+      // server adds up the whole street (supabase/18-street-names-scores.sql); the browser never sends it.
+      streetCozy:   { group: "streets", name: "Coziest street",      picture: "myhome", most: 1e9, unit: "cozy",   server: true, street: true,
+        how: "Everyone's home comfort (the average, so small streets can win too) + the park you build together: +150 for each finished park thing." },
+      streetHearts: { group: "streets", name: "Most helpful street", picture: "heart",  most: 1e9, icon: "heart", server: true, street: true,
+        how: "All the hearts the people on the street earned by helping others." },
     },
   },
+
+  // STREET NAMES (2026-12-18): the street's host can name it. The same rules are in
+  // supabase/18-street-names-scores.sql, which is what really decides.
+  streetNames: { min: 3, max: 24, parkPoints: 150 },
 
   // SPEED UP (speedup.js, players' feedback 2026-12-15): make what you're doing end sooner.
   //   click: each click takes off "gameSeconds" (seconds of a real-time hour), but never more than

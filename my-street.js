@@ -1,6 +1,8 @@
 // =========================================================
 // MY STREET (2026-12-16): the Porch app's Street tab
-// Who lives here, invite, move to another street, leave. The street's HOST
+// Since 2026-12-18 (friends' feedback) EVERYTHING about streets is here, not in the ☁️ panel:
+// the street's name and its two scores (Coziest / Most helpful street, ranking.js), invite,
+// rename (only the host), who lives here, move to another street, leave. The street's HOST
 // (who made it; if they moved away, who lives there the longest) can also remove
 // someone, and let them back in.
 //
@@ -37,11 +39,11 @@ function drawMyStreet() {
         <button class="craft-button soft" data-street="back:${escapeHtml(p.id)}" ${streetBusy ? "disabled" : ""}>Let back in</button></li>`).join("")}</ul>` : "";
   const full = street.friends.length + 1 >= STREET_PLAYERS;
   return `
-    <h3>🏘️ <span>My street</span> · <span data-no-translate>${escapeHtml(street.code)}</span></h3>
-    <p class="small">${street.friends.length + 1} of ${STREET_PLAYERS} players live here.</p>
+    ${drawStreetHero(full, !!cards)}
     ${drawHostLine()}
-    ${full ? `<p class="small"><b>Your street is full.</b> Someone has to move out before a new friend can join.</p>`
-      : cards ? `<button class="craft-button" data-porch="invite">💌 Invite friends</button>` : drawStreetGuide()}
+    ${iAmHost() ? drawRenameBox() : ""}
+    ${!full && !cards ? drawStreetGuide() : ""}
+    ${cards ? `<h3>👥 <span>Who lives here</span></h3>` : ""}
     ${cards}
     ${removed}
     <h3>🚚 Move to another street</h3>
@@ -50,6 +52,48 @@ function drawMyStreet() {
     ${street.notReady ? "" : `<h3>👋 Leave</h3>
     <p class="small">Your house, your things and your friends stay yours. To come back, use the code again.</p>
     ${sureButton("leave", "Leave this street", "Sure? Tap again to leave")}`}`;
+}
+
+// The top of the page: the street's sign, its name, and what the whole street did together.
+// "Everything you do counts for the street" is the point (friends' feedback 2026-12-18): it's
+// a community game, so your street has a score of its own, next to yours.
+function drawStreetHero(full, hasFriends) {
+  const name = myCustomStreetName();   // real-neighbors.js (null = no name yet)
+  const tile = (id, icon, label) => {
+    loadRanking(id);                   // ranking.js: the server adds up the street
+    const row = myStreetRow(id);
+    return `<button class="street-score" data-street-board="${id}" title="See the ranking">
+      <span class="street-score-icon">${pixelIcon(icon, "big")}</span>
+      <span><b>${row ? scoreHtml(id, row.score) : "-"}</b><span class="small">${label}</span>
+      <span class="street-place">${row ? "#" + row.place : "..."}</span></span>
+    </button>`;
+  };
+  return `
+    <div class="street-hero">
+      <div class="street-sign">${pixelIcon("street", "big")}
+        <div><b class="street-title">${name ? `<span data-no-translate>${escapeHtml(name)}</span>` : escapeHtml(myStreetName())}</b>
+        <div class="small">${street.friends.length + 1} of ${STREET_PLAYERS} players live here · code <b data-no-translate>${escapeHtml(street.code)}</b></div></div>
+      </div>
+      <div class="street-scores">
+        ${tile("streetCozy", "myhome", "Coziness")}
+        ${tile("streetHearts", "heart", "Helpfulness")}
+      </div>
+      <p class="small street-why">Your home's comfort, the park you build together and every neighbor you help all count for the whole street.</p>
+      ${full ? `<p class="small"><b>Your street is full.</b> Someone has to move out before a new friend can join.</p>`
+        : hasFriends ? `<button class="craft-button" data-porch="invite">💌 Invite friends</button>` : ""}
+    </div>`;
+}
+
+// Only the host: give the street a name (the server checks it again, 18-street-names-scores.sql)
+function drawRenameBox() {
+  const now = myCustomStreetName() || "";
+  return `
+    <details class="street-rename">
+      <summary>✏️ <span>Rename the street</span></summary>
+      <p class="small">Everyone sees the new name: on the map, in the city and in the rankings. ${RULES.streetNames.min} to ${RULES.streetNames.max} letters.</p>
+      <div class="porch-join"><input id="street-name-input" maxlength="${RULES.streetNames.max}" autocomplete="off" placeholder="Like Sunny Lane" value="${escapeHtml(now)}">
+        <button class="craft-button" data-street="rename" ${streetBusy ? "disabled" : ""}>Save</button></div>
+    </details>`;
 }
 
 // Who the host is, in words. If the database doesn't know yet (10 wasn't run), SAY so: a page
@@ -100,6 +144,7 @@ function myStreetClick(event) {
   const button = event.target.closest("[data-street]");
   if (!button || streetBusy) return;
   const action = button.dataset.street, [what, id] = action.split(":");
+  if (what === "rename") return renameMyStreet();
   if (what === "back") return void streetAction(() => online.backend.letBack(id), "They can use the code again.");
   if (streetSure !== action) {       // the first tap only asks
     streetSure = action;
@@ -115,6 +160,27 @@ function myStreetClick(event) {
       rememberStreet(null);
     }, "You moved out. Make a new street, or join a friend's.");
   }
+}
+
+// The host saves a new name (checked here for a quick answer, and for real on the server)
+function renameMyStreet() {
+  const box = document.getElementById("street-name-input");
+  const name = box ? box.value.trim().replace(/\s+/g, " ") : "";
+  if (box) box.blur();                                      // (the phone doesn't redraw while you type)
+  if (cleanStreetName(name) !== name) {
+    return showMessage(`A street name has ${RULES.streetNames.min} to ${RULES.streetNames.max} letters, numbers, spaces, - and .`);
+  }
+  streetAction(async () => {
+    await online.backend.renameStreet(name);
+    track("street:rename");                                 // metrics.js
+    for (const id of ["streetCozy", "streetHearts"]) delete rankings[id];   // ranking.js: load the new name
+  }, "Your street has a new name! 🏘️");
+}
+
+// The score tiles open their ranking
+function streetBoardClick(event) {
+  const tile = event.target.closest("[data-street-board]");
+  if (tile) openAppTab("ranking", null, tile.dataset.streetBoard);
 }
 
 // ---------------------------------------------------------

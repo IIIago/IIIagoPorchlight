@@ -137,6 +137,8 @@ function makeSupabaseBackend(config) {
     async joinStreet(code) { return check(await client.rpc("join_street", { street_code: code })); },
     // Leaving and removing (10-street-moves.sql): the server knows who the host is
     async streetInfo() { return check(await client.rpc("street_info")); },
+    async renameStreet(name) { return check(await client.rpc("rename_street", { new_name: name })); },          // 18-street-names-scores.sql
+    async streetRankings(board) { return check(await client.rpc("street_rankings", { which_board: board })); },
     async leaveStreet() { check(await client.rpc("leave_street")); },
     async removeFromStreet(userId) { check(await client.rpc("remove_from_street", { target: userId })); },
     async letBack(userId) { check(await client.rpc("let_back", { target: userId })); },
@@ -196,7 +198,7 @@ function makeSupabaseBackend(config) {
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, push: { subs: {}, queue: {} }, park: {}, session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, push: { subs: {}, queue: {} }, park: {}, streetNames: {}, session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   // The street's host: who made it while they live there, else who lives there the longest
   const fakeHost = () => {
@@ -323,9 +325,33 @@ function makeFakeBackend() {
     // Leaving and removing: the same rules as supabase/10-street-moves.sql
     async streetInfo() {
       const host = fakeHost(), code = fake.profiles[me()]?.street;
-      return { host, removed: host === me() ? fake.removed.filter((r) => r.street === code).map((r) => ({ id: r.id, name: fake.profiles[r.id]?.snapshot?.name || null })) : [] };
+      return { host, name: fake.streetNames[code] || null, removed: host === me() ? fake.removed.filter((r) => r.street === code).map((r) => ({ id: r.id, name: fake.profiles[r.id]?.snapshot?.name || null })) : [] };
     },
     async leaveStreet() { Object.assign(fake.profiles[me()], { street: null, joined_at: null }); },
+    // Street names and street scores: the same rules as supabase/18-street-names-scores.sql
+    async renameStreet(name) {
+      const code = fake.profiles[me()]?.street, clean = String(name || "").trim().replace(/\s+/g, " ");
+      if (!code) throw new Error("Join a street first");
+      if (fakeHost() !== me()) throw new Error("Only the street's host can do that");
+      if (clean.length < 3 || clean.length > 24) throw new Error("A street name has 3 to 24 letters");
+      if (!/^[\p{L}\p{N} .-]+$/u.test(clean)) throw new Error("Only letters, numbers, spaces, - and .");
+      return (fake.streetNames[code] = clean);
+    },
+    async streetRankings(board) {
+      if (board !== "streetCozy" && board !== "streetHearts") return [];
+      const mine = fake.profiles[me()]?.street, by = {};
+      for (const [u, p] of Object.entries(fake.profiles)) if (p.street) (by[p.street] ||= []).push(u);
+      const score = (u, b) => fake.scores[u]?.[b]?.score || 0;
+      return Object.entries(by).map(([code, people]) => {
+        const b = fake.park[code]?.merry, needs = RULES.park.merry.needs;
+        const park = b ? Object.entries(needs).reduce((s, [k, n]) => s + Math.min(b.given[k] || 0, n), 0) / Object.values(needs).reduce((s, n) => s + n, 0) : 0;
+        const total = board === "streetCozy" ? Math.round(people.reduce((s, u) => s + score(u, "comfort"), 0) / people.length + park * RULES.streetNames.parkPoints)
+          : people.reduce((s, u) => s + score(u, "hearts"), 0);
+        const host = people.includes(fake.streets[code]) ? fake.streets[code] : people[0];
+        return { code, name: fake.streetNames[code] || null, host_name: fake.profiles[host]?.snapshot?.name || null, players: people.length, score: total, park, mine: code === mine };
+      }).filter((r) => r.score > 0).sort((a, b) => b.score - a.score)
+        .map(({ code, ...r }, i) => ({ place: i + 1, ...r })).filter((r) => r.place <= 10 || r.mine);
+    },
     async removeFromStreet(target) {
       if (fakeHost() !== me()) throw new Error("Only the street's host can do that");
       if (target === me()) throw new Error("That is you! Use Leave instead");

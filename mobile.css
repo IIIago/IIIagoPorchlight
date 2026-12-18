@@ -12,7 +12,7 @@
    ========================================================= */
 body.mobile {
   --top: calc(50px + env(safe-area-inset-top, 0px));
-  --bar: calc(66px + env(safe-area-inset-bottom, 0px));
+  --bar: calc(70px + env(safe-area-inset-bottom, 0px));
   --kb: 0px;                             /* the keyboard's height on iPhone (mobile.js) */
   position: fixed;                       /* the page itself never moves or bounces */
   inset: 0;
@@ -141,9 +141,9 @@ body.mobile #toolbar {
   bottom: 0;
   height: var(--bar);
   box-sizing: border-box;
-  padding: 0 6px env(safe-area-inset-bottom, 0px);
-  background: #2b2d42;
-  border-top: 3px solid #1b1c2b;
+  padding: 0 0 env(safe-area-inset-bottom, 0px);
+  border-width: 8px;                     /* the same wooden bar as the top bar (style.css #toolbar) */
+  border-image-width: 8px;
   z-index: 50;
 }
 body.mobile #toolbar button {
@@ -402,7 +402,6 @@ body.mobile.sideways #toolbar {
   justify-content: flex-start;
   flex-direction: column;
   padding: 2px 2px env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-  border-top: none;
 }
 body.mobile.sideways #toolbar button { width: 56px; height: auto; max-height: 54px; min-height: 0; border-width: 6px; border-image-width: 6px; }
 body.mobile.sideways #toolbar .px-icon { width: 28px; height: 28px; }

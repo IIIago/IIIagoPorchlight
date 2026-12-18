@@ -153,7 +153,10 @@ function updateHealthChip() {
 function setupHud() {
   // Sick? A click on the health chip opens the Meds (players' feedback 2026-12-15)
   document.getElementById("health").addEventListener("click", () => { if (isFeelingBad()) openAppTab("market", "pharmacy"); });
-  document.getElementById("face-button").addEventListener("click", () => openAppTab("looks", "profile"));   // phone.js: the Me app's Profile tab
+  // Your face: the Me app's Profile tab. The "Lvl" next to it: straight to the Levels page (friends'
+  // feedback 2026-12-18: tapping the level should show the progression).
+  document.getElementById("face-button").addEventListener("click", (event) =>
+    openAppTab("looks", "profile", event.target.closest("#face-level") ? "levels" : null));   // phone.js, levels-page.js
   document.getElementById("hearts").addEventListener("click", () => openAppTab("ranking", null, "hearts"));
   document.getElementById("bag-button").addEventListener("click", (event) => {
     event.stopPropagation();   // don't let the "click outside" below close it right away

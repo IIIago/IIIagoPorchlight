@@ -1967,6 +1967,22 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
   redrawn at 32x32 in sprites-resources.js (same detail as the furniture since Scale2x). The
   mini-game canvas now draws at 2x (MG_K) so the icons stay sharp there too, and the rock in the
   catch game is brown (grey looked like the new metal icon).
+- Community pass (branch community-pass, version 2026-12-18.6, needs supabase/18-street-names-scores.sql),
+  from the friends' first feedback ("people should feel they work for something bigger"):
+  - Street names: the host renames the street (Porch › My street). The name shows everywhere the old
+    "Maple Street" did: map, city, chat lines, rankings. 3-24 letters/numbers/spaces/-/. (server checks).
+  - Street scores, counted on the server: "Coziest street" = the AVERAGE home comfort of its people
+    (so small streets can win) + 150 per finished park thing (the park weighs more); "Most helpful
+    street" = ALL hearts its people earned. Shown on top of Porch › My street (two tiles, with your
+    place), first in the Ranking app (🏘️ Streets) and as a medal on your street's sign in the city.
+    The invite code is never sent in the rankings (anyone with a code can move in).
+  - Everything about streets (make, join, invite, rename, manage) is in the Porch app, "My street" first;
+    the ☁️ panel at the top keeps only the account and a button to the Porch app.
+  - The bottom buttons sit on one wooden bar, like the top bar (computer and phone).
+  - Fix: taps in the phone were lost when the open app redrew (every second) during the tap; the
+    phone now waits until the finger lifts. Tapping "Lvl" at the top opens the Levels page directly.
+  - Later ideas: a weekly street score (fresh each week), a "+2 for your street" line when you earn
+    hearts, street banners/colors bought together.
 
 ## Roadmap (suggested order)
 1. Starter room (done).
