@@ -92,7 +92,7 @@ button { font-family: inherit; }
 }
 
 /* Only phones use these (mobile.css). "contents" = as if the box wasn't there. */
-#stage, #toolbar { display: contents; }
+#stage { display: contents; }
 #hud-menu-button, #chat-button { display: none; }
 
 /* A short hint under the HUD for a few seconds (showMessage), then it fades away */
@@ -300,11 +300,26 @@ button { font-family: inherit; }
    PHONE (main menu)
    ========================================================= */
 
-/* The square pixel buttons in the bottom-left corner:
-   phone, edit layout, room/yard */
-#phone-button, #edit-button, #view-button, #map-button, #city-button {
+/* The bottom-left menu (2026-12-18, players' feedback): the buttons sit together on one
+   wooden bar, like the top bar, instead of floating one by one. A hidden (locked) button
+   leaves no hole: the bar is just shorter. */
+#toolbar {
   position: fixed;
-  bottom: 14px;
+  left: 8px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px;
+  border: 12px solid transparent;
+  border-image: var(--px-bar) 5 fill / 12px;
+  z-index: 50;
+}
+#toolbar button[hidden] { display: none; }
+
+/* The square pixel buttons on the bar: phone, edit layout, room/yard, street, city */
+#phone-button, #edit-button, #view-button, #map-button, #city-button {
+  position: relative;
   width: 64px;
   height: 64px;
   padding: 0;
@@ -313,11 +328,7 @@ button { font-family: inherit; }
   cursor: pointer;
   z-index: 50;
 }
-#phone-button { left: 14px; }
-#edit-button  { left: 86px; width: 56px; height: 56px; }
-#view-button  { left: 150px; width: 56px; height: 56px; }
-#map-button   { left: 214px; width: 56px; height: 56px; }
-#city-button  { left: 278px; width: 56px; height: 56px; }
+#edit-button, #view-button, #map-button, #city-button { width: 56px; height: 56px; }
 #phone-button .px-icon { width: 40px; height: 40px; }
 #edit-button .px-icon, #view-button .px-icon, #map-button .px-icon, #city-button .px-icon { width: 32px; height: 32px; }
 #phone-button:hover, #edit-button:hover, #view-button:hover, #map-button:hover, #city-button:hover { border-image-source: var(--px-buttonHover); }
@@ -327,7 +338,7 @@ button { font-family: inherit; }
 #phone {
   position: fixed;
   left: 14px;
-  bottom: 88px;                /* just above the button */
+  bottom: 104px;               /* just above the bottom bar */
   width: 270px;
   height: min(480px, calc(100vh - 170px));
   display: flex;
@@ -2270,7 +2281,7 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 
 /* The room bar: one button per built room, above the bottom buttons (house.js) */
 #room-bar {
-  position: fixed; left: 14px; bottom: 84px; z-index: 50;
+  position: fixed; left: 14px; bottom: 102px; z-index: 50;
   display: flex; gap: 4px; align-items: center;
 }
 /* BUG FIX (2026-12-12): "display: flex" above wins over the hidden attribute, so the bar
@@ -2526,7 +2537,7 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 
 /* The phone is open (bottom left): Ana stands right next to it,
    never on top of it (tutorial.js placeTutorialBox) */
-#tutorial.by-phone { right: auto; bottom: 88px; }   /* "left": just past the phone's edge (tutorial.js measures it) */
+#tutorial.by-phone { right: auto; bottom: 104px; }   /* "left": just past the phone's edge (tutorial.js measures it) */
 /* She's over the thing to click: she moves to the left side */
 #tutorial.tutorial-left { right: auto; left: max(2vw, 10px); }
 
@@ -3411,3 +3422,32 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
   :is([data-claim-mission], [data-first-step], [data-claim], [data-claim-goal]) { animation: none !important; }
 }
 
+
+/* =========================================================
+   MY STREET (2026-12-18, my-street.js): the street's sign, name and scores
+   A cozy wooden card: the street feels like a team, not a list of settings.
+   ========================================================= */
+.street-hero { padding: 8px; margin-bottom: 8px; background: #fbefd0; border: 2px solid #d4b077; box-shadow: inset 0 -3px 0 #ecd5a4; }
+.street-sign { display: flex; align-items: center; gap: 8px; }
+.street-sign > .px-icon { flex: none; animation: thumb-alive 3.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.street-title { font-size: 17px; color: #6b3f1f; overflow-wrap: anywhere; }
+.street-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0 4px; }
+.street-score {
+  display: flex; align-items: center; gap: 6px; padding: 5px 6px; text-align: left;
+  font: inherit; color: #4a2c17; cursor: pointer;
+  background: #fff8e7; border: 2px solid #d4b077; box-shadow: 0 2px 0 #c49a5e;
+  transition: translate 0.15s, box-shadow 0.15s;
+}
+.street-score:hover { translate: 0 -2px; box-shadow: 0 4px 0 #c49a5e; }
+.street-score:active { translate: 0 1px; box-shadow: 0 1px 0 #c49a5e; }
+.street-score > span:last-child { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.street-score b { font-size: 15px; white-space: nowrap; }
+.street-score .px-icon.big { width: 32px; height: 32px; }
+.street-score-icon { flex: none; animation: gain-bob 2.4s ease-in-out infinite; }
+.street-score:nth-child(2) .street-score-icon { animation-delay: -1.2s; }
+.street-place { font-size: 12px; font-weight: 700; color: #b5651d; }
+.street-why { margin: 4px 0 6px; }
+.street-rename { margin: 6px 0; padding: 4px 6px; background: #fff8e7; border: 2px dashed #d4b077; }
+.street-rename summary { cursor: pointer; font-weight: 700; color: #6b3f1f; }
+.street-rename .porch-join input { text-transform: none; }
+.city-medal { display: inline-block; margin-left: 2px; padding: 0 3px; background: #ffd93d; color: #4a2c17; border-radius: 2px; text-shadow: none; animation: new-bob 2s ease-in-out infinite; }

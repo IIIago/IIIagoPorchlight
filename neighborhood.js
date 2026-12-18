@@ -233,6 +233,7 @@ function visitedHouse() {
 }
 
 function neighborhoodName(id) {
+  if (id === MY_NEIGHBORHOOD && typeof myCustomStreetName === "function" && myCustomStreetName()) return myCustomStreetName();   // real-neighbors.js: the name your street picked
   const nh = NEIGHBORHOODS.find((n) => n.id === id);
   return nh ? nh.name : "?";
 }

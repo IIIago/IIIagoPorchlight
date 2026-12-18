@@ -160,7 +160,8 @@ function translatePart(part, depth) {
 function isPlayerName(text) {
   if (typeof state === "undefined" || !state) return false;
   const same = (name) => typeof name === "string" && (text === name || text === name.replace(NUMBER, "#"));
-  if (same(state.name)) return state.name !== "Player";   // the default name is translated ("Jogador")
+  if (same(state.name)) return state.name !== "Player";
+  if (typeof myCustomStreetName === "function" && same(myCustomStreetName())) return true;   // your street's name (real-neighbors.js)   // the default name is translated ("Jogador")
   const friends = [...(typeof street !== "undefined" ? street.friends : []), ...(typeof realFriends !== "undefined" ? realFriends.friends : [])];
   return friends.some((friend) => same(friend.name));
 }

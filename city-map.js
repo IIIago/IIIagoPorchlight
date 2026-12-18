@@ -107,6 +107,20 @@ function placeCityLabel(roomEl, cell, text) {
   label.style.zIndex = 800;
   label.textContent = text;
   roomEl.appendChild(label);
+  return label;
+}
+
+// Your street's place in the "Coziest street" ranking, on its sign in the city (ranking.js).
+// Seen by everyone who looks at the city: the street is something to be proud of together.
+function addStreetMedal(label) {
+  if (!street.code || !realFriendsOn()) return;
+  loadRanking("streetCozy");
+  const row = myStreetRow("streetCozy");
+  if (!row) return;
+  const medal = document.createElement("span");
+  medal.className = "city-medal";
+  medal.textContent = (["", "🥇", "🥈", "🥉"][row.place] || "🏆") + " #" + row.place;
+  label.append(" ", medal);
 }
 
 // scenes.js calls this when the city is drawn
@@ -118,7 +132,8 @@ function drawCityExtras(roomEl) {
     const el = placeCityCell(roomEl, cell, cityNeighborhoodPicture(houses, seasonId), "city-neighborhood",
       neighborhoodName(nhId) + " · " + houses.length + " houses");
     if (nhId === MY_NEIGHBORHOOD) el.classList.add("mine");
-    placeCityLabel(roomEl, cell, neighborhoodName(nhId));
+    const label = placeCityLabel(roomEl, cell, neighborhoodName(nhId));
+    if (nhId === MY_NEIGHBORHOOD) addStreetMedal(label);
   }
   // Space to grow
   for (const cell of CITY_EXPANSION_CELLS) {

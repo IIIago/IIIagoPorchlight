@@ -126,7 +126,8 @@ async function inviteFriends() {
 // ---------------------------------------------------------
 function porchClick(event) {
   friendRequestsClick(event);   // street-requests.js: "Bring it"
-  myStreetClick(event);         // my-street.js: leave, remove
+  myStreetClick(event);         // my-street.js: leave, remove, rename
+  streetBoardClick(event);      // my-street.js: the street's scores open the Ranking app
   realFriendsClick(event);      // real-friends.js: like, gift...
   const button = event.target.closest("[data-porch]");
   const visit = event.target.closest("[data-porch-visit]");

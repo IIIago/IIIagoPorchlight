@@ -89,6 +89,12 @@ async function loadRanking(id, fresh = false) {
   if (!fresh && had && Date.now() - had.at < RULES.rankings.refreshSeconds * 1000) return;
   rankings[id] = { rows: had ? had.rows : null, error: "", at: Date.now() };   // "at" now: we don't ask twice
   try {
+    if (RULES.rankings.boards[id].street) {               // a ranking of STREETS, not players
+      rankings[id].rows = await loadStreetRows(id);
+      drawRankingBoxes();
+      if (openAppId === "ranking" || openAppId === "porch") refreshPhone();
+      return;
+    }
     const rows = await online.backend.topScores(id);
     rankings[id].rows = (Array.isArray(rows) ? rows : []).slice(0, 11).map((row) => {
       // (real-friends.js: cleanPerson keeps only safe data, meetPerson = a click opens their profile)
@@ -103,6 +109,34 @@ async function loadRanking(id, fresh = false) {
   if (openAppId === "ranking") refreshPhone();
 }
 
+// The streets' rankings (2026-12-18, supabase/18-street-names-scores.sql). The server never
+// sends the invite code: only the name, the host's name, how many live there and the score.
+async function loadStreetRows(id) {
+  const rows = await online.backend.streetRankings(id);
+  return (Array.isArray(rows) ? rows : []).slice(0, 11).map((row) => ({
+    place: Number(row.place) || 0,
+    name: cleanStreetName(row.name),                                 // real-neighbors.js: safe letters only
+    host: typeof row.host_name === "string" ? row.host_name.slice(0, 20) : "",
+    players: clampNumber(Number(row.players), 0, 99, 0),
+    score: clampNumber(Number(row.score), 0, 1e9, 0),
+    park: clampNumber(Number(row.park), 0, 9, 0),
+    mine: row.mine === true,
+  }));
+}
+
+// A street's name for the rankings: its name, or "Ana's street" while it has none
+function streetRowName(row) {
+  const name = row.mine ? myCustomStreetName() || row.name : row.name;
+  if (name) return `<span data-no-translate>${escapeHtml(name)}</span>`;                  // a name players chose: never translated
+  return row.host ? `<span>${escapeHtml(row.host)}'s street</span>` : "<span>A street</span>";
+}
+
+// Your street's row on a street board (null = not loaded, or not on the list yet)
+function myStreetRow(id) {
+  const data = rankings[id];
+  return data && data.rows ? data.rows.find((row) => row.mine) || null : null;
+}
+
 // ---------------------------------------------------------
 // Drawing
 // ---------------------------------------------------------
@@ -114,18 +148,19 @@ function scoreHtml(id, score) {
 }
 
 // One line. name, note and score are ready HTML: escape the player's text before.
-function rankRow(place, name, note, score, mine) {
+function rankRow(place, name, note, score, mine, mineText = " (you)") {
   const medal = ["", "gold", "silver", "bronze"][place] || "";
   return `
     <div class="rank-row ${mine ? "mine" : ""} ${medal}">
       <b class="rank-place">${place}</b>
-      <span class="rank-name">${name}${mine ? " (you)" : ""}${note}</span>
+      <span class="rank-name">${name}${mine ? mineText : ""}${note}</span>
       <span class="rank-score">${score}</span>
     </div>`;
 }
 
 // The top 10 of a board (or why there's none)
 function topTenHtml(id) {
+  if (RULES.rankings.boards[id].street) return streetTopTenHtml(id);
   const mine = myScore(id);
   const myLine = mine > 0 ? `<p class="small">Your score: <b>${scoreHtml(id, mine)}</b></p>` : "";
   if (!online.backend) return myLine;   // the offline game
@@ -139,6 +174,21 @@ function topTenHtml(id) {
       <img class="rank-face" src="${getCharacterPicture("down", "stand", false, row.person.look, "healthy")}" alt=""></button>`;
     const gap = row.place > 10 ? `<div class="rank-gap">· · ·</div>` : "";   // your own row, further down
     return gap + rankRow(row.place, (row.mine ? "" : face) + " " + `<span>${escapeHtml(row.person.name)}</span>`, "", scoreHtml(id, row.score), row.mine);
+  }).join("");
+}
+
+// The top 10 streets: a little house, the name, how many live there
+function streetTopTenHtml(id) {
+  if (!online.backend) return `<p class="small">Streets are for the online game.</p>`;
+  if (!realFriendsOn()) return `<p class="small">Sign in and join a street (Porch app) to see the streets' ranking!</p>`;
+  const data = rankings[id];
+  if (data && data.error) return `<p class="small">${data.error}</p>`;
+  if (!data || !data.rows) return `<p class="small">Loading...</p>`;
+  if (!data.rows.length) return `<p class="small">No street is here yet. Be the first!</p>`;
+  return data.rows.map((row) => {
+    const gap = row.place > 10 ? `<div class="rank-gap">· · ·</div>` : "";
+    const who = `<span class="small seen">👥 ${row.players}${row.park >= 1 ? " · 🎠" : ""}</span>`;
+    return gap + rankRow(row.place, pixelIcon("street") + " " + streetRowName(row), who, scoreHtml(id, row.score), row.mine, " (yours)");
   }).join("");
 }
 
@@ -190,13 +240,14 @@ function drawRankingApp() {
     const list = (group) => Object.keys(boards).filter((id) => boards[id].group === group).map((id) => `
       <button class="trait-row section-row rank-board" data-section="${id}">
         ${pixelIcon(boards[id].picture)} <span class="section-info"><span>${boards[id].name}</span>
-        <span class="small">You: ${myScore(id) > 0 ? scoreHtml(id, myScore(id)) : "-"}</span></span>
+        <span class="small">${boards[id].street ? streetLineHtml(id) : "You: " + (myScore(id) > 0 ? scoreHtml(id, myScore(id)) : "-")}</span></span>
       </button>`).join("");
     return `
       <p class="small">Who's the best at what?</p>
+      <h3>🏘️ Streets</h3>${list("streets")}
       <h3>👥 Players</h3>${list("players")}
       <h3>🎮 Mini-games</h3>${list("games")}
-      <h3>🤝 With friends</h3>${list("together")}`;
+      <h3>🤝 With friends</h3>${list("together")}`;   // streets first: a community game (2026-12-18)
   }
   loadRanking(appSection);
   const board = boards[appSection];
@@ -205,6 +256,14 @@ function drawRankingApp() {
     <p class="small">${board.how}</p>
     ${topTenHtml(appSection)}
     ${appSection === "hearts" ? neighborhoodHeartsHtml() : ""}`;
+}
+
+// "Your street: #2" on the list of boards (loads it the first time)
+function streetLineHtml(id) {
+  if (!street.code) return "Your street: -";
+  loadRanking(id);
+  const row = myStreetRow(id);
+  return row ? `Your street: 🏅 ${row.place} · ${scoreHtml(id, row.score)}` : "Your street: -";
 }
 
 // SECURITY: the save can be edited. Keep only real boards and possible numbers (main.js calls this once).

@@ -48,10 +48,12 @@ const PHONE_APPS = [
     { id: "search",   name: "Find people", draw: drawSearchApp },                      // search.js
   ] },
   // Real friends (online play): kept apart from the made-up neighbors (porch.js, 2026-12-12)
+  // 2026-12-18: "My street" first. Make, join, invite, rename, the street's scores: all here
+  // (it was in the ☁️ panel at the top, which friends didn't find).
   { id: "porch",    name: "Porch",    icon: "🏮", tabs: [
+    { id: "street",  name: "🏘️ My street", draw: () => drawMyStreet() },              // my-street.js (friends are in the Friends app)
     { id: "needs",   name: "💌 Needs",   draw: () => drawPorchNeeds(),
       badge: () => redBadge(onFriendStreet() ? fillableRequests() : 0) },
-    { id: "street",  name: "🏘️ Street",  draw: () => drawMyStreet() },                // my-street.js (friends are in the Friends app)
   ] },
   { id: "messages", name: "Messages", icon: "✉️", tabs: [
     { id: "Inbox",    name: "Inbox",    draw: () => drawMessagesApp("Inbox"),          // messages.js
@@ -140,6 +142,7 @@ let appSection = null;
 
 // Connects the phone's buttons. main.js calls this once.
 function setupPhone() {
+  setupPhonePress();
   document.getElementById("phone-button").addEventListener("click", togglePhone);
   document.getElementById("phone-close").addEventListener("click", togglePhone);
   document.getElementById("phone-home").addEventListener("click", showHomeScreen);
@@ -327,10 +330,32 @@ function openApp(appId) {
   // Typing in a box (your name, a message)? Don't redraw, or what you typed would vanish
   const typing = document.activeElement;
   if (typing && screen.contains(typing) && (typing.tagName === "INPUT" || typing.tagName === "TEXTAREA")) return;
+  // A finger (or the mouse) is pressing something on the screen: wait. Bug (friends' feedback
+  // 2026-12-18, "tapping the level sometimes doesn't work"): the open app redraws every second
+  // (main.js), and a tap that started on the old button and ended on the new one was lost.
+  if (phonePressing) { phoneRedrawWaiting = true; return; }
   if (screen.dataset.lastHtml !== html) {
     screen.innerHTML = html;
     screen.dataset.lastHtml = html;
   }
+}
+
+// The finger on the phone's screen (see above). After it lifts, the click runs first, then
+// the redraw that waited.
+let phonePressing = false, phoneRedrawWaiting = false;
+function setupPhonePress() {
+  const screen = document.getElementById("phone-screen");
+  screen.addEventListener("pointerdown", () => { phonePressing = true; });
+  screen.addEventListener("click", () => { phonePressing = false; }, true);   // the tap itself may redraw right away
+  const lift = () => {
+    if (!phonePressing) return;
+    setTimeout(() => {                                   // after the click
+      phonePressing = false;
+      if (phoneRedrawWaiting) { phoneRedrawWaiting = false; refreshPhone(); }
+    }, 60);
+  };
+  for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, lift);
+  window.addEventListener("blur", lift);
 }
 
 // Is the app showing a page INSIDE it (a section, a trait)?
