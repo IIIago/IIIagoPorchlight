@@ -424,3 +424,5 @@ body.mobile.sideways #minigame-popup :is(canvas.trip-scene, .mg-canvas) { width:
 body.mobile.sideways #minigame-popup canvas.trip-scene { height: calc(var(--game) - 150px); min-height: 50px; }   /* only a picture: the button needs the room */
 body.mobile.sideways #minigame-popup .craft-button.mg-hit { min-height: 44px; padding: 2px 8px; }
 body.mobile.sideways .title-install { position: fixed; left: 8px; top: calc(8px + env(safe-area-inset-top, 0px)); margin: 0; }   /* sideways: the corner left of the name is free */
+/* The "Next" button (purpose.js): above the bottom bar, where the activity card goes */
+body.mobile #next-goal { bottom: calc(var(--bar) + 10px); max-width: calc(100vw - 40px); width: max-content; min-height: 44px; }

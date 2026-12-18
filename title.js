@@ -197,12 +197,19 @@ Object.assign(PIXEL_ICONS, {
 function enterGame() {
   const screen = document.getElementById("title-screen");
   sessionStorage.setItem(TITLE_SEEN_KEY, "1");
+  titleTimers.forEach(clearInterval);
+  titleTimers = [];
+  if (arrivalWaiting()) return playArrival(screen, leaveTitle);   // arrival.js: a new player moves in first
+  leaveTitle();
+}
+
+function leaveTitle() {
+  const screen = document.getElementById("title-screen");
   screen.classList.add("leaving");
   setTimeout(() => {
     screen.hidden = true;
     screen.innerHTML = "";
-    titleTimers.forEach(clearInterval);
-    titleTimers = [];
+    tutorialTick();   // tutorial.js: Ana starts talking right away
   }, 700);
 }
 

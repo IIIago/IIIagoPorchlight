@@ -137,6 +137,7 @@ function toggleEditLayout() {
     state.toPlace = state.toPlace.filter((id) => !placed.has(id));
     saveState();
     drawRoom();
+    showGains(placed);                                // purpose.js: "+0.5 gold / hour" over each new piece
   }
   if (!editingLayout && currentScene === "yard") state.newLooks = state.newLooks.filter((key) => !key.startsWith("house:") && !key.startsWith("paint:"));
   updateNewDots();

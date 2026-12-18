@@ -1776,9 +1776,10 @@ const RULES = {
   ],
 
   // THE FIRST DAY (decided 2026-12-12): free furniture, your first craft, and a trait level.
-  //   houseGift  -> furniture your neighbor gives you at "hello" (piece #1)
+  //   houseGift  -> furniture your neighbor gives you at "hello" (piece #1). It MAKES gold: you place it
+  //                 yourself and see "+0.5 gold / hour" (2026-12-18, "why build furniture?")
   //   houseGifts -> more housewarming furniture that comes with it (playtest 2b, 2026-12-13: "make them
-  //                 love the rewards"): a lamp, and an easel that MAKES gold (passive income on day 1)
+  //                 love the rewards"): a lamp and a plant
   //   (the armchair at the end is now the "tour" goal in RULES.firstSteps: claimed in Quests)
   //   gift      -> cloth for the first craft, the Band poster (piece #2)
   //   study     -> the trait and the session (game hours) you study: 2h = 100 XP = level 1
@@ -1788,7 +1789,7 @@ const RULES = {
   // chance of a find; the XP stays a 2h trip's). maxSeconds: the first crafts and the lesson (seconds).
   // questGift: Ana's gift for your first daily request: it completes the Teen room set
   // (poster + carpet + lava lamp). blueprintGift: a blueprint you can use at Tailoring level 1.
-  tutorial: { maxSeconds: 8, firstTrip: { hours: 2, seconds: 30, haulHours: 8 }, houseGift: "plant", houseGifts: ["lamp", "easel"], gift: { cloth: 10 },
+  tutorial: { maxSeconds: 8, firstTrip: { hours: 2, seconds: 30, haulHours: 8 }, houseGift: "easel", houseGifts: ["lamp", "plant"], gift: { cloth: 10 },
               study: { trait: "tailoring", hours: 2 }, crateGold: 5,
               reward: { gold: 50 }, questGift: "lavaLamp",
               // Playtest 2c: Ana's yard is full of leaves (you sweep them: a goal), her yard tip
@@ -1798,7 +1799,7 @@ const RULES = {
               // feature right when it opens; the 💡 button at the top turns her tips off).
               tipGapSeconds: 4,
               inviteTipLevel: 5,   // Ana tells how to bring real friends from this level (the first day ends at 4)
-              // Where Ana puts her housewarming plant: in the middle, where you see it (the playtest
+              // Where Ana puts her first gift: in the middle, where you see it (the playtest
               // found it hidden behind the chat box in the default corner)
               houseGiftSpot: { x: 330, y: 150 } },
 

@@ -231,30 +231,31 @@ function placeStep(id, what) {
 // Keep it SHORT: one idea per step, each idea once (2026-12-18).
 const TUTORIAL_STEPS = [
   { id: "hello", ask: "name",
-    text: () => `Hi there! I'm ${tutorialGuide().name}, I live next door. Welcome to ${neighborhoodName(MY_NEIGHBORHOOD)}! How should I call you?`,
+    // The story goes on from the arrival (arrival.js): how did I get here? (the rest comes in "welcome" and "bye")
+    text: () => `Welcome home! 🏮 This house has been dark for years, I'm so happy you're here! I'm ${tutorialGuide().name}, from next door. How should I call you?`,
     done: () => state.tutorial.named === true },   // the box is focused: just type (no ring over the text)
-  { id: "welcome", next: "Thank you! 🪴",
+  { id: "welcome", next: "Thank you! 🎁",
     enter: () => {
       const gift = RULES.tutorial.houseGift;   // piece #1: placed in your room right away
       placeFurniture(gift, true);              // crafting.js: true = YOU choose its spot (the next step)
-      const plant = homeRoom().objects[homeRoom().objects.length - 1];
-      if (plant && plant.type === gift) {      // in the middle, where you see it (not behind the chat)
-        Object.assign(plant, RULES.tutorial.houseGiftSpot);
+      const piece = homeRoom().objects[homeRoom().objects.length - 1];
+      if (piece && piece.type === gift) {      // in the middle, where you see it (not behind the chat)
+        Object.assign(piece, RULES.tutorial.houseGiftSpot);
         saveState();
         drawRoom();
       }
-      RULES.tutorial.houseGifts.forEach((type) => placeFurniture(type));   // and a lamp and an easel, already in place
+      RULES.tutorial.houseGifts.forEach((type) => placeFurniture(type));   // and a lamp and a plant, already in place
       playSound("pop");
       const names = [gift, ...RULES.tutorial.houseGifts].map((type) => RULES.crafting.recipes[type].name);
       notify("🎁 " + tutorialGuide().name + " gave you: " + names.join(", ") + ".");
     },
-    text: () => `Nice to meet you, <b>${escapeHtml(state.name)}</b>! I brought you some housewarming gifts: a <b>plant</b>, a <b>lamp</b> and an <b>easel</b> 🎁 Let me show you around, it only takes a few minutes. Just follow my <b>red arrow</b>!` },
+    text: () => `Nice to meet you, <b>${escapeHtml(state.name)}</b>! This street used to be full of life, before people moved away. And now <b>your light is on</b> 💛 I brought you some gifts! Just follow my <b>red arrow</b>.` },
   // The ONLY time Ana teaches moving things: new furniture opens EDIT MODE, ✓ saves
-  placeStep("placeGifts", "Where should the <b>plant</b> go?"),
+  placeStep("placeGifts", "This <b>easel</b> sells paintings: it makes <b>gold every hour</b>, even when you're away!"),
   { id: "door",
     text: () => currentScene === "yard"
       ? "Everything you make needs materials, and materials come from the city. Click the <b>bus stop</b> to go out."
-      : "Everything you make needs materials, and materials come from the city. Click your <b>door</b> to step outside.",
+      : "See? Your home <b>earns for you</b> now! To make more things like that you need <b>materials</b>, and they come from the city. Click your <b>door</b>.",
     target: goOutTarget,
     done: () => !document.getElementById("popup").hidden || (state.activity && state.activity.type === "gather") },
   { id: "trip",
@@ -274,7 +275,7 @@ const TUTORIAL_STEPS = [
     enter: () => { closeOutside(); giveTutorialGift(RULES.tutorial.gift); },   // the bus stop window closes
     text: () => currentScene !== "room"
       ? "Welcome back! I put some cloth in your bag 🎁. Let's make your first piece of furniture! " + goHomeText()
-      : "Furniture makes your home cozier, and some pieces even <b>earn things for you</b>. Let's make one: open your <b>phone</b>, then <b>Craft</b>, and make a <b>Band poster</b> (in <b>" + RULES.crafting.recipes.poster.section + "</b>).",
+      : "Let's make your first piece of furniture! Open your <b>phone</b>, then <b>Craft</b>, and make a <b>Band poster</b> (in <b>" + RULES.crafting.recipes.poster.section + "</b>).",
     target: craftTarget,
     done: () => state.activity && state.activity.type === "craft" },
   { id: "crafting", wait: true,
@@ -283,13 +284,17 @@ const TUTORIAL_STEPS = [
     target: () => "#activity-card",
     done: () => !state.activity && reportsClosed() },
   { id: "study",
-    enter: () => closePhoneIfOpen(),   // help-jobs.js: the computer is in your room, not in the phone
+    enter: () => {
+      closePhoneIfOpen();              // help-jobs.js: the computer is in your room, not in the phone
+      const poster = homeRoom().objects.filter((item) => item.type === "poster").pop();
+      if (poster && currentScene === "room") showGain(poster);   // purpose.js: "+2 comfort" over it
+    },
     text: () => {
       const trait = getTrait(RULES.tutorial.study.trait);
       if (!document.getElementById("computer-popup").hidden) {
         return `Now open <b>Study</b>, pick <b>${trait.icon} ${trait.name}</b> and the <b>${RULES.tutorial.study.hours}h</b> lesson. Your first lesson is quick!`;
       }
-      return `Your poster is on the wall, looks great! Bigger furniture needs <b>skills</b>. Click your <b>computer</b> (the glowing ring) to study <b>${trait.icon} ${trait.name}</b>.`;
+      return `Your poster is up! A <b>cozier</b> home makes everything faster. Better furniture needs <b>skills</b>. Click your <b>computer</b> (the glowing ring) to study <b>${trait.icon} ${trait.name}</b>.`;
     },
     target: studyTarget,
     done: () => state.activity && state.activity.type === "study" },
@@ -300,7 +305,7 @@ const TUTORIAL_STEPS = [
     done: () => !state.activity && reportsClosed() },
   { id: "home",
     enter: () => closePhoneIfOpen(),
-    text: () => `${getTrait(RULES.tutorial.study.trait).name} <b>level 1</b>! 🎉 Now the best part: your furniture <b>makes things for you</b>, even when you're offline. Open <b>My Home</b>!`,
+    text: () => `${getTrait(RULES.tutorial.study.trait).name} <b>level 1</b>! 🎉 Now let's see what your furniture made while we were busy. Open <b>My Home</b>!`,
     target: () => (appTarget("myhome") || (appSection && appSection !== "Home" ? '[data-home-tab="Home"]' : null)),
     done: () => openAppId === "myhome" && (!appSection || appSection === "Home") },
   { id: "crate",
@@ -309,7 +314,7 @@ const TUTORIAL_STEPS = [
       saveState();
       refreshPhone();
     },
-    text: () => "Your desk makes gold, your plant makes herbs, your easel sells paintings... and it all waits in this <b>crate</b>. The cozier your home, the more it makes! Click <b>Collect</b>.",
+    text: () => "It all waits in this <b>crate</b>, also while you're offline. Below it you see <b>who makes what</b>: more furniture, more things! Click <b>Collect</b>.",
     target: () => (appTarget("myhome") || "[data-home-collect]"),
     // Done after ONE collect (the playtest: the crate refills every second, so "empty" never lasted)
     done: () => lastHomeCollect > 0 && reportsClosed() },
@@ -345,7 +350,7 @@ const TUTORIAL_STEPS = [
   { id: "bye", next: "Thanks!",
     enter: () => closePhoneIfOpen(),
     // (her real goodbye, with the 💡 button, comes after her last tip: ANA_CHAPTERS.farewell)
-    text: () => `That's my tour! Thanks for helping with my leaves 🍂 Here's ${RULES.tutorial.reward.gold} gold too 🎁 I'm sending you a <b>friend request</b>: message me anytime you have a question about the game 💛` },
+    text: () => `That's my tour! Your home <b>earns for you</b>, and together we'll bring this <b>street back to life</b>: that old junk lot will be our park one day 🌳 Not sure what to do? The 🌱 <b>Next</b> button always knows. Here's ${RULES.tutorial.reward.gold} gold, and I'm one message away 💛` },
 ];
 
 // Steps that don't exist anymore (2026-12-18) -> where a player who stopped there goes on
@@ -527,7 +532,8 @@ function drawTutorial() {
   const step = tutorialStep();
   // Hidden when it's over, and while a report, a story or the trip's game is open (one thing at a time:
   // she kept pointing at the timer in the middle of the game)
-  if (!step || !reportsClosed() || !document.getElementById("minigame-popup").hidden) {
+  // (and under the title screen or the arrival: the name box would open a phone's keyboard there)
+  if (!step || !document.getElementById("title-screen").hidden || !reportsClosed() || !document.getElementById("minigame-popup").hidden) {
     box.hidden = true;
     placeTutorialRing(null);
     return;

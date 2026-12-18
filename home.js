@@ -322,6 +322,7 @@ function drawHomeTab(report) {
       : "Full in " + durationText(secondsToFull) + " · holds " + gameHoursText(cap) + " of making"}</p>
     <div class="crate-stuff">${stored}</div>
     <button class="craft-button" data-home-collect ${Object.keys(ready).length ? "" : "disabled"}>Collect</button>
+    ${drawMakers()}
     <h3>Your home makes (per hour)</h3>
     <div>${makes}</div>
     <p class="small">(The house itself, furniture that works, garden plants and pets' jobs, × comfort.)</p>

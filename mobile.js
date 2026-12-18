@@ -71,6 +71,8 @@ function cameraTarget() {
   if (pointed) return middleOf(pointed);
   const piece = editingLayout && camera.newPiece && document.getElementById(camera.newPiece);
   if (piece) return middleOf(piece);
+  const gain = document.querySelector("#room .gain-tag");     // purpose.js: what your new piece gives
+  if (gain && !editingLayout) return middleOf(gain);
   // Someone came to visit: look at them for a moment (live.js)
   const guest = live.greeted && Date.now() < live.greeted.until && live.ghosts[live.greeted.id];
   if (guest && !editingLayout) return { x: guest.x };

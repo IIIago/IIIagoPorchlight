@@ -51,6 +51,7 @@ setupFourRow();   // four-in-a-row.js: the versus game
 setupAsk();       // ui-polish.js: "Are you sure?" windows
 setupMetrics();   // metrics.js: what players do (for the owner)
 setupWelcomeWeek();   // welcome-week.js: a gift for each of your first 7 days
+setupPurpose();       // purpose.js: the "Next" button
 setupFirstSteps();    // first-steps.js:  goals with rewards for your first day
 setupHelpJobs();      // help-jobs.js:    neighbors hire you as a specialist
 setupHiring();        // hire.js:         hire a specialist to build for you
@@ -101,6 +102,7 @@ function gameTick() {
   updateLighting();   // game-clock.js: day and night (the tint, a new sky at dawn and dusk)
   updateFoodChip();   // food.js:     the dish you ate (hours left)
   checkWelcomeWeek(); // welcome-week.js: a new day = a gift (the first 7 days)
+  updateNextGoal();   // purpose.js: the "Next" button
   checkFirstSteps();  // first-steps.js:  a goal done? Say so (once)
   hireTick();         // hire.js:         someone takes your job, the work goes on
   streetTick();       // street.js:       the neighbors' share, a neighbor's build, the vote

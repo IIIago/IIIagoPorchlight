@@ -253,6 +253,8 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Rankings (2026-12-15): the Ranking app (13 top 10s), the top 10 in every mini-game, clicks without a limit.
 - **Welcome, neighbors (2026-12-18):** a 19-step tour, a guest card and an exit door, friends build for you as
   specialists, visits to a friend's street and park, furniture you can try on visits. See that section.
+- **Purpose (2026-12-18):** new players see themselves move in, new furniture shows what it gives, My Home lists who
+  makes what, and a Next button always shows your next goal.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -2016,6 +2018,31 @@ Branch welcome-neighbors, version 2026-12-18.7, needs supabase/19-helpers-street
   the player's save, so an edited game could claim a level. The server rules for levels come later.
 - Later ideas: a small party in the park (a guest list and a time), a guest book in the park.
 
+## Purpose: why am I here? (built 2026-12-18)
+Branch first-day-purpose, version 2026-12-18.9, no SQL. Players: "people don't understand their purpose".
+- **The story:** the street used to be full of life, people moved away, the porch lights went out one by one.
+  You move in, your light goes on, and together the neighbors bring the street back to life.
+- **The answer to "what do I do here?": your home feeds you, and you feed the street.**
+- **How did I get here? The arrival:** after Play, a new player sees a 6-second scene (the owner's idea): a dark
+  street, Ana already waiting at your door, a car, you carry your suitcase to her, the porch light turns on, you
+  wave and go in together. She stands in your room until you first go out. (The first cut was 11 s with Ana
+  walking over: the owner found it too long.)
+  Drawn by the game (no video file), with a Skip button, only before you tell Ana your name. Code: arrival.js.
+- **Why build furniture? You SEE it:** a new piece shows what it gives where you put it ("+0.5 gold / hour",
+  "+3 comfort"), every time, not only in the tour. Ana's first gift to place is the easel (it earns gold), not the plant.
+  My Home lists who makes what, under the crate.
+- **What's next? The Next button:** at home with nothing going on, your next goal (Quests > Goals) sits at the bottom
+  of the screen, gold when a reward waits. It goes away when all the first goals are done. Code: purpose.js.
+- The tour still has 19 steps. Its goodbye says what it's all for.
+- **Next steps agreed with the owner (2026-12-18):**
+  1. SHARED street projects: today each player has their own park (only the merry-go-round is shared). One street,
+     one park. When a street becomes shared, the most advanced neighbor's progress counts: nobody loses anything.
+  2. A WEEKLY street goal, which is the current project's next step (one purpose, not two lists): give materials,
+     build as a specialist or help neighbors; sized to how many people are active; everyone who helped gets the
+     prize (a street decoration + gold); missing a week costs nothing, nobody is shown as "didn't help". When
+     the first goals are done, the Next button shows this.
+  Then: measure (metrics-queries.sql), simplify what nobody uses, server rules, open to more people.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -2160,6 +2187,8 @@ Branch welcome-neighbors, version 2026-12-18.7, needs supabase/19-helpers-street
    Community pass (2026-12-18): street names and street scores. Done (see "Launch polish").
    Welcome, neighbors (2026-12-18): shorter tour, guests know and can leave, friends as specialists, small emote
        button, using a friend's furniture, visits between streets. Done (see "Welcome, neighbors").
+   Purpose (2026-12-18): the arrival scene, what furniture gives, who makes what, the Next button. Done (see
+       "Purpose: why am I here?"). NEXT: shared street projects, then a weekly street goal.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

@@ -216,7 +216,7 @@ const ANA_CHAPTERS = {
   },
   street: unlockTip("street", "city", "park",
     "The neighbors are planning something big! Open <b>Street</b>.",
-    "We build things together here: first a <b>park</b>, then whatever the street votes for. Give materials, help build, and your name goes on the plaque 🏆"),
+    "Remember the junk lot? This is how we bring the street back to life: first a <b>park</b>, then whatever the street votes for. Give materials, help build, and your name goes on the plaque 🏆"),
   city: unlockTip("city", "city", "city",
     "The <b>City</b> opened! Open <b>Street</b> › <b>City</b>.",
     "The city map, the city storage and taxes. This is where our whole town comes together."),
