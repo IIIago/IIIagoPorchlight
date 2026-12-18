@@ -19,6 +19,7 @@ Tick them in order.
       `17-park-together.sql` (the park's merry-go-round that the street builds together),
       `18-street-names-scores.sql` (street names and the streets' rankings),
       `19-helpers-street-visits.sql` (friends as specialists, visits to a friend's street and park),
+      `20-shared-street.sql` (one street, one park: the projects everyone on a street builds together),
       `16-push-timer.sql` (ONLY after the steps in `PUSH-SETUP.md`: the keys, the secrets, the function)
       (running one again is safe: they replace what they made).
 - [ ] Realtime > Settings: turn OFF **"Allow public access"**.

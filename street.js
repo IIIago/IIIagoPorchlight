@@ -23,7 +23,8 @@
 //   points: 900, visitDay, gardenDay, told, vote: null or { endsAt, mine: "garden" } }
 //
 // SECURITY NOTE: the save can be edited (a finished project, huge points...). We check it on
-// load. Later the SERVER keeps the street's projects: they're shared by everyone on the street.
+// load. On a street with a code, the SERVER keeps the projects, shared by everyone who lives there
+// (shared-street.js, 2026-12-18): then state.street is only our copy of them.
 // =========================================================
 
 const PARK_BUILD_SPOT = { x: 330, y: 290 };   // where you hammer when you build a stage (in the park)
@@ -51,7 +52,7 @@ function projectDone(id) {
 // How many stages of a project are built (all of them when it's done)
 function projectProgress(id) {
   if (projectDone(id)) return projectRules(id).stages.length;
-  return state.street.project === id ? state.street.stage : 0;
+  return state.street.project === id ? state.street.stage : (state.street.partial || {})[id] || 0;   // (partial: a neighbor had started it)
 }
 
 // The effect of every finished project added up: streetEffect("fasterTrips") -> 0.1
@@ -72,19 +73,22 @@ function thingValue(thing) {
 // Under a material: are the neighbors still giving, or is the rest up to you? (playtest 2026-12-12:
 // "the project stayed at 24/40 for 6 days": the neighbors had given their whole part, 60%, and nobody said so)
 function npcShareNote(npc, need, full, share = SP().npcShare) {
-  if (full) return "";
+  if (full || share <= 0) return "";   // (a street full of friends: no made-up neighbors giving)
   const most = Math.floor(need * share);
   return npc >= most
     ? `<div class="small">🏘️ The neighbors gave all they can (${most}). <b>The rest is up to you!</b></div>`
     : `<div class="small">🏘️ The neighbors are still giving, slowly (up to ${most}).</div>`;
 }
 
+// The made-up neighbors' part of this stage: smaller on a street with real friends (shared-street.js)
+const npcShareNow = () => (state.street.shared && Number.isFinite(state.street.npcShare) ? state.street.npcShare : SP().npcShare);
+
 // How much the neighbors gave to the current stage: it grows with time, up to their share
 function npcGiven(thing) {
   const stage = projectStage();
   if (!stage || !Object.hasOwn(stage.needs, thing)) return 0;
   const hours = (Date.now() - state.street.startedAt) / (RULES.secondsPerGameHour * 1000);
-  return Math.floor(stage.needs[thing] * SP().npcShare * Math.min(1, Math.max(0, hours / SP().npcFillHours)));
+  return Math.floor(stage.needs[thing] * npcShareNow() * Math.min(1, Math.max(0, hours / SP().npcFillHours)));
 }
 
 // How much of a material the stage has (yours + the neighbors'), never more than it needs
@@ -113,6 +117,8 @@ function giveToProject(thing, amount) {
   if (!SP().giveSteps.includes(amount)) return;
   const give = Math.min(amount, amountOwned(thing), stage.needs[thing] - stageHave(thing));
   if (give <= 0) return showMessage(amountOwned(thing) <= 0 ? "You don't have any " + thingName(thing) + "." : "It has enough " + thingName(thing) + "!");
+  if (streetFrozen()) return showMessage(streetFrozenText());   // shared-street.js
+  if (streetShared()) return shareGive(thing, give);            // ...the street's pot, on the server
   addResource(thing, -give);
   state.street.given[thing] = (state.street.given[thing] || 0) + give;
   const points = give * thingValue(thing);
@@ -128,7 +134,7 @@ function giveToProject(thing, amount) {
 function checkMaterials() {
   const stage = projectStage();
   if (!stage || !materialsDone()) return;
-  if (!stage.build) return completeStage("street");
+  if (!stage.build) return state.street.shared ? undefined : completeStage("street");   // (shared: the server does it)
   if (!state.street.told) {
     state.street.told = true;
     saveState();
@@ -157,6 +163,7 @@ function beingBuilt() {
 function whyCantBuildStage() {
   const stage = projectStage();
   if (!stage || !stage.build) return "Nothing to build";
+  if (streetFrozen()) return streetFrozenText();   // shared-street.js
   if (!materialsDone()) return "Materials first";
   if (beingBuilt()) return "Someone is building it";
   const level = getLevel(state.traits[stage.build.trait] || 0);
@@ -169,6 +176,7 @@ function whyCantBuildStage() {
 function startStageBuild() {
   const why = whyCantBuildStage();
   if (why) return showMessage(why);
+  if (streetShared()) return shareBuild();   // shared-street.js: the server says yes first
   const build = projectStage().build;
   startActivity({ type: "street", project: state.street.project, stage: state.street.stage, trait: build.trait, hours: build.hours });   // activities.js
   closePhoneIfOpen();   // help-jobs.js
@@ -180,6 +188,8 @@ function askStageBuilder() {
   if (!materialsDone() || beingBuilt()) return;
   const builder = stageBuilders()[0];
   if (!builder) return showMessage("Nobody on the street has that level yet.");
+  if (streetFrozen()) return showMessage(streetFrozenText());
+  if (streetShared()) return shareAskBuilder(builder);   // shared-street.js
   const now = Date.now();
   state.street.npcBuild = { by: builder.id, startedAt: now, endsAt: now + projectStage().build.hours * RULES.secondsPerGameHour * 1000 };
   saveState();
@@ -189,6 +199,7 @@ function askStageBuilder() {
 
 // activities.js calls this when YOUR build ends. Fills the report, returns the message.
 function finishStageBuild(activity, report, levelUp) {
+  if (activity.shared) return finishSharedBuild(activity, report, levelUp);
   if (activity.project !== state.street.project || activity.stage !== state.street.stage || !materialsDone()) return "🔨 The street didn't need that anymore.";
   const xp = applyHealth(Math.round(activity.hours * SP().buildXpPerHour), "xp");   // health.js
   report.xp = { amount: xp, trait: getTrait(activity.trait).name };
@@ -198,6 +209,18 @@ function finishStageBuild(activity, report, levelUp) {
   completeStage("me", report);
   levelUp(activity.trait, addTraitXp(activity.trait, xp));
   return "🔨 You built: " + name + "! +" + xp + " XP.";
+}
+
+// The same, for the whole street: the server completes the stage, and the thank-you comes from there
+function finishSharedBuild(activity, report, levelUp) {
+  const stage = projectRules(activity.project).stages[activity.stage];
+  const xp = applyHealth(Math.round(activity.hours * SP().buildXpPerHour), "xp");
+  report.xp = { amount: xp, trait: getTrait(activity.trait).name };
+  report.title = "🔨 You built: " + stage.name + "!";
+  report.notes.push({ text: "Everyone on your street sees it now, with your name on the plaque." });
+  shareBuildEnd(true);   // shared-street.js
+  levelUp(activity.trait, addTraitXp(activity.trait, xp));
+  return "🔨 You built: " + stage.name + "! +" + xp + " XP.";
 }
 
 // A stage is done! Rewards for what you gave, then the next stage (or the vote).
@@ -283,6 +306,8 @@ function npcVotes() {
 
 // All the votes, with yours
 function voteTally() {
+  // A shared street: the real votes only
+  if (state.street.shared) return Object.fromEntries(voteOptions().map((id) => [id, ((state.street.vote && state.street.vote.votes) || {})[id] || 0]));
   const votes = npcVotes();
   const mine = state.street.vote && state.street.vote.mine;
   if (mine && Object.hasOwn(votes, mine)) votes[mine]++;
@@ -292,6 +317,8 @@ function voteTally() {
 // Your vote. SECURITY: only a real option.
 function castVote(id) {
   if (!state.street.vote || !voteOptions().includes(id)) return;
+  if (streetFrozen()) return showMessage(streetFrozenText());
+  if (streetShared()) return void shareVote(id).then((ok) => ok && showMessage("🗳️ You voted for " + projectRules(id).name + "!"));   // shared-street.js
   state.street.vote.mine = id;
   saveState();
   showMessage("🗳️ You voted for " + projectRules(id).name + "!");
@@ -311,13 +338,16 @@ function closeVote() {
 }
 
 function startProject(id) {
-  Object.assign(state.street, { project: id, stage: 0, startedAt: Date.now(), given: {}, stagePoints: 0, builders: [], npcBuild: null, told: false });
+  const stage = (state.street.partial || {})[id] || 0;   // usually 0 (more: started on a shared street we left)
+  Object.assign(state.street, { project: id, stage, startedAt: Date.now(), given: {}, stagePoints: 0, builders: Array(stage).fill("street"), npcBuild: null, told: false });
   saveState();
 }
 
 // main.js calls this every second
 function streetTick() {
   const s = state.street;
+  if (streetFrozen()) return;                                  // shared-street.js: no answer from the street yet
+  if (streetShared()) { sharedTick(); return checkMaterials(); }   // ...the server moves it on
   if (s.vote && Date.now() >= s.vote.endsAt) return closeVote();
   if (!projectStage()) return;
   if (s.npcBuild && Date.now() >= s.npcBuild.endsAt) return completeStage(s.npcBuild.by);
@@ -380,7 +410,9 @@ function drawParkExtras(roomEl) {
   drawParkTogether(roomEl);   // park-together.js: the swing, the merry-go-round, the picnic, pets
   const npcBuild = state.street.npcBuild;
   if (npcBuild) {
-    const el = drawNeighborStanding(roomEl, npcBuild.by, PARK_BUILD_SPOT.x - 40, PARK_BUILD_SPOT.y - 48);
+    const friend = findFriend(npcBuild.by);   // a real neighbor (in the park right now? Then you see them already: live.js)
+    if (friend && !live.ghosts[userIdOf(friend.id)]) drawRealHelper(roomEl, friend, PARK_BUILD_SPOT.x - 40, PARK_BUILD_SPOT.y - 48);   // friend-helpers.js
+    const el = friend ? null : drawNeighborStanding(roomEl, npcBuild.by, PARK_BUILD_SPOT.x - 40, PARK_BUILD_SPOT.y - 48);
     if (el) { el.classList.add("hire-helper"); el.querySelector(".neighbor-bubble").textContent = "🔨"; }
   }
 }
@@ -475,7 +507,9 @@ const canInviteToPark = () => realFriendsOn() && !!street.code && farFriends().l
 // The Street app: 🏗️ Project and 🏆 Plaque
 // ---------------------------------------------------------
 function drawStreetTab() {
-  let html = `<p class="small">The street builds things together. Neighbors give a part; the rest needs you!</p>
+  if (!shared.notReady) loadSharedStreet();   // shared-street.js: look again (or for the first time)
+  let html = `<p class="small">${state.street.shared ? "Your whole street builds this together: one pot, one park. Everyone who helps gets a thank-you!" : "The street builds things together. Neighbors give a part; the rest needs you!"}</p>
+    ${streetFrozen() ? `<p class="small">⏳ ${streetFrozenText()}</p>` : ""}
     <button class="craft-button" data-park-visit>🌳 Go to the park</button>
     ${gardenReady() ? `<button class="craft-button" data-garden-pick>🥕 Pick from the garden (free, once a day)</button>` : ""}
     ${drawHolidayProjectHtml()}`;   // holiday-project.js: only during a holiday
@@ -511,8 +545,8 @@ function drawStreetTab() {
         `<button class="look-chip" data-park-give="${thing}:${n}" ${full || amountOwned(thing) <= 0 ? "disabled" : ""}>Give ${n}</button>`).join("");
       return `
         <div class="park-need">
-          <div>${pixelIcon(thing)} <b>${have} / ${need}</b> ${thingName(thing)} <span class="small">(neighbors gave ${npcGiven(thing)}, you gave ${state.street.given[thing] || 0}, you have ${amountOwned(thing)})</span></div>
-          ${npcShareNote(npcGiven(thing), need, full)}
+          <div>${pixelIcon(thing)} <b>${have} / ${need}</b> ${thingName(thing)} <span class="small">${state.street.shared ? `(you have ${amountOwned(thing)})` : `(neighbors gave ${npcGiven(thing)}, you gave ${state.street.given[thing] || 0}, you have ${amountOwned(thing)})`}</span></div>
+          ${state.street.shared ? "" : npcShareNote(npcGiven(thing), need, full)}
           <div class="progress"><div style="width: ${(have / need) * 100}%"></div></div>
           ${full ? `<div class="small">✅ Enough!</div>` : `<div class="look-chips">${buttons}</div>`}
         </div>`;
@@ -524,7 +558,7 @@ function drawStreetTab() {
       const npc = state.street.npcBuild;
       if (npc) {
         const pct = Math.min(100, Math.floor((Date.now() - npc.startedAt) / (npc.endsAt - npc.startedAt) * 100));
-        build = `<p class="small">🔨 <b>${escapeHtml(neighborName(npc.by))}</b> is building it: ${pct}%</p>`;
+        build = `<p class="small">🔨 <b data-no-translate>${escapeHtml(streetBuilderName(npc.by))}</b> is building it: ${pct}%</p>`;
       } else if (state.activity && state.activity.type === "street") {
         build = `<p class="small">🔨 <b>You</b> are building it!</p><button class="craft-button" data-park-visit>Go there</button>`;
       } else {
@@ -576,14 +610,16 @@ function npcStreetPoints(player) {
 }
 
 function drawPlaqueTab() {
-  const who = (by) => (by === "me" ? "you" : by === "street" ? "the whole street" : escapeHtml(neighborName(by)));
+  const who = (by) => escapeHtml(streetBuilderName(by));   // shared-street.js
   const lines = [];
   const projects = Object.entries(state.street.finished);
   if (state.street.project) projects.push([state.street.project, state.street.builders]);
   for (const [id, builders] of projects) {
     builders.forEach((by, i) => lines.push(`<li><span>${projectRules(id).stages[i].icon} ${projectRules(id).stages[i].name}</span> <b>built by ${who(by)}</b></li>`));
   }
-  const people = PLAYERS.filter((p) => isStreetNeighbor(p.id) && !isMovedOut(p)).map((p) => ({ name: p.name, points: npcStreetPoints(p) }));
+  // A shared street: the real people who helped. Alone: the made-up neighbors, with their part
+  const people = state.street.shared ? (shared.info ? shared.info.helpers.filter((h) => h.id !== "me") : [])
+    : PLAYERS.filter((p) => isStreetNeighbor(p.id) && !isMovedOut(p)).map((p) => ({ name: p.name, points: npcStreetPoints(p) }));
   people.push({ name: "You", points: state.street.points, me: true });
   const ranked = people.filter((p) => p.points > 0 || p.me).sort((a, b) => b.points - a.points);
   const top = ranked.slice(0, 8);
@@ -646,8 +682,9 @@ function cleanStreetSave() {
 
   const s = state.street && typeof state.street === "object" ? state.street : {};
   const okInt = (n) => Number.isInteger(n) && n >= 0;
+  const okReal = (b) => typeof b === "string" && /^u-[0-9a-f-]{36}$/.test(b);   // a real neighbor (shared-street.js)
   const okBuilders = (list, count) => Array.isArray(list) && list.length === count
-    && list.every((b) => b === "me" || b === "street" || PLAYERS.some((p) => p.id === b));
+    && list.every((b) => b === "me" || b === "street" || okReal(b) || PLAYERS.some((p) => p.id === b));
   // Finished projects: real ids, with a builder for every stage
   const finished = {};
   if (s.finished && typeof s.finished === "object") {
@@ -668,9 +705,19 @@ function cleanStreetSave() {
     }
   }
   const npc = s.npcBuild;
-  const npcOk = sameProject && npc && typeof npc === "object" && PLAYERS.some((p) => p.id === npc.by) && Number.isFinite(npc.startedAt) && Number.isFinite(npc.endsAt);
+  const npcOk = sameProject && npc && typeof npc === "object" && (npc.by === "me" || okReal(npc.by) || PLAYERS.some((p) => p.id === npc.by)) && Number.isFinite(npc.startedAt) && Number.isFinite(npc.endsAt);
   const vote = !project && s.vote && typeof s.vote === "object" && Number.isFinite(s.vote.endsAt) ? s.vote : null;
+  // Our copy of a shared street (shared-street.js): the server's answer replaces it in a moment
+  const sharedCode = typeof s.shared === "string" && /^[A-Z0-9]{6}$/.test(s.shared) ? s.shared : null;
+  const partial = {}, votes = {};
+  for (const [id, rules] of Object.entries(SP().projects)) {
+    if (isObject(s.partial) && okInt(s.partial[id]) && s.partial[id] < rules.stages.length && !finished[id]) partial[id] = s.partial[id];
+    if (sharedCode && vote && isObject(vote.votes) && okInt(vote.votes[id])) votes[id] = vote.votes[id];
+  }
   state.street = {
+    shared: sharedCode, partial,
+    npcShare: sharedCode && Number.isFinite(s.npcShare) ? Math.max(0, Math.min(1, s.npcShare)) : null,
+    togetherDay: Number.isInteger(s.togetherDay) ? s.togetherDay : null,   // park-together.js
     project, stage,
     startedAt: sameProject && Number.isFinite(s.startedAt) && s.startedAt <= Date.now() ? s.startedAt : Date.now(),
     given,
@@ -682,17 +729,19 @@ function cleanStreetSave() {
     visitDay: Number.isInteger(s.visitDay) ? s.visitDay : null,
     gardenDay: Number.isInteger(s.gardenDay) ? s.gardenDay : null,
     told: sameProject && s.told === true,
-    vote: vote ? { endsAt: vote.endsAt, mine: typeof vote.mine === "string" && projectRules(vote.mine) ? vote.mine : null } : null,
+    vote: vote ? { endsAt: vote.endsAt, mine: typeof vote.mine === "string" && projectRules(vote.mine) ? vote.mine : null, votes } : null,
   };
   // No project and no vote, but projects left? Start a vote.
-  if (!state.street.project && !state.street.vote && voteOptions().length) startVote();
+  if (!sharedCode && !state.street.project && !state.street.vote && voteOptions().length) startVote();
   // Your own build in the save must be for the stage now
   const a = state.activity;
+  if (a && a.type === "street" && a.shared && projectRules(a.project) && (projectRules(a.project).stages[a.stage] || {}).build) return;   // (the street may have moved on: you still get your XP)
   if (a && a.type === "street" && (a.project !== state.street.project || a.stage !== state.street.stage || !projectStage() || !projectStage().build)) state.activity = null;
 }
 
 // Dev panel cheats
 function devStreet(action) {
+  if (state.street.shared) return showMessage("This street is shared: its projects are on the server.");
   const stage = projectStage();
   if (action === "share") state.street.startedAt = Date.now() - SP().npcFillHours * RULES.secondsPerGameHour * 1000;
   if (action === "fill" && stage) for (const thing in stage.needs) state.street.given[thing] = stage.needs[thing] - npcGiven(thing);

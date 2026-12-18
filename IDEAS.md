@@ -255,6 +255,8 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   specialists, visits to a friend's street and park, furniture you can try on visits. See that section.
 - **Purpose (2026-12-18):** new players see themselves move in, new furniture shows what it gives, My Home lists who
   makes what, and a Next button always shows your next goal.
+- **Shared street projects (2026-12-18):** everyone on a street builds the same park and projects, votes together and
+  gets thanked together.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -2043,6 +2045,21 @@ Branch first-day-purpose, version 2026-12-18.9, no SQL. Players: "people don't u
      the first goals are done, the Next button shows this.
   Then: measure (metrics-queries.sql), simplify what nobody uses, server rules, open to more people.
 
+## Shared street projects (built 2026-12-18)
+Branch shared-street, version 2026-12-18.10, supabase/20-shared-street.sql. Step 1 of "Purpose: why am I here?".
+- **One street, one park.** On a street with a code, the server keeps the projects: one pot, one builder at a time,
+  one vote, and everyone sees the same park, lamps, garden... Guests and players alone keep the old version.
+- **Nobody loses anything:** the most advanced neighbor's progress counts. Each player brings what they built alone ONCE
+  (so nobody finishes streets by moving around); what they had given to a half-full stage goes back to their bag.
+- **Friends take the place of made-up neighbors:** those give 60% alone, 10% less for every real neighbor (npcShareLess).
+- **Everyone who helped gets the thank-you** (gold, hearts), also if they were away. The plaque shows real people only.
+- **The vote** counts real votes only. Everybody voted? No need to wait for the 12 hours.
+- Moving out: you keep a copy of what the street built, and go on alone from there.
+- No internet: you see the last copy, and can't give until the street answers.
+- Still one per player: the holiday project (Winter lights). Could become shared later.
+- Honest limit: materials and levels live in the browser, so a cheater could finish their OWN street sooner.
+- Code: shared-street.js (copies the server's answer into state.street, so street.js draws it as always).
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -2188,7 +2205,9 @@ Branch first-day-purpose, version 2026-12-18.9, no SQL. Players: "people don't u
    Welcome, neighbors (2026-12-18): shorter tour, guests know and can leave, friends as specialists, small emote
        button, using a friend's furniture, visits between streets. Done (see "Welcome, neighbors").
    Purpose (2026-12-18): the arrival scene, what furniture gives, who makes what, the Next button. Done (see
-       "Purpose: why am I here?"). NEXT: shared street projects, then a weekly street goal.
+       "Purpose: why am I here?").
+   Shared street projects (2026-12-18): one street, one park, on the server. Done (see "Shared street projects").
+       NEXT: the weekly street goal (the current project's next step).
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.
