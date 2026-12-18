@@ -559,7 +559,7 @@ function openActivity() {
   if (!activity) return;
   if (activity.type === "gather") return openOutside();   // outside.js
   if (activity.type === "work" || activity.type === "study") return openComputer(activity.type);   // computer.js
-  if (activity.type === "help") { closePhoneIfOpen(); return enterScene("job"); }      // help-jobs.js: go to their house
+  if (activity.type === "help") return goToHelpJob();      // help-jobs.js: go to their house
   if (activity.type === "street") { closePhoneIfOpen(); return enterScene("park"); }   // street.js: the build site
   openAppTab("craft", "room");   // phone.js: the Craft app
 }

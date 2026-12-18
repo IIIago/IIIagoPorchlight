@@ -8,7 +8,7 @@
 // Made-up neighbors don't have saved rooms: their rooms are made from their
 // id (the same every time, different for each neighbor), with more and fancier
 // furniture in bigger houses. Later, with real players, the server sends the
-// real rooms (read-only: a visitor can look, never move or use things).
+// real rooms. A friend or neighbor can USE the things (interactions.js), never move them.
 //
 // Nothing here is saved.
 // =========================================================
@@ -99,7 +99,7 @@ function currentTourRoom() {
 
 // Start the tour (from a visit): the first room
 function startTour() {
-  if (!visitedHouse()) return;
+  if (!visitedHouse() || isGuestNeighbor(visitingId)) return;   // street-visit.js: a stranger's door stays closed
   tourRoomId = "bedroom";
   enterScene("tour");
   playSound("knock");
@@ -114,13 +114,15 @@ function goToTourRoom(roomId) {
 
 // The scene (scenes.js finds it in SCENES)
 SCENES.tour = {
-  info: () => visitedHouse().name + "'s " + RULES.house.rooms[tourRoomId].name.toLowerCase() + " (a house tour: look, don't touch!)",
+  info: () => visitedHouse().name + "'s " + RULES.house.rooms[tourRoomId].name.toLowerCase()
+    + (canUseThingsHere() ? " (a house tour: try their things!)" : " (a house tour: look, don't touch!)"),
   picture: () => drawRoomPicture(currentTourRoom().colors, currentTourRoom().look),
   objects: () => currentTourRoom().objects,
   colors: () => currentTourRoom().colors,
   hotspots: [
     { ...ROOM_DOOR, title: "Back outside", click: () => enterScene("visit") },
   ],
+  extras: (roomEl) => { if (helpingHere()) drawJobBuild(roomEl); },   // help-jobs.js: what you're building for a friend
   walkArea: { x1: 12, x2: 628, y1: 140, y2: 394 },
   wanderArea: { x1: 192, x2: 420, y1: 200, y2: 372 },
   entrySpot: { x: 424, y: 148 },

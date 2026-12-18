@@ -208,6 +208,7 @@ function withHouseInfo(player) {
 // The houses on a neighborhood's map (players who moved out aren't there)
 function housesIn(neighborhoodId) {
   const people = PLAYERS.filter((p) => p.neighborhood === neighborhoodId && !isMovedOut(p));
+  if (neighborhoodId === GUEST_STREET) return guestStreet ? guestHouses() : [];   // street-visit.js
   if (neighborhoodId === MY_NEIGHBORHOOD) people.unshift(myPlayer(), ...street.friends);   // + real friends (real-neighbors.js)
   return people.map(withHouseInfo);
 }
@@ -223,6 +224,7 @@ function findHouse(id) {
   if (id === "me") return withHouseInfo(myPlayer());
   const friend = findFriend(id);                      // real-neighbors.js
   if (friend) return withHouseInfo(friend);
+  if (guestHouse(id)) return guestHouseInfo(guestHouse(id));   // street-visit.js: a neighbor of our friend
   const player = PLAYERS.find((p) => p.id === id && !isMovedOut(p));
   return player ? withHouseInfo(player) : undefined;
 }
@@ -249,7 +251,7 @@ function lotPosition(lot) {
 
 // Shows a neighborhood's map. highlightId = a house to make blink (search)
 function showNeighborhood(neighborhoodId, highlightId) {
-  if (!NEIGHBORHOODS.some((n) => n.id === neighborhoodId)) return;
+  if (!NEIGHBORHOODS.some((n) => n.id === neighborhoodId) && !(neighborhoodId === GUEST_STREET && guestStreet)) return;
   currentNeighborhood = neighborhoodId;
   if (currentScene === "neighborhood") currentScene = null;   // so enterScene redraws
   enterScene("neighborhood");
@@ -340,7 +342,7 @@ function drawFreeLot(roomEl, lot) {
   el.style.height = worldY(MINI_HOUSE.h);
   el.style.zIndex = pos.y + MINI_HOUSE.h;
   el.style.backgroundImage = "url(" + freeLotPicture() + ")";
-  el.title = "Free lot: a new neighbor can move in here";
+  el.title = guestStreet ? "A free lot" : "Free lot: a new neighbor can move in here";
   roomEl.appendChild(el);
 }
 
@@ -413,6 +415,10 @@ function visitHouse(id) {
   if (id === "me" || !findHouse(id)) return;          // only real houses, not yours
   track(id.startsWith("u-") ? "visit:player" : "visit:neighbor");   // metrics.js
   visitingId = id;
+  if (isGuestNeighbor(id)) {                          // street-visit.js: just looking, nothing to count in our save
+    if (currentScene === "visit") currentScene = null;
+    return enterScene("visit");
+  }
   // Count the visit (just tracked for now; later: "most visited house" ranking)
   const visits = state.neighborhood.visits;
   visits[id] = (Object.hasOwn(visits, id) ? visits[id] : 0) + 1;
@@ -425,7 +431,7 @@ function visitHouse(id) {
 
 // Like (or un-like) a house. One like per house per player.
 function toggleLike(id) {
-  if (id === "me" || !findHouse(id)) return;          // you can't like your own house
+  if (id === "me" || !findHouse(id) || isGuestNeighbor(id)) return;   // you can't like your own house
   track("like");   // metrics.js
   if (findFriend(id)) return likeFriendHouse(id);     // a real friend: once a day, on the server (street-social.js)
   const likes = state.neighborhood.likes;
@@ -548,6 +554,7 @@ function drawScenePanel() {
   if (currentScene === "neighborhood") return drawNeighborhoodPanel(panel);
   if (currentScene === "job") return drawJobPanel(panel);                 // help-jobs.js
   if (currentScene === "park") return drawParkPanel(panel);               // street.js
+  if (currentScene === "tour") return drawTourPanel(panel);               // friend-helpers.js: they need a specialist
 
   const house = currentScene === "visit" ? visitedHouse()
     : currentScene === "yard" ? findHouse("me") : null;
@@ -556,7 +563,8 @@ function drawScenePanel() {
 
   // main.js calls this every second: only rebuild when something changed,
   // so a click on a button never gets lost
-  const signature = ["yard", house.id, house.leaves > 0, house.damage, whyCantRepair(house.id), house.liked, house.likes].join("|");
+  const signature = ["yard", house.id, house.leaves > 0, house.damage, whyCantRepair(house.id), house.liked, house.likes,
+    house.mine ? "" : friendJobSignature(house.id), house.real ? guestYardHtml(house.id) : ""].join("|");
   if (panel.dataset.signature === signature) return;
   panel.dataset.signature = signature;
 
@@ -571,19 +579,21 @@ function drawScenePanel() {
     seen.append("Last login: " + timeAgo(house.lastLogin));
     panel.appendChild(seen);
     // Visits and likes, with the like button
+    const guestNeighbor = isGuestNeighbor(house.id);   // street-visit.js: no likes or leaves, just hello
     const social = document.createElement("div");
     social.className = "social-row";
     social.innerHTML = `
       <span class="small">${pixelIcon("visits")} ${house.visits} visits</span>
       <button class="like-button ${house.liked ? "liked" : ""}" data-like="${house.id}"
         title="${house.real ? (house.liked ? "You liked it today" : "Like this house (once a day)") : house.liked ? "Remove your like" : "Like this house"}">${pixelIcon("like")} ${house.likes}</button>`;
-    panel.appendChild(social);
+    if (!guestNeighbor) panel.appendChild(social);
     // A real friend: send them a gift (street-social.js)
     if (house.real) social.insertAdjacentHTML("beforeend", `<button class="gift-button" data-gift="${house.id}" title="Send a gift">${pixelIcon("gift")}</button>`);
     const hint = document.createElement("div");
     hint.className = "small";
     hint.textContent = house.leaves ? "Click the leaves to help clean up!" : "The yard is clean.";
-    panel.appendChild(hint);
+    if (!guestNeighbor) panel.appendChild(hint);
+    if (house.real) panel.insertAdjacentHTML("beforeend", friendJobBoxHtml(house.id) + guestYardHtml(house.id));   // friend-helpers.js, street-visit.js
   }
   if (house.damage) {
     const reason = whyCantRepair(house.id);
@@ -599,6 +609,7 @@ function drawScenePanel() {
 
 // The neighborhood map's sign: its name and how many lots are free
 function drawNeighborhoodPanel(panel) {
+  if (guestStreet) { panel.hidden = false; return drawGuestMapPanel(panel); }   // street-visit.js
   const houses = housesIn(currentNeighborhood).length;
   const free = RULES.neighborhood.houses - houses;
   const signature = ["nh", currentNeighborhood, houses].join("|");

@@ -75,6 +75,8 @@ setupAdmin();           // admin.js: the owner's panel, and gifts from the Porch
 setupLive();            // live.js: friends online now, walking together, emotes
 setupPush();
 setupParkTogether();    // park-together.js: the merry-go-round's window            // push.js: phone pings when a trip is back (if the player said yes)
+setupFriendHelpers();   // friend-helpers.js: friends who need a specialist
+setupStreetVisits();    // street-visit.js: seeing a friend's street as a guest
 setupStreetSocial();    // street-social.js: likes and gifts with friends   // real-neighbors.js: friends' houses on your street (checks for changes now and then)
 
 // The game "tick": runs every second (1000 milliseconds).

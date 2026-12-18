@@ -83,12 +83,11 @@ const ANA_CHAPTERS = {
     steps: [
       { id: "gift", next: "A set?",
         enter: () => {
-          placeFurniture(RULES.tutorial.questGift);   // crafting.js: in the room you're in
+          placeFurniture(RULES.tutorial.questGift, false);   // crafting.js: it finds its own spot
           playSound("pop");
           notify("🎁 " + tutorialGuide().name + " gave you a " + RULES.crafting.recipes[RULES.tutorial.questGift].name + "!");
         },
         text: () => `You finished your first request! 🎉 As promised, a gift: a <b>${RULES.crafting.recipes[RULES.tutorial.questGift].name}</b> for your room. And look: with your poster and your carpet, that's a whole <b>set</b>!` },
-      placeStep("place", "First, let's find it a spot!"),   // tutorial.js: edit mode, then ✓
       { id: "sets",
         text: () => "Let me show you. Open <b>My Home</b>, then <b>Sets</b>.",
         target: setsTarget,
@@ -99,7 +98,7 @@ const ANA_CHAPTERS = {
           return `Your <b>${set.name}</b> is complete ✅! Furniture that belongs together makes your home feel just right: a complete set adds <b>comfort</b> and a little bonus (${setEffectsText(set) || "+comfort"}). There are lots of sets to finish, so mix and match!`;
         },
         target: () => ".set-card.complete" },
-      { id: "blueprint", next: "Where do I find more?",
+      { id: "blueprint", next: "Thanks!",
         enter: () => {
           const id = RULES.tutorial.blueprintGift;
           if (!state.blueprints.includes(id)) state.blueprints.push(id);   // blueprints.js
@@ -107,14 +106,7 @@ const ANA_CHAPTERS = {
           saveState();
           notify("📘 " + tutorialGuide().name + " gave you a blueprint: " + RULES.crafting.recipes[id].name + "!");
         },
-        text: () => `One more thing: a <b>blueprint</b> 📘! Blueprints are rare plans for <b>exclusive furniture</b>. You can only find them on <b>trips</b>, and each one is used up when you craft. Here's my old <b>${RULES.crafting.recipes[RULES.tutorial.blueprintGift].name}</b> blueprint.` },
-      { id: "blueprintWhere",
-        text: () => `Every place in the city hides its own blueprints: at the bus stop, tap <b>ⓘ</b> on a place to see them. In <b>Craft</b>, the 📘 count is at the top. Let's find your ${RULES.crafting.recipes[RULES.tutorial.blueprintGift].name}!`,
-        target: () => craftTarget(RULES.tutorial.blueprintGift),
-        done: () => openAppId === "craft" && appSection === RULES.crafting.recipes[RULES.tutorial.blueprintGift].section },
-      { id: "blueprintBye", next: "Thanks!",
-        text: () => `There it is! It also needs <b>wool</b>, a special material from the <b>farm</b>. Happy crafting 💛`,
-        target: () => `[data-craft="${RULES.tutorial.blueprintGift}"]` },
+        text: () => `One more thing: a <b>blueprint</b> 📘! Blueprints are rare plans for <b>exclusive furniture</b>. You find them on <b>trips</b> (tap <b>ⓘ</b> on a place to see which), and each one is used up when you craft. Here's my old <b>${RULES.crafting.recipes[RULES.tutorial.blueprintGift].name}</b> blueprint: it's waiting in <b>Craft</b> 💛` },
     ],
   },
 
@@ -179,9 +171,7 @@ const ANA_CHAPTERS = {
         // pets.js: the "Meet your pet!" screen (or the window was closed during the shuffle)
         done: () => state.pets.length > 0 && (justAdopted !== null || document.getElementById("shelter-popup").hidden) },
       { id: "meet", next: "Hello! 💕",
-        text: () => `Aww, meet <b>${escapeHtml(newestPet().name)}</b>! ${petComment(newestPet())}` },
-      { id: "unique", next: "So special!",
-        text: () => `Every pet is <b>one of a kind</b>: its coat (and how rare it is), its eyes and its name were picked just for you. And every ${RULES.pets.species[newestPet().species].name.toLowerCase()} has a <b>job</b>: it ${PET_JOBS[newestPet().species]}. Pets add comfort too, and dogs, cats, parrots and birds can come along on your trips!`,
+        text: () => `Aww, meet <b>${escapeHtml(newestPet().name)}</b>! ${petComment(newestPet())} Every ${RULES.pets.species[newestPet().species].name.toLowerCase()} has a <b>job</b> at home: it ${PET_JOBS[newestPet().species]}.`,
         target: () => ".pet-reveal .home-line" },
       { id: "home", enter: () => { if (shelterSpecies) drawShelterPopup(); },   // pets.js: now the Close button comes
         text: () => `Let's take <b>${escapeHtml(newestPet().name)}</b> home! ` + (currentScene === "yard" ? "Click your <b>door</b>." : "Press <b>Close</b>, then the <b>house button</b> at the bottom."),
@@ -204,17 +194,15 @@ const ANA_CHAPTERS = {
         text: () => `Open <b>Craft</b> › <b>Yard</b> and build the <b>${RULES.decorations.items[RULES.tutorial.yardGift].name}</b>. Then we go outside to put it in!`,
         target: () => decorTarget(RULES.tutorial.yardGift),
         done: () => yardPiecesToPlace() },   // crafting.js: it's waiting in your yard
-      placeStep("place", "Here's your yard!"),   // tutorial.js: edit mode, then ✓
-      { id: "explain", next: "So pretty!",
-        text: () => "Lovely! 🌷 Some yard things (plants, trees, a pond) even <b>make things</b> for you. Find more in <b>Craft</b> › <b>Yard</b> whenever you like." },
+      // (no "how to move it" again: edit mode opens by itself when this bubble closes)
+      { id: "explain", next: "Let me place it!",
+        text: () => "Here it is! 🌷 Put it wherever you like. Some yard things (plants, trees, a pond) even <b>make things</b> for you: find more in <b>Craft</b> › <b>Yard</b>." },
     ],
   },
   collection: unlockTip("collection", "collection", null,
     "Have you seen your <b>Collection</b>? Open it!",
     "Everything you ever made, found or adopted lands here: furniture, yard things, pets and rare finds. Filling it opens special looks and room styles. No rush, just enjoy it 📖"),
-  food: unlockTip("food", "craft", "kitchen",
-    "Hungry? Open <b>Craft</b> › <b>Kitchen</b>.",
-    "Every dish helps in its own way for a few hours: pancakes for a big haul, chowder for luck, a sandwich to stay safe, salad to craft faster, pie for XP, tea for hearts. Pick what you need today!"),
+  // (no Kitchen tip since 2026-12-18: its NEW tag and the "Cook a dish" goal show the way)
   events: unlockTip("events", "quests", "events",
     "Something's happening in town! Open <b>Quests</b> › <b>Events</b>.",
     "Seasons and holidays live here. During Halloween, Christmas and New Year, collect tokens for things you can only get then 🎉"),

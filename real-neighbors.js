@@ -60,6 +60,7 @@ function makeSnapshot() {
     hearts: state.friendship,
     house: { level: houseLevel(), style: state.yard.style, colors: state.yard.colors, secondFloor: hasSecondFloor(), building: !!state.house.building },
     yard: state.yard.objects.map(piece),
+    projects: Object.fromEntries(Object.keys(RULES.streetProjects.projects).map((id) => [id, projectProgress(id)])),   // street.js: my park, for a friend's visit (street-visit.js)
     rooms,
   };
 }
@@ -208,7 +209,9 @@ async function refreshStreet() {
       street.notReady = missingInDatabase(error);            // my-street.js: 10-street-moves.sql wasn't run
       return street.notReady ? null : street.info;           // only a bad connection: keep what we knew
     }) : null;
-    street.info = info && info.host ? { host: String(info.host), name: cleanStreetName(info.name), removed: (Array.isArray(info.removed) ? info.removed : [])
+    street.info = info && info.host ? { host: String(info.host), name: cleanStreetName(info.name),
+      visitId: /^[0-9a-f-]{36}$/.test(info.visit_id) ? info.visit_id : null,   // the park's live channel (street-visit.js)
+      removed: (Array.isArray(info.removed) ? info.removed : [])
       .map((p) => ({ id: String(p.id), name: String(p.name || "Player").slice(0, 20) })) } : null;
     noticeStreetChange();                                    // my-street.js: did the host remove you?
     const rows = street.code ? await online.backend.loadStreet(street.code) : [];
@@ -217,6 +220,10 @@ async function refreshStreet() {
     if (pendingInvite()) useInvite();                        // live.js: came from a friend's invite link
     await refreshSocial();                                   // street-social.js: likes and your mailbox
     await refreshRealFriends().catch(() => {});              // real-friends.js (needs 07-social.sql)
+    await refreshFriendJobs();                               // friend-helpers.js (needs 19-helpers-street-visits.sql)
+    if (await isNewestGame()) await refreshMyHire();         // (an old game must not change the job)
+    await refreshStreetInvites();                            // street-visit.js
+    await refreshGuestStreet();
     await refreshRowGames();                                 // four-in-a-row.js (needs 12-four-in-a-row.sql)
   } catch (error) {
     // No internet for a moment: keep the friends we had
@@ -230,7 +237,7 @@ function setFriends(friends) {
   if (signature === street.signature) return;
   street.signature = signature;
   // Visiting a friend who left the street? Back home.
-  if ((currentScene === "visit" || currentScene === "tour") && visitingId && visitingId.startsWith("u-") && !findFriend(visitingId)) {
+  if ((currentScene === "visit" || currentScene === "tour") && visitingId && visitingId.startsWith("u-") && !findHouse(visitingId)) {
     enterScene("yard");
   } else if (currentScene === "neighborhood") {
     showNeighborhood(currentNeighborhood);                  // redraw the map with the new houses

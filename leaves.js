@@ -65,7 +65,7 @@ function fillLeaves(houseId, count) {
 // The house whose yard is on screen ("me", a neighbor's id) or null
 function shownYardId() {
   if (currentScene === "yard") return "me";
-  if (currentScene === "visit") return visitingId;
+  if (currentScene === "visit") return isGuestNeighbor(visitingId) ? null : visitingId;   // street-visit.js
   return null;
 }
 
@@ -197,7 +197,7 @@ function showFloatingReward(x, y, got) {
 // (Other neighborhoods catch up when you look at them: growLeaves counts the time.)
 function tickLeaves() {
   const ids = new Set(housesIn(MY_NEIGHBORHOOD).map((h) => h.id));
-  if (currentScene === "neighborhood") housesIn(currentNeighborhood).forEach((h) => ids.add(h.id));
+  if (currentScene === "neighborhood" && !guestStreet) housesIn(currentNeighborhood).forEach((h) => ids.add(h.id));
   if (visitingId) ids.add(visitingId);
   const changed = [];
   for (const house of ids) {

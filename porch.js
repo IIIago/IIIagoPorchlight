@@ -19,8 +19,9 @@
 // 💌 Needs
 // ---------------------------------------------------------
 function drawPorchNeeds() {
-  if (!onFriendStreet()) return drawPorchNoStreet();
+  if (!onFriendStreet()) return drawFriendJobsSection() + drawPorchNoStreet();   // friend-helpers.js: friends from anywhere
   return `
+    ${drawFriendJobsSection()}
     ${drawFriendRequestsSection()}
     <h3>📌 Your request</h3>
     ${drawMyAskStatus()}`;
@@ -152,10 +153,12 @@ function porchClick(event) {
 }
 
 // The app icon's badge: friends' requests you can fill right now
+// What you can do for your friends right now: bring materials, build as a specialist
+const porchNeeds = () => (onFriendStreet() ? fillableRequests() : 0) + doableFriendJobs();   // friend-helpers.js
 function updatePorchBadge() {
   const icon = document.querySelector('.app-icon[data-app="porch"] .badge');
   if (!icon) return;
-  const n = onFriendStreet() ? fillableRequests() : 0;
+  const n = porchNeeds();
   icon.textContent = n;
   icon.hidden = n === 0;
 }

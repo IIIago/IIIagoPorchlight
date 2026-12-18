@@ -275,7 +275,6 @@ function openNeighborTalk(id) {
   devLog("Talk: " + id + " (" + player.personality + ")");
 }
 
-let quickVisits = 0;   // 🏡 Visit clicks since the page opened (tutorial.js waits for one)
 
 function closeTalk() {
   document.getElementById("talk-popup").hidden = true;
@@ -553,7 +552,7 @@ function setupNeighbors() {
       const id = talkingTo;
       closeTalk();
       closePhoneIfOpen();   // help-jobs.js
-      if (PLAYERS.some((p) => p.id === id)) { quickVisits++; visitHouse(id); }   // (Ana's tour counts it)
+      if (PLAYERS.some((p) => p.id === id)) visitHouse(id);
     }
     if (event.target.closest("[data-talk-bye]")) {
       const player = PLAYERS.find((p) => p.id === talkingTo);

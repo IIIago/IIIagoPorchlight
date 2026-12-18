@@ -149,7 +149,7 @@ function drawOutsideMenu() {
     `<span class="risk-chip" title="Higher levels are safer.">⚠️ ${Math.round(getRiskChance(status, chance, level) * 100)}% chance: ${RULES.health.states[status].icon} ${RULES.health.states[status].name.toLowerCase()}</span>`).join(" ");
   const header = `<h3>${place.icon} ${place.place} <span class="small">${trait.icon} ${trait.name} Lv ${level}</span> ${risks}</h3>`;
 
-  // The tutorial's first trip: one button, one minute (tutorial.js), nothing else to read
+  // The tutorial's first trip: one button (tutorial.js), nothing else to read
   if (tutorialFirstTrip()) {
     return `${header}
       <button class="shift first-trip" data-trip="${RULES.tutorial.firstTrip.hours}">

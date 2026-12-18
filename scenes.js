@@ -71,7 +71,7 @@ const SCENES = {
   },
   neighborhood: {
     outdoor: true,
-    info: () => "Your neighborhood. Click a house to visit!",
+    info: () => (guestStreet ? "Welcome to " + guestStreetName() + "! Click a house to visit, or go to the park." : "Your neighborhood. Click a house to visit!"),
     picture: () => drawNeighborhoodPicture(currentWeather(), mapParkStage(), currentSeason()),   // street.js: how much park is built
     objects: () => [],
     colors: () => ({}),
@@ -128,8 +128,8 @@ const SCENES = {
     wanderArea: { x1: 60, x2: 580, y1: 244, y2: 312 },
     extras: (roomEl) => {
       drawYardOwner(roomEl);   // neighbors.js: the owner, if they're home
-      if (visitedHouse().neighborhood === MY_NEIGHBORHOOD) drawHolidayGarland(roomEl, [306]);   // your street's decorations
-      drawTourButton(roomEl);  // house-tour.js: look inside
+      if (visitedHouse().neighborhood === MY_NEIGHBORHOOD && !guestStreet) drawHolidayGarland(roomEl, [306]);   // your street's decorations
+      if (!isGuestNeighbor(visitingId)) drawTourButton(roomEl);  // house-tour.js: look inside (not a stranger's)
     },
     entrySpot: { x: 20, y: 336 },    // walks in from the sidewalk
     exitSpot: { x: 630, y: 340 },
@@ -165,6 +165,7 @@ function enterScene(name) {
   if ((name === "visit" || name === "tour") && !visitedHouse()) return;   // visiting nobody
   if (editingLayout) toggleEditLayout();   // finish editing first (layout.js)
   if (cityEditing) toggleCityEdit();       // the mayor's edit mode too (city-map.js)
+  leaveGuestStreet(name);                  // street-visit.js: going anywhere else = we left our friend's street
   if (name !== "visit" && name !== "tour") visitingId = null;   // the tour is inside the visited house
 
   currentScene = name;

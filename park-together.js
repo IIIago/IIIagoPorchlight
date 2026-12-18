@@ -155,11 +155,11 @@ function onParkMessage(payload) {
 // ---------------------------------------------------------
 // The merry-go-round's pot (the server)
 // ---------------------------------------------------------
-const merryBuilt = () => !!(park.info && park.info.merry && park.info.merry.done);
+const merryBuilt = () => (guestStreet ? guestStreet.merry : !!(park.info && park.info.merry && park.info.merry.done));   // (a guest sees THEIR street's: street-visit.js)
 const parkOnline = () => !!(online.user && online.backend && online.backend.parkState && street.code);
 
 async function loadParkInfo(force = false) {
-  if (!parkOnline() || (!force && Date.now() - park.loadedAt < 30000)) return;
+  if (guestStreet || !parkOnline() || (!force && Date.now() - park.loadedAt < 30000)) return;
   park.loadedAt = Date.now();
   try {
     const before = merryBuilt();
@@ -173,7 +173,7 @@ async function loadParkInfo(force = false) {
 
 async function giveToMerry(item, amount) {
   const needs = RULES.park.merry.needs;
-  if (!Object.hasOwn(needs, item) || !RULES.streetProjects.giveSteps.includes(amount)) return;
+  if (guestStreet || !Object.hasOwn(needs, item) || !RULES.streetProjects.giveSteps.includes(amount)) return;
   const have = amountOwned(item);
   if (have <= 0) return showMessage("You don't have any " + thingName(item) + ".");
   try {
@@ -212,6 +212,7 @@ function drawMerryPopup() {
   const popup = document.getElementById("park-popup");
   if (!popup || popup.hidden) return;
   const content = document.getElementById("park-content");
+  if (guestStreet) return (content.innerHTML = `<p>🎠 The people who live here are still building their merry-go-round. Come back for a ride when it's done!</p>`);
   const intro = `<p class="small">The whole street builds it together. Each of you can give up to half of each material, so it takes at least two friends.</p>`;
   if (!online.user) return (content.innerHTML = intro + `<p>Sign in (☁️) and live on a street with friends to build it.</p>`);
   if (!street.code) return (content.innerHTML = intro + `<p>Live on a street with friends first (☁️ › Street).</p>`);
@@ -275,7 +276,7 @@ function drawParkTogether(roomEl) {
     const merry = park.info && park.info.merry;
     const total = Object.values(RULES.park.merry.needs).reduce((a, b) => a + b, 0);
     const have = merry ? Object.entries(RULES.park.merry.needs).reduce((sum, [item, need]) => sum + Math.min(need, merry.given[item] || 0), 0) : 0;
-    label.textContent = "🎠 " + Math.floor((have / total) * 100) + "%";
+    label.textContent = guestStreet ? "🎠 🔨" : "🎠 " + Math.floor((have / total) * 100) + "%";
     label.style.left = worldX(m.cx);
     label.style.top = worldY(m.cy - m.ry - 26);
     label.addEventListener("click", openMerryPopup);
@@ -357,7 +358,7 @@ function parkTick() {
     addFriendship(RULES.park.togetherHearts);   // ranking.js
     saveState();
     updateHud();
-    const names = Object.keys(live.ghosts).map((id) => findFriend("u-" + id)).filter(Boolean).map((f) => f.name);
+    const names = Object.keys(live.ghosts).map((id) => livePerson(id)).filter(Boolean).map((f) => f.name);
     notify("💛 A happy time in the park with " + names.join(", ") + ": +" + RULES.park.togetherHearts + " Street hearts.");
     track("park:together");
   }

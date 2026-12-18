@@ -348,6 +348,9 @@ function setCharacterState(stateName) {
 function rest() {
   const scene = SCENES[currentScene];   // scenes.js
 
+  // Building for a friend, in their room? Hammer away (help-jobs.js). You can still walk around.
+  if (helpingHere()) return goAndStay(CRAFT_SPOT, "crafting");
+
   // On a visit, or with a visitor: you're HERE, whatever the timer does (live.js)
   if (state.activity && canMoveFreely()) {
     setCharacterState("idle");
@@ -401,7 +404,8 @@ function chooseNextActivity() {
   }
 
   // Only furniture that has a spot can be used (getSpot: interactions.js)
-  let usable = sceneObjects().filter((item) => getSpot(item));   // scenes.js
+  // (and in someone else's home, only if they'd let you: interactions.js)
+  let usable = canUseThingsHere() ? sceneObjects().filter((item) => getSpot(item)) : [];   // scenes.js
 
   // For variety: leave out what we just did (if there's anything else)
   const different = usable.filter((item) => getSpot(item).action !== character.lastAction);
@@ -470,7 +474,7 @@ function goUse(item, byPlayer = false) {
     if (!byPlayer) return;
     if (USE_MESSAGES[spot.action]) showMessage(USE_MESSAGES[spot.action]);
     // The mailbox opens your mail: the Messages app (the playtest: "clicking the mailbox did nothing")
-    if (spot.action === "checkMail") {
+    if (spot.action === "checkMail" && !onVisit()) {   // (a friend's mail is private)
       if (document.getElementById("phone").hidden) togglePhone();   // phone.js
       openApp("messages");
     }

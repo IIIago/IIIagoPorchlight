@@ -197,13 +197,15 @@ function craftHours(recipeId) {
 
 // Puts a new furniture in the room you're in (when crafting ends, or from the dev panel).
 // (2026-12-13: it also goes on the "to place" list: you choose its spot in edit mode, below)
-function placeFurniture(recipeId) {
+// askWhere = false: it just takes a free spot. (2026-12-18: during Ana's first day only her first
+// gift asks; "let's only teach the user how to move an object one time".)
+function placeFurniture(recipeId, askWhere = !tutorialActive()) {
   if (!Object.hasOwn(RULES.crafting.recipes, recipeId) || roomIsFull()) return;
 
   const item = createFurnitureItem(recipeId);
   if (recipeId === "window") applyWindowLook(item, roomLook(homeRoom()));   // room-styles.js
   homeRoom().objects.push(item);
-  state.toPlace.push(item.id);
+  if (askWhere) state.toPlace.push(item.id);
   sparkleNext = item.id;   // juice.js: it twinkles when you see it
   saveState();
   drawRoom();
@@ -261,7 +263,7 @@ function startPlacing() {
 }
 
 // main.js, every second: something to place, and a good moment?
-// (During Ana's tutorial, only her "place it" steps open it: step.place)
+// (During Ana's tutorial, only her "place it" step opens it: step.place)
 function placeTick() {
   if (!state.toPlace.length) return;
   const all = new Set([...allRoomObjects(), ...state.yard.objects].map((item) => item.id));   // house.js: every room

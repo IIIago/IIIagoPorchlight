@@ -372,8 +372,9 @@ function checkParkVisit() {
 
 // The neighbors, the garden, the clock tower and a builder at work
 function drawParkExtras(roomEl) {
-  drawGardenInPark(roomEl, projectProgress("garden"));     // sprites-street.js
-  drawTowerInPark(roomEl, projectProgress("monument"));
+  drawGardenInPark(roomEl, shownProgress("garden"));     // sprites-street.js (shownProgress: ours, or the street we visit)
+  drawTowerInPark(roomEl, shownProgress("monument"));
+  if (guestStreet) return drawParkTogether(roomEl);      // street-visit.js: no made-up neighbors of ours there
   const spots = [[150, 300], [420, 296], [600, 330], [370, 380], [90, 250], [600, 270]];   // (not on the swing, the merry-go-round, the blanket)
   parkVisitors().forEach((p, i) => drawNeighborStanding(roomEl, p.id, spots[i][0], spots[i][1] - 48));
   drawParkTogether(roomEl);   // park-together.js: the swing, the merry-go-round, the picnic, pets
@@ -386,12 +387,13 @@ function drawParkExtras(roomEl) {
 
 SCENES.park = {
   outdoor: true,
-  info: () => (projectProgress("park") < 1 ? "The empty lot. The street wants a park here!" : "The park: " + projectProgress("park") + " of " + projectRules("park").stages.length + " stages built"),
-  picture: () => drawParkScene(projectProgress("park"), weatherLook(), currentSeason(), skyTime()),   // the yard's sky and seasons
+  info: () => (guestStreet ? "The park on " + guestStreetName() + ". You're a guest: have fun!" : projectProgress("park") < 1 ? "The empty lot. The street wants a park here!" : "The park: " + projectProgress("park") + " of " + projectRules("park").stages.length + " stages built"),
+  picture: () => drawParkScene(shownProgress("park"), weatherLook(), currentSeason(), skyTime()),   // the yard's sky and seasons
   objects: () => [],
   colors: () => ({}),
   hotspots: [
-    { x: 280, y: 184, w: 80, h: 60, title: "The street's projects (Street app)", click: () => openAppTab("city", "park") },
+    { x: 280, y: 184, w: 80, h: 60, title: "The street's projects (Street app)",
+      click: () => (guestStreet ? showMessage("The people who live here build this. You're a guest: just enjoy it!") : openAppTab("city", "park")) },
   ],
   extras: (roomEl) => drawParkExtras(roomEl),
   walkArea: { x1: 12, x2: 628, y1: 236, y2: 394 },
@@ -411,12 +413,12 @@ function visitPark() {
 
 // The map: the park strip (click to go), lamps, drains and trees, the clock tower (neighborhood.js)
 function drawStreetOnMap(roomEl) {
-  if (currentNeighborhood !== MY_NEIGHBORHOOD) return;
-  drawLampsOnMap(roomEl, projectProgress("lamps"), projectRules("lamps").stages.length);   // sprites-street.js
-  drawDrainsOnMap(roomEl, projectProgress("drains"));
-  drawTowerOnMap(roomEl, projectProgress("monument"));
-  drawHolidayGarland(roomEl, STREETS.map((s) => s.top - 4));   // holiday-project.js: the street is decorated
-  if (!isUnlocked("street")) return;
+  if (currentNeighborhood !== MY_NEIGHBORHOOD && !guestStreet) return;
+  drawLampsOnMap(roomEl, shownProgress("lamps"), projectRules("lamps").stages.length);   // sprites-street.js
+  drawDrainsOnMap(roomEl, shownProgress("drains"));
+  drawTowerOnMap(roomEl, shownProgress("monument"));
+  if (!guestStreet) drawHolidayGarland(roomEl, STREETS.map((s) => s.top - 4));   // holiday-project.js: the street is decorated
+  if (!isUnlocked("street") && !guestStreet) return;
   const el = document.createElement("button");
   el.className = "scene-extra park-area";
   el.style.left = worldX(0);
@@ -424,9 +426,9 @@ function drawStreetOnMap(roomEl) {
   el.style.width = worldX(640);
   el.style.height = worldY(58);
   el.title = "Go to the park";
-  const park = projectProgress("park");
-  el.innerHTML = `<span class="park-label">🌳 ${projectDone("park") ? "The park" : "Park " + park + "/" + projectRules("park").stages.length}</span>`;
-  el.addEventListener("click", visitPark);
+  const park = shownProgress("park");
+  el.innerHTML = `<span class="park-label">🌳 ${park >= projectRules("park").stages.length ? "The park" : "Park " + park + "/" + projectRules("park").stages.length}</span>`;
+  el.addEventListener("click", () => (guestStreet ? goToGuestPark() : visitPark()));   // street-visit.js
   roomEl.appendChild(el);
 }
 
@@ -439,6 +441,7 @@ function drawStreetInYard(roomEl) {
 
 // The park stage the map shows (scenes.js). Other neighborhoods have a whole park.
 function mapParkStage() {
+  if (guestStreet) return shownProgress("park");   // street-visit.js
   return currentNeighborhood === MY_NEIGHBORHOOD ? projectProgress("park") : projectRules("park").stages.length;
 }
 
@@ -450,9 +453,10 @@ function tripSeconds(hours) {
 // The panel in the park scene (neighborhood.js asks every second)
 function drawParkPanel(panel) {
   panel.hidden = false;
+  if (guestStreet) return drawGuestParkPanel(panel);   // street-visit.js
   const project = currentProject();
   const stage = projectStage();
-  const signature = ["park", state.street.project, state.street.stage, stagePercent(), beingBuilt(), !!state.street.vote, gardenReady()].join("|");
+  const signature = ["park", state.street.project, state.street.stage, stagePercent(), beingBuilt(), !!state.street.vote, gardenReady(), canInviteToPark()].join("|");
   if (panel.dataset.signature === signature) return;
   panel.dataset.signature = signature;
   const now = state.street.vote ? "🗳️ The street is voting for the next project!"
@@ -462,8 +466,10 @@ function drawParkPanel(panel) {
     <b>🌳 The street's projects</b>
     <div class="small">${now}</div>
     ${gardenReady() ? `<button class="link-button" data-garden-pick>🥕 Pick from the garden</button>` : ""}
-    <button class="link-button" data-park-open>See the project</button>`;
+    <button class="link-button" data-park-open>See the project</button>
+    ${canInviteToPark() ? `<button class="link-button" data-park-invite>💌 Invite a friend from another street</button>` : ""}`;
 }
+const canInviteToPark = () => realFriendsOn() && !!street.code && farFriends().length > 0;   // street-visit.js
 
 // ---------------------------------------------------------
 // The Street app: 🏗️ Project and 🏆 Plaque
@@ -611,6 +617,7 @@ function streetClick(event) {
     else visitPark();
   }
   if (open) openAppTab("city", "park");
+  if (event.target.closest("[data-park-invite]")) openAppTab("porch", "street");   // street-visit.js: "Visits between streets"
   if (vote) castVote(vote.dataset.streetVote);
   if (garden) pickGarden();
   if ((give || ask || vote || garden) && openAppId === "city") refreshPhone();

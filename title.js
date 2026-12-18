@@ -9,10 +9,15 @@
 // matches the game: your house colors, the season, the holiday.
 // Shown once per browser tab (a reload goes straight to the game).
 //
+// GUESTS (2026-12-18): "Play as a guest" first says what a guest can't do (nothing online),
+// and suggests an account. A guest can come back here any time, even in the middle of Ana's
+// tour (the door button at the top, goToFirstScreen), and then go on without her.
+//
 // SECURITY: the email is put in with textContent (never HTML).
 // =========================================================
 
 const TITLE_SEEN_KEY = "porchlight-entered";   // sessionStorage: this tab already went in
+const GUEST_KEY = "porchlight-guest";          // localStorage: this guest read what a guest can't do
 const TITLE_SKY = 110;                         // extra sky above the yard picture (world pixels), room for the name
 const TITLE_HEIGHT = WORLD.height + TITLE_SKY; // the scene is 640 x 510
 
@@ -135,9 +140,58 @@ function drawTitleCard(card) {
     </form>
     <p class="title-status"></p>
     <p class="title-privacy small">The game counts what players do (like trips and mini-games) to get better. Never your email or messages.</p>
-    <button type="button" class="title-link" data-title="guest">Play as a guest <span class="small">(saved on this device only)</span></button>`;
+    <button type="button" class="title-link" data-title="guest">Play as a guest <span class="small">(no online play)</span></button>`;
   card.querySelector(".title-status").textContent = online.status;
 }
+
+// Before playing as a guest: what you get, what you don't (2026-12-18)
+function drawGuestCard(card) {
+  // You left in the middle of Ana's tour? Then you can also go on without it
+  const canSkip = tutorialActive() && state.tutorial.named;   // tutorial.js
+  card.innerHTML = `
+    <h2 class="guest-title">Playing as a guest</h2>
+    <ul class="guest-list">
+      <li>🏠 Your home, trips, crafting and pets: all yours to play.</li>
+      <li class="no">🔒 <b>No online multiplayer</b>: no street with your friends, no visits, gifts or games together.</li>
+      <li class="no">📱 Your game is saved on this device only.</li>
+    </ul>
+    <button type="button" class="title-play" data-title="account">Create a free account</button>
+    <div class="title-buttons">
+      <button type="button" data-title="guestplay">Continue as a guest</button>
+      ${canSkip ? `<button type="button" data-title="guestskip">Continue, skip Ana's tour</button>` : ""}
+    </div>
+    <p class="small guest-later">Changed your mind later? Create an account any time: your game comes with you.</p>`;
+}
+
+// The door button (guests): back to the first screen, whatever you were doing. The game stays saved here.
+async function goToFirstScreen() {
+  const sure = await askPlayer((tutorialActive() ? "Leave Ana's tour and go back to the first screen? She'll wait for you right here. " : "Go back to the first screen? ")
+    + "Your game stays saved on this device. Guests can't play online: to live next to your friends, create an account there.",
+    { yes: "Go back", no: "Keep playing" });   // ui-polish.js
+  if (!sure) return;
+  track("guest:exit");   // metrics.js
+  saveState();
+  sessionStorage.removeItem(TITLE_SEEN_KEY);
+  location.reload();
+}
+
+// Who sees the door button: guests only (an account has "Sign out")
+function updateExitButton() {
+  document.getElementById("exit-button").hidden = !online.backend || !!online.user;
+}
+
+function setupExitButton() {
+  const button = document.getElementById("exit-button");
+  button.innerHTML = pixelIcon("exit");
+  button.dataset.label = LANG === "pt" ? "Voltar para a tela inicial" : "Back to the first screen";   // (phones show it: mobile.css)
+  button.addEventListener("click", goToFirstScreen);
+}
+Object.assign(PIXEL_ICONS, {
+  exit(p) {   // an open door and an arrow going out
+    p.rect(1, 1, 8, 14, "#7a4a24"); p.rect(2, 2, 6, 12, "#c98b4f"); p.px(6, 8, "#ffd35a");
+    p.rect(8, 7, 5, 2, "#3f9a4a"); p.rect(11, 5, 1, 6, "#3f9a4a"); p.rect(12, 6, 1, 4, "#3f9a4a"); p.rect(13, 7, 2, 2, "#3f9a4a");
+  },
+});
 
 // Into the game: the title fades away and stops its animations
 function enterGame() {
@@ -156,6 +210,7 @@ function enterGame() {
 // know if you're still signed in (no flash of the wrong buttons)
 function setupTitle(onlineReady) {
   const screen = document.getElementById("title-screen");
+  setupExitButton();
   // Already went in on this tab (a reload, or the online game just loaded)
   if (sessionStorage.getItem(TITLE_SEEN_KEY) || sessionStorage.getItem(LOADED_FROM_CLOUD_KEY)) {
     sessionStorage.setItem(TITLE_SEEN_KEY, "1");
@@ -194,7 +249,16 @@ function setupTitle(onlineReady) {
     const button = event.target.closest("[data-title]");
     if (!button || button.type === "submit") return;
     const action = button.dataset.title;
-    if (action === "play" || action === "guest") enterGame();
+    if (action === "play") enterGame();
+    // (you already know, and Ana's tour is over? Straight in)
+    if (action === "guest") localStorage.getItem(GUEST_KEY) && !tutorialActive() ? enterGame() : drawGuestCard(card);
+    if (action === "account") {                          // back to the form, ready to type
+      drawTitleCard(card);
+      card.querySelector("[name=email]").focus();
+      card.querySelector(".title-form").classList.add("creating");   // style.css: "Create account" is the big button
+    }
+    if (action === "guestplay") { localStorage.setItem(GUEST_KEY, "1"); track("guest:play"); enterGame(); }
+    if (action === "guestskip") { localStorage.setItem(GUEST_KEY, "1"); track("guest:skip"); endTutorial(false); enterGame(); }   // tutorial.js
     if (action === "signout") { await onlineSignOut(); online.status = ""; drawTitleCard(card); }
   });
 }

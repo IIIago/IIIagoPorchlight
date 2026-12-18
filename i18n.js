@@ -162,6 +162,7 @@ function isPlayerName(text) {
   const same = (name) => typeof name === "string" && (text === name || text === name.replace(NUMBER, "#"));
   if (same(state.name)) return state.name !== "Player";
   if (typeof myCustomStreetName === "function" && same(myCustomStreetName())) return true;   // your street's name (real-neighbors.js)   // the default name is translated ("Jogador")
+  if (typeof guestStreet !== "undefined" && guestStreet && (same(guestStreet.name) || guestStreet.houses.some((h) => same(h.name)))) return true;   // street-visit.js
   const friends = [...(typeof street !== "undefined" ? street.friends : []), ...(typeof realFriends !== "undefined" ? realFriends.friends : [])];
   return friends.some((friend) => same(friend.name));
 }

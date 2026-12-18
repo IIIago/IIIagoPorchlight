@@ -260,16 +260,15 @@ function setupMessages() {
 }
 
 // Ana (tutorial.js) welcomes you: a message and a friend request. Only once.
-// The tutorial does it in its "friend" step; this is for players who skipped it
-// (tutorial.js calls it then) or older saves.
+// tutorial.js calls it when her tour ends (finished or skipped); main.js for older saves.
 function sendWelcome() {
-  if (state.welcomed || !state.tutorial || tutorialActive()) return;   // a brand-new save: Ana does it in the tutorial
+  if (state.welcomed || !state.tutorial || tutorialActive()) return;   // a brand-new save: she does it when her tour ends
   state.welcomed = true;
   saveState();
   const neighbor = tutorialGuide();
   if (neighbor) setTimeout(() => {
     receiveMessage(neighbor.id, "Hi " + state.name + "! Welcome to " + neighborhoodName(MY_NEIGHBORHOOD)
-      + ". I sent you a friend request :)");
+      + ". I sent you a friend request :) Ask me anything about the game, anytime!");
     receiveFriendRequest(neighbor.id);                    // friends.js
   }, 4000);
 }
