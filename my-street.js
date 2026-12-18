@@ -27,7 +27,7 @@ function sureButton(action, text, sure) {
 }
 
 function drawMyStreet() {
-  if (!street.code) return drawPorchNoStreet();   // porch.js: how to get one
+  if (!street.code) return drawPorchNoStreet() + drawStreetVisits();   // porch.js: how to get one (street-visit.js: you can still visit friends)
   const host = street.info ? street.info.host : null;
   const crown = (id) => (id && id === host ? ` <span class="host-tag">👑 <span>Host</span></span>` : "");
   const cards = street.friends.map((f) => streetFriendCard(f, crown(userIdOf(f.id)),   // porch.js
@@ -46,6 +46,7 @@ function drawMyStreet() {
     ${cards ? `<h3>👥 <span>Who lives here</span></h3>` : ""}
     ${cards}
     ${removed}
+    ${drawStreetVisits()}
     <h3>🚚 Move to another street</h3>
     <p class="small">Open a friend's invite link, or type their code here. You live on one street at a time.</p>
     ${streetCodeBox("Move")}

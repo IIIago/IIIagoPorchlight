@@ -12,12 +12,14 @@
 //      were home for a good part of it, +hearts and friendship.
 //   6. Done: the furniture is yours, signed "🔧 Built with Bruno" (click it to see).
 // Nobody came after a day? Cancel any time before someone accepts: everything comes back.
-// Until multiplayer, the helpers are the made-up neighbors (their specialty and level).
+// Who comes: your real friends and street neighbors see the job first (friend-helpers.js, 2026-12-18);
+// if nobody takes it, a made-up neighbor does (their specialty and level).
 //
 // Saved: state.hire = null, or
 //   { recipe, room, cost: { wood: 40, gold: 30 }, tip, blueprint: true/false,
 //     invite: "n2" or null, postedAt, acceptAt, expiresAt,
-//     helper: null or "n2", startedAt, endsAt, togetherMs }
+//     helper: null or "n2" or a real friend "u-...", startedAt, endsAt, togetherMs,
+//     serverId, helperName }   <- only when real friends can see it (friend-helpers.js)
 //
 // SECURITY NOTE: the browser holds the materials and the timers, so a save can be edited.
 // We check the save on load, and refunds give back only what the recipe costs at most.
@@ -71,7 +73,8 @@ function postHire(recipeId, step, inviteId) {
   if (![0, 1, 2, 3].includes(step) || step >= RULES.hiring.tipSteps.length) return;
   const why = whyCantHire(recipeId, step);
   if (why) return showMessage(why);
-  const invite = inviteId && hireCandidates(recipeId).some((p) => p.id === inviteId) ? inviteId : null;
+  const friends = realHireCandidates(recipeId);   // friend-helpers.js
+  const invite = inviteId && [...friends, ...hireCandidates(recipeId)].some((p) => p.id === inviteId) ? inviteId : null;
 
   // Hold the materials and the tip (taken now, given back if nobody comes)
   const cost = craftCost(recipeId);
@@ -87,23 +90,33 @@ function postHire(recipeId, step, inviteId) {
   const h = RULES.hiring;
   const now = Date.now();
   const hourMs = RULES.secondsPerGameHour * 1000;
-  const waitHours = invite ? h.inviteWaitHours : h.waitHours[0] + Math.random() * (h.waitHours[1] - h.waitHours[0]);
+  // A friend could do it? They get some hours first. (Invited a made-up neighbor? Then they come, quickly.)
+  const waitHours = isRealId(invite) || (!invite && friends.length) ? h.friendsHours
+    : invite ? h.inviteWaitHours : h.waitHours[0] + Math.random() * (h.waitHours[1] - h.waitHours[0]);
   state.hire = {
     recipe: recipeId, room: currentRoomId, cost, tip, blueprint: usedBlueprint, invite,
     postedAt: now, acceptAt: now + waitHours * hourMs, expiresAt: now + h.expireHours * hourMs,
     helper: null, startedAt: null, endsAt: null, togetherMs: 0,
   };
   saveState();
+  if (!invite || isRealId(invite)) postHireOnline(state.hire);   // friend-helpers.js: friends see it now
   updateHud();
   appSection = null;
   const recipe = RULES.crafting.recipes[recipeId];
-  notify("📌 You posted a job: \"Looking for " + getTrait(recipe.trait).name + " " + recipe.level + " to build my " + recipe.name.toLowerCase() + "!\"" + (invite ? " You invited " + neighborName(invite) + "." : ""));
+  notify("📌 You posted a job: \"Looking for " + getTrait(recipe.trait).name + " " + recipe.level + " to build my " + recipe.name.toLowerCase() + "!\"" + (invite ? " You invited " + helperPerson(invite).name + "." : ""));
   devLog("Hire posted: " + recipeId + ", tip " + tip + (invite ? ", invited " + invite : ""));
 }
 
 // Cancel a job nobody took yet: everything comes back
-function cancelHire() {
-  if (!state.hire || state.hire.helper) return;
+async function cancelHire() {
+  const hire = state.hire;
+  if (!hire || hire.helper) return;
+  if (hire.serverId) {   // off the friends' board first (friend-helpers.js)
+    try {
+      if (!(await takeHireOffBoard(hire))) return hire.helper ? showMessage("Too late: " + hire.helperName + " is already building it!") : undefined;
+    } catch (error) { return showMessage("Couldn't reach the street board. Try again in a moment."); }
+    if (state.hire !== hire) return;
+  }
   refundHire("📌 Job cancelled. Your materials and tip are back.");
 }
 
@@ -140,6 +153,7 @@ function hireTick() {
 
   // Waiting for someone
   if (!hire.helper) {
+    if (hire.serverId && now >= Math.min(hire.expiresAt, pickHelper(hire) ? hire.acceptAt : Infinity)) return askAboutHire(() => takeHireOffBoard(hire));
     if (now >= hire.expiresAt) return refundHire("📌 Nobody could take your job in time. Your materials and tip are back.");
     if (now < hire.acceptAt) return;
     const helper = pickHelper(hire);
@@ -158,36 +172,39 @@ function hireTick() {
   // Working: together at home makes it faster
   if (hireTogether()) {
     hire.togetherMs += dt;
-    hire.endsAt -= dt * RULES.hiring.togetherFaster;
+    if (!isRealId(hire.helper)) hire.endsAt -= dt * RULES.hiring.togetherFaster;   // (a friend's timer is the server's)
   }
-  if (now >= hire.endsAt) finishHire();
+  if (now >= hire.endsAt && isRealId(hire.helper) && hire.serverId) askAboutHire(settleHire);   // the server hands it over, once
+  else if (now >= hire.endsAt) finishHire();
   else updateHireBuild();
 }
 
 // Are you at home with the helper right now? (in your house, not away on a trip or a job)
 function hireTogether() {
   const away = state.activity && (state.activity.type === "gather" || state.activity.type === "help");
-  return !!state.hire && !!state.hire.helper && currentScene === "room" && !away;
+  if (!state.hire || !state.hire.helper || currentScene !== "room" || away) return false;
+  return !isRealId(state.hire.helper) || helperIsHere();   // friend-helpers.js: a real friend is really there
 }
 
 // The job is done: the furniture, signed, in your room
 function finishHire() {
   const hire = state.hire;
   const recipe = RULES.crafting.recipes[hire.recipe];
-  const helper = PLAYERS.find((p) => p.id === hire.helper);
+  const real = isRealId(hire.helper);
+  const helper = helperPerson(hire.helper, hire.helperName);   // friend-helpers.js
   const notes = [];
-  const placed = placeHiredFurniture(hire.recipe, hire.room, helper.id);
+  const placed = placeHiredFurniture(hire.recipe, hire.room, helper);
   const together = hire.togetherMs >= RULES.hiring.togetherShare * (hire.endsAt - hire.startedAt);
   let hearts = 0;
-  addNeighborPoints(helper.id, RULES.hiring.helperFriendship);   // neighbors.js
+  if (!real) addNeighborPoints(helper.id, RULES.hiring.helperFriendship);   // neighbors.js
   if (together) {
     hearts = RULES.hiring.togetherHearts;
     addFriendship(hearts);                                       // ranking.js
-    addNeighborPoints(helper.id, RULES.hiring.togetherHearts);
-    notes.push({ text: "🏡 You were home together: it went faster, +" + hearts + " hearts." });
+    if (!real) addNeighborPoints(helper.id, RULES.hiring.togetherHearts);
+    notes.push({ text: real ? "🏡 You were home together: +" + hearts + " hearts." : "🏡 You were home together: it went faster, +" + hearts + " hearts." });
   }
   if (placed) {
-    notes.unshift({ picture: furnitureThumb(hire.recipe), text: helper.name + ": \"" + sayLine(helper, "thanks") + "\" It's in your " + RULES.house.rooms[placed].name.toLowerCase() + ", signed 🔧 Built with " + helper.name + "." });
+    notes.unshift({ picture: furnitureThumb(hire.recipe), text: (real ? "" : helper.name + ": \"" + sayLine(helper, "thanks") + "\" ") + "It's in your " + RULES.house.rooms[placed].name.toLowerCase() + ", signed 🔧 Built with " + helper.name + "." });
   } else {   // every room is full: the materials come back (the tip was earned)
     for (const thing in hire.cost) {
       if (thing === "gold") addGold(hire.cost[thing]);
@@ -207,7 +224,7 @@ function finishHire() {
 
 // Puts the furniture in the room you posted from (or another room with space).
 // Returns the room's id, or null if every room is full.
-function placeHiredFurniture(recipeId, roomId, helperId) {
+function placeHiredFurniture(recipeId, roomId, helper) {
   const rooms = [roomId, ...builtRooms()].filter((id) => roomData(id));
   const room = rooms.find((id) => roomData(id).objects.length < RULES.room.maxFurniture);
   if (!room) return null;
@@ -215,7 +232,8 @@ function placeHiredFurniture(recipeId, roomId, helperId) {
   currentRoomId = room;                     // house.js: createFurnitureItem looks at this room
   const item = createFurnitureItem(recipeId);
   currentRoomId = was;
-  item.builtBy = helperId;                  // the signature
+  item.builtBy = helper.id;                 // the signature
+  if (helper.real) item.builtByName = helper.name;   // (a friend may leave our lists one day)
   roomData(room).objects.push(item);
   saveState();
   if (currentScene === "room") drawRoom();
@@ -224,7 +242,7 @@ function placeHiredFurniture(recipeId, roomId, helperId) {
 
 // "Built with Bruno" (room.js shows it when you click the furniture)
 function builtByText(item) {
-  const helper = item.builtBy && PLAYERS.find((p) => p.id === item.builtBy);
+  const helper = item.builtBy && helperPerson(item.builtBy, item.builtByName);
   return helper ? "🔧 " + item.name + ": built with " + helper.name : "";
 }
 
@@ -247,6 +265,10 @@ function drawHireInRoom(roomEl) {
     el.style.backgroundImage = "url(" + furniturePicture(item) + ")";
     roomEl.appendChild(el);
   }
+  if (isRealId(hire.helper)) {
+    drawRealHelper(roomEl, helperPerson(hire.helper, hire.helperName), spot.x, spot.y - 4);   // friend-helpers.js
+    return updateHireBuild();
+  }
   const helperEl = drawNeighborStanding(roomEl, hire.helper, spot.x, spot.y - 4);   // neighbors.js: click to talk
   if (helperEl) {
     helperEl.classList.add("hire-helper");
@@ -260,6 +282,8 @@ function updateHireBuild() {
   const el = document.querySelector(".hire-build");
   const hire = state.hire;
   if (el && hire && hire.helper) el.style.opacity = 0.2 + 0.8 * hireProgress();
+  const picture = document.querySelector(".real-helper");
+  if (picture) picture.hidden = helperIsHere();   // online and in the room: you see their real character
 }
 
 // 0 to 1
@@ -291,7 +315,9 @@ function drawHireForm(recipeId) {
   const tips = RULES.hiring.tipSteps.map((factor, i) =>
     `<button class="look-chip ${i === hireTipStep ? "chosen" : ""}" data-hire-tip="${i}">${pixelIcon("gold")} ${hireTip(recipeId, i)}${i === 0 ? " (min)" : ""}</button>`).join("");
   const candidates = hireCandidates(recipeId).slice(0, 4);
-  const who = [`<button class="look-chip ${!hireInvite ? "chosen" : ""}" data-hire-invite="">📌 Anyone on the street</button>`,
+  const friends = realHireCandidates(recipeId).slice(0, 4);   // friend-helpers.js: your friends first
+  const who = [`<button class="look-chip ${!hireInvite ? "chosen" : ""}" data-hire-invite="">${hasRealHelpers() ? "📌 Any friend or neighbor" : "📌 Anyone on the street"}</button>`,
+    ...friends.map((p) => `<button class="look-chip real-friend ${hireInvite === p.id ? "chosen" : ""}" data-hire-invite="${p.id}">💛 ${escapeHtml(p.name)} · ${trait.icon} ${p.skillLevel}</button>`),
     ...candidates.map((p) => `<button class="look-chip ${hireInvite === p.id ? "chosen" : ""}" data-hire-invite="${p.id}">${escapeHtml(p.name)} · ${trait.icon} ${p.skillLevel}</button>`)].join("");
   const why = whyCantHire(recipeId);
   return `
@@ -304,7 +330,8 @@ function drawHireForm(recipeId) {
     <div class="look-chips">${tips}</div>
     <p class="small"><b>Who</b> (an invite comes faster):</p>
     <div class="look-chips">${who}</div>
-    ${candidates.length ? "" : `<p class="small">Nobody in the city has this level yet. Your post waits up to a day.</p>`}
+    ${hasRealHelpers() ? `<p class="small">💛 Your real friends see the job too. They can come to your house and build it with you there!</p>` : ""}
+    ${candidates.length || friends.length ? "" : `<p class="small">Nobody in the city has this level yet. Your post waits up to a day.</p>`}
     <button class="craft-button" data-hire-post="${recipeId}" ${why ? "disabled" : ""}>${why || "📌 Post the job"}</button>`;
 }
 
@@ -318,16 +345,17 @@ function drawHireStatus() {
     return `
       <div class="quest-card hire-card">
         <b>📌 Your job: ${recipe.icon} ${recipe.name}</b>
-        <div class="small">Waiting for a ${getTrait(recipe.trait).name} ${recipe.level}${hire.invite ? " (you invited " + escapeHtml(neighborName(hire.invite)) + ")" : ""}... Tip: ${pixelIcon("gold")} ${hire.tip}</div>
+        <div class="small">Waiting for a ${getTrait(recipe.trait).name} ${recipe.level}${hire.invite ? " (you invited " + escapeHtml(helperPerson(hire.invite).name) + ")" : ""}... Tip: ${pixelIcon("gold")} ${hire.tip}</div>
+        ${hire.serverId ? `<div class="small">💛 Your friends can see it now.</div>` : ""}
         <div class="small">The post stays up for ${formatTime(left)}.</div>
         <button class="link-button" data-hire-cancel>Cancel (get everything back)</button>
       </div>`;
   }
   return `
     <div class="quest-card hire-card">
-      <b>🔨 ${escapeHtml(neighborName(hire.helper))} is building your ${recipe.name.toLowerCase()}</b>
+      <b>🔨 ${escapeHtml(helperPerson(hire.helper, hire.helperName).name)} is building your ${recipe.name.toLowerCase()}</b>
       <div class="progress"><div style="width: ${hireProgress() * 100}%"></div></div>
-      <div class="small">${hireTogether() ? "🏡 You're home together: 20% faster!" : "Go home to work together: 20% faster."}</div>
+      <div class="small">${isRealId(hire.helper) ? (hireTogether() ? "🏡 You're home together!" : "Go home to be there together: +" + RULES.hiring.togetherHearts + " hearts.") : hireTogether() ? "🏡 You're home together: 20% faster!" : "Go home to work together: 20% faster."}</div>
     </div>`;
 }
 
@@ -363,13 +391,15 @@ function setupHiring() {
     const costOk = recipe && h.cost && typeof h.cost === "object"
       && Object.entries(h.cost).every(([thing, n]) => Object.hasOwn(recipe.cost, thing) && Number.isInteger(n) && n >= 0 && n <= recipe.cost[thing] * 3);
     const timesOk = [h.postedAt, h.acceptAt, h.expiresAt].every(Number.isFinite)
-      && (h.helper === null || (PLAYERS.some((p) => p.id === h.helper) && Number.isFinite(h.startedAt) && Number.isFinite(h.endsAt)));
+      && (h.helper === null || ((PLAYERS.some((p) => p.id === h.helper) || isRealId(h.helper)) && Number.isFinite(h.startedAt) && Number.isFinite(h.endsAt)));
     const ok = recipe && costOk && timesOk && Number.isInteger(h.tip) && h.tip >= 0 && h.tip <= maxTip
-      && roomData(h.room) && (h.invite === null || PLAYERS.some((p) => p.id === h.invite));
+      && roomData(h.room) && (h.invite === null || isRealId(h.invite) || PLAYERS.some((p) => p.id === h.invite));
     if (!ok) state.hire = null;
     else {
       h.togetherMs = Number.isFinite(h.togetherMs) && h.togetherMs >= 0 ? h.togetherMs : 0;
       h.blueprint = h.blueprint === true;
+      h.serverId = Number.isInteger(h.serverId) && h.serverId > 0 ? h.serverId : null;   // friend-helpers.js
+      h.helperName = h.helper ? helperPerson(h.helper, h.helperName).name : null;
     }
   } else state.hire = null;
   document.getElementById("phone-screen").addEventListener("click", hireClick);

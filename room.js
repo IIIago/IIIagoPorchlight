@@ -133,8 +133,15 @@ function selectFurniture(item) {
 
   document.getElementById(item.id).classList.add("selected");
 
-  // A house tour: look, don't touch (it's someone else's furniture)
-  if (currentScene === "tour") return showMessage("🏠 " + item.name);
+  // Someone else's home (2026-12-18): friends and neighbors can try everything, to see what it does.
+  // Only the ANIMATION: their computer and mail stay closed, and nothing of theirs changes
+  // (our copy of their house is never sent anywhere).
+  if (onVisit()) {   // interactions.js
+    if (!canUseThingsHere()) return showMessage("🏠 " + item.name + ". Only friends and neighbors can use the things here.");
+    if (!getSpot(item)) return showMessage("🏠 " + item.name);
+    track("visit:use");   // metrics.js
+    return goUse(item, true);   // character.js
+  }
 
   // The computer: work and study happen there (computer.js).
   // While you work or study, it opens on that tab, with the timer.

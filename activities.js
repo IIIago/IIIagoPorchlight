@@ -71,11 +71,11 @@ function startActivity(activity) {
   let seconds = activity.type === "gather" ? tripSeconds(activity.hours) : activitySeconds(activity.hours);
   if (activity.type === "craft") seconds *= 1 - foodEffect(activity, "craftSpeed");   // food.js: a Garden salad
   activity.endsAt = now + seconds * 1000;
-  // The tutorial's first craft and lesson are quick, its first trip takes exactly 1 minute (tutorial.js)
+  // The tutorial's first craft and lesson are quick, its first trip has its own short time (tutorial.js)
   const cap = tutorialTimeCap(activity);
   if (cap) activity.endsAt = Math.min(activity.endsAt, now + cap * 1000);
   if (tutorialFirstTrip() && activity.type === "gather") {
-    activity.endsAt = now + RULES.tutorial.firstTrip.seconds * 1000;   // one minute...
+    activity.endsAt = now + RULES.tutorial.firstTrip.seconds * 1000;   // 30 seconds...
     activity.firstTrip = true;                                          // ...with a big trip's haul (minigame.js)
   }
 
@@ -133,6 +133,7 @@ async function stopActivity() {
     }
     if (activity.usedBlueprint) state.blueprintCopies[activity.recipe] = blueprintCopies(activity.recipe) + 1;   // blueprints.js
   }
+  if (activity.type === "help") giveJobBack(activity);   // friend-helpers.js: a friend's job is open again
   state.activity = null;
   if (currentScene === "job" || currentScene === "park") enterScene("yard");   // walk home
   notify("⏹ " + STOP_DONE[activity.type]);   // notifications.js (also saves)
@@ -253,6 +254,7 @@ function finishActivity() {
 
   state.activity = null;
   if (currentScene === "job") enterScene("yard");   // help-jobs.js: the job is done, walk home
+  if (currentScene === "tour" && activity.type === "help") drawRoom();   // (at a friend's: you're still visiting)
   notify(message);                     // notifications.js: the line + the app (also saves)
   devLog("Activity finished: " + message);
   report.gains = gainsSince(before);

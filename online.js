@@ -161,6 +161,21 @@ function makeSupabaseBackend(config) {
     // on = { presence(list), message(event, payload), ready(), refused() }
     async joinLive(code, userId, on) { return openLive("street:" + code, userId, on); },
     async joinHomeLive(owner, userId, on) { return openLive("home:" + owner, userId, on); },
+    async joinParkLive(visitId, userId, on) { return openLive("park:" + visitId, userId, on); },   // 19: the park, with guests
+    // Friends as specialists (19-helpers-street-visits.sql, friend-helpers.js)
+    async postHelperJob(recipe, room, tip, invited) { return check(await client.rpc("post_helper_job", { job_recipe: recipe, job_room: room, job_tip: tip, job_invited: invited })); },
+    async helperBoard() { return check(await client.rpc("helper_board")); },
+    async takeHelperJob(id, seconds) { return check(await client.rpc("take_helper_job", { job_id: id, work_seconds: seconds })); },
+    async finishHelperJob(id) { check(await client.rpc("finish_helper_job", { job_id: id })); },
+    async leaveHelperJob(id) { check(await client.rpc("leave_helper_job", { job_id: id })); },
+    async myHelperJob(id) { return check(await client.rpc("my_helper_job", { job_id: id })); },
+    async cancelHelperJob(id) { return check(await client.rpc("cancel_helper_job", { job_id: id })); },
+    async settleHelperJob(id) { return check(await client.rpc("settle_helper_job", { job_id: id })); },
+    // Visiting a friend's street (19, street-visit.js)
+    async visitStreet(userId) { return check(await client.rpc("visit_street", { friend: userId })); },
+    async inviteToStreet(userId) { check(await client.rpc("invite_to_street", { friend: userId })); },
+    async myStreetInvites() { return check(await client.rpc("my_street_invites")); },
+    async peopleCards(ids) { return check(await client.rpc("people_cards", { people: ids })); },
     // The owner's panel (supabase/06-admin.sql): the SERVER checks who is an admin
     async isAdmin() { return check(await client.rpc("is_admin")) === true; },
     async adminPlayers() { return check(await client.rpc("admin_players")); },
@@ -198,7 +213,7 @@ function makeSupabaseBackend(config) {
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, push: { subs: {}, queue: {} }, park: {}, streetNames: {}, session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, push: { subs: {}, queue: {} }, park: {}, streetNames: {}, helperJobs: [], visitIds: {}, invites: [], session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   // The street's host: who made it while they live there, else who lives there the longest
   const fakeHost = () => {
@@ -210,6 +225,10 @@ function makeFakeBackend() {
   const now = () => new Date(Date.now() + fake.clockOffset).toISOString();
   const isFriend = (other) => fake.friendships.some((f) => f.accepted && ((f.from === me() && f.to === other) || (f.from === other && f.to === me())));
   const friendCount = (who) => fake.friendships.filter((f) => f.accepted && (f.from === who || f.to === who)).length;
+  // A street's id for guests (never its code): the same for everybody
+  const fakeVisitId = (code) => (fake.visitIds[code] ||= "99999999-0000-4000-8000-" + String(Object.keys(fake.visitIds).length + 1).padStart(12, "0"));
+  const isStreetGuest = (code) => !fake.removed.some((r) => r.street === code && r.id === me())
+    && Object.entries(fake.profiles).some(([id, p]) => p.street === code && isFriend(id));
   const sameStreet = (other) => { const a = fake.profiles[me()], b = fake.profiles[other]; return isFriend(other) || !!(a && b && a.street && a.street === b.street); };
   return {
     fake,
@@ -325,7 +344,7 @@ function makeFakeBackend() {
     // Leaving and removing: the same rules as supabase/10-street-moves.sql
     async streetInfo() {
       const host = fakeHost(), code = fake.profiles[me()]?.street;
-      return { host, name: fake.streetNames[code] || null, removed: host === me() ? fake.removed.filter((r) => r.street === code).map((r) => ({ id: r.id, name: fake.profiles[r.id]?.snapshot?.name || null })) : [] };
+      return { host, name: fake.streetNames[code] || null, visit_id: code ? fakeVisitId(code) : null, removed: host === me() ? fake.removed.filter((r) => r.street === code).map((r) => ({ id: r.id, name: fake.profiles[r.id]?.snapshot?.name || null })) : [] };
     },
     async leaveStreet() { Object.assign(fake.profiles[me()], { street: null, joined_at: null }); },
     // Street names and street scores: the same rules as supabase/18-street-names-scores.sql
@@ -450,6 +469,74 @@ function makeFakeBackend() {
         send: async (event, payload) => { mine.sent.push({ event, payload }); },
         leave: async () => { mine.left = true; },
       };
+    },
+    async joinParkLive(visitId, userId, on) {
+      const code = Object.keys(fake.visitIds).find((c) => fake.visitIds[c] === visitId);
+      if (!code || (fake.profiles[me()]?.street !== code && !isStreetGuest(code))) throw new Error("not a guest");
+      const mine = fake.parkLive = { visitId, userId, on, tracked: null, sent: [], left: false };
+      return {
+        track: async (info) => { mine.tracked = info; },
+        send: async (event, payload) => { mine.sent.push({ event, payload }); },
+        leave: async () => { mine.left = true; },
+      };
+    },
+    // Friends as specialists: the same rules as supabase/19-helpers-street-visits.sql
+    async postHelperJob(recipe, room, tip, invited) {
+      fake.helperJobs.forEach((j) => { if (j.from_user === me() && !j.taken) j.closed = true; });   // a new one replaces it
+      if (fake.helperJobs.some((j) => j.from_user === me() && !j.closed)) throw new Error("You already have a job posted");
+      const job = { id: fake.helperJobs.length + 1, from_user: me(), recipe, room, tip, invited: invited && sameStreet(invited) ? invited : null, posted_at: now(), helper: null, taken: 0, ends: 0, closed: false };
+      fake.helperJobs.push(job);
+      return job.id;
+    },
+    async helperBoard() {
+      return fake.helperJobs.filter((j) => j.from_user !== me() && !j.taken && !j.closed && sameStreet(j.from_user))
+        .map((j) => ({ id: j.id, from_user: j.from_user, recipe: j.recipe, room: j.room, tip: j.tip, invited_me: j.invited === me(), posted_at: j.posted_at }));
+    },
+    async takeHelperJob(jobId, seconds) {
+      if (!(seconds >= 1 && seconds <= 604800)) throw new Error("Bad time");
+      if (fake.helperJobs.some((j) => j.helper === me() && !j.closed && j.ends > Date.now())) throw new Error("You are already helping someone");
+      const j = fake.helperJobs.find((x) => x.id === jobId && !x.taken && !x.closed && x.from_user !== me() && sameStreet(x.from_user));
+      if (!j) throw new Error("Someone already took it (or it was cancelled)");
+      Object.assign(j, { helper: me(), taken: Date.now(), ends: Date.now() + seconds * 1000 });
+      return [{ from_user: j.from_user, recipe: j.recipe, room: j.room, tip: j.tip, ends_at: new Date(j.ends).toISOString() }];
+    },
+    async finishHelperJob(jobId) { const j = fake.helperJobs.find((x) => x.id === jobId && x.helper === me() && !x.closed); if (j) j.ends = Math.min(j.ends, Date.now()); },
+    async leaveHelperJob(jobId) { const j = fake.helperJobs.find((x) => x.id === jobId && x.helper === me() && !x.closed && x.ends > Date.now()); if (j) Object.assign(j, { helper: null, taken: 0, ends: 0 }); },
+    async myHelperJob(jobId) {
+      const j = fake.helperJobs.find((x) => x.id === jobId && x.from_user === me());
+      return j ? { status: j.closed ? "closed" : !j.taken ? "open" : j.ends <= Date.now() ? "done" : "taken", helper: j.helper, name: fake.profiles[j.helper]?.snapshot?.name || null,
+        taken_at: j.taken ? new Date(j.taken).toISOString() : null, ends_at: j.taken ? new Date(j.ends).toISOString() : null } : null;
+    },
+    async cancelHelperJob(jobId) { const j = fake.helperJobs.find((x) => x.id === jobId && x.from_user === me() && !x.taken && !x.closed); if (j) j.closed = true; return !!j; },
+    async settleHelperJob(jobId) { const j = fake.helperJobs.find((x) => x.id === jobId && x.from_user === me() && x.taken && x.ends <= Date.now() && !x.closed); if (j) j.closed = true; return !!j; },
+    async visitStreet(friend) {
+      if (!isFriend(friend)) throw new Error("Only friends can visit your street");
+      const code = fake.profiles[friend]?.street;
+      if (!code) throw new Error("Your friend doesn't live on a street yet");
+      if (code === fake.profiles[me()]?.street) throw new Error("You live on the same street");
+      if (!isStreetGuest(code)) throw new Error("You can't visit this street");
+      return { visit_id: fakeVisitId(code), name: fake.streetNames[code] || null, merry: !!fake.park[code]?.merry?.done,
+        houses: Object.entries(fake.profiles).filter(([, p]) => p.street === code).map(([id, p]) => {
+          const { rooms, bio, ...outside } = JSON.parse(JSON.stringify(p.snapshot || {}));   // from outside only
+          return { user_id: id, snapshot: outside, updated_at: p.updated_at };
+        }) };
+    },
+    async inviteToStreet(friend) {
+      if (!fake.profiles[me()]?.street) throw new Error("Join a street first");
+      if (!isFriend(friend)) throw new Error("Only friends can visit your street");
+      if (fake.invites.some((i) => i.from === me() && i.to === friend && Date.now() - i.at < 600000)) throw new Error("You invited them a moment ago. Give them a little time!");
+      fake.invites.push({ from: me(), to: friend, at: Date.now(), seen: false });
+    },
+    async myStreetInvites() {
+      const mine = fake.invites.filter((i) => i.to === me() && !i.seen && isFriend(i.from));
+      mine.forEach((i) => { i.seen = true; });
+      return mine.map((i) => ({ from_user: i.from, street_name: fake.streetNames[fake.profiles[i.from]?.street] || null }));
+    },
+    async peopleCards(ids) {
+      return ids.slice(0, 20).filter((id) => fake.profiles[id]).map((id) => {
+        const s = fake.profiles[id].snapshot || {};
+        return { user_id: id, snapshot: { name: s.name, playerId: s.playerId, look: s.look }, updated_at: fake.profiles[id].updated_at };
+      });
     },
     // The owner's panel: the same rules as supabase/06-admin.sql (tests put ids in fake.admins)
     async isAdmin() { return fake.admins.includes(me()); },
@@ -969,6 +1056,7 @@ function updateAccountButton() {
   button.innerHTML = pixelIcon("profile") + `<span class="account-label">${online.user ? "Online" : "Sign in"}</span>${online.isAdmin ? redBadge(newFeedback()) : ""}`;
   button.classList.toggle("signed-in", !!online.user);
   button.title = online.user ? "Signed in: your game is saved online" : "Play online: sign in";
+  updateExitButton();   // title.js: guests get a way back to the first screen
 }
 
 // Builds the panel from fixed HTML, then puts every player text in with textContent
@@ -1035,6 +1123,7 @@ function drawAccountPanel() {
     panel.innerHTML = `
       <div class="popup-top"><b class="popup-title">${pixelIcon("cloud")} Play online</b></div>
       <p class="small">With an account your game is saved online (play on any device), and you can live next to your friends.</p>
+      <p class="small account-guest">🔒 You're playing as a <b>guest</b>: no online multiplayer yet. Create an account and this game comes with you.</p>
       <form class="account-form">
         <input name="email" type="email" placeholder="Email" autocomplete="email" required maxlength="200">
         <input name="password" type="password" placeholder="Password (8+ letters)" autocomplete="current-password" required minlength="8" maxlength="72">
@@ -1043,7 +1132,8 @@ function drawAccountPanel() {
           <button type="submit" data-account="create">Create account</button>
         </div>
       </form>
-      <p class="account-status small"></p>`;
+      <p class="account-status small"></p>
+      <button type="button" class="link-button" data-account="exit">Back to the first screen</button>`;
   }
   panel.querySelector(".account-status").textContent = online.status;
 }
@@ -1108,6 +1198,7 @@ async function setupOnline() {
     const action = button.dataset.account;
     if (action === "save") uploadSave(true).then(drawAccountPanel);
     if (action === "signout") onlineSignOut();
+    if (action === "exit") goToFirstScreen();           // title.js
     if (["password", "nopassword", "delete", "nodelete"].includes(action)) {
       online.changingPassword = action === "password";
       online.deletingAccount = action === "delete";

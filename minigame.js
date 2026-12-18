@@ -93,7 +93,7 @@ function minigamePoints(activity) {
 }
 
 // A trip's materials, with your health AND the mini-game bonus
-// The hours a trip brings materials for: the tutorial's 1-minute first trip brings a big trip's haul
+// The hours a trip brings materials for: the tutorial's short first trip brings a big trip's haul
 function haulHours(activity) {
   return activity.firstTrip === true ? RULES.tutorial.firstTrip.haulHours : activity.hours;
 }

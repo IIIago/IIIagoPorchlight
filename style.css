@@ -2825,6 +2825,15 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 .title-status { margin: 6px 0 0; color: #9a3b1c; font-size: 12px; }
 .title-status:empty { display: none; }
 .title-link { margin-top: 10px; font-size: 13px; }
+/* Before playing as a guest: what a guest can't do (title.js) */
+.guest-title { margin: 0 0 6px; font-size: 18px; }
+.guest-list { margin: 0 0 8px; padding: 0; list-style: none; text-align: left; font-size: 14px; line-height: 1.35; }
+.guest-list li { padding: 4px 6px; }
+.guest-list .no { margin-top: 4px; background: #fff1c9; border: 2px solid #e8c88a; }
+.guest-later { margin: 8px 0 0; }
+.title-form.creating [data-title="create"] { order: -1; border-image-source: var(--px-button); font-weight: 700; }
+.title-form.creating [data-title="signin"] { border-image-source: var(--px-buttonSoft); font-weight: 400; }
+.account-guest { padding: 5px 7px; background: #fff1c9; border: 2px solid #e8c88a; }
 
 /* Calm motion: no fireflies flying around, no breathing lights */
 @media (prefers-reduced-motion: reduce) {
@@ -2984,6 +2993,10 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 .emote-bubble img, .emote-bar img { width: 22px; height: 22px; vertical-align: middle; }   /* the emoji drawn as pixel icons (ui-polish.js) */
 .emote-bar button { font-size: 18px; padding: 2px 6px; background: #f1d9a4; border: 2px solid #c98b4f; cursor: pointer; }
 .emote-bar button:hover { background: #ffd35a; translate: 0 -2px; }
+/* Closed (the default): just the smiling face */
+.emote-bar:not(.open) { padding: 2px; }
+.emote-bar:not(.open) button:not(.emote-toggle) { display: none; }
+.emote-bar.open .emote-toggle { background: #ffd35a; }
 
 /* The title screen: you came from a friend's invite link */
 .title-invite { margin: 0 0 8px; padding: 6px 8px; font-size: 13px; text-align: center; background: #fff1c9; border: 2px dashed #e8a427; }
@@ -3451,3 +3464,13 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 .street-rename summary { cursor: pointer; font-weight: 700; color: #6b3f1f; }
 .street-rename .porch-join input { text-transform: none; }
 .city-medal { display: inline-block; margin-left: 2px; padding: 0 3px; background: #ffd93d; color: #4a2c17; border-radius: 2px; text-shadow: none; animation: new-bob 2s ease-in-out infinite; }
+
+/* ---- Friends as specialists (friend-helpers.js) and visits between streets (street-visit.js) ---- */
+.friend-job-box { padding: 6px; border: 2px dashed #c98b4f; border-radius: 6px; }
+.friend-job-box .craft-button { width: 100%; margin-top: 4px; }
+.look-chip.real-friend { border-color: #e0a83a; }
+/* The picture of a friend who builds for you while they're somewhere else in the game */
+.real-helper { background-size: 100% 100%; image-rendering: pixelated; }
+.real-helper[hidden] { display: none; }
+/* ("display: flex" above would win over the hidden attribute) The door to the first screen: guests only */
+#exit-button[hidden] { display: none !important; }

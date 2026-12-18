@@ -211,6 +211,16 @@ const FURNITURE_SPOTS = {
   grandFountain:  { dx: 116, dy: 66, action: "watchBirds" },
 };
 
+// ---------------------------------------------------------
+// IN SOMEONE ELSE'S HOME (2026-12-18): a friend, or a neighbor of your street, lets you use
+// their things (sit on the sofa, play the drums...). Strangers don't.
+// ---------------------------------------------------------
+const onVisit = () => currentScene === "visit" || currentScene === "tour";
+function canUseThingsHere() {
+  if (!onVisit()) return true;
+  return !!findFriend(visitingId) || isStreetNeighbor(visitingId);   // real-neighbors.js, neighbors.js
+}
+
 // Where the character stands to use this furniture, or null.
 function getSpot(item) {
   const spot = FURNITURE_SPOTS[item.type];
@@ -260,7 +270,7 @@ function setScreenOn(item, on) {
 // ---------------------------------------------------------
 function toggleLamp(item) {
   item.on = !item.on;
-  saveState();
+  if (!onVisit()) saveState();   // (a friend's lamp: only here, until you leave)
   const el = document.getElementById(item.id);
   if (el) el.classList.toggle("on", item.on);                          // the glow (style.css)
   showFurnitureVariant(item, item.on ? "on" : "normal");               // the picture
@@ -288,6 +298,6 @@ function kickBall(item) {
   }, 120);
 
   item.x = newX;
-  saveState();
+  if (!onVisit()) saveState();
   devLog("Kicked the ball to x=" + newX);
 }

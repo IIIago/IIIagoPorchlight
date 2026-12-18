@@ -11,6 +11,7 @@
 //   - EMOTES: 👋 ❤️ ... (from a fixed list: no free text, nothing to moderate)
 //   - COOK: the messages of the Cook Together game (cook-together.js checks them)
 //   - ROW: "our Four in a Row game changed, ask the server" (four-in-a-row.js)
+//   - NEWS: "something new for you, ask the server" (friend-helpers.js, street-visit.js)
 //   - PARK: the merry-go-round was pushed / built (park-together.js). In the park, your pet
 //     comes along in your moves, so friends see it play.
 //
@@ -24,7 +25,7 @@
 //
 // Places look like:  "yard:<user id>"           someone's yard
 //                    "room:<user id>:<room id>"  a room in someone's house
-//                    "park:<street code>"        your street's park (park-together.js)
+//                    "park:<visit id>"           a street's park (park-together.js; guests come too: street-visit.js)
 //                    "away"                      the map, the city...
 //
 // SECURITY: a live message comes from another player's browser, so it
@@ -34,10 +35,10 @@
 // nothing here ever gives gold or items. (Cook Together's food has a small limit per day.)
 // =========================================================
 
-const LIVE_EVENTS = ["move", "emote", "look", "cook", "row", "park"];        // the broadcast messages we listen to (online.js)
+const LIVE_EVENTS = ["move", "emote", "look", "cook", "row", "park", "news"];        // the broadcast messages we listen to (online.js)
 const LIVE_TICK_MS = 100;                     // how often we check (and draw friends)
 const GHOST_SPEED = 90;                       // friends' characters walk this fast to catch up (pixels/second)
-const PLACE_PATTERN = /^(yard:[0-9a-f-]{36}|room:[0-9a-f-]{36}:[a-zA-Z]{1,20}|park:[A-Z0-9]{4,12}|away)$/;
+const PLACE_PATTERN = /^(yard:[0-9a-f-]{36}|room:[0-9a-f-]{36}:[a-zA-Z]{1,20}|park:[A-Za-z0-9-]{4,36}|away)$/;
 const STILL_HERE_MS = 5000;                   // standing still with a friend: say where we are again this often
 const SLEPT_MS = 20000;                       // hidden longer than this (a locked phone): connect again
 const HOME_RETRY_MS = 300000;                 // a house's channel refused us: try again this much later
@@ -73,8 +74,13 @@ function myPlace() {
   if (currentScene === "room") return "room:" + me + ":" + currentRoomId;                 // house.js
   if (currentScene === "visit" && friend) return "yard:" + userIdOf(friend.id);
   if (currentScene === "tour" && friend) return "room:" + userIdOf(friend.id) + ":" + tourRoomId;   // house-tour.js
-  if (currentScene === "park" && street.code && onFriendStreet()) return "park:" + street.code;   // park-together.js
+  if (currentScene === "park" && parkPlaceId()) return "park:" + parkPlaceId();   // street-visit.js: ours or a friend's
   return "away";
+}
+
+// Someone in a live channel: a friend or neighbor, or (in a park) someone we just met (real-friends.js)
+function livePerson(userId) {
+  return findRealPerson("u-" + userId);
 }
 
 // Is a friend in the same place as us right now?
@@ -97,7 +103,7 @@ function isOnlineNow(houseId) {
 // "in their yard", "visiting you!"... for the Porch app
 function placeText(place) {
   if (!place || place === "away") return "out and about";
-  if (place.startsWith("park:")) return "in the park";
+  if (place.startsWith("park:")) return [street.code, street.info && street.info.visitId].includes(place.slice(5)) ? "in the park" : "visiting another street";
   const [kind, owner] = place.split(":");
   const whose = owner === myUserId() ? "your" : findFriend("u-" + owner) ? findFriend("u-" + owner).name + "'s" : "a";
   if (owner === myUserId()) return kind === "yard" ? "visiting your yard!" : "touring your house!";
@@ -152,10 +158,12 @@ function leaveAllLive() {
 const FAR_LOOK_MAX = 10;
 function wantedHomes() {
   if (!online.user || !online.backend.joinHomeLive) return [];
+  // In a park: its own channel, for neighbors and guests (like a house: the "owner" is the park's id)
+  const place = myPlace(), inPark = place.startsWith("park:") && place.length > 20 ? [place.slice(5)] : [];
   const far = realFriends.friends.filter((f) => !street.friends.some((s) => s.id === f.id)).map((f) => userIdOf(f.id));
-  if (!far.length) return [];
+  if (!far.length) return inPark;
   const visiting = ["visit", "tour"].includes(currentScene) && visitingId && far.includes(userIdOf(visitingId));
-  const homes = new Set([myUserId()]);
+  const homes = new Set([myUserId(), ...inPark]);
   if (visiting) homes.add(userIdOf(visitingId));
   const board = rowGame(fourRow.openId);                                     // four-in-a-row.js: the board on screen
   for (const partner of [coopPartner(), board && board.other]) if (far.includes(partner)) homes.add(partner);   // cook-together.js
@@ -187,7 +195,9 @@ async function joinHome(owner) {
     if (live.homes[owner] === home) leaveHome(owner);
   };
   try {
-    const api = await online.backend.joinHomeLive(owner, myUserId(), {
+    const isPark = owner === parkPlaceId();
+    if (isPark) live.parkJoinedAt = Date.now();
+    const api = await online.backend[isPark ? "joinParkLive" : "joinHomeLive"](owner, myUserId(), {
       presence: (list) => { if (live.homes[owner] === home) onLivePresence(list, owner); },
       message: onLiveMessage, ready: () => { home.place = null; }, refused: failed,
     });
@@ -211,6 +221,9 @@ function forgetList(from) {
 // Every open channel, or only the ones where a friend is in our place
 function liveChannels(place = null) {
   const here = (from) => !place || (live.lists[from] || []).some((e) => e && e.id !== myUserId() && e.place === place);
+  // In the park, the park's own channel has everyone: the street's would say it twice
+  const park = place && place.startsWith("park:") && live.homes[place.slice(5)];
+  if (park && park.api && here(place.slice(5))) return [park.api];
   const list = live.channel && here("street") ? [live.channel] : [];
   for (const [owner, home] of Object.entries(live.homes)) if (home.api && here(owner)) list.push(home.api);
   return list;
@@ -236,7 +249,21 @@ function onLivePresence(list, from = "street") {
     live.lastUnknown = Date.now();
     refreshStreet().then(mergeLive);                       // real-neighbors.js
   }
+  if (from !== "street") meetParkPeople(live.lists[from]);
   mergeLive();
+}
+
+// Someone in the park we don't know (a neighbor's friend)? Ask the server for their name and look, once.
+const askedPeople = new Set();
+async function meetParkPeople(list) {
+  const ids = list.map((e) => e && e.id).filter((id) => typeof id === "string" && /^[0-9a-f-]{36}$/.test(id)
+    && id !== myUserId() && !livePerson(id) && !askedPeople.has(id)).slice(0, 20);
+  if (!ids.length) return;
+  ids.forEach((id) => askedPeople.add(id));
+  try {
+    for (const row of await online.backend.peopleCards(ids)) meetPerson(cleanPerson(row.user_id, row.snapshot, row.updated_at));   // real-friends.js
+    mergeLive();
+  } catch (error) { ids.forEach((id) => askedPeople.delete(id)); }
 }
 
 // All the channels together -> live.others
@@ -246,7 +273,7 @@ function mergeLive() {
   // Someone in two lists: the one that knows a real place wins over "away"
   const entries = Object.values(live.lists).flat().sort((a, b) => (a && a.place !== "away" ? 1 : 0) - (b && b.place !== "away" ? 1 : 0));
   for (const entry of entries) {
-    if (!entry || entry.id === myUserId() || !findFriend("u-" + entry.id)) continue;   // only real friends
+    if (!entry || entry.id === myUserId() || !livePerson(entry.id)) continue;   // only people we know
     const place = PLACE_PATTERN.test(entry.place) ? entry.place : "away";
     now[entry.id] = { ...(before[entry.id] || {}), place };
   }
@@ -274,11 +301,13 @@ function onLiveMessage(event, payload) {
   }
   if (event === "look") {
     // New clothes! cleanLook (real-neighbors.js) keeps only real options: never trust their data
-    const friend = findFriend("u-" + payload.from);
+    const friend = livePerson(payload.from);
     if (friend) friend.look = cleanLook(payload.look);
   }
-  if (event === "cook") onCoopMessage(payload);          // cook-together.js
-  if (event === "row") onRowPing(payload);               // four-in-a-row.js
+  const friendly = !!findFriend("u-" + payload.from);               // invitations and news: friends and neighbors only
+  if (event === "cook" && friendly) onCoopMessage(payload);          // cook-together.js
+  if (event === "row" && friendly) onRowPing(payload);               // four-in-a-row.js
+  if (event === "news" && friendly) onHelperPing();                  // friend-helpers.js
   if (event === "park") onParkMessage(payload);          // park-together.js
   if (event === "emote") {
     const emote = RULES.online.emotes[payload.e];      // an index into OUR list: never their text
@@ -293,7 +322,10 @@ function knockKnock(userId, place) {
   if (place.startsWith("park:") && place === live.place) {
     if (Date.now() - (live.knocked[userId] || 0) < RULES.online.knockMinutes * 60000) return;
     live.knocked[userId] = Date.now();
-    smallToasts.push({ icon: "house", text: findFriend("u-" + userId).name + " came to the park 🌳" });   // street-social.js
+    if (Date.now() - (live.parkJoinedAt || 0) < 4000) return;          // they were here before us
+    const livesHere = guestStreet ? guestHouse("u-" + userId) : street.friends.some((f) => f.id === "u-" + userId);
+    const name = livePerson(userId).name;
+    smallToasts.push({ icon: "house", text: livesHere ? name + " came to the park 🌳" : name + " is visiting from another street. Say hi! 👋" });   // street-social.js
     return;
   }
   if (!place.startsWith("yard:" + myUserId()) && !place.startsWith("room:" + myUserId())) return;
@@ -345,7 +377,7 @@ function liveTick() {
 function drawGhosts() {
   const here = live.place && live.place !== "away" ? live.place : null;
   for (const [id, other] of Object.entries(live.others)) {
-    const friend = findFriend("u-" + id);
+    const friend = livePerson(id);
     const show = here && friend && other.place === here && other.x !== undefined;
     if (!show) { removeGhost(id); continue; }
     let ghost = live.ghosts[id];
@@ -386,7 +418,9 @@ function drawGhosts() {
 function makeGhost(friend, other) {
   const el = document.createElement("div");
   el.className = "character live-friend";
-  el.innerHTML = `<div class="sprite"></div><div class="live-name"></div>`;
+  el.innerHTML = characterTemplate + `<div class="live-name"></div>`;   // character.js: the hammer too, when they build for you
+  el.querySelector(".craft-hammer").src = hammerPicture();
+  el.querySelector(".craft-piece").src = workPiecePicture();
   el.querySelector(".live-name").textContent = friend.name;   // player text: as TEXT
   el.title = friend.name;
   // Playtest 2: click a friend's character to open their profile (search.js)
@@ -433,11 +467,29 @@ function sendEmote(index) {
   for (const channel of liveChannels()) channel.send("emote", { from: myUserId(), e: index });
 }
 
-// The emote buttons show only when a friend is HERE with you
+// The bar is one small button; a tap opens the emotes, and it closes by itself when you stop using it
+let emoteCloseTimer = null;
+const emotesOpen = () => document.getElementById("emote-bar").classList.contains("open");
+function openEmotes(open) {
+  const bar = document.getElementById("emote-bar");
+  clearTimeout(emoteCloseTimer);
+  bar.classList.toggle("open", open);
+  bar.querySelector(".emote-toggle").setAttribute("aria-expanded", open);
+  if (open) emoteCloseTimer = setTimeout(() => openEmotes(false), RULES.online.emoteBarSeconds * 1000);
+}
+Object.assign(PIXEL_ICONS, {
+  emote(p) {   // a smiling face
+    p.ellipse(8, 8, 7, 7, "#a86a1c"); p.ellipse(8, 8, 6, 6, "#ffd35a"); p.ellipse(7, 6, 3, 2, "#ffe89a");
+    p.rect(5, 6, 2, 3, "#4a2c17"); p.rect(10, 6, 2, 3, "#4a2c17");
+    p.px(4, 10, "#4a2c17"); p.rect(5, 11, 6, 1, "#4a2c17"); p.px(11, 10, "#4a2c17"); p.rect(6, 12, 4, 1, "#c9546a");
+  },
+});
+
+// The emote button shows only when a friend is HERE with you
 function updateEmoteBar() {
   const bar = document.getElementById("emote-bar");
   const together = Object.keys(live.ghosts).length > 0;
-  if (bar.hidden === together) bar.hidden = !together;
+  if (bar.hidden === together) { bar.hidden = !together; openEmotes(false); }
   document.body.classList.toggle("together", together);     // mobile.css: the activity card gets small, to see each other
 }
 
@@ -509,12 +561,15 @@ function inviteLink() {
 // ---------------------------------------------------------
 function setupLive() {
   const bar = document.getElementById("emote-bar");
-  bar.innerHTML = RULES.online.emotes.map((e, i) => `<button type="button" data-emote="${i}" title="Send ${e}">${e}</button>`).join("")
+  // Small by default (2026-12-18: "it takes too much screen"): one button that opens the rest
+  bar.innerHTML = `<button type="button" class="emote-toggle" data-emote-toggle title="Emotes and games" aria-expanded="false">${pixelIcon("emote")}</button>` + RULES.online.emotes.map((e, i) => `<button type="button" data-emote="${i}" title="Send ${e}">${e}</button>`).join("")
     + `<button type="button" class="play-button" data-play-together title="Play a game together">🎮 Play</button>`;
   bar.addEventListener("click", (event) => {
+    if (event.target.closest("[data-emote-toggle]")) return openEmotes(!emotesOpen());
+    openEmotes(true);                                        // you're using it: it stays open a little longer
     const button = event.target.closest("[data-emote]");
     if (button) sendEmote(Number(button.dataset.emote));
-    if (event.target.closest("[data-play-together]")) openCoopChoice();   // cook-together.js
+    if (event.target.closest("[data-play-together]")) { openEmotes(false); openCoopChoice(); }   // cook-together.js
   });
   setInterval(liveTick, LIVE_TICK_MS);
   // Closing the tab: leave right away, so friends don't see a ghost for a while

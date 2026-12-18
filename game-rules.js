@@ -54,6 +54,7 @@ const RULES = {
     togetherSeconds: 20,   // ...after this long together
   },
   online: {
+    emoteBarSeconds: 6,   // the open emote bar closes by itself after this long without a tap
     giftsPerDay: 5,
     maxGiftAmount: 20,
     mailboxKept: 50,      // wrapped gifts waiting in your save (the server keeps 50 too)
@@ -941,6 +942,11 @@ const RULES = {
     waitHours: [1, 3],
     inviteWaitHours: 0.5,
     expireHours: 24,
+    // REAL friends and neighbors as helpers (2026-12-18, friend-helpers.js, supabase/19):
+    //   friendsHours   -> a friend could do it? They get this long before a made-up neighbor comes
+    //   inPersonFaster -> you start the work while your friend is in the room with you: 20% faster
+    friendsHours: 6,
+    inPersonFaster: 0.2,
     togetherFaster: 0.2,
     togetherShare: 0.25,
     togetherHearts: 2,
@@ -1604,7 +1610,7 @@ const RULES = {
       { id: "furniture", text: "Have 10 pieces of furniture at home",               target: 10, reward: { wood: 20, cloth: 10 } },
       { id: "request",   text: "Help a neighbor: finish a request on the Board",    target: 1,  reward: { gold: 40 } },
       { id: "skill",     text: "Get any skill to level 2",                          target: 2,  reward: { oak: 1, silk: 1, copper: 1 } },
-      { id: "set",       text: "Complete a set (tip: your yoga mat + a ball + dumbbells = Home gym)", target: 1, reward: { gold: 50 } },
+      { id: "set",       text: "Complete a set (tip: a yoga mat + a ball + dumbbells = Home gym)", target: 1, reward: { gold: 50 } },
       { id: "yard",      text: "Put something in your yard",                        target: 1,  unlock: "yard", reward: { flowers: 15, herbs: 10 } },
       { id: "cook",      text: "Cook a dish in Craft › Kitchen",                    target: 1,  unlock: "food", reward: { crops: 20 } },
       { id: "level",     text: "Reach player level 5",                              target: 5,  reward: { gold: 100 } },
@@ -1769,22 +1775,21 @@ const RULES = {
     { upToLevel: 5, bonus: 1.5 },
   ],
 
-  // THE FIRST DAY (decided 2026-12-12): 3 pieces of furniture in the tutorial, and a trait level.
+  // THE FIRST DAY (decided 2026-12-12): free furniture, your first craft, and a trait level.
   //   houseGift  -> furniture your neighbor gives you at "hello" (piece #1)
   //   houseGifts -> more housewarming furniture that comes with it (playtest 2b, 2026-12-13: "make them
   //                 love the rewards"): a lamp, and an easel that MAKES gold (passive income on day 1)
   //   (the armchair at the end is now the "tour" goal in RULES.firstSteps: claimed in Quests)
   //   gift      -> cloth for the first craft, the Band poster (piece #2)
   //   study     -> the trait and the session (game hours) you study: 2h = 100 XP = level 1
-  //   gift2     -> cloth for the second craft (piece #3), a recipe the new level opens
   // firstTrip: ONE button at the bus stop (new-player notes 2026-12-12): long enough to read
   // and play the mini-game, short enough to stay fun. crateGold: so the first Collect has something.
-  // firstTrip.haulHours: it still takes 1 minute, but brings what an 8h trip brings (materials and the
+  // firstTrip.haulHours: it takes 30 seconds (was 1 minute until 2026-12-18), but brings what an 8h trip brings (materials and the
   // chance of a find; the XP stays a 2h trip's). maxSeconds: the first crafts and the lesson (seconds).
   // questGift: Ana's gift for your first daily request: it completes the Teen room set
   // (poster + carpet + lava lamp). blueprintGift: a blueprint you can use at Tailoring level 1.
-  tutorial: { maxSeconds: 8, firstTrip: { hours: 2, seconds: 60, haulHours: 8 }, houseGift: "plant", houseGifts: ["lamp", "easel"], gift: { cloth: 10 },
-              study: { trait: "tailoring", hours: 2 }, gift2: { cloth: 15 }, secondCraft: "yogaMat", crateGold: 5,
+  tutorial: { maxSeconds: 8, firstTrip: { hours: 2, seconds: 30, haulHours: 8 }, houseGift: "plant", houseGifts: ["lamp", "easel"], gift: { cloth: 10 },
+              study: { trait: "tailoring", hours: 2 }, crateGold: 5,
               reward: { gold: 50 }, questGift: "lavaLamp",
               // Playtest 2c: Ana's yard is full of leaves (you sweep them: a goal), her yard tip
               // brings what a flower bed costs, and the pets tip ends the first day at level 4.

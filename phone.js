@@ -53,7 +53,7 @@ const PHONE_APPS = [
   { id: "porch",    name: "Porch",    icon: "🏮", tabs: [
     { id: "street",  name: "🏘️ My street", draw: () => drawMyStreet() },              // my-street.js (friends are in the Friends app)
     { id: "needs",   name: "💌 Needs",   draw: () => drawPorchNeeds(),
-      badge: () => redBadge(onFriendStreet() ? fillableRequests() : 0) },
+      badge: () => redBadge(porchNeeds()) },
   ] },
   { id: "messages", name: "Messages", icon: "✉️", tabs: [
     { id: "Inbox",    name: "Inbox",    draw: () => drawMessagesApp("Inbox"),          // messages.js

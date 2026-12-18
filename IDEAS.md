@@ -251,6 +251,8 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   medicine without a Pharmacy (Ana's lesson), a cleaner Board, craft filters, level next to the face.
 
 - Rankings (2026-12-15): the Ranking app (13 top 10s), the top 10 in every mini-game, clicks without a limit.
+- **Welcome, neighbors (2026-12-18):** a 19-step tour, a guest card and an exit door, friends build for you as
+  specialists, visits to a friend's street and park, furniture you can try on visits. See that section.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -966,6 +968,7 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
 - Security: unlocks only HIDE things, so an edited save can't break anything. Later the server decides.
 
 ## Tutorial: your first 10 minutes (built 2026-12-11, fun pass F2)
+- **Shorter since 2026-12-18** (19 steps, first trip 30 s): see "Welcome, neighbors". The notes below tell how it grew.
 - Your next-door neighbor (always the first neighbor on your street, with their own face) shows you around
   in a speech bubble (bottom right). A pulsing ring shows WHERE to click; it follows you through the screens
   (door -> yard -> bus stop -> Thrift market -> 2h trip; phone -> Craft -> section -> the poster).
@@ -1984,6 +1987,35 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
   - Later ideas: a weekly street score (fresh each week), a "+2 for your street" line when you earn
     hearts, street banners/colors bought together.
 
+## Welcome, neighbors (built 2026-12-18)
+Branch welcome-neighbors, version 2026-12-18.7, needs supabase/19-helpers-street-visits.sql. From players' feedback.
+- **Shorter tour:** 31 steps became 19 and the first trip takes 30 seconds. Each idea is taught ONCE: moving
+  furniture only with Ana's first gift (the plant), crafting once (no yoga mat). Removed: the Messages lesson,
+  accepting her request, the Appearance and Visit hints, the comfort and Furniture tab stops (one sentence at
+  the crate now), the cooking tip. Her friend request and welcome message arrive when the tour ends. Her later
+  tips are shorter too. The tour still ends at level 4, with a pet. (Older notes below "Tutorial" describe
+  the long version.) A save stopped on a removed step continues at the next one.
+- **Guests know before they enter:** "Play as a guest" first opens a card: no online multiplayer, saved on this
+  device only, with "Create a free account" as the big button.
+- **Guests can leave any time:** a door button at the top right (in the menu on phones), also during the tour.
+  Back on the first screen, "Continue, skip Ana's tour" appears, next to the "no online multiplayer" note.
+- **Friends as specialists:** a job from "Find a helper" reaches your friends (any street) and street neighbors:
+  a toast, Porch › Needs, Quests › Neighbors, the Friends app, and a sign in the asker's yard and house. The friend
+  goes to their room and builds it there; if both are home, the work is 20% faster. They get the tip, XP and
+  hearts, and the furniture is signed with their name. If a friend could do it, they get 6 game hours before a
+  made-up neighbor takes it. Leaving early gives no tip: the job is open again. Rules: RULES.hiring.
+- **Emotes are one small button** that opens the emotes (and Play); it closes by itself after 6 seconds.
+- **Using a friend's furniture:** on a house tour, friends and street neighbors can sit, sleep, play the piano...
+  Only the animation: nothing is gained and nothing in the owner's house changes.
+- **Visits between streets:** "you are not my neighbor but you are welcome here". A friend from another street can
+  see yours (map, yards from outside, the park) and play in the park with everyone, live. From Porch › My street,
+  the Friends app or their yard; "Invite to ours" sends an invitation. Guests can't give to projects. A stranger's
+  house stays closed inside, but you can add them as a friend from their yard.
+- Security: the server gives a job to one person, only a friend or neighbor, and hands it over once. Guests never
+  get the street's invite code (it lets you move in): the park has its own id. Honest limit: skill levels live in
+  the player's save, so an edited game could claim a level. The server rules for levels come later.
+- Later ideas: a small party in the park (a guest list and a time), a guest book in the park.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -2125,6 +2157,9 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
    Launch polish (2026-12-18): Marlo from anywhere, the Levels page, Collection → Craft, alive icons,
        Profile in Portuguese. Done (see "Launch polish").
        Then: send it to ~20 friends.
+   Community pass (2026-12-18): street names and street scores. Done (see "Launch polish").
+   Welcome, neighbors (2026-12-18): shorter tour, guests know and can leave, friends as specialists, small emote
+       button, using a friend's furniture, visits between streets. Done (see "Welcome, neighbors").
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

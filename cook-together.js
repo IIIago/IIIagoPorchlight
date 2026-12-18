@@ -110,7 +110,7 @@ Object.assign(PIXEL_ICONS, {
 // Friends in the same place as us: [user id]
 function coopFriendsHere() {
   const place = myPlace();   // live.js
-  return place === "away" ? [] : Object.keys(live.others).filter((id) => live.others[id].place === place);
+  return place === "away" ? [] : Object.keys(live.others).filter((id) => live.others[id].place === place && findFriend("u-" + id));   // (not someone we only met in the park)
 }
 
 function coopName(userId) {
