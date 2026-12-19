@@ -613,8 +613,7 @@ function drawNeighborhoodPanel(panel) {
   if (guestStreet) { panel.hidden = false; return drawGuestMapPanel(panel); }   // street-visit.js
   const houses = housesIn(currentNeighborhood).length;
   const free = RULES.neighborhood.houses - houses;
-  const week = currentNeighborhood === MY_NEIGHBORHOOD ? weekLine() : "";   // weekly-goal.js: "This week: 1 / 2"
-  const signature = ["nh", currentNeighborhood, houses, week].join("|");
+  const signature = ["nh", currentNeighborhood, houses].join("|");
   panel.hidden = false;
   if (panel.dataset.signature === signature) return;
   panel.dataset.signature = signature;
@@ -623,8 +622,7 @@ function drawNeighborhoodPanel(panel) {
     <div class="small">${houses} houses · ${free} free lot${free === 1 ? "" : "s"}</div>
     <div class="small">${currentNeighborhood === MY_NEIGHBORHOOD
       ? "Your neighborhood · Leader: " + escapeHtml(currentLeaderName())   // election.js
-      : "Click a house to visit"}</div>
-    ${week ? `<div class="small"><b>${week}</b></div>` : ""}`;
+      : "Click a house to visit"}</div>`;
 }
 
 // Connects the panel's buttons and the map button. main.js calls this once.

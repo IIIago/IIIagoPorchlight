@@ -97,11 +97,7 @@ function nextGoalFits() {
 function updateNextGoal() {
   const button = document.getElementById("next-goal");
   const goal = nextGoalFits() ? nextGoal() : null;
-  // The first goals are done: the street's next step (weekly-goal.js)
-  const step = !goal && firstStepsFinished() && nextGoalFits() ? nextStreetStep() : null;
-  button.hidden = !goal && !step;
-  button.dataset.opens = step ? "street" : "goals";
-  if (step) return drawNextButton(button, false, step.label, step.text, step.progress);
+  button.hidden = !goal;
   if (!goal) return;
   const ready = firstStepReady(goal);
   const text = goal.text.replace(/ \(.*\)$/, "");   // the tip in brackets stays in Quests
@@ -122,10 +118,8 @@ function drawNextButton(button, ready, label, text, progress) {
 // main.js calls this once
 function setupPurpose() {
   document.getElementById("next-goal").addEventListener("click", () => {
-    const toStreet = document.getElementById("next-goal").dataset.opens === "street";
-    track(toStreet ? "next:street" : "next:goal");   // metrics.js: does anybody use it?
-    if (toStreet) openAppTab("city", "park");
-    else openAppTab("quests", "steps");
+    track("next:goal");                // metrics.js: does anybody use it?
+    openAppTab("quests", "steps");
     updateNextGoal();
   });
 }

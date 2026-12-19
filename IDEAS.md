@@ -2044,7 +2044,7 @@ Branch first-day-purpose, version 2026-12-18.9, no SQL. Players: "people don't u
   2. A WEEKLY street goal, which is the current project's next step (one purpose, not two lists): give materials,
      build as a specialist or help neighbors; sized to how many people are active; everyone who helped gets the
      prize (a street decoration + gold); missing a week costs nothing, nobody is shown as "didn't help". When
-     the first goals are done, the Next button shows this.
+     the first goals are done, the Next button shows this. (Changed the same day: it lives in Quests > Weekly only.)
   Then: measure (metrics-queries.sql), simplify what nobody uses, server rules, open to more people.
 
 ## Shared street projects (built 2026-12-18)
@@ -2072,8 +2072,9 @@ Branch weekly-goal, version 2026-12-18.11, supabase/21-weekly-goal.sql. Step 2 o
 - **The prize, for everyone who helped, even once, even if they're away:** 150 gold + the week's yard decoration. Four take
   turns: wishing well, flower cart, street flag, good neighbors sign. They can't be bought (Collection: "Street prizes").
 - **Missing it costs nothing.** We show who helped, never how much, never who didn't.
-- **Where you see it:** the top of the Street app, the street map's sign, the park's sign, flags over the street when it's
-  reached, and the Next button once your first goals are done.
+- **Where you see it:** Quests > Weekly, next to the daily missions, and nowhere else. (The first version also sat on the Next
+  button, the map and the park's sign. The owner said no, 2026-12-18: a goal that lasts all week must never stay on the
+  screen.) Only the flags hang over the street when it's reached.
 - Every project done? The goal becomes helping each other (5 helping hands per active player).
 - The holiday project moved below the street's project (it's still one per player).
 - Honest limit: "I helped a neighbor" comes from the browser, so it's worth little and has a daily limit on the server.

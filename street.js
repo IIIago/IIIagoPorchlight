@@ -490,7 +490,7 @@ function drawParkPanel(panel) {
   if (guestStreet) return drawGuestParkPanel(panel);   // street-visit.js
   const project = currentProject();
   const stage = projectStage();
-  const signature = ["park", state.street.project, state.street.stage, stagePercent(), beingBuilt(), !!state.street.vote, gardenReady(), canInviteToPark(), weekLine()].join("|");
+  const signature = ["park", state.street.project, state.street.stage, stagePercent(), beingBuilt(), !!state.street.vote, gardenReady(), canInviteToPark()].join("|");
   if (panel.dataset.signature === signature) return;
   panel.dataset.signature = signature;
   const now = state.street.vote ? "🗳️ The street is voting for the next project!"
@@ -499,7 +499,6 @@ function drawParkPanel(panel) {
   panel.innerHTML = `
     <b>🌳 The street's projects</b>
     <div class="small">${now}</div>
-    ${weekLine() ? `<div class="small">${weekLine()}</div>` : ""}
     ${gardenReady() ? `<button class="link-button" data-garden-pick>🥕 Pick from the garden</button>` : ""}
     <button class="link-button" data-park-open>See the project</button>
     ${canInviteToPark() ? `<button class="link-button" data-park-invite>💌 Invite a friend from another street</button>` : ""}`;
@@ -514,8 +513,7 @@ function drawStreetTab() {
   let html = `<p class="small">${state.street.shared ? "Your whole street builds this together: one pot, one park. Everyone who helps gets a thank-you!" : "The street builds things together. Neighbors give a part; the rest needs you!"}</p>
     ${streetFrozen() ? `<p class="small">⏳ ${streetFrozenText()}</p>` : ""}
     <button class="craft-button" data-park-visit>🌳 Go to the park</button>
-    ${gardenReady() ? `<button class="craft-button" data-garden-pick>🥕 Pick from the garden (free, once a day)</button>` : ""}
-    ${drawWeekCard()}`;   // weekly-goal.js
+    ${gardenReady() ? `<button class="craft-button" data-garden-pick>🥕 Pick from the garden (free, once a day)</button>` : ""}`;
 
   // Voting?
   const vote = state.street.vote;

@@ -21,6 +21,7 @@ const PHONE_APPS = [
     { id: "steps",     name: "🌱 Goals", draw: drawFirstStepsTab,   // first-steps.js: "First steps", gone when all done
       hidden: firstStepsFinished, badge: () => redBadge(firstStepsReady()) },
     { id: "board",     name: "📋 Board",     draw: drawQuestsApp },
+    { id: "weekly",    name: "🗓️ Weekly",    draw: drawWeeklyTab, unlock: "street" },   // weekly-goal.js: the street's goal
     { id: "neighbors", name: "🏘️ Neighbors", draw: drawNeighborsTab },                // neighbors.js: friendship
     { id: "events",    name: "🎉 Events",    draw: drawEventsApp, unlock: "events",      // seasons.js: holidays
       badge: () => redBadge(eventsWaiting()) },
