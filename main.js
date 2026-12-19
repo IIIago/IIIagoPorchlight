@@ -46,6 +46,7 @@ setupSpeedUp();   // speedup.js:   clicks, energy drinks and the Speed up window
 setupRankings();  // ranking.js:   your best scores (checks the save)
 setupDaily();     // daily.js:     today's 3 missions
 setupMerchant();  // merchant.js:  is the wandering merchant still here? (checks the save)
+setupGarden();    // garden.js:    the back garden: cleans the save, the rain while you were away
 setupFood();      // food.js:      your dishes, and the one you ate
 setupCoop();      // cook-together.js: the co-op game with a friend
 setupFourRow();   // four-in-a-row.js: the versus game
@@ -118,6 +119,8 @@ function gameTick() {
   chatTick();       // chat.js:       made-up players talk
   placeTick();      // crafting.js:   a new piece to place? edit mode opens
   friendsTick();    // friends.js:    now and then someone sends you a friend request
+  gardenTick();     // garden.js:     the rain waters, something is ready
+  friendGardenTick(); // garden-friends.js: the garden you're visiting
   petsTick();       // pets.js:       your pets walk around the room
   homeTick();       // home.js:       your home fills the storage crate
   neighborsTick();  // neighbors.js:  sometimes a neighbor drops by

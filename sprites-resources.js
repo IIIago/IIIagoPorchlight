@@ -116,16 +116,16 @@ Object.assign(PIXEL_ICONS_32, {
     p.rect(4, 17, 2, 1, "#1f5f8f");                                                // the mouth
     p.rect(9, 10, 5, 1, "#8fd0f4");                                                // shine
   },
-  crops(p) {   // a carrot with leafy tops
-    for (const [x, y, c] of [[12, 6, "#4f8f3c"], [16, 4, "#6cbf4f"], [20, 6, "#5ea04a"], [14, 8, "#7ed957"], [18, 8, "#5ea04a"]]) p.ellipse(x, y, 2, 4, c);
-    for (let y = 10; y < 30; y++) {
-      const half = Math.max(1, Math.round(6 * (1 - (y - 10) / 21)));
-      p.rect(16 - half, y, half * 2, 1, "#f08a24");
-      p.px(16 - half, y, "#ffb066");                 // the lit side
-      p.px(16 + half - 1, y, "#c96a12");             // the shadow side
+  crops(p) {   // a crate of vegetables (carrots alone are the back garden's: sprites-garden.js)
+    for (const [x, y, c] of [[8, 9, "#5ea04a"], [12, 7, "#7ed957"], [10, 11, "#6cbf4f"]]) p.ellipse(x, y, 4, 4, c);   // a lettuce
+    p.rect(9, 8, 1, 6, "#a9ec8a");
+    p.ellipse(24, 12, 4, 4, "#d8432f"); p.rect(22, 10, 2, 2, "#ff9a84"); p.rect(23, 7, 3, 1, "#4f8f3c");            // a tomato
+    for (let y = 4; y < 17; y++) p.rect(16 + (y < 6 ? 1 : 0), y, y < 6 ? 2 : 4, 1, y % 2 ? "#f6c945" : "#ffe07a");   // a corn cob
+    p.rect(15, 11, 2, 6, "#5ea04a"); p.rect(19, 11, 2, 6, "#4f8f3c");
+    for (const [y, c] of [[16, "#b98348"], [21, "#a8743f"], [26, "#8f5f30"]]) {                                       // the crate
+      p.rect(3, y, 26, 4, c); p.rect(3, y, 26, 1, shade(c, 0.3)); p.rect(3, y + 4, 26, 1, shade(c, -0.45));
     }
-    for (const [x, y, w] of [[12, 14, 3], [17, 17, 3], [13, 21, 3], [16, 25, 2]]) p.rect(x, y, w, 1, "#c96a12");   // ridges
-    p.rect(13, 11, 2, 2, "#ffd0a0");
+    for (const x of [4, 26]) p.rect(x, 16, 2, 14, "#7a4e26");
   },
 
   // ---- Special materials (one per place) ----

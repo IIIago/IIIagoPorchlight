@@ -22,6 +22,14 @@ const QUEST_REASONS = {
   flowers: ["for my wife's birthday", "to decorate the porch", "for the school play"],
   fish: ["for a family dinner", "to feed my cat", "for a barbecue"],
   crops: ["for a big salad", "to bake a carrot cake", "for the soup kitchen"],
+  carrots: ["for a carrot cake", "for my rabbit", "for a hot soup"],
+  wheat: ["to bake bread", "for my hens", "for a wreath"],
+  strawberries: ["for jam", "for my daughter's birthday cake", "for a picnic"],
+  sunflowers: ["to brighten my kitchen", "for the bird feeder", "for a friend in the hospital"],
+  pumpkins: ["for a pumpkin pie", "to carve with my kids", "for the porch"],
+  apples: ["for a pie", "for the school lunch", "for cider"],
+  eggs: ["for pancakes on Sunday", "for a big omelette", "to bake cookies"],
+  milk: ["for hot chocolate", "for my kittens", "to make cheese"],
   cloth: ["to sew curtains", "for a costume party", "to patch my jacket"],
 };
 
@@ -48,7 +56,7 @@ function deliverLeftQuests(q) {
   const neighbors = myNeighbors().map((n) => n.id);
   RULES.quests.tiers.forEach((tier, slot) => {
     if (q.done[slot]) return;
-    const quest = { slot, ...getQuest(q.day, state.playerId, slot, q.variants[slot], neighbors), done: false, posted: true };
+    const quest = { slot, ...getQuest(q.day, state.playerId, slot, q.variants[slot], neighbors, gardenAsksOn(q.day)), done: false, posted: true };
     if (whyCantDeliver(quest)) return;
     const gold = payQuest(quest);
     notify("📦 The day ended, so you delivered " + neighborName(quest.from) + "'s request for them: +" + gold + " gold, +" + quest.hearts + " hearts.");
@@ -69,13 +77,19 @@ function questPosted(slot) {
   return questHoursIntoDay() >= RULES.npcs.requestHours[slot];
 }
 
+// Can today's requests ask for garden things? Only if your back garden was open BEFORE this day began
+// (garden.js), so the board never changes in the middle of a day.
+function gardenAsksOn(day) {
+  return !!state.garden && Number.isInteger(state.garden.openDay) && state.garden.openDay < day;
+}
+
 // Today's 3 requests (always the same for the same day)
 function todaysQuests() {
   checkQuestDay();
   const neighbors = myNeighbors().map((n) => n.id);   // neighborhood.js
   return RULES.quests.tiers.map((tier, slot) => ({
     slot,
-    ...getQuest(state.quests.day, state.playerId, slot, state.quests.variants[slot], neighbors),
+    ...getQuest(state.quests.day, state.playerId, slot, state.quests.variants[slot], neighbors, gardenAsksOn(state.quests.day)),
     done: state.quests.done[slot],
     posted: questPosted(slot),
   }));

@@ -63,7 +63,8 @@ function speedClick(x, y) {
   const left = clickCutLeft();
   if (left < 1) return showMessage("Clicks can take off up to " + clickShareText() + " of the time. For the rest, use an energy drink or wait!");
 
-  const cut = cutActivity(Math.min(left, getClickCut(fullActivityMs(state.activity))));   // game-rules.js
+  const strength = 1 + foodNow("clicks");   // food.js: a Sunflower bread. (The most clicks can take off stays the same.)
+  const cut = cutActivity(Math.min(left, getClickCut(fullActivityMs(state.activity)) * strength));   // game-rules.js
   state.activity.clickCut = (Number(state.activity.clickCut) || 0) + cut;
   state.clicks++;
   strikeNow();

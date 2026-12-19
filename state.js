@@ -197,6 +197,7 @@ function createNewState() {
     //   yards  -> { neighborId: { leaves: [...], lastLeaf: time } }
     //   visits -> { houseId: how many times YOU visited it }
     //   likes  -> { houseId: true } the houses you liked
+    garden: null,            // the back garden (garden.js): made when it opens, at level 7
     neighborhood: { damage: {}, yards: {}, visits: {}, likes: {} },
 
     // Friendship points (hearts), earned by helping others (ranking.js)

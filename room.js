@@ -107,7 +107,7 @@ function drawRoom() {
 
   // The background (wall and floor, or house and street) is one big picture
   lastPictureLights = [];   // pixel-art.js: the lit windows of a night picture (set by scene.picture)
-  roomEl.style.backgroundImage = "url(" + scene.picture() + ")";
+  roomEl.style.backgroundImage = scene.canvas ? "none" : "url(" + scene.picture() + ")";
   const lights = lastPictureLights;
 
   // Remove the old objects, hotspots and extras, then add the scene's again
@@ -115,6 +115,7 @@ function drawRoom() {
   scene.objects().forEach((item) => roomEl.appendChild(createFurnitureElement(item)));
   scene.hotspots.forEach((spot) => roomEl.appendChild(createHotspot(spot)));
   if (scene.extras) scene.extras(roomEl);        // mini houses, cars (neighborhood.js)
+  if (scene.canvas) { roomEl.classList.remove("windy"); return drawScenePanel(); }   // the back garden draws its own sky, weather and light
   drawLeaves(roomEl);                            // fallen leaves on a lawn (leaves.js)
   drawWeatherLayer(roomEl, !!scene.outdoor);     // rain, wind (weather.js)
   drawSeasonLayer(roomEl, !!scene.outdoor);      // snow, fireworks (seasons.js)

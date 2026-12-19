@@ -10,6 +10,10 @@
 //   🍵 Bargain tea         -> more hearts when you help your street
 // Before, all six were "+30% materials at one place": six versions of the same
 // reward. Now each dish is a real choice ("what do I need today?").
+// From your back garden (2026-12-19, RULES.food.dishes with unlock: "garden"):
+//   🥚 Farmhouse breakfast -> what you plant grows faster     🍎 Apple pie -> more gold from work
+//   🍰 Strawberry cake -> shorter trips                        🍞 Sunflower bread -> stronger speed up clicks
+//   🎃 Pumpkin soup -> cures you at once (it doesn't replace the dish you ate)
 // One dish at a time: eating another one replaces it. It counts for activities
 // you START while it lasts (saved on the activity, like your health).
 // Cooking is quick (no timer), but you must be home, and it trains Cooking.
@@ -50,6 +54,7 @@ function whyCantCook(id) {
   const dish = getDish(id);
   if (!dish) return "Unknown dish";
   if (!isUnlocked("food")) return "🔒 Level " + getUnlock("food").level;
+  if (dish.unlock && !isUnlocked(dish.unlock)) return "🔒 Level " + getUnlock(dish.unlock).level;
   if (state.activity && state.activity.type === "gather") return "You're " + activityLabel(state.activity) + ": cook when you're home";
   for (const [thing, amount] of Object.entries(dish.cost)) {
     if ((state.resources[thing] || 0) < amount) return "Need " + amount + " " + thingName(thing);
@@ -76,6 +81,14 @@ function cookDish(id) {
 function eatDish(id) {
   const dish = getDish(id);
   if (!dish || dishCount(id) <= 0) return;
+  // The soup cures you at once. Feeling fine? Keep it for later.
+  if (dish.effect === "cure") {
+    if (!feelingBad()) return showMessage(dish.icon + " You feel fine! Keep the soup for a bad day.");
+    state.food.have[id]--;
+    setHealth("healthy");   // health.js
+    playSound("sip");
+    return showMessage(dish.icon + " Warm and tasty. You feel much better!");
+  }
   state.food.have[id]--;
   state.food.eaten = { dish: id, until: Date.now() + RULES.food.hours * RULES.secondsPerGameHour * 1000 };
   saveState();
@@ -83,6 +96,9 @@ function eatDish(id) {
   showMessage(dish.icon + " Yum! " + dish.short + " for " + RULES.food.hours + " hours.");
   updateFoodChip();
 }
+
+// Sick, exhausted or injured (health.js)
+const feelingBad = () => ["sick", "exhausted", "injured"].includes(state.health.status);
 
 // What a dish does to an activity: the value of this effect ("haul", "luck"...), or 0.
 // The dish is saved on the activity when it starts (activities.js), so eating
@@ -118,7 +134,8 @@ function foodReportNote(activity) {
   const dish = getDish(activity.food);
   if (!dish) return "";
   const helps = { haul: activity.type === "gather", luck: activity.type === "gather", safe: true,
-    craftSpeed: activity.type === "craft", xp: ["study", "gather", "craft"].includes(activity.type), hearts: false };
+    craftSpeed: activity.type === "craft", xp: ["study", "gather", "craft"].includes(activity.type), hearts: false,
+    gold: activity.type === "work", tripSpeed: activity.type === "gather", grow: false, clicks: false };
   return helps[dish.effect] ? dish.icon + " " + dish.name + ": " + dish.short + "." : "";
 }
 
@@ -133,7 +150,10 @@ function drawKitchenTab() {
     <p class="small">Cook a dish (+${RULES.food.xp} Cooking XP), then <b>eat it</b>: each one helps in its own way
       for ${RULES.food.hours} hours. Pick what you need today! One dish at a time.</p>
     ${now ? `<p class="food-now">${now.icon} <b>${now.name}</b>: ${now.short} · ${hoursLeft}h left</p>` : ""}`;
+  let gardenTitle = false;
   for (const [id, dish] of Object.entries(RULES.food.dishes)) {
+    if (dish.unlock && !isUnlocked(dish.unlock) && !dishCount(id)) continue;   // the garden's dishes come with the garden
+    if (dish.unlock && !gardenTitle) { gardenTitle = true; html += `<h3>${pixelIcon("carrots")} From your garden</h3>`; }
     const reason = whyCantCook(id);
     const have = dishCount(id);
     html += `
@@ -145,7 +165,7 @@ function drawKitchenTab() {
         <div class="small">${costHtml(dish.cost)}</div>
         <div class="dish-buttons">
           <button class="craft-button" data-cook="${id}" ${reason ? "disabled" : ""}>${reason || "Cook"}</button>
-          <button class="craft-button" data-eat="${id}" ${have ? "" : "disabled"} title="${eaten ? "Eating replaces the dish you ate before" : ""}">Eat (${have})</button>
+          <button class="craft-button" data-eat="${id}" ${have ? "" : "disabled"} title="${eaten && dish.effect !== "cure" ? "Eating replaces the dish you ate before" : ""}">Eat (${have})</button>
         </div>
       </div>`;
   }

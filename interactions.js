@@ -215,7 +215,7 @@ const FURNITURE_SPOTS = {
 // IN SOMEONE ELSE'S HOME (2026-12-18): a friend, or a neighbor of your street, lets you use
 // their things (sit on the sofa, play the drums...). Strangers don't.
 // ---------------------------------------------------------
-const onVisit = () => currentScene === "visit" || currentScene === "tour";
+const onVisit = () => ["visit", "tour", "friendGarden"].includes(currentScene);
 function canUseThingsHere() {
   if (!onVisit()) return true;
   return !!findFriend(visitingId) || isStreetNeighbor(visitingId);   // real-neighbors.js, neighbors.js

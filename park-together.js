@@ -374,7 +374,7 @@ function parkPet() {
 }
 // What we send (live.js): only what draws it
 function parkPetInfo() {
-  const pet = currentScene === "park" ? parkPet() : null;
+  const pet = currentScene === "park" || inGarden() ? parkPet() : null;
   return pet ? { species: pet.species, coat: pet.coat, eyes: pet.eyes, eyeColor: pet.eyeColor, name: String(pet.name || "").slice(0, 20) } : null;
 }
 // A friend's pet: only real species, coats and eyes (never trust their data)

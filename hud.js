@@ -51,11 +51,15 @@ function updateFaceButton() {
 // Anything new that isn't in a group yet goes to "Other".
 function bagGroups() {
   const groups = Object.entries(RULES.market.sections).map(([name, things]) => [name, things]);
+  // Your back garden's harvest (garden.js): once it's open, or a friend sent you some
+  const harvest = [...Object.keys(RULES.garden.prices), "fertilizer"].filter((thing) => isUnlocked("garden") || state.resources[thing] > 0);
+  if (harvest.length) groups.push(["From your garden", harvest]);
   const specials = Object.values(RULES.special.materials).map((m) => m.id);
   groups.push(["✨ Special (only from trips)", specials]);
   groups.push(["💎 Rare (only specialists find them)", Object.values(RULES.special.rare.materials).map((m) => m.id)]);
   const listed = groups.flatMap(([, things]) => things);
-  const other = Object.keys(state.resources).filter((thing) => !listed.includes(thing));
+  const gardenThings = [...Object.keys(RULES.garden.prices), "fertilizer"];   // (not open yet: no row of zeros in "Other")
+  const other = Object.keys(state.resources).filter((thing) => !listed.includes(thing) && !gardenThings.includes(thing));
   if (other.length) groups.push(["Other", other]);
   return groups;
 }

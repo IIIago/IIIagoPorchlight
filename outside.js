@@ -94,7 +94,7 @@ function tripRiskHtml(traitId, level) {
 function seasonTag(traitId) {
   const season = RULES.seasons.list[currentSeason()];
   const eaten = activeDish();   // food.js: the dish you ate, if it helps on trips
-  const dish = eaten && ["haul", "luck", "safe", "xp"].includes(RULES.food.dishes[eaten.dish].effect) ? RULES.food.dishes[eaten.dish] : null;
+  const dish = eaten && ["haul", "luck", "safe", "xp", "tripSpeed"].includes(RULES.food.dishes[eaten.dish].effect) ? RULES.food.dishes[eaten.dish] : null;
   const food = dish ? ` <b class="season-tag" title="${dish.name}">${dish.icon} ${dish.short}</b>` : "";
   return (seasonBonus(traitId) ? ` <b class="season-tag">${season.icon} ${season.name} +${Math.round(seasonBonus(traitId) * 100)}%</b>` : "") + food;
 }
@@ -159,7 +159,7 @@ function drawOutsideMenu() {
 
   let trips = "";
   for (const trip of RULES.gathering.trips) {
-    const realSeconds = tripSeconds(trip.hours);   // street.js: faster while you're new, and with the bus stop upgrade
+    const realSeconds = tripSeconds(trip.hours) * (1 - foodNow("tripSpeed"));   // food.js: a Strawberry cake; street.js: faster while you're new, and with the bus stop upgrade
     trips += `
       <button class="shift" data-trip="${trip.hours}">
         <b>${durationText(realSeconds)}</b>

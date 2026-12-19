@@ -168,7 +168,7 @@ function editHelpOn() {
 function toWorld(event) {
   const box = document.getElementById("room").getBoundingClientRect();
   return {
-    x: ((event.clientX - box.left) / box.width) * WORLD.width,
+    x: ((event.clientX - box.left) / box.width) * WORLD.view,
     y: ((event.clientY - box.top) / box.height) * WORLD.height,
   };
 }

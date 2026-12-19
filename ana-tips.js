@@ -209,6 +209,19 @@ const ANA_CHAPTERS = {
   market: unlockTip("market", "market", null,
     "The <b>Market</b> is open! Take a look.",
     "Sell what you have too much of, buy what you're missing. Saving up? It even sells ready-made furniture."),
+  // The back garden (2026-12-19): through the gate in the yard (garden.js)
+  garden: {
+    when: () => openedFor("garden") && gardenOpen() && !onVisit(),
+    steps: [
+      { id: "open", text: () => "Have you seen what's behind your house? 🥕 Go out to your yard and through the white <b>gate</b>!",
+        target: () => (currentScene === "yard" ? ".garden-gate" : planOpen() ? "[data-plan-garden]" : "#view-button"),
+        done: () => currentScene === "garden" },
+      { id: "explain", next: "It's beautiful!",
+        text: () => "Your own <b>back garden</b>! Tap what's ripe to harvest it, and an empty bed to plant. Watering makes it grow faster, and the rain waters for you." },
+      { id: "animals", next: "Thanks, Ana!",
+        text: () => "The hens love <b>wheat</b> and thank you with eggs. Your harvest makes new dishes, and friends can come and water for you. Nothing here ever dies, so take your time 💛 Want to read it again? Tap the <b>scarecrow</b>." },
+    ],
+  },
   merchant: {
     when: () => openedFor("merchant"),
     steps: [{ id: "explain", next: "Ooh!",

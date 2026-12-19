@@ -157,7 +157,9 @@ function rareSpecialist(thing) {
 function askableThings() {
   const commons = Object.keys(RULES.market.prices).filter((thing) => Object.values(SPECIALTY_GOODS).includes(thing) || thing === "flowers");
   const rares = Object.values(RULES.special.rare.materials).map((m) => m.id).filter((id) => rareSpecialist(id));
-  return commons.concat(rares);
+  // With a back garden: what grows there too (a friend with another crop can bring it, or a neighbor)
+  const garden = isUnlocked("garden") ? Object.keys(RULES.garden.prices) : [];
+  return commons.concat(garden, rares);
 }
 
 // How many you can ask for: rare ones come one or two at a time

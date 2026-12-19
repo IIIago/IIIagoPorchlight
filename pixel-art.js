@@ -13,10 +13,11 @@
 // warm colors, 3-4 shades per color, soft dark outlines.
 // =========================================================
 
-const WORLD = { width: 640, height: 400 };
+// (view: how wide the scene on screen is. Only the back garden is wider, 760: scenes.js enterScene)
+const WORLD = { width: 640, height: 400, view: 640, widest: 760 };
 
 // Converts world pixels to % of the room, for CSS positions.
-function worldX(x) { return (x / WORLD.width) * 100 + "%"; }
+function worldX(x) { return (x / WORLD.view) * 100 + "%"; }
 function worldY(y) { return (y / WORLD.height) * 100 + "%"; }
 
 // ---------------------------------------------------------

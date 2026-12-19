@@ -78,7 +78,7 @@ function checkPlayerLevel() {
   // ONE level at a time (playtest 2026-12-12: a trip jumped level 2 -> 4 and one popup opened 6 things).
   // Jumped two levels? Level 3's popup first; level 4's comes when you close it.
   const level = Math.min(playerLevel(), state.levelSeen + 1);
-  if (level <= state.levelSeen) return;
+  if (level <= state.levelSeen) return openLateUnlocks();
   if (editingLayout) return;   // not over the room while you place things: right after ✓ (layout.js)
   // One popup at a time: wait until the trip report or a trip story is closed
   if (!document.getElementById("report-popup").hidden || !document.getElementById("event-popup").hidden) return;
@@ -109,6 +109,18 @@ function checkPlayerLevel() {
   showReport({ title: "⭐ Level " + level + "!", gains: [], notes, sound: "levelup" });
   notify("⭐ You reached level " + level + "!" + (opened.length ? " New: " + opened.map((u) => u.name).join(", ") + "." : ""));
   devLog("Player level " + level + (opened.length ? ", opened " + opened.map((u) => u.id).join(", ") : ""));
+}
+
+// Something new in the game, for a level you passed long ago (RULES.unlocks late: true): it opens
+// now, with a small toast. Ana tells the rest (ana-tips.js).
+function openLateUnlocks() {
+  for (const unlock of RULES.unlocks) {
+    if (!unlock.late || unlock.level > state.levelSeen || unlock.level > playerLevel() || state.unlocked.includes(unlock.id)) continue;
+    state.unlocked.push(unlock.id);
+    if (!state.newUnlocks.includes(unlock.id)) state.newUnlocks.push(unlock.id);
+    notify("🎉 New: " + unlock.name + "! " + unlock.text);
+    smallToasts.push({ icon: unlock.icon, text: "New: " + unlock.name + "!", open: unlock.id === "garden" ? goToGarden : undefined });   // street-social.js, garden.js
+  }
 }
 
 // Shows or hides the buttons outside the phone, and redraws the phone's home screen

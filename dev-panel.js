@@ -128,6 +128,18 @@ function setupDevPanel() {
         <button data-action="tips-quest">Pretend 1st request done</button>
       </div>
 
+      <h3>Back garden</h3>
+      <div class="dev-row">
+        <button data-action="garden-go">Open it and go there</button>
+        <button data-action="garden-ready" title="The beds and the animals">Everything ready now</button>
+        <button data-action="garden-goods">+10 of every good</button>
+      </div>
+      <div class="dev-row">
+        <button data-action="garden-day" title="Apples, and watering for neighbors, again">A new day</button>
+        <button data-action="garden-help" title="A neighbor waters 2 of your beds">A friend waters</button>
+        <button data-action="garden-reset">Start the garden again</button>
+      </div>
+
       <h3>Traits</h3>
       <div class="dev-row">
         <select id="dev-trait">${traitOptions}</select>
@@ -347,6 +359,21 @@ function setupDevPanel() {
     else if (data.action === "hire-finish" && state.hire && state.hire.helper) { state.hire.endsAt = Date.now(); devLog("Hire: finishing now"); }
     else if (data.action === "steps-request") { noteRequestDone(); saveState(); devLog("First steps: +1 request"); }
     else if (data.action === "welcome-reset") { state.welcome = { claimed: 0, lastDay: questDay() }; saveState(); devLog("Welcome week restarted"); }
+    else if (data.action === "garden-go") { if (!state.unlocked.includes("garden")) state.unlocked.push("garden"); goToGarden(); }   // garden.js
+    else if (data.action === "garden-ready" && state.garden) {
+      state.garden.beds.forEach((bed) => { if (bed.crop) bed.ready = Date.now(); });
+      for (const animal of Object.values(state.garden.animals)) if (animal.ready) animal.ready = Date.now();
+      saveState();
+    }
+    else if (data.action === "garden-goods") { for (const thing of [...Object.keys(RULES.garden.prices), "fertilizer"]) addResource(thing, 10); updateHud(); }
+    else if (data.action === "garden-day" && state.garden) { state.garden.trees.fill(null); state.garden.npc.beds = {}; state.garden.helpDay = null; saveState(); }
+    else if (data.action === "garden-help" && state.garden) {
+      const beds = state.garden.beds.filter((bed) => bedGrowing(bed) && !bed.help).slice(0, 2);
+      beds.forEach((bed) => helpBed(bed, "Maya", Date.now()));
+      if (beds.length) sayWhoWatered("Maya", beds.length);
+      saveState();
+    }
+    else if (data.action === "garden-reset" && state.garden) { state.garden = newGarden(); saveState(); }
     else if (data.action === "food-all") { for (const id in RULES.food.dishes) state.food.have[id] = dishCount(id) + 1; saveState(); devLog("Food: +1 of every dish"); }
     else if (data.action === "food-cooked") { addTraitXp("cooking", 250); saveState(); devLog("Cooking: level " + getLevel(state.traits.cooking)); }
     else if (data.action === "food-clear") { state.food.eaten = null; saveState(); updateFoodChip(); devLog("Food: no bonus"); }

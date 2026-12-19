@@ -102,7 +102,7 @@ async function visitFriendStreet(friendId) {
 function leaveGuestStreet(scene) {
   if (!guestStreet) return;
   const stays = (scene === "park" && goingToGuestPark) || (scene === "neighborhood" && currentNeighborhood === GUEST_STREET)
-    || ((scene === "visit" || scene === "tour") && guestHouse(visitingId));
+    || (["visit", "tour", "friendGarden"].includes(scene) && guestHouse(visitingId));
   if (!stays) guestStreet = null;
 }
 

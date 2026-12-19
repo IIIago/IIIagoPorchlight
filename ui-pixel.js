@@ -829,7 +829,8 @@ function iconPicture(name) {
   // Art pass 2: icons with a 32 × 32 drawing (more detail) are doubled once, the 16 × 16 ones
   // twice, with Scale2x (pixel-art.js): 64 × 64 either way, smooth edges, still pixel art.
   if (PIXEL_ICONS_32[name]) {
-    return cachedPicture("icon32|" + name, 32, 32, (p) => { PIXEL_ICONS_32[name](p); p.outline(); }, 1);
+    const size = PIXEL_ICONS_32[name].size || 32;   // (the garden's goods are drawn on 40 × 40: sprites-garden.js)
+    return cachedPicture("icon32|" + name, size, size, (p) => { PIXEL_ICONS_32[name](p); p.outline(); }, 1);
   }
   return cachedPicture("icon|" + name, 16, 16, (p) => {
     PIXEL_ICONS[name](p);
@@ -1071,7 +1072,7 @@ const PIXEL_ICONS_32 = {
 // The icon as HTML, ready to put in a page: <img class="px-icon" ...>
 // Unknown names fall back to nothing (so a typo never breaks a screen).
 function pixelIcon(name, extraClass = "") {
-  if (!PIXEL_ICONS[name]) return "";
+  if (!PIXEL_ICONS[name] && !PIXEL_ICONS_32[name]) return "";
   // px-<name> (e.g. px-gold): a fixed handle for the CSS (the alt text gets translated)
   return `<img class="px-icon px-${name} ${extraClass}" src="${iconPicture(name)}" alt="${name}">`;
 }

@@ -202,6 +202,10 @@ function makeSupabaseBackend(config) {
     async cancelHelperJob(id) { return check(await client.rpc("cancel_helper_job", { job_id: id })); },
     async settleHelperJob(id) { return check(await client.rpc("settle_helper_job", { job_id: id })); },
     // Visiting a friend's street (19, street-visit.js)
+    // Back gardens (24-back-garden.sql)
+    async gardenVisit(userId) { return check(await client.rpc("garden_visit", { garden_owner: userId })); },
+    async waterGarden(userId, bed, planted) { return check(await client.rpc("water_garden", { garden_owner: userId, garden_bed: bed, bed_planted: planted })); },
+    async myGardenHelp() { return check(await client.rpc("my_garden_help")); },
     async visitStreet(userId) { return check(await client.rpc("visit_street", { friend: userId })); },
     async inviteToStreet(userId) { check(await client.rpc("invite_to_street", { friend: userId })); },
     async myStreetInvites() { return check(await client.rpc("my_street_invites")); },
@@ -436,7 +440,7 @@ function fakeStreetProjects(fake, me) {
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, push: { subs: {}, queue: {} }, park: {}, projects: {}, streetNames: {}, helperJobs: [], visitIds: {}, invites: [], session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, push: { subs: {}, queue: {} }, park: {}, projects: {}, streetNames: {}, helperJobs: [], gardenHelp: [], visitIds: {}, invites: [], session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   // The street's host: who made it while they live there, else who lives there the longest
   const fakeHost = () => {
@@ -453,6 +457,10 @@ function makeFakeBackend() {
   const isStreetGuest = (code) => !fake.removed.some((r) => r.street === code && r.id === me())
     && Object.entries(fake.profiles).some(([id, p]) => p.street === code && isFriend(id));
   const sameStreet = (other) => { const a = fake.profiles[me()], b = fake.profiles[other]; return isFriend(other) || !!(a && b && a.street && a.street === b.street); };
+  const gardenLeft = (owner) => {
+    const mine = fake.gardenHelp.filter((h) => h.helper === me() && Date.now() + fake.clockOffset - Date.parse(h.at) < 86400000), g = RULES.garden.friends;
+    return Math.max(0, Math.min(g.bedsPerGarden - mine.filter((h) => h.owner === owner).length, g.bedsPerDay - mine.length));
+  };
   return {
     fake,
     async currentUser() { return fake.session; },
@@ -734,6 +742,26 @@ function makeFakeBackend() {
     },
     async cancelHelperJob(jobId) { const j = fake.helperJobs.find((x) => x.id === jobId && x.from_user === me() && !x.taken && !x.closed); if (j) j.closed = true; return !!j; },
     async settleHelperJob(jobId) { const j = fake.helperJobs.find((x) => x.id === jobId && x.from_user === me() && x.taken && x.ends <= Date.now() && !x.closed); if (j) j.closed = true; return !!j; },
+    // Back gardens: the same rules as supabase/24-back-garden.sql
+    async gardenVisit(owner) {
+      if (owner === me() || !sameStreet(owner)) throw new Error("You can only visit the gardens of friends and neighbors");
+      return { garden: JSON.parse(JSON.stringify(fake.profiles[owner]?.snapshot?.garden || null)), helped: fake.gardenHelp.filter((h) => h.owner === owner).map((h) => [h.bed, h.planted]), left: gardenLeft(owner) };
+    },
+    async waterGarden(owner, bed, planted) {
+      if (owner === me() || !sameStreet(owner)) throw new Error("You can only water the gardens of friends and neighbors");
+      if (gardenLeft(owner) <= 0) throw new Error("You watered enough here for today");
+      const there = fake.profiles[owner]?.snapshot?.garden?.beds?.[bed];
+      if (!Array.isArray(there)) throw new Error("Nothing is growing here");
+      if (there[1] !== planted || there[2] * 1000 <= Date.now() + fake.clockOffset) throw new Error("It is ready already");
+      if (fake.gardenHelp.some((h) => h.owner === owner && h.bed === bed && h.planted === planted)) throw new Error("Somebody watered it already");
+      fake.gardenHelp.push({ owner, helper: me(), bed, planted, at: now(), claimed: false });
+      return gardenLeft(owner);
+    },
+    async myGardenHelp() {
+      const mine = fake.gardenHelp.filter((h) => h.owner === me() && !h.claimed);
+      mine.forEach((h) => { h.claimed = true; });
+      return mine.map((h) => ({ helper: h.helper, name: fake.profiles[h.helper]?.snapshot?.name || null, bed: h.bed, planted: h.planted, at: h.at }));
+    },
     async visitStreet(friend) {
       if (!isFriend(friend)) throw new Error("Only friends can visit your street");
       const code = fake.profiles[friend]?.street;
