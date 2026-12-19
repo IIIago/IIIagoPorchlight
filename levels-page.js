@@ -19,7 +19,7 @@ function levelSteps() {
     steps.get(level).push(item);
   };
   for (const unlock of RULES.unlocks) {
-    add(unlock.level, { icon: pixelIcon(unlock.icon), name: unlock.name, text: unlock.text });
+    add(unlock.level, { icon: pixelIcon(unlock.icon), name: unlock.name, text: unlock.text, soon: isWaiting(unlock.id) });
   }
   for (const room of Object.values(RULES.house.rooms)) {
     if (room.level > 1) add(room.level, { icon: room.icon, name: room.name, text: "A new room you can build: My Home › House." });
@@ -52,7 +52,7 @@ function drawLevelsPage() {
     const mood = step.level <= level ? "done" : step === next ? "next" : "soon";
     const items = step.items.map((item) => `
       <li><span class="level-item-icon">${item.icon}</span>
-        <span><b>${item.name}</b><br><span class="small">${item.text}</span></span></li>`).join("");
+        <span><b>${item.name}</b>${item.soon ? ` <span class="new-tag">Opens soon</span>` : ""}<br><span class="small">${item.text}</span></span></li>`).join("");
     return `
       <div class="level-step ${mood}" ${mood === "next" ? "data-next-level" : ""}>
         <div class="level-badge">${mood === "done" ? "✓" : step.level}</div>

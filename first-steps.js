@@ -96,7 +96,7 @@ function drawFirstStepsTab() {
     const locked = !isUnlocked(goal.unlock);
     const progress = locked ? 0 : firstStepProgress(goal);
     const reward = rewardHtml(goal.reward);   // welcome-week.js: "30 [gold]"
-    const button = locked ? `<span class="small">${lockedText(goal.unlock)}</span>`
+    const button = locked ? `<span class="small">${lockedShort(goal.unlock)}</span>`
       : `<button class="craft-button" data-first-step="${goal.id}" ${firstStepReady(goal) ? "" : "disabled"}>${firstStepReady(goal) ? "Claim!" : progress + " / " + goal.target}</button>`;
     html += `
       <div class="recipe first-step ${firstStepReady(goal) ? "ready" : ""}">

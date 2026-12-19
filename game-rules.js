@@ -1905,20 +1905,27 @@ const RULES = {
   //   id    -> what code checks with isUnlocked(id) (unlocks.js)
   //   level -> the player level that opens it
   //   icon  -> a pixel icon (ui-pixel.js), name + text -> the "New!" popup
+  //
+  // ONE NEW THING AT A TIME (2026-12-19, a friend: "too many screens I don't understand"):
+  // a level EARNS a thing, but earned things wait in line (in the order of this list) and open one by one:
+  //   atOnce    -> doesn't wait: it opens with the level (Ana's first day needs these)
+  //   unlockPace.restMinutes -> real minutes between two new things, once you've looked at the last one
+  //   unlockPace.waitMinutes -> never looked at it? The next one comes after this long anyway
+  unlockPace: { restMinutes: 10, waitMinutes: 60 },
   unlocks: [
-    { id: "quests",    level: 2, icon: "quests",  name: "Quests",          text: "Neighbors post 3 requests every day. Deliver them for gold and hearts." },
-    { id: "study",     level: 2, icon: "study",   name: "Study",           text: "Study on your computer to level up a trait without going out." },
-    { id: "collection", level: 3, icon: "collection", name: "Collection",  text: "Everything you can collect: furniture, yard things, pets and rare finds. Fill it for rewards!" },
+    { id: "quests",    level: 2, atOnce: true, icon: "quests",  name: "Quests",          text: "Neighbors post 3 requests every day. Deliver them for gold and hearts." },
+    { id: "study",     level: 2, atOnce: true, icon: "study",   name: "Study",           text: "Study on your computer to level up a trait without going out." },
     { id: "food",      level: 3, icon: "craft",   name: "Kitchen",         text: "Craft › Kitchen: cook dishes. Each one helps differently for a few hours: bigger trips, luck, safety, speed, XP or hearts!" },
     { id: "yard",      level: 3, icon: "craft",   name: "Yard decorations", text: "Craft › Yard: decorate the front of your house." },
-    { id: "events",    level: 4, icon: "events",  name: "Events",          text: "Quests › Events: seasons and holidays! During Halloween, Christmas and New Year, collect tokens for limited items." },
+    { id: "pets",      level: 4, atOnce: true, icon: "pets", name: "Pets", text: "Adopt a pet. Pets help at home and on trips." },
     { id: "market",    level: 4, icon: "market",  name: "Market",          text: "Buy and sell materials. Rich? Buy ready-made furniture." },
-    { id: "pets",      level: 4, icon: "pets",    name: "Pets",            text: "Adopt a pet. Pets help at home and on trips." },
+    { id: "events",    level: 4, icon: "events",  name: "Events",          text: "Quests › Events: seasons and holidays! During Halloween, Christmas and New Year, collect tokens for limited items." },
+    { id: "collection", level: 5, icon: "collection", name: "Collection",  text: "Everything you can collect: furniture, yard things, pets and rare finds. Fill it for rewards!" },
     { id: "merchant",  level: 5, icon: "market",  name: "Wandering merchant", text: "Now and then a merchant stops at your door with deals: trade what you have too much of!" },
     { id: "street",    level: 5, icon: "street",  name: "Street projects", text: "Build a park with your neighbors, stage by stage. Watch it grow on the map!" },
     { id: "city",      level: 6, icon: "city",    name: "City",            text: "The city map, city storage and taxes." },
     { id: "house",     level: 6, icon: "house",   name: "Bigger house",    text: "My Home › House: build a Living room! Your house grows outside too, for everyone to see." },
-    // late: true = added to the game later: players who are already past that level get told once (unlocks.js)
+    // late: true = added to the game later: older saves don't have it yet, so it waits in line for them too (unlocks.js)
     // More room for pets (F7): goals after level 10 too (keep this list in level order)
     { id: "garden",    level: 7,  icon: "carrots", late: true, name: "Back garden",    text: "Behind your house: plant, water and harvest, and look after hens. Friends can come and water for you. Go through the gate in your yard!" },
     { id: "pet2",      level: 7,  icon: "pets",   name: "2nd pet slot",    text: "Your home has room for a 2nd pet. Visit the Adoption Center!" },
@@ -1952,6 +1959,7 @@ const RULES = {
 if (new URLSearchParams(location.search).has("fast") && new URLSearchParams(location.search).has("dev")
     && (location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
   RULES.secondsPerGameHour = 10;
+  RULES.unlockPace = { restMinutes: 0.5, waitMinutes: 2 };
 }
 
 // ---------------------------------------------------------

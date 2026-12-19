@@ -53,8 +53,8 @@ function activeDish() {
 function whyCantCook(id) {
   const dish = getDish(id);
   if (!dish) return "Unknown dish";
-  if (!isUnlocked("food")) return "🔒 Level " + getUnlock("food").level;
-  if (dish.unlock && !isUnlocked(dish.unlock)) return "🔒 Level " + getUnlock(dish.unlock).level;
+  if (!isUnlocked("food")) return lockedShort("food");   // unlocks.js
+  if (dish.unlock && !isUnlocked(dish.unlock)) return lockedShort(dish.unlock);
   if (state.activity && state.activity.type === "gather") return "You're " + activityLabel(state.activity) + ": cook when you're home";
   for (const [thing, amount] of Object.entries(dish.cost)) {
     if ((state.resources[thing] || 0) < amount) return "Need " + amount + " " + thingName(thing);

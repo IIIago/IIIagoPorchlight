@@ -313,6 +313,7 @@ function openApp(appId) {
   lastPhonePage = page;
   markUnlockSeen(app.unlock);              // unlocks.js: you tried it, no more "NEW"
   if (tab) markUnlockSeen(tab.unlock);
+  if (appId === "myhome" && appSection === "House") markUnlockSeen("house");   // (not a tab of PHONE_APPS)
   const content = tab ? (onInnerPage() ? "" : drawAppTabs(app, tab)) + tab.draw() : app.draw ? app.draw() : `
     <p class="coming-soon">
       Coming soon!<br>

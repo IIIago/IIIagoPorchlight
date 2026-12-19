@@ -544,7 +544,7 @@ function coopEndHtml() {
       ${end.why ? `<p class="small">${escapeHtml(end.why)}</p>` : ""}
       <p class="coop-result"><b>${end.dishes} ${end.dishes === 1 ? "dish" : "dishes"}!</b></p>
       ${end.best ? `<p>⭐ New record!</p>` : ""}
-      ${prize ? `<p><b>You won ${end.won} × ${prize.name}!</b> ${prize.icon}</p><p class="small">${isUnlocked("food") ? "Eat it in Craft › Kitchen." : "Eat it when your Kitchen opens, at level " + getUnlock("food").level + "."}</p>`
+      ${prize ? `<p><b>You won ${end.won} × ${prize.name}!</b> ${prize.icon}</p><p class="small">${isUnlocked("food") ? "Eat it in Craft › Kitchen." : isWaiting("food") ? "Eat it when your Kitchen opens, in a little while." : "Eat it when your Kitchen opens, at level " + getUnlock("food").level + "."}</p>`
         : end.partner !== "robot" && coopSaved().foods ? `<p class="small">You already won today's food. This one was for fun!</p>` : ""}
       ${next ? `<p class="small">Next prize: ${next.dishes} dishes</p>` : ""}</div>
     <div class="coop-answers">
