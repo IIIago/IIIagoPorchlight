@@ -153,7 +153,7 @@ function miniHousePicture(house) {
     p.outline();
 
     // A soft shadow where the house meets the ground (after the outline, so it isn't outlined)
-    const left = look.level >= 3 ? o - 12 : o + 2, right = look.level >= 2 ? o + 100 : o + 86;
+    const left = look.level >= 3 ? o - 13 : o + 2, right = look.level >= 2 ? o + 100 : o + 86;
     p.ellipse((left + right) / 2, 75, (right - left) / 2 + 2, 4, "rgba(40, 30, 20, 0.2)");
   });
 }

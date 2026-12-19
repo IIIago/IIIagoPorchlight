@@ -351,7 +351,7 @@ function drawSidewalkAndStreet(p, season) {
 
 // Winter: a white cap of snow on the roof and the chimney
 // (the roof is a trapezoid from y 32 (x 276-364) down to y 106 (x 164-476): drawRoof)
-function drawRoofSnow(p) {
+function drawRoofSnow(p, level = 1) {
   for (let y = 32; y < 52; y++) {
     const half = Math.round(44 + ((156 - 44) * (y - 32)) / 74);
     const wobble = y > 46 ? Math.round(hash(y) * 8) : 0;   // a soft, uneven edge
@@ -360,7 +360,7 @@ function drawRoofSnow(p) {
     p.rect(320 + half - wobble - 2, y, 2, 1, "#b9c8d6");
   }
   p.rect(276, 30, 88, 2, "#b9c8d6");                       // the top edge
-  p.rect(388, 32, 28, 5, "#ffffff");                       // the chimney's top
+  for (const x of level >= 5 ? [410, 204] : level >= 4 ? [410] : [388]) p.rect(x, 32, 28, 5, "#ffffff");   // the chimneys' tops (house-look.js)
   for (let x = 166; x < 476; x += 12) p.rect(x, 106, 6, 2, "#ffffff");   // snow along the gutter
 }
 

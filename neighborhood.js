@@ -286,6 +286,7 @@ function drawNeighborhoodExtras(roomEl) {
 
   drawCloudShadows(roomEl);
   drawStreetOnMap(roomEl);   // street.js: the park (click to go there), lamps, drains, the clock tower
+  drawStreetPeople();        // street-people.js: friends online, where they are
 }
 
 // One house on the map, with its owner's name and some chimney smoke
@@ -547,8 +548,26 @@ function redrawIfShowing(houseId) {
 //   a yard           -> whose it is, last login, visits, likes, repairs
 //   the city map     -> city-map.js draws it
 // ---------------------------------------------------------
+// On a phone the sign folds into a small tab after a moment: it covered half the sky.
+// In the park it starts folded (the notice board says the same). Tap the tab: it opens again.
+const PANEL_OPEN_MS = 8000;
+const panelFold = { place: "", until: 0 };
 function drawScenePanel() {
-  const panel = document.getElementById("scene-panel");
+  const panel = document.getElementById("scene-panel"), tab = document.getElementById("scene-panel-tab");
+  fillScenePanel(panel);
+  const place = currentScene + "|" + visitingId;
+  if (panelFold.place !== place) {
+    panelFold.place = place;
+    panelFold.until = currentScene === "park" ? 0 : Date.now() + PANEL_OPEN_MS;
+  }
+  const folded = isMobile() && !panel.hidden && ["park", "visit", "tour"].includes(currentScene) && Date.now() > panelFold.until;
+  panel.classList.toggle("folded", folded);
+  tab.hidden = !folded;
+  const icon = currentScene === "park" ? "🌳" : "📋";
+  if (tab.dataset.icon !== icon) { tab.dataset.icon = icon; tab.textContent = icon; }
+}
+
+function fillScenePanel(panel) {
   // On the map the panel sits over the first road, not over the top row's name labels (playtest)
   panel.classList.toggle("on-map", currentScene === "neighborhood");
   if (currentScene === "city") return drawCityPanel(panel);              // city-map.js
@@ -627,6 +646,9 @@ function drawNeighborhoodPanel(panel) {
 
 // Connects the panel's buttons and the map button. main.js calls this once.
 function setupNeighborhood() {
+  const keepOpen = () => { panelFold.until = Date.now() + PANEL_OPEN_MS * 2; drawScenePanel(); };
+  document.getElementById("scene-panel-tab").addEventListener("click", keepOpen);
+  document.getElementById("scene-panel").addEventListener("pointerdown", keepOpen);   // you're using it: a little longer
   document.getElementById("scene-panel").addEventListener("click", (event) => {
     const repair = event.target.closest("[data-repair]");
     const like = event.target.closest("[data-like]");
