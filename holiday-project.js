@@ -153,11 +153,13 @@ function holidayGarlandPicture(eventId) {
 
 // Adds the garland to a scene (only on your street, and only when it's done)
 function drawHolidayGarland(roomEl, ys) {
-  if (!holidayDone()) return;
+  if (holidayDone()) addGarland(roomEl, ys, currentEventId());
+}
+function addGarland(roomEl, ys, kind) {   // kind: a holiday, or "week" (weekly-goal.js: party flags)
   for (const y of ys) {
     const img = document.createElement("img");
     img.className = "scene-extra holiday-garland";
-    img.src = holidayGarlandPicture(currentEventId());
+    img.src = holidayGarlandPicture(kind);
     img.style.left = "0";
     img.style.top = worldY(y);
     img.style.width = "100%";

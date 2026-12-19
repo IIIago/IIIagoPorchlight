@@ -450,6 +450,7 @@ function drawStreetOnMap(roomEl) {
   drawDrainsOnMap(roomEl, shownProgress("drains"));
   drawTowerOnMap(roomEl, shownProgress("monument"));
   if (!guestStreet) drawHolidayGarland(roomEl, STREETS.map((s) => s.top - 4));   // holiday-project.js: the street is decorated
+  if (!guestStreet) drawWeekFlags(roomEl, STREETS.map((s) => s.top - 4));        // weekly-goal.js: the week's goal is reached
   if (!isUnlocked("street") && !guestStreet) return;
   const el = document.createElement("button");
   el.className = "scene-extra park-area";
@@ -469,6 +470,7 @@ function drawStreetInYard(roomEl) {
   drawBusStopUpgrade(roomEl, projectProgress("busStop"));          // sprites-street.js
   drawYardLamp(roomEl, projectProgress("lamps"), projectRules("lamps").stages.length);
   drawHolidayGarland(roomEl, [306]);   // holiday-project.js: over the sidewalk
+  drawWeekFlags(roomEl, [306]);        // weekly-goal.js
 }
 
 // The park stage the map shows (scenes.js). Other neighborhoods have a whole park.
@@ -488,7 +490,7 @@ function drawParkPanel(panel) {
   if (guestStreet) return drawGuestParkPanel(panel);   // street-visit.js
   const project = currentProject();
   const stage = projectStage();
-  const signature = ["park", state.street.project, state.street.stage, stagePercent(), beingBuilt(), !!state.street.vote, gardenReady(), canInviteToPark()].join("|");
+  const signature = ["park", state.street.project, state.street.stage, stagePercent(), beingBuilt(), !!state.street.vote, gardenReady(), canInviteToPark(), weekLine()].join("|");
   if (panel.dataset.signature === signature) return;
   panel.dataset.signature = signature;
   const now = state.street.vote ? "🗳️ The street is voting for the next project!"
@@ -497,6 +499,7 @@ function drawParkPanel(panel) {
   panel.innerHTML = `
     <b>🌳 The street's projects</b>
     <div class="small">${now}</div>
+    ${weekLine() ? `<div class="small">${weekLine()}</div>` : ""}
     ${gardenReady() ? `<button class="link-button" data-garden-pick>🥕 Pick from the garden</button>` : ""}
     <button class="link-button" data-park-open>See the project</button>
     ${canInviteToPark() ? `<button class="link-button" data-park-invite>💌 Invite a friend from another street</button>` : ""}`;
@@ -512,7 +515,7 @@ function drawStreetTab() {
     ${streetFrozen() ? `<p class="small">⏳ ${streetFrozenText()}</p>` : ""}
     <button class="craft-button" data-park-visit>🌳 Go to the park</button>
     ${gardenReady() ? `<button class="craft-button" data-garden-pick>🥕 Pick from the garden (free, once a day)</button>` : ""}
-    ${drawHolidayProjectHtml()}`;   // holiday-project.js: only during a holiday
+    ${drawWeekCard()}`;   // weekly-goal.js
 
   // Voting?
   const vote = state.street.vote;
@@ -583,6 +586,7 @@ function drawStreetTab() {
   } else if (!vote) {
     html += `<p><b>🏆 Every street project is done!</b> What a street.</p>`;
   }
+  html += drawHolidayProjectHtml();   // holiday-project.js: only during a holiday (your own, so it comes after the street's)
 
   // What the street already built
   const done = Object.keys(state.street.finished);

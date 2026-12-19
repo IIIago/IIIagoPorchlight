@@ -2,6 +2,7 @@
 -- PORCHLIGHT: 20 - SHARED STREET PROJECTS (2026-12-18)
 -- Run this AFTER 02 and 10, in the Supabase SQL Editor (New query > paste > Run).
 -- Running it again is safe. (It doesn't need 19.)
+-- If you already ran 21-weekly-goal.sql, run 21 again after this one.
 --
 -- One street, ONE park. Until now every player had their own copy of the street's projects (the
 -- park, lamps, garden...). Now each street has one, kept here, and everybody builds the same one.

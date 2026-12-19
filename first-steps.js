@@ -56,6 +56,7 @@ function noteLeafSwept() {
 
 // quests.js calls this when you finish a request
 function noteRequestDone() {
+  noteNeighborHelped();   // weekly-goal.js: helping a neighbor helps the street too
   state.firstSteps.requests++;
 }
 

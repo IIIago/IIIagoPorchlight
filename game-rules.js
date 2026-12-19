@@ -487,6 +487,11 @@ const RULES = {
       reindeer:   { section: "Christmas", event: "christmas", name: "Light-up reindeer", icon: "🦌", cost: {} },
       fireworks:  { section: "New Year",  event: "newyear",   name: "Fireworks box",   icon: "🎆", cost: {} },
       partyLights: { section: "New Year", event: "newyear",   name: "Party lanterns",  icon: "🎐", cost: {} },
+      // WEEKLY PRIZES (weekly-goal.js): only when your street reaches its weekly goal and you helped
+      wishingWell:  { section: "Street prizes", event: "street", name: "Wishing well",  icon: "⛲", cost: {} },
+      flowerCart:   { section: "Street prizes", event: "street", name: "Flower cart",   icon: "🌷", cost: {} },
+      streetFlag:   { section: "Street prizes", event: "street", name: "Street flag",   icon: "🚩", cost: {} },
+      neighborSign: { section: "Street prizes", event: "street", name: "Good neighbors sign", icon: "🪧", cost: {} },
     },
   },
 
@@ -909,6 +914,16 @@ const RULES = {
     },
   },
 
+  // THE STREET'S WEEKLY GOAL (weekly-goal.js, 2026-12-18): finish a few stages together each week.
+  // The first five numbers are also in supabase/21-weekly-goal.sql (the server decides): change both.
+  //   playersPerStage -> 1 stage for every 2 active players (seen in the last 7 days), at most maxStages
+  //   helpsPerPlayer  -> every project done? The goal is this many helping hands per active player
+  //   helpsPerDay     -> helping a neighbor counts this many times a day, and gives the street "helpGives"
+  //                      of the material it needs most
+  //   prizes          -> one yard decoration per week, taking turns, + prizeGold, for everyone who helped
+  weekly: { playersPerStage: 2, maxStages: 4, helpsPerPlayer: 5, helpsPerDay: 3, helpGives: 5,
+            prizeGold: 150, prizes: ["wishingWell", "flowerCart", "streetFlag", "neighborSign"] },
+
   // NEIGHBORS WHO PLAY (npcs.js, social core step S5): the made-up neighbors act like real players.
   //   levelUpDays   -> a neighbor gets +1 level in their specialty every this many game days (max 10)
   //   requestHours  -> when each of the 3 daily requests is posted (game hours after the 4am reset)
@@ -1047,6 +1062,7 @@ const RULES = {
       jackOLantern: 4, ghostPlush: 3, spookyCandles: 3, goldenPumpkin: 6, xmasTree: 8, giftPile: 4, stocking: 3,
       snowGlobe: 6, discoBall: 5, balloons: 3, midnightClock: 6, scarecrow: 4, snowman: 4, reindeer: 4,
       fireworks: 4, partyLights: 3,
+      wishingWell: 6, flowerCart: 5, streetFlag: 5, neighborSign: 5,   // weekly prizes (weekly-goal.js)
     },
     // What makes what, per game hour: { resource: amount }
     production: {

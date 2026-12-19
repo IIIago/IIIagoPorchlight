@@ -3505,6 +3505,14 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 #next-goal.ready { background: #ffd35a; }
 #next-goal.ready .next-label { color: inherit; display: block; }
 
+/* ---- The street's weekly goal (weekly-goal.js) ---- */
+.week-card { margin: 10px 0; padding: 10px 12px; background: #fff3cf; border: 3px solid #d9a441; border-radius: 6px; display: grid; gap: 6px; }
+.week-card.reached { background: #e6f5d8; border-color: #6a994e; }
+.week-prize { display: flex; align-items: center; gap: 10px; }
+.week-prize .thumb { flex: none; }
+.week-card details > div { margin-top: 6px; }
+.week-card summary { cursor: pointer; min-height: 28px; font-weight: 700; }
+
 /* ---- The arrival (arrival.js): a new player moves in ---- */
 .arrival-dark { background: #1b2140; transition: opacity 0.5s ease; }
 .arrival-shade { background: rgba(14, 14, 44, 0.45); transition: opacity 1.4s ease; pointer-events: none; }

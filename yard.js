@@ -57,6 +57,11 @@ const DECORATION_LOOKS = {
   reindeer:    { x: 410, y: 252, colors: { lights: "#e8d8a8" } },
   fireworks:   { x: 480, y: 270, colors: { box: "#3d5a80" } },
   partyLights: { x: 360, y: 220, colors: { lights: "#ff9f1c" } },
+  // Weekly prizes (weekly-goal.js, sprites-weekly.js)
+  wishingWell:  { x: 130, y: 232, colors: { roof: "#b5523b", stone: "#a9a397" } },
+  flowerCart:   { x: 390, y: 254, colors: { wood: "#a0673a" } },
+  streetFlag:   { x: 250, y: 228, colors: { cloth: "#3f7fbf" } },
+  neighborSign: { x: 470, y: 240, colors: { wood: "#b98450" } },
 };
 
 // Flower beds get a random color, so a garden full of them looks alive
@@ -79,6 +84,7 @@ function decorCost(decorId) {
 // Says why you can't buy a decoration, or "" if you can.
 function whyCantBuy(decorId) {
   const decor = RULES.decorations.items[decorId];
+  if (decor.event === "street") return "Only from your street's weekly goal";   // weekly-goal.js
   if (decor.event) return "Only from Quests › Events";   // seasons.js: event items aren't sold here
   const locked = whyLocked(decor.need);                   // unlocks.js: a bigger house opens some
   if (locked) return "🔒 Needs " + locked;

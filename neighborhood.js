@@ -93,7 +93,7 @@ function makePlayer(i, id, name, neighborhood, lot, hoursAway) {
   const street = id.startsWith("n");   // one of your 9 street neighbors
   const pick = (list, salt) => list[Math.floor(hash(i * 13.7 + salt) * list.length)];
   const choices = SCENE_COLOR_CHOICES.yard;   // the same colors players can pick (scenes.js)
-  const types = Object.keys(DECORATION_LOOKS);
+  const types = Object.keys(DECORATION_LOOKS).filter((id) => RULES.decorations.items[id].event !== "street");   // (weekly prizes: only real streets win them)
   const decorations = [];
   const count = 2 + Math.floor(hash(i + 0.3) * 5);     // 2 to 6 decorations
   for (let d = 0; d < count; d++) {
@@ -512,6 +512,7 @@ function repairHouse(houseId) {
   if (!house.mine) {
     addTraitXp(RULES.repairXp.trait, RULES.repairXp.xp);
     addFriendship(RULES.friendship.repair);   // helping a neighbor = hearts (ranking.js)
+    noteNeighborHelped();                     // weekly-goal.js: counts for the street
   }
   saveState();
   updateHud();
@@ -612,7 +613,8 @@ function drawNeighborhoodPanel(panel) {
   if (guestStreet) { panel.hidden = false; return drawGuestMapPanel(panel); }   // street-visit.js
   const houses = housesIn(currentNeighborhood).length;
   const free = RULES.neighborhood.houses - houses;
-  const signature = ["nh", currentNeighborhood, houses].join("|");
+  const week = currentNeighborhood === MY_NEIGHBORHOOD ? weekLine() : "";   // weekly-goal.js: "This week: 1 / 2"
+  const signature = ["nh", currentNeighborhood, houses, week].join("|");
   panel.hidden = false;
   if (panel.dataset.signature === signature) return;
   panel.dataset.signature = signature;
@@ -621,7 +623,8 @@ function drawNeighborhoodPanel(panel) {
     <div class="small">${houses} houses · ${free} free lot${free === 1 ? "" : "s"}</div>
     <div class="small">${currentNeighborhood === MY_NEIGHBORHOOD
       ? "Your neighborhood · Leader: " + escapeHtml(currentLeaderName())   // election.js
-      : "Click a house to visit"}</div>`;
+      : "Click a house to visit"}</div>
+    ${week ? `<div class="small"><b>${week}</b></div>` : ""}`;
 }
 
 // Connects the panel's buttons and the map button. main.js calls this once.

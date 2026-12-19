@@ -97,23 +97,35 @@ function nextGoalFits() {
 function updateNextGoal() {
   const button = document.getElementById("next-goal");
   const goal = nextGoalFits() ? nextGoal() : null;
-  button.hidden = !goal;
+  // The first goals are done: the street's next step (weekly-goal.js)
+  const step = !goal && firstStepsFinished() && nextGoalFits() ? nextStreetStep() : null;
+  button.hidden = !goal && !step;
+  button.dataset.opens = step ? "street" : "goals";
+  if (step) return drawNextButton(button, false, step.label, step.text, step.progress);
   if (!goal) return;
   const ready = firstStepReady(goal);
-  const signature = [goal.id, ready, firstStepProgress(goal)].join("|");
+  const text = goal.text.replace(/ \(.*\)$/, "");   // the tip in brackets stays in Quests
+  drawNextButton(button, ready, ready ? "🎁 Claim your reward!" : "🌱 Next:", text,
+    goal.target > 1 && !ready ? firstStepProgress(goal) + " / " + goal.target : "");
+}
+
+// Writes it only when something changed (it's asked every second)
+function drawNextButton(button, ready, label, text, progress) {
+  const signature = [ready, label, text, progress].join("|");
   if (button.dataset.signature === signature) return;
   button.dataset.signature = signature;
   button.classList.toggle("ready", ready);
-  const text = goal.text.replace(/ \(.*\)$/, "");   // the tip in brackets stays in Quests
-  button.innerHTML = `<span class="next-label">${ready ? "🎁 Claim your reward!" : "🌱 Next:"}</span>
-    <span>${text}</span>${goal.target > 1 && !ready ? ` <b>${firstStepProgress(goal)} / ${goal.target}</b>` : ""}`;
+  button.innerHTML = `<span class="next-label">${label}</span>
+    <span>${text}</span>${progress ? ` <b>${progress}</b>` : ""}`;
 }
 
 // main.js calls this once
 function setupPurpose() {
   document.getElementById("next-goal").addEventListener("click", () => {
-    track("next:goal");                // metrics.js: does anybody use it?
-    openAppTab("quests", "steps");
+    const toStreet = document.getElementById("next-goal").dataset.opens === "street";
+    track(toStreet ? "next:street" : "next:goal");   // metrics.js: does anybody use it?
+    if (toStreet) openAppTab("city", "park");
+    else openAppTab("quests", "steps");
     updateNextGoal();
   });
 }
