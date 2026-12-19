@@ -257,8 +257,8 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   makes what, and a Next button always shows your next goal.
 - **Shared street projects (2026-12-18):** everyone on a street builds the same park and projects, votes together and
   gets thanked together.
-- **The street's weekly goal (2026-12-18):** every Monday the street gets one goal, the next step of its project, with a
-  decoration and gold for everyone who helped, and flags over the street
+- **The weekly mission, together (2026-12-18):** "donate 120 materials" with your street; your own gifts come from your own
+  effort, and one more for everyone when the street gets there
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -2062,23 +2062,23 @@ Branch shared-street, version 2026-12-18.10, supabase/20-shared-street.sql. Step
 - Honest limit: materials and levels live in the browser, so a cheater could finish their OWN street sooner.
 - Code: shared-street.js (copies the server's answer into state.street, so street.js draws it as always).
 
-## The street's weekly goal (built 2026-12-18)
-Branch weekly-goal, version 2026-12-18.11, supabase/21-weekly-goal.sql. Step 2 of "Purpose: why am I here?".
-- **One goal a week, not a second list:** "finish 2 stages together". It's the project the street is already building.
-  It changes on Mondays, 04:00 in Brazil.
-- **Sized to who plays:** 1 stage for 1-2 active players (seen in the last 7 days), 2 for 3-4, at most 4.
-- **Three ways to help:** give materials, build a stage, or help a neighbor (a request, a job, a repair: gives the street 5
-  of what it needs most, up to 3 times a day).
-- **The prize, for everyone who helped, even once, even if they're away:** 150 gold + the week's yard decoration. Four take
-  turns: wishing well, flower cart, street flag, good neighbors sign. They can't be bought (Collection: "Street prizes").
-- **Missing it costs nothing.** We show who helped, never how much, never who didn't.
-- **Where you see it:** Quests > Weekly, next to the daily missions, and nowhere else. (The first version also sat on the Next
-  button, the map and the park's sign. The owner said no, 2026-12-18: a goal that lasts all week must never stay on the
-  screen.) Only the flags hang over the street when it's reached.
-- Every project done? The goal becomes helping each other (5 helping hands per active player).
-- The holiday project moved below the street's project (it's still one per player).
-- Honest limit: "I helped a neighbor" comes from the browser, so it's worth little and has a daily limit on the server.
-- Code: weekly-goal.js, sprites-weekly.js, numbers in RULES.weekly (the first five are also in the SQL file).
+## The weekly mission, together (built 2026-12-18, redone the same day)
+Quests > Weekly. Versions .11 to .13, supabase/21-weekly-goal.sql, then supabase/22-weekly-together.sql.
+- **The owner's idea of it:** a little bigger quest, done with the neighbors, that never frustrates. Reachable; do more if
+  you want; reward the effort, not the result; it must be fun to look at.
+- **The mission:** "Donate 120 materials" to the street's project. 30 for each person who helped last week (30 to 240).
+- **What counts:** a material 1, helping a neighbor 5 (3 times a day, also goes in the pot), building a stage 20.
+- **Your gifts come from YOUR effort**, whatever the neighbors do: 50 gold at 10, 100 gold at 20, the week's decoration at
+  30 (wishing well, flower cart, street flag, good neighbors sign take turns). Then 40 gold every 20 more, 5 times.
+- **The street gets there:** flags over the street and 150 gold for everyone who helped. It can go past the number.
+- **Not reached?** You keep your gifts, the materials stay in the project, and a quiet week makes the next number smaller.
+- We show who helped, never how much, never who didn't. Only you see your own part.
+- Every project done? "Help your neighbors N times".
+- **What was wrong before:** "finish 4 stages" was 0/4 all week (a stage needs 180-250 materials and a specialist), all or
+  nothing. And it sat on the play screen. RULE: nothing that lasts for days stays on the screen.
+- The Next button (first goals) now says hello for 8 seconds when there's something new, then goes away.
+- Honest limit: materials and good deeds come from the browser; the server counts, limits, and gives each gift once.
+- Code: weekly-goal.js, sprites-weekly.js, numbers in RULES.weekly (also in the SQL file).
 
 ## Roadmap (suggested order)
 1. Starter room (done).
@@ -2228,7 +2228,7 @@ Branch weekly-goal, version 2026-12-18.11, supabase/21-weekly-goal.sql. Step 2 o
        "Purpose: why am I here?").
    Shared street projects (2026-12-18): one street, one park, on the server. Done (see "Shared street projects").
    The street's weekly goal (2026-12-18): the project's next step, with a prize for everyone who helped. Done (see
-       "The street's weekly goal").
+       "The weekly mission, together").
        NEXT: measure (metrics-queries.sql), then simplify what nobody uses; a weekly Supabase backup; server rules
        before opening to more people.
    Later (after the fun pass): new places unlocked by level.

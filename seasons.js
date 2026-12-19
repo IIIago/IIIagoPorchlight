@@ -88,7 +88,7 @@ function tokenIcon(id) {
 
 // For the Collection app: where an event item comes from
 function eventItemHint(itemId, eventId) {
-  if (eventId === "street") return "A prize when your street reaches its weekly goal";   // weekly-goal.js
+  if (eventId === "street") return "A gift for helping your street (Quests › Weekly)";   // weekly-goal.js
   const event = RULES.events.list[eventId];
   const trophy = event.goals.some((goal) => goal.item === itemId);
   return event.icon + " " + event.name + " (" + eventDates(eventId) + "): " + (trophy ? "the event's last goal" : "Quests › Events");
