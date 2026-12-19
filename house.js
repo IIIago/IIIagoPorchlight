@@ -10,7 +10,7 @@
 //   - adds comfort (+10), so your home makes more
 //   - has its own walls and floor (repaint them in Edit layout)
 // Building takes time (a few game hours) while you keep playing.
-// The ROOM BAR (bottom left, in your house) switches rooms.
+// The HOUSE PLAN (house-plan.js, the house button) switches rooms.
 // Comfort and sets count the furniture of ALL your rooms.
 //
 // Saved:
@@ -137,12 +137,12 @@ function finishRoom(roomId) {
   state.house.building = null;
   saveState();
   updateHud();   // comfort went up
-  drawRoomBar();
+  drawPlanButton();   // house-plan.js: a room to go to
   if (currentScene === "yard" || currentScene === "neighborhood") drawRoom();   // the house grew outside too
   const level = houseLevel();
   const perks = room.floor === 2 ? [] : houseLevelPerks(level);
   const notes = [
-    { text: "+" + RULES.house.comfortPerRoom + " comfort and space for " + RULES.room.maxFurniture + " more furniture. Use the room bar (bottom left) to go there." },
+    { text: "+" + RULES.house.comfortPerRoom + " comfort and space for " + RULES.room.maxFurniture + " more furniture. Tap the house button to go there." },
     { text: room.floor === 2
       ? "🪜 Upstairs! Your mansion has a second floor now: everyone sees it from the street."
       : "🏡 Your house is now a " + houseLevelName(level) + "! It looks bigger from the street and on the neighborhood map." },
@@ -161,41 +161,14 @@ function goToRoom(roomId) {
   currentRoomId = roomId;
   if (currentScene === "room") currentScene = null;   // so enterScene draws the new room (scenes.js)
   enterScene("room");
-  drawRoomBar();
   devLog("House: in the " + roomId);
 }
 
-// The room bar: one button per room (only in your house, and only with 2+ rooms)
-// On a house tour it shows THEIR rooms and the way out (house-tour.js)
-function drawRoomBar() {
-  const bar = document.getElementById("room-bar");
-  if (currentScene === "tour") {
-    const html = tourBarHtml();
-    bar.hidden = false;
-    if (bar.dataset.lastHtml !== html) {
-      bar.innerHTML = html;
-      bar.dataset.lastHtml = html;
-    }
-    return;
-  }
-  const rooms = builtRooms();
-  const building = state.house.building;
-  const show = currentScene === "room" && (rooms.length > 1 || building);
-  bar.hidden = !show;
-  if (!show) return;
-  let html = rooms.map((id) => {
-    const room = RULES.house.rooms[id];
-    const stairs = room.floor === 2 && !RULES.house.rooms[rooms[rooms.indexOf(id) - 1]].floor ? `<span class="room-stairs" title="Upstairs">🪜</span>` : "";
-    return `${stairs}<button class="room-tab ${id === currentRoomId ? "chosen" : ""}" data-room="${id}" title="${room.name}${room.floor === 2 ? " (upstairs)" : ""}">${room.icon}</button>`;
-  }).join("");
-  if (building) {
-    const left = Math.max(0, Math.ceil((building.endsAt - Date.now()) / 1000));
-    html += `<span class="room-tab building" title="Building your ${RULES.house.rooms[building.room].name}">🔨 ${formatTime(left)}</span>`;
-  }
-  if (bar.dataset.lastHtml !== html) {
-    bar.innerHTML = html;
-    bar.dataset.lastHtml = html;
-  }
+// Home from anywhere: to a room (a friend is there: live.js), or to the yard
+function goHomeTo(roomId) {
+  closePhoneIfOpen();
+  if (roomId && roomData(roomId)) goToRoom(roomId);
+  else enterScene("yard");
 }
 
 // ---------------------------------------------------------
@@ -282,12 +255,4 @@ function setupHouse() {
   const okBuilding = b && Object.hasOwn(RULES.house.rooms, b.room) && RULES.house.rooms[b.room].cost && !clean[b.room] && Number.isFinite(b.endsAt);
   state.house = { building: okBuilding ? { room: b.room, endsAt: Math.min(b.endsAt, Date.now() + buildMs(b.room)) } : null };
   saveState();
-
-  document.getElementById("room-bar").addEventListener("click", (event) => {
-    const tab = event.target.closest("[data-room]");
-    if (tab) goToRoom(tab.dataset.room);
-    const tourTab = event.target.closest("[data-tour-room]");   // a house tour (house-tour.js)
-    if (tourTab) goToTourRoom(tourTab.dataset.tourRoom);
-    if (event.target.closest("[data-tour-exit]")) enterScene("visit");
-  });
 }

@@ -259,6 +259,7 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   gets thanked together.
 - **The weekly mission, together (2026-12-18):** "donate 120 materials" with your street; your own gifts come from your own
   effort, and one more for everyone when the street gets there
+- **Always together (2026-12-19):** friends in the same place always see each other, little people on the street map, the house plan to change rooms, levels 2-5 houses redrawn. SQL 23.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -2080,6 +2081,25 @@ Quests > Weekly. Versions .11 to .13, supabase/21-weekly-goal.sql, then supabase
 - Honest limit: materials and good deeds come from the browser; the server counts, limits, and gives each gift once.
 - Code: weekly-goal.js, sprites-weekly.js, numbers in RULES.weekly (also in the SQL file).
 
+## Always together, and the coziest house (2026-12-19)
+
+The owner's feedback after playing with a friend. Version 2026-12-19.1, needs `supabase/23-same-place.sql`.
+
+- **Same place = we see each other, always** (live.js, online.js). Why it failed: coming back to a house right after leaving
+  got the closing channel; any network hiccup meant "wait 5 minutes"; a channel closed by the server never came back; an old
+  message could put someone back where they were; and a neighbor and a friend from another street were in different channels.
+  Now: everyone in a house joins THAT house's channel (SQL 23), each place carries the time we got there (the newest wins), we
+  check that our place arrived (if not: say it again, then reconnect), and friends are drawn as soon as they arrive.
+- **The street map shows who is out** (street-people.js): friends online are little people where they are; tap = go there.
+  A house tour starts in the room where your friend is.
+- **One builder in the park**: whoever builds keeps building on every screen, with company or not.
+- **The house plan** (house-plan.js) replaces the bar of room buttons: the house button opens your house cut open like a
+  doll's house, with every room, who is in it, and the one being built. On a tour: their house and the way out.
+- **Less on the screen**: on a phone the timer is one line in the bottom left corner and the emotes are in the bottom right one;
+  the park's and the visits' signs fold into a small tab.
+- **Houses** (house-look-parts.js): levels 2 to 5 redrawn, in the yard and on the map. Gables, flower boxes, an awning, climbing
+  roses, dormers, a real porch; the Mansion has a round tower with the library, a balcony, a garden and path lanterns.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -2231,6 +2251,7 @@ Quests > Weekly. Versions .11 to .13, supabase/21-weekly-goal.sql, then supabase
        "The weekly mission, together").
        NEXT: measure (metrics-queries.sql), then simplify what nobody uses; a weekly Supabase backup; server rules
        before opening to more people.
+   Always together, the house plan, cozier big houses (2026-12-19): done (see "Always together, and the coziest house").
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

@@ -97,10 +97,14 @@ function currentTourRoom() {
   return tourRoom(player, tourRoomId);
 }
 
-// Start the tour (from a visit): the first room
+// Start the tour (from a visit): the room where they are (or any friend is), else the first one.
+// Two friends in one house must find each other.
 function startTour() {
   if (!visitedHouse() || isGuestNeighbor(visitingId)) return;   // street-visit.js: a stranger's door stays closed
-  tourRoomId = "bedroom";
+  const owner = userIdOf(visitingId);
+  const there = Object.entries(live.others).filter(([, other]) => other.place.startsWith("room:" + owner + ":"))
+    .sort(([id]) => (id === owner ? -1 : 1)).map(([, other]) => other.place.split(":")[2]);
+  tourRoomId = tourRoomIds(visitedHouse()).includes(there[0]) ? there[0] : "bedroom";
   enterScene("tour");
   playSound("knock");
 }
@@ -129,15 +133,6 @@ SCENES.tour = {
   exitSpot: { x: 424, y: 140 },
   doorSpot: { x: 424, y: 140 },
 };
-
-// The tour's buttons: the way out first, then one per room. They go in the same bar as your
-// own rooms (house.js drawRoomBar), outside the scene: their furniture can't cover it, and on
-// a phone it stays on screen while you look around (it was hidden behind a world map).
-function tourBarHtml() {
-  const ids = tourRoomIds(visitedHouse());
-  return `<button class="room-tab tour-exit" data-tour-exit title="Back outside">🚪 Leave</button>`
-    + ids.map((id) => `<button class="room-tab ${id === tourRoomId ? "chosen" : ""}" data-tour-room="${id}" title="${RULES.house.rooms[id].name}">${RULES.house.rooms[id].icon}</button>`).join("");
-}
 
 // On a visit: a little sign by the door to start the tour
 function drawTourButton(roomEl) {

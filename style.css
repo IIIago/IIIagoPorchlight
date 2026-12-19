@@ -526,7 +526,7 @@ button { font-family: inherit; }
    POPUP (the bus stop's "go out into the city" menu)
    Centered on the screen with "fixed" + translate(-50%, -50%).
    ========================================================= */
-#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup, #merchant-popup, #speed-popup, #cook-popup, #row-popup, #park-popup {
+#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup, #merchant-popup, #speed-popup, #cook-popup, #row-popup, #park-popup, #house-plan {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -2279,30 +2279,60 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
    BIGGER HOUSE + COLLECTION (fun pass F5)
    ========================================================= */
 
-/* The room bar: one button per built room, above the bottom buttons (house.js) */
-#room-bar {
-  position: fixed; left: 14px; bottom: 102px; z-index: 50;
-  display: flex; gap: 4px; align-items: center;
+/* THE HOUSE PLAN (house-plan.js): the house cut open, like a doll's house */
+#house-plan { width: 420px; max-height: 92vh; overflow: hidden auto; z-index: 64; }
+#house-plan[hidden] { display: none; }
+.plan-house { display: flex; flex-direction: column; }
+/* The roof, in your house's color: rows of shingles, cut as a wide triangle */
+.plan-roof {
+  height: 58px; margin: 0 -2px;
+  clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 15px), var(--roof);
 }
-/* BUG FIX (2026-12-12): "display: flex" above wins over the hidden attribute, so the bar
-   never went away (e.g. after "Remove extra rooms"). This rule makes hidden really hide. */
-#room-bar[hidden] { display: none; }
-.room-tab {
-  min-width: 40px; height: 40px; padding: 0 6px; font-size: 20px; cursor: pointer;
-  border: 6px solid transparent; border-image: var(--px-button) 4 fill / 6px;
+.plan-floor { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; background: var(--wall); border: 3px solid #4a2c17; border-top-width: 5px; }
+.plan-floor + .plan-floor { border-top: 0; }
+.plan-room {
+  position: relative; display: block; padding: 0; overflow: hidden; font: inherit; color: #4a2c17;
+  background: #3a2a20; border: 2px solid #4a2c17; cursor: pointer;
 }
-.room-tab:hover { border-image-source: var(--px-buttonHover); }
-/* The room you're in: a yellow "you are here" bar INSIDE the button. (It was an outline around it,
-   but on a phone the bar of rooms cuts off what sticks out: only a thin yellow sliver showed between
-   the buttons, "something yellow behind my rooms", 2026-12-18.) */
-.room-tab { position: relative; }
-.room-tab.chosen { filter: brightness(1.1); }
-.room-tab.chosen::after {
-  content: ""; position: absolute; left: 18%; right: 18%; bottom: -3px; height: 4px;
-  background: #ffd35a; border: 1px solid #8a5a1a; border-radius: 2px;
+.plan-room.wide { grid-column: 1 / -1; }
+.plan-view { position: relative; display: block; width: 100%; aspect-ratio: 640 / 400; background-size: 100% 100%; image-rendering: pixelated; overflow: hidden; }
+.plan-room.wide .plan-view { margin-bottom: -24%; }   /* (twice as wide: without the empty floor) */
+.plan-view i { position: absolute; background-size: 100% 100%; image-rendering: pixelated; }
+.plan-view i.flipped { transform: scaleX(-1); }
+.plan-room:hover { filter: brightness(1.1); }
+.plan-room.here { border-color: #ffd35a; box-shadow: 0 0 0 2px #ffd35a; }
+.plan-name { position: absolute; left: 4px; top: 4px; padding: 0 6px; font-size: 12px; font-weight: 700; background: #fff1c9; border: 2px solid #4a2c17; z-index: 900; }
+.plan-people { position: absolute; right: 4px; bottom: 3px; display: flex; gap: 4px; z-index: 900; }
+.plan-person { display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: 700; }
+.plan-person img { width: 32px; height: 48px; image-rendering: pixelated; }
+.plan-person > span { padding: 0 4px; color: #fff8e7; background: #3f7d6a; }
+.plan-person.me > span { color: #4a2c17; background: #ffd35a; }
+.plan-room.building { cursor: default; background: repeating-linear-gradient(45deg, #b98a55 0 10px, #a87a48 10px 20px); }
+.plan-work { position: absolute; left: 50%; top: 55%; transform: translate(-50%, -50%); padding: 2px 8px; font-size: 14px; font-weight: 700; white-space: nowrap; background: #fff1c9; border: 2px solid #4a2c17; }
+.plan-yard {
+  padding: 10px; font: inherit; font-weight: 700; color: #2c3d16; cursor: pointer; border: 3px solid #4a2c17; border-top: 0;
+  background: linear-gradient(#a9d67c 0 5px, #8fc463 5px);
 }
-.room-tab.building { display: inline-flex; align-items: center; font-size: 13px; cursor: default; }
-.room-tab.tour-exit { font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; color: #4a2c17; }
+.plan-yard:hover { filter: brightness(1.08); }
+/* A new room, and you never opened the plan: the house button twinkles until you do */
+#view-button.plan-new { animation: plan-new 1.8s ease-in-out infinite; }
+@keyframes plan-new { 50% { box-shadow: 0 0 0 4px #ffd35a; } }
+/* Friends online, small, on the street map (street-people.js) */
+.street-person { position: absolute; padding: 0; background: none center / 100% 100% no-repeat; border: 0; image-rendering: pixelated; cursor: pointer; animation: street-person 2.4s steps(2) infinite; }
+.street-person.me { cursor: default; }
+.street-person::before { content: ""; position: absolute; inset: -8px; }   /* a bigger spot to tap */
+.street-person-name { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); padding: 0 4px; font: 700 10px/1.3 inherit; font-size: 10px; white-space: nowrap; color: #fff8e7; background: #3f7d6a; }
+.street-person.me .street-person-name { color: #4a2c17; background: #ffd35a; }
+@keyframes street-person { 50% { margin-top: -1px; } }
+/* The scene's sign, folded into a tab (neighborhood.js) */
+#scene-panel.folded { display: none; }
+#scene-panel-tab[hidden] { display: none; }
+#scene-panel-tab {
+  position: fixed; top: calc(var(--top, 60px) + 6px); right: 6px; z-index: 40; width: 44px; height: 44px; padding: 0; font-size: 20px; cursor: pointer;
+  border: 6px solid transparent; border-image: var(--px-button) 4 fill / 6px; background: none;
+}
 .room-card.built { background: #eaf6e4; }
 
 /* The Collection app (collection.js) */
@@ -2523,7 +2553,7 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 .swatch.locked { opacity: 0.45; font-size: 11px; cursor: not-allowed; }
 .swatch.new { box-shadow: 0 0 0 2px #ffd35a; }
 
-/* House tour (house-tour.js): the "House tour" sign on a visit (the room buttons are in #room-bar) */
+/* House tour (house-tour.js): the "House tour" sign on a visit (the rooms: house-plan.js) */
 .tour-button { z-index: 5; font-size: 13px; padding: 4px 8px; cursor: pointer; image-rendering: auto; }
 
 /* The game clock (game-clock.js): the HUD chip and the "new day" banner */
@@ -2974,7 +3004,7 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
   100% { opacity: 0; translate: 0 -12px; }
 }
 
-/* The emote buttons: bottom middle, only while a friend is with you */
+/* The emote buttons: only while a friend is with you (a phone: in the corner, mobile.css) */
 .emote-bar {
   position: fixed;
   left: 50%;
@@ -2993,6 +3023,14 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 .emote-bubble img, .emote-bar img { width: 22px; height: 22px; vertical-align: middle; }   /* the emoji drawn as pixel icons (ui-polish.js) */
 .emote-bar button { font-size: 18px; padding: 2px 6px; background: #f1d9a4; border: 2px solid #c98b4f; cursor: pointer; }
 .emote-bar button:hover { background: #ffd35a; translate: 0 -2px; }
+/* A computer: next to the chat. A friend is here: the timer is one small line, so it covers nobody */
+body:not(.mobile) .emote-bar { left: auto; right: calc(max(2vw, 10px) + 322px); transform: none; }
+body:not(.mobile).together #activity-card { flex-direction: row; gap: 8px; min-width: 0; padding: 0 6px; }
+body:not(.mobile).together #activity-card .progress { width: 64px; flex: none; }
+body:not(.mobile).together #activity-card :is(canvas, .activity-title, .speed-row, .activity-stop, .activity-min) { display: none; }
+body:not(.mobile).together:has(.emote-bar.open) #activity-card { bottom: 78px; }
+body:not(.mobile).together #minigame-button { bottom: 64px; animation: none; padding: 0 8px; font-size: 13px; }
+body:not(.mobile):has(.emote-bar.open) #minigame-button { display: none; }
 /* Closed (the default): just the smiling face */
 .emote-bar:not(.open) { padding: 2px; }
 .emote-bar:not(.open) button:not(.emote-toggle) { display: none; }

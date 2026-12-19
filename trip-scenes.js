@@ -500,9 +500,12 @@ function activityTitle(activity) {
 
 // MINIMIZE (2026-12-18, the owner's idea): the card can be made small (one line: title, progress,
 // time left) and big again. It's how YOU like it, not game data: kept in this browser (localStorage).
-let activityMini = localStorage.getItem("porchlight-activity-mini") === "1";
+// On a phone it starts small: the big one covers half the room (2026-12-19).
+const activityChoice = localStorage.getItem("porchlight-activity-mini");
+let activityMini = activityChoice === null ? null : activityChoice === "1";   // null = you never chose
+const activityIsMini = () => (activityMini === null ? isMobile() : activityMini);   // mobile.js
 function toggleActivityMini() {
-  activityMini = !activityMini;
+  activityMini = !activityIsMini();
   localStorage.setItem("porchlight-activity-mini", activityMini ? "1" : "");
   updateActivityCard();
   if (typeof updateMinigameButton === "function") updateMinigameButton();
@@ -517,7 +520,7 @@ function updateActivityCard() {
   card.hidden = !activity;
   if (!activity) return document.body.classList.remove("activity-mini", "activity-big");
   // Small or big (always big in the tutorial: it points at the card's buttons)
-  const mini = activityMini && !(typeof tutorialActive === "function" && tutorialActive());
+  const mini = activityIsMini() && !(typeof tutorialActive === "function" && tutorialActive());
   card.classList.toggle("mini", mini);
   document.body.classList.toggle("activity-mini", mini);
   document.body.classList.toggle("activity-big", !mini);
@@ -541,7 +544,7 @@ function updateActivityCard() {
   card.querySelector("[data-stop-activity]").textContent = STOP_LABELS[activity.type] || "Stop";
   card.querySelector(".activity-title").textContent = activityTitle(activity);
   card.querySelector(".progress span").style.width = activityProgress() + "%";
-  card.querySelector(".activity-time").textContent = "⏳ " + formatTime(secondsLeft()) + " left";
+  card.querySelector(".activity-time").textContent = "⏳ " + formatTime(secondsLeft()) + (mini || document.body.classList.contains("together") ? "" : " left");   // small: just the time
   // Speed up (speedup.js): click, or open the drinks window. Hidden in the first-day tutorial.
   card.querySelector(".speed-row").hidden = !canSpeedUp();
   const setText = (selector, text) => {   // only when it changes (it's an emoji: ui-polish.js turns it into a picture)

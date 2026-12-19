@@ -44,26 +44,44 @@ let online = {
 function makeSupabaseBackend(config) {
   const client = supabase.createClient(config.url, config.key);
   // Joins one live channel. The library connects again by itself after a short cut; "ready" runs each time.
+  // "refused" = the server said no. "lost" = the server closed it (our sign-in got old): join again.
+  const openTopics = new Map();        // topic -> what we gave for it
   async function openLive(topic, userId, on) {
     await client.realtime.setAuth();   // hand our sign-in to Realtime: the private channel checks it
+    // Only ONE channel per topic: an old one must be completely gone first. (Coming back to a
+    // house right after leaving got the dying channel, and nobody saw anybody for minutes.)
+    while (openTopics.has(topic)) await openTopics.get(topic).leave();
+    let leaving = null;
     const channel = client.channel(topic, { config: { private: true, presence: { key: userId }, broadcast: { self: false } } });
-    // Who is here: { "<user id>": [ { place } ] } -> [ { id, place } ]
+    const api = {
+      heals: true,                     // live.js checks that our place really arrived
+      track: (info) => channel.track(info).catch(() => {}),
+      send: (event, payload) => channel.send({ type: "broadcast", event, payload }),
+      leave: () => leaving = leaving || client.removeChannel(channel).catch(() => {}).then(() => {
+        if (openTopics.get(topic) === api) openTopics.delete(topic);
+      }),
+    };
+    openTopics.set(topic, api);
+    // Who is here: { "<user id>": [ { place, t, x, y } ] } -> [ { id, place, t, x, y } ]
+    // Two entries for one person (their connection came back)? The newest one (t) is true.
     channel.on("presence", { event: "sync" }, () => {
-      on.presence(Object.entries(channel.presenceState()).map(([id, metas]) => ({ id, place: metas[metas.length - 1].place })));
+      on.presence(Object.entries(channel.presenceState()).map(([id, metas]) => {
+        const { place, t, x, y } = metas.reduce((best, meta) => ((meta.t || 0) >= (best.t || 0) ? meta : best));
+        return { id, place, t, x, y };
+      }));
     });
     for (const event of LIVE_EVENTS) channel.on("broadcast", { event }, (msg) => on.message(event, msg.payload));
     channel.subscribe((status, error) => {
+      if (leaving) return;                                       // (it's us, closing the door)
       if (status === "SUBSCRIBED" && on.ready) on.ready();
       if (status === "CHANNEL_ERROR") {
-        console.warn("Live channel " + topic.split(":")[0] + ":", error ? error.message : "no connection");
-        if (on.refused) on.refused();
+        const why = error ? error.message : "no connection";
+        console.warn("Live channel " + topic.split(":")[0] + ":", why);
+        if (/unauthori[sz]ed|permission/i.test(why) && on.refused) on.refused();   // anything else: the library tries again
       }
+      if (status === "CLOSED" && on.lost) on.lost();
     });
-    return {
-      track: (info) => channel.track(info),
-      send: (event, payload) => channel.send({ type: "broadcast", event, payload }),
-      leave: () => client.removeChannel(channel),
-    };
+    return api;
   }
   const check = ({ data, error }) => { if (error) throw error; return data; };
   return {
@@ -667,7 +685,7 @@ function makeFakeBackend() {
       };
     },
     async joinHomeLive(owner, userId, on) {
-      if (owner !== me() && !isFriend(owner)) throw new Error("not a friend");
+      if (owner !== me() && !sameStreet(owner) && !isStreetGuest(fake.profiles[owner]?.street)) throw new Error("not a friend");   // 23-same-place.sql
       const mine = { owner, userId, on, tracked: null, sent: [], left: false };
       (fake.homeLive = fake.homeLive || {})[owner] = mine;
       return {

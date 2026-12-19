@@ -14,9 +14,9 @@
   <!-- RELEASE VERSION (2026-12-18): every game file's address ends in ?v=<version>. A phone keeps old
        files for a while; a new ?v= makes it fetch the new ones. On each release, replace the old
        version with a new one EVERYWHERE in this file (find and replace "?v="). Me › Profile shows it. -->
-  <script>const GAME_VERSION = "2026-12-18.13";</script>
-  <link rel="stylesheet" href="style.css?v=2026-12-18.13">
-  <link rel="stylesheet" href="mobile.css?v=2026-12-18.13">   <!-- phones: only works when <body> has the class "mobile" (mobile.js) -->
+  <script>const GAME_VERSION = "2026-12-19.1";</script>
+  <link rel="stylesheet" href="style.css?v=2026-12-19.1">
+  <link rel="stylesheet" href="mobile.css?v=2026-12-19.1">   <!-- phones: only works when <body> has the class "mobile" (mobile.js) -->
   <!-- Install on the home screen (a "PWA"): the icon, the name, full screen -->
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
@@ -211,11 +211,12 @@
   <!-- The colors and styles you can pick in edit mode (layout.js) -->
   <div id="edit-colors" hidden></div>
 
-  <!-- THE ROOM BAR: your rooms, when you have more than one (house.js) -->
-  <div id="room-bar" hidden></div>
+  <!-- THE HOUSE PLAN: your house cut open, to go to another room (house-plan.js) -->
+  <div id="house-plan" hidden></div>
 
   <!-- A sign under the HUD: whose yard this is, storm repairs (neighborhood.js) -->
   <div id="scene-panel" hidden></div>
+  <button id="scene-panel-tab" title="Show more" hidden></button>   <!-- the same sign, folded (phones) -->
   <div id="phone" hidden>
     <div class="phone-top">
       <span id="phone-clock"></span>
@@ -235,120 +236,123 @@
     so a file can only use things from files ABOVE it,
     unless it waits until main.js starts the game.
   -->
-  <script src="game-rules.js?v=2026-12-18.13"></script>
-  <script src="pixel-art.js?v=2026-12-18.13"></script>
-  <script src="ui-pixel.js?v=2026-12-18.13"></script>
-  <script src="sprites-resources.js?v=2026-12-18.13"></script>   <!-- gold, hearts and materials at 32 × 32 -->
-  <script src="ui-polish.js?v=2026-12-18.13"></script>
-  <script src="i18n.js?v=2026-12-18.13"></script>     <!-- languages: English or Portuguese -->
-  <script src="i18n-pt.js?v=2026-12-18.13"></script>  <!-- the Portuguese dictionary -->
-  <script src="sprites-furniture.js?v=2026-12-18.13"></script>
-  <script src="sprites-furniture-more.js?v=2026-12-18.13"></script>
-  <script src="sprites-yard.js?v=2026-12-18.13"></script>
-  <script src="sprites-furniture-cozy.js?v=2026-12-18.13"></script>
-  <script src="sprites-yard-more.js?v=2026-12-18.13"></script>
-  <script src="sprites-weekly.js?v=2026-12-18.13"></script>   <!-- the weekly prizes -->
-  <script src="sprites-character.js?v=2026-12-18.13"></script>
-  <script src="sprites-actions.js?v=2026-12-18.13"></script>
-  <script src="sprites-map-kit.js?v=2026-12-18.13"></script>  <!-- grass, trees, streets, tiny decorations for the maps -->
-  <script src="sprites-neighborhood.js?v=2026-12-18.13"></script>
-  <script src="house-look.js?v=2026-12-18.13"></script>
-  <script src="sprites-street.js?v=2026-12-18.13"></script>
-  <script src="sprites-city.js?v=2026-12-18.13"></script>
-  <script src="sprites-city-buildings.js?v=2026-12-18.13"></script>  <!-- the 16 city buildings, at double detail -->
-  <script src="sprites-pets.js?v=2026-12-18.13"></script>
-  <script src="sprites-events.js?v=2026-12-18.13"></script>
-  <script src="state.js?v=2026-12-18.13"></script>
-  <script src="house.js?v=2026-12-18.13"></script>
-  <script src="furniture-storage.js?v=2026-12-18.13"></script>   <!-- put furniture away, take it out -->
-  <script src="scenes.js?v=2026-12-18.13"></script>
-  <script src="room.js?v=2026-12-18.13"></script>
-  <script src="character.js?v=2026-12-18.13"></script>
-  <script src="activities.js?v=2026-12-18.13"></script>
-  <script src="crafting.js?v=2026-12-18.13"></script>
-  <script src="house-tour.js?v=2026-12-18.13"></script>
-  <script src="interactions.js?v=2026-12-18.13"></script>
-  <script src="health.js?v=2026-12-18.13"></script>
-  <script src="hud.js?v=2026-12-18.13"></script>
-  <script src="appearance.js?v=2026-12-18.13"></script>
-  <script src="yard.js?v=2026-12-18.13"></script>
-  <script src="weather.js?v=2026-12-18.13"></script>
-  <script src="cozy-life.js?v=2026-12-18.13"></script>   <!-- small slow things that move: plants, flames, clouds, butterflies -->
-  <script src="seasons.js?v=2026-12-18.13"></script>
-  <script src="neighbors.js?v=2026-12-18.13"></script>
-  <script src="neighborhood.js?v=2026-12-18.13"></script>
-  <script src="leaves.js?v=2026-12-18.13"></script>
-  <script src="city.js?v=2026-12-18.13"></script>
-  <script src="ranking.js?v=2026-12-18.13"></script>
-  <script src="city-map.js?v=2026-12-18.13"></script>
-  <script src="search.js?v=2026-12-18.13"></script>
-  <script src="election.js?v=2026-12-18.13"></script>
-  <script src="chat.js?v=2026-12-18.13"></script>
-  <script src="friends.js?v=2026-12-18.13"></script>
-  <script src="messages.js?v=2026-12-18.13"></script>
-  <script src="pets.js?v=2026-12-18.13"></script>
-  <script src="blueprints.js?v=2026-12-18.13"></script>
-  <script src="quests.js?v=2026-12-18.13"></script>
-  <script src="trip-events.js?v=2026-12-18.13"></script>
-  <script src="notifications.js?v=2026-12-18.13"></script>
-  <script src="collection.js?v=2026-12-18.13"></script>
-  <script src="unlocks.js?v=2026-12-18.13"></script>
-  <script src="levels-page.js?v=2026-12-18.13"></script>
-  <script src="sound.js?v=2026-12-18.13"></script>
-  <script src="tutorial.js?v=2026-12-18.13"></script>
-  <script src="ana-tips.js?v=2026-12-18.13"></script>
-  <script src="ana-chat.js?v=2026-12-18.13"></script>
-  <script src="trip-scenes.js?v=2026-12-18.13"></script>
-  <script src="minigame.js?v=2026-12-18.13"></script>
-  <script src="minigame-games.js?v=2026-12-18.13"></script>
-  <script src="speedup.js?v=2026-12-18.13"></script>
-  <script src="daily.js?v=2026-12-18.13"></script>
-  <script src="merchant.js?v=2026-12-18.13"></script>
-  <script src="room-styles.js?v=2026-12-18.13"></script>
-  <script src="food.js?v=2026-12-18.13"></script>
-  <script src="welcome-week.js?v=2026-12-18.13"></script>
-  <script src="first-steps.js?v=2026-12-18.13"></script>
-  <script src="purpose.js?v=2026-12-18.13"></script>   <!-- why: what furniture gives, the next goal -->
-  <script src="help-jobs.js?v=2026-12-18.13"></script>
-  <script src="hire.js?v=2026-12-18.13"></script>
-  <script src="street.js?v=2026-12-18.13"></script>
-  <script src="shared-street.js?v=2026-12-18.13"></script>   <!-- the street's projects, shared by everyone on it -->
-  <script src="weekly-goal.js?v=2026-12-18.13"></script>   <!-- the week's mission with your street, and its gifts -->
-  <script src="holiday-project.js?v=2026-12-18.13"></script>
-  <script src="npcs.js?v=2026-12-18.13"></script>
-  <script src="home.js?v=2026-12-18.13"></script>
-  <script src="market.js?v=2026-12-18.13"></script>
-  <script src="phone.js?v=2026-12-18.13"></script>
-  <script src="phone-home.js?v=2026-12-18.13"></script>
-  <script src="computer.js?v=2026-12-18.13"></script>
-  <script src="outside.js?v=2026-12-18.13"></script>
-  <script src="layout.js?v=2026-12-18.13"></script>
-  <script src="dev-panel.js?v=2026-12-18.13"></script>
-  <script src="game-clock.js?v=2026-12-18.13"></script>
-  <script src="juice.js?v=2026-12-18.13"></script>
-  <script src="street-life.js?v=2026-12-18.13"></script>
-  <script src="lib/supabase.js?v=2026-12-18.13"></script>   <!-- supabase-js 2.120.0 (MIT), a pinned copy: see online.js -->
-  <script src="online-config.js?v=2026-12-18.13"></script>
-  <script src="online.js?v=2026-12-18.13"></script>
-  <script src="real-neighbors.js?v=2026-12-18.13"></script>
-  <script src="street-social.js?v=2026-12-18.13"></script>
-  <script src="street-requests.js?v=2026-12-18.13"></script>
-  <script src="real-friends.js?v=2026-12-18.13"></script>
-  <script src="cook-together.js?v=2026-12-18.13"></script>
-  <script src="four-in-a-row.js?v=2026-12-18.13"></script>
-  <script src="metrics.js?v=2026-12-18.13"></script>
-  <script src="push.js?v=2026-12-18.13"></script>     <!-- phone pings (push notifications), with sw.js -->
-  <script src="porch.js?v=2026-12-18.13"></script>
-  <script src="my-street.js?v=2026-12-18.13"></script>
-  <script src="feedback.js?v=2026-12-18.13"></script>
-  <script src="friend-helpers.js?v=2026-12-18.13"></script>   <!-- friends as specialists -->
-  <script src="street-visit.js?v=2026-12-18.13"></script>   <!-- visiting a friend's street and park -->
-  <script src="live.js?v=2026-12-18.13"></script>
-  <script src="park-together.js?v=2026-12-18.13"></script>   <!-- the park: swing for two, merry-go-round, picnic, pets -->
-  <script src="admin.js?v=2026-12-18.13"></script>
-  <script src="arrival.js?v=2026-12-18.13"></script>   <!-- a new player moves in: a tiny movie -->
-  <script src="title.js?v=2026-12-18.13"></script>
-  <script src="mobile.js?v=2026-12-18.13"></script>   <!-- phones: the camera, the menu, touch -->
-  <script src="main.js?v=2026-12-18.13"></script>
+  <script src="game-rules.js?v=2026-12-19.1"></script>
+  <script src="pixel-art.js?v=2026-12-19.1"></script>
+  <script src="ui-pixel.js?v=2026-12-19.1"></script>
+  <script src="sprites-resources.js?v=2026-12-19.1"></script>   <!-- gold, hearts and materials at 32 × 32 -->
+  <script src="ui-polish.js?v=2026-12-19.1"></script>
+  <script src="i18n.js?v=2026-12-19.1"></script>     <!-- languages: English or Portuguese -->
+  <script src="i18n-pt.js?v=2026-12-19.1"></script>  <!-- the Portuguese dictionary -->
+  <script src="sprites-furniture.js?v=2026-12-19.1"></script>
+  <script src="sprites-furniture-more.js?v=2026-12-19.1"></script>
+  <script src="sprites-yard.js?v=2026-12-19.1"></script>
+  <script src="sprites-furniture-cozy.js?v=2026-12-19.1"></script>
+  <script src="sprites-yard-more.js?v=2026-12-19.1"></script>
+  <script src="sprites-weekly.js?v=2026-12-19.1"></script>   <!-- the weekly prizes -->
+  <script src="sprites-character.js?v=2026-12-19.1"></script>
+  <script src="sprites-actions.js?v=2026-12-19.1"></script>
+  <script src="sprites-map-kit.js?v=2026-12-19.1"></script>  <!-- grass, trees, streets, tiny decorations for the maps -->
+  <script src="sprites-neighborhood.js?v=2026-12-19.1"></script>
+  <script src="house-look-parts.js?v=2026-12-19.1"></script>   <!-- gables, tower, balcony, flower boxes -->
+  <script src="house-look.js?v=2026-12-19.1"></script>
+  <script src="sprites-street.js?v=2026-12-19.1"></script>
+  <script src="sprites-city.js?v=2026-12-19.1"></script>
+  <script src="sprites-city-buildings.js?v=2026-12-19.1"></script>  <!-- the 16 city buildings, at double detail -->
+  <script src="sprites-pets.js?v=2026-12-19.1"></script>
+  <script src="sprites-events.js?v=2026-12-19.1"></script>
+  <script src="state.js?v=2026-12-19.1"></script>
+  <script src="house.js?v=2026-12-19.1"></script>
+  <script src="furniture-storage.js?v=2026-12-19.1"></script>   <!-- put furniture away, take it out -->
+  <script src="scenes.js?v=2026-12-19.1"></script>
+  <script src="room.js?v=2026-12-19.1"></script>
+  <script src="character.js?v=2026-12-19.1"></script>
+  <script src="activities.js?v=2026-12-19.1"></script>
+  <script src="crafting.js?v=2026-12-19.1"></script>
+  <script src="house-tour.js?v=2026-12-19.1"></script>
+  <script src="house-plan.js?v=2026-12-19.1"></script>   <!-- the house cut open: go to another room -->
+  <script src="interactions.js?v=2026-12-19.1"></script>
+  <script src="health.js?v=2026-12-19.1"></script>
+  <script src="hud.js?v=2026-12-19.1"></script>
+  <script src="appearance.js?v=2026-12-19.1"></script>
+  <script src="yard.js?v=2026-12-19.1"></script>
+  <script src="weather.js?v=2026-12-19.1"></script>
+  <script src="cozy-life.js?v=2026-12-19.1"></script>   <!-- small slow things that move: plants, flames, clouds, butterflies -->
+  <script src="seasons.js?v=2026-12-19.1"></script>
+  <script src="neighbors.js?v=2026-12-19.1"></script>
+  <script src="neighborhood.js?v=2026-12-19.1"></script>
+  <script src="leaves.js?v=2026-12-19.1"></script>
+  <script src="city.js?v=2026-12-19.1"></script>
+  <script src="ranking.js?v=2026-12-19.1"></script>
+  <script src="city-map.js?v=2026-12-19.1"></script>
+  <script src="search.js?v=2026-12-19.1"></script>
+  <script src="election.js?v=2026-12-19.1"></script>
+  <script src="chat.js?v=2026-12-19.1"></script>
+  <script src="friends.js?v=2026-12-19.1"></script>
+  <script src="messages.js?v=2026-12-19.1"></script>
+  <script src="pets.js?v=2026-12-19.1"></script>
+  <script src="blueprints.js?v=2026-12-19.1"></script>
+  <script src="quests.js?v=2026-12-19.1"></script>
+  <script src="trip-events.js?v=2026-12-19.1"></script>
+  <script src="notifications.js?v=2026-12-19.1"></script>
+  <script src="collection.js?v=2026-12-19.1"></script>
+  <script src="unlocks.js?v=2026-12-19.1"></script>
+  <script src="levels-page.js?v=2026-12-19.1"></script>
+  <script src="sound.js?v=2026-12-19.1"></script>
+  <script src="tutorial.js?v=2026-12-19.1"></script>
+  <script src="ana-tips.js?v=2026-12-19.1"></script>
+  <script src="ana-chat.js?v=2026-12-19.1"></script>
+  <script src="trip-scenes.js?v=2026-12-19.1"></script>
+  <script src="minigame.js?v=2026-12-19.1"></script>
+  <script src="minigame-games.js?v=2026-12-19.1"></script>
+  <script src="speedup.js?v=2026-12-19.1"></script>
+  <script src="daily.js?v=2026-12-19.1"></script>
+  <script src="merchant.js?v=2026-12-19.1"></script>
+  <script src="room-styles.js?v=2026-12-19.1"></script>
+  <script src="food.js?v=2026-12-19.1"></script>
+  <script src="welcome-week.js?v=2026-12-19.1"></script>
+  <script src="first-steps.js?v=2026-12-19.1"></script>
+  <script src="purpose.js?v=2026-12-19.1"></script>   <!-- why: what furniture gives, the next goal -->
+  <script src="help-jobs.js?v=2026-12-19.1"></script>
+  <script src="hire.js?v=2026-12-19.1"></script>
+  <script src="street.js?v=2026-12-19.1"></script>
+  <script src="shared-street.js?v=2026-12-19.1"></script>   <!-- the street's projects, shared by everyone on it -->
+  <script src="weekly-goal.js?v=2026-12-19.1"></script>   <!-- the week's mission with your street, and its gifts -->
+  <script src="holiday-project.js?v=2026-12-19.1"></script>
+  <script src="npcs.js?v=2026-12-19.1"></script>
+  <script src="home.js?v=2026-12-19.1"></script>
+  <script src="market.js?v=2026-12-19.1"></script>
+  <script src="phone.js?v=2026-12-19.1"></script>
+  <script src="phone-home.js?v=2026-12-19.1"></script>
+  <script src="computer.js?v=2026-12-19.1"></script>
+  <script src="outside.js?v=2026-12-19.1"></script>
+  <script src="layout.js?v=2026-12-19.1"></script>
+  <script src="dev-panel.js?v=2026-12-19.1"></script>
+  <script src="game-clock.js?v=2026-12-19.1"></script>
+  <script src="juice.js?v=2026-12-19.1"></script>
+  <script src="street-life.js?v=2026-12-19.1"></script>
+  <script src="lib/supabase.js?v=2026-12-19.1"></script>   <!-- supabase-js 2.120.0 (MIT), a pinned copy: see online.js -->
+  <script src="online-config.js?v=2026-12-19.1"></script>
+  <script src="online.js?v=2026-12-19.1"></script>
+  <script src="real-neighbors.js?v=2026-12-19.1"></script>
+  <script src="street-social.js?v=2026-12-19.1"></script>
+  <script src="street-requests.js?v=2026-12-19.1"></script>
+  <script src="real-friends.js?v=2026-12-19.1"></script>
+  <script src="cook-together.js?v=2026-12-19.1"></script>
+  <script src="four-in-a-row.js?v=2026-12-19.1"></script>
+  <script src="metrics.js?v=2026-12-19.1"></script>
+  <script src="push.js?v=2026-12-19.1"></script>     <!-- phone pings (push notifications), with sw.js -->
+  <script src="porch.js?v=2026-12-19.1"></script>
+  <script src="my-street.js?v=2026-12-19.1"></script>
+  <script src="feedback.js?v=2026-12-19.1"></script>
+  <script src="friend-helpers.js?v=2026-12-19.1"></script>   <!-- friends as specialists -->
+  <script src="street-visit.js?v=2026-12-19.1"></script>   <!-- visiting a friend's street and park -->
+  <script src="live.js?v=2026-12-19.1"></script>
+  <script src="street-people.js?v=2026-12-19.1"></script>   <!-- friends online, small, on the street map -->
+  <script src="park-together.js?v=2026-12-19.1"></script>   <!-- the park: swing for two, merry-go-round, picnic, pets -->
+  <script src="admin.js?v=2026-12-19.1"></script>
+  <script src="arrival.js?v=2026-12-19.1"></script>   <!-- a new player moves in: a tiny movie -->
+  <script src="title.js?v=2026-12-19.1"></script>
+  <script src="mobile.js?v=2026-12-19.1"></script>   <!-- phones: the camera, the menu, touch -->
+  <script src="main.js?v=2026-12-19.1"></script>
 </body>
 </html>

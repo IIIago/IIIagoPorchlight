@@ -4,9 +4,10 @@
 //   1 Cottage      -> the little house you start with
 //   2 Family house -> + a right wing (the living room's big window)
 //   3 Big house    -> + a left wing (the kitchen, with a flower box)
-//   4 Villa        -> + a studio dormer on the roof and a porch with columns
-//   5 Mansion      -> + a library tower, a balcony and lanterns
-//   + second floor -> (upstairs rooms, mansion extras) the wings get a second story
+//   4 Villa        -> + two studio dormers on the roof and a porch with columns
+//   5 Mansion      -> + a round library tower, a balcony, climbing roses and a front garden
+//   + second floor -> (upstairs rooms, mansion extras) the right wing gets a second story
+// Its pieces (gables, tower, balcony, flower boxes) are in house-look-parts.js.
 // The same levels show in your yard, when friends visit, on the neighborhood
 // map (mini houses) and on the city map. Storms damage every part of it.
 //
@@ -200,10 +201,10 @@ function drawStyledRoof(p, centerX, top, bottom, topHalf, bottomHalf, color, sty
 // Where each part of the house is (also used by storm damage and scaffolding)
 const YARD_HOUSE_PARTS = {
   main:   { x: 184, y: 104, w: 272, h: 124 },
-  right:  { x: 456, y: 140, w: 96,  h: 88 },    // level 2: living room wing
-  left:   { x: 88,  y: 140, w: 96,  h: 88 },    // level 3: kitchen wing
-  dormer: { x: 236, y: 54,  w: 48,  h: 46 },    // level 4: studio dormer on the roof
-  tower:  { x: 146, y: 64,  w: 60,  h: 164 },   // level 5: library tower
+  right:  { x: 456, y: 136, w: 96,  h: 92 },    // level 2: living room wing
+  left:   { x: 88,  y: 140, w: 96,  h: 88 },    // level 3: kitchen wing (a mansion: the tower is there)
+  dormer: { x: 236, y: 52,  w: 50,  h: 52 },    // level 4: studio dormer on the roof (and another on the right)
+  tower:  { x: 92,  y: 62,  w: 80,  h: 166 },   // level 5: library tower, round
 };
 
 // The left and right edge of the whole house (flood water, the shadow)
@@ -218,9 +219,10 @@ function drawYardHouse(p, look, snow, seasonId = "summer") {
   drawHouseGroundShadow(p, level);   // the house sits ON the lawn (art pass)
 
   // ---------- WINGS (behind the main house): two stories with a second floor ----------
-  const tall = (part) => (look.secondFloor ? { ...part, y: part.y - 44, h: part.h + 44 } : part);
-  if (level >= 2) drawYardWing(p, tall(parts.right), look, "living", snow);
-  if (level >= 3) drawYardWing(p, tall(parts.left), look, "kitchen", snow);
+  // A mansion has the round tower instead of the left wing (drawn after the main house)
+  if (level >= 2) drawYardWing(p, look.secondFloor ? { ...parts.right, y: parts.right.y - 46, h: parts.right.h + 46 } : parts.right, look, "living", snow, seasonId);
+  if (level === 3 || level === 4) drawYardWing(p, parts.left, look, "kitchen", snow, seasonId);
+  if (level >= 5) drawSiding(p, 166, 112, 20, 116, look.walls, look.siding);   // a bit of wall up to the tower
 
   // ---------- MAIN HOUSE ----------
   const m = parts.main;
@@ -233,27 +235,37 @@ function drawYardHouse(p, look, snow, seasonId = "summer") {
   drawFoundation(p, m.x, m.w, look.walls);
 
   // Chimney with bricks (drawn before the roof, so the roof covers its bottom)
-  p.rect(390, 40, 24, 48, "#a65a3c");
-  for (let y = 42; y < 88; y += 4) {
-    p.rect(390, y + 3, 24, 1, "#7d4029");
-    for (let x = 390 + ((y / 4) % 2) * 4; x < 414; x += 8) p.rect(x, y, 1, 3, "#7d4029");
-  }
-  p.rect(388, 36, 28, 5, "#6d3d28");
+  // (bigger houses: further right, the dormers need the middle. A mansion has two.)
+  drawChimney(p, level >= 4 ? 412 : 390);
+  if (level >= 5) drawChimney(p, 206);
   drawStyledRoof(p, 320, 32, 106, 44, 156, look.roof, look.roofStyle);
   eaveShadow(p, 184, 112, 272);                                 // the roof's shadow on the wall
-  if (snow) drawRoofSnow(p);                                    // sprites-yard.js
+  if (snow) drawRoofSnow(p, level);                                    // sprites-yard.js
 
-  // Level 4: the studio's dormer, a big window in the roof
-  if (level >= 4) drawYardDormer(p, parts.dormer, look, snow);
+  // Level 4: the studio's dormers, two little windows on the roof
+  if (level === 4) for (const x of [parts.dormer.x, 640 - parts.dormer.x - parts.dormer.w]) drawYardDormer(p, { ...parts.dormer, x }, look, snow);
 
-  drawHouseWindow(p, 210, 132, 60, 48, look.door);
-  drawHouseWindow(p, 370, 132, 60, 48, look.door);
+  if (level >= 4) {                                              // narrower windows: the porch needs the middle
+    const out = level >= 5 ? 6 : 0;
+    drawHouseWindow(p, 204 - out, 136, 50, 46, look.door);
+    drawHouseWindow(p, 386 + out, 136, 50, 46, look.door);
+    for (const x of [200 - out, 382 + out]) drawFlowerBox(p, x, 189, 58, seasonId);
+  } else {
+    drawHouseWindow(p, 210, 132, 60, 48, look.door);
+    drawHouseWindow(p, 370, 132, 60, 48, look.door);
+  }
+  if (level === 2 || level === 3) for (const x of [206, 366]) drawFlowerBox(p, x, 187, 68, seasonId);
+  if (level >= 5) drawBalcony(p, look, snow, seasonId);          // upstairs, over the porch
   drawYardDoor(p, look);
-
-  // Level 4: a porch roof on two columns (level 5: with a balcony and lanterns)
-  if (level >= 4) drawYardPorch(p, look, level >= 5);
-  // Level 5: the library tower
-  if (level >= 5) drawYardTower(p, parts.tower, look, snow);
+  if (level >= 4) drawYardPorch(p, look, level >= 5, snow, seasonId);
+  if (level === 3 || level === 4) drawClimber(p, 187, 124, 4, seasonId, 2);   // roses climbing on the corner
+  // Level 5: the library tower, with roses climbing on it
+  if (level >= 5) {
+    drawYardTower(p, parts.tower, look, snow, seasonId);
+    drawClimber(p, 176, 84, 6, seasonId, 4);
+    drawClimber(p, 97, 146, 3, seasonId, 9);
+    drawClimber(p, 452, 112, 5, seasonId, 6);
+  }
 
   // Front steps (wider for a villa): stone, light on top, a shadow under each step
   const steps = level >= 4 ? 20 : 0;
@@ -265,49 +277,67 @@ function drawYardHouse(p, look, snow, seasonId = "summer") {
   p.rect(290 - steps, 238, 60 + steps * 2, 2, "rgba(40, 50, 25, 0.22)");
 
   // Cozy details (art pass): flowers and bushes along the house, pots and lanterns by the door
-  drawFoundationPlants(p, level, seasonId, steps);
+  if (level >= 5) { drawFrontGarden(p, [[96, 250], [392, 548]], seasonId); drawPathLights(p); }
+  else drawFoundationPlants(p, level, seasonId, steps);
   drawDoorPots(p, steps, seasonId);
 
   if (look.building) drawScaffolding(p, level);
 }
 
-// A wing: lower walls, its own little roof, and its room's window
-function drawYardWing(p, part, look, kind, snow) {
-  drawSiding(p, part.x, part.y, part.w, part.h, look.walls, look.siding);
-  wallLight(p, part.x, part.y, part.w, part.h);
-  drawFoundation(p, part.x, part.w, look.walls);
-  const outer = kind === "living" ? part.x + part.w - 5 : part.x;
-  p.rect(outer, part.y, 5, part.h, kind === "living" ? "#e3ddd0" : "#f4f1ea");
-  drawStyledRoof(p, part.x + part.w / 2, part.y - 30, part.y + 2, 12, 56, look.roof, look.roofStyle);
-  eaveShadow(p, part.x, part.y + 7, part.w);
-  if (snow) p.rect(part.x - 6, part.y - 32, part.w + 12, 4, "#f4f8fb");
-  if (part.h > 100) {                                                  // the second story: two windows and a ledge
-    p.rect(part.x, part.y + 40, part.w, 3, shade(look.walls, -0.2));
-    drawHouseWindow(p, part.x + 14, part.y + 8, 28, 24, look.door);
-    drawHouseWindow(p, part.x + 54, part.y + 8, 28, 24, look.door);
+// A brick chimney (x = its left side). The roof is drawn after it and covers its bottom.
+function drawChimney(p, x) {
+  p.rect(x, 40, 24, 56, "#a65a3c");
+  for (let y = 42; y < 96; y += 4) {
+    p.rect(x, y + 3, 24, 1, "#7d4029");
+    for (let bx = x + ((y / 4) % 2) * 4; bx < x + 24; bx += 8) p.rect(bx, y, 1, 3, "#7d4029");
   }
-  if (kind === "living") {
-    drawHouseWindow(p, part.x + 18, 160, 60, 40);                       // a big picture window
-  } else {
-    drawHouseWindow(p, part.x + 28, 160, 40, 32, look.door);            // the kitchen window...
-    p.rect(part.x + 24, 196, 48, 7, "#8d5a35");                        // ...with a flower box
-    for (let i = 0; i < 9; i++) p.rect(part.x + 26 + i * 5, 192 + (i % 2), 3, 4, ["#e63946", "#ffd93d", "#ff7eb6"][i % 3]);
-    p.rect(part.x + 70, part.y - 34, 6, 14, "#8a8a8a");                // a stove pipe
-    p.rect(part.x + 69, part.y - 36, 8, 3, "#6b6b6b");
-  }
+  p.rect(x + 20, 40, 4, 56, "rgba(50, 20, 40, 0.2)");
+  p.rect(x - 2, 36, 28, 5, "#6d3d28");
 }
 
-// The studio dormer: a little gable on the roof with a round window
-function drawYardDormer(p, part, look, snow) {
-  drawSiding(p, part.x + 4, part.y + 16, part.w - 8, part.h - 16, look.walls, look.siding);
-  drawStyledRoof(p, part.x + part.w / 2, part.y, part.y + 18, 4, 28, look.roof, look.roofStyle);
-  if (snow) p.rect(part.x - 2, part.y - 2, part.w + 4, 3, "#f4f8fb");
-  const cx = part.x + part.w / 2, cy = part.y + 32;
-  p.ellipse(cx, cy, 12, 12, "#f4f1ea");
-  p.ellipse(cx, cy, 9, 9, glassColor());
-  p.ellipse(cx - 2, cy - 3, 4, 3, glassColor(true));
-  p.rect(cx - 1, cy - 9, 2, 18, "#f4f1ea");
-  p.rect(cx - 9, cy - 1, 18, 2, "#f4f1ea");
+// A wing: lower walls, its own roof, and its room's window.
+//   the living room (right): a gable facing the street, over a big window with flowers
+//   the kitchen (left): a low roof, a stove pipe, a smaller window with a striped awning
+function drawYardWing(p, part, look, kind, snow, seasonId) {
+  const { x, y, w, h } = part, cx = x + w / 2;
+  if (kind === "kitchen") {
+    p.rect(x + 22, y - 44, 7, 24, "#8a8a8a"); p.rect(x + 22, y - 44, 2, 24, "#a8a8a8");   // the stove pipe
+    p.rect(x + 20, y - 47, 11, 3, "#5f5f66");
+  }
+  drawSiding(p, x, y, w, h, look.walls, look.siding);
+  wallLight(p, x, y, w, h);
+  drawFoundation(p, x, w, look.walls);
+  p.rect(kind === "living" ? x + w - 5 : x, y, 5, h, kind === "living" ? "#e3ddd0" : TRIM);
+  if (kind === "kitchen") {
+    drawStyledRoof(p, cx + 4, y - 34, y + 4, 30, 58, look.roof, look.roofStyle);
+    eaveShadow(p, x, y + 10, w);
+    if (snow) p.rect(cx - 26, y - 36, 60, 5, "#f4f8fb");
+    drawHouseWindow(p, x + 26, 164, 44, 30, look.door);
+    drawAwning(p, x + 20, 153, 56, look.door);
+    drawFlowerBox(p, x + 22, 200, 52, seasonId);
+    return;
+  }
+  drawGable(p, cx, y - 42, y + 4, w / 2, look, snow);
+  drawRoundWindow(p, cx, y - 12, 7);
+  eaveShadow(p, x, y + 9, w - 5);
+  if (h > 110) {                                                       // the second story: two windows over a white band
+    drawHouseWindow(p, x + 20, y + 18, 22, 26, look.door);
+    drawHouseWindow(p, x + 56, y + 18, 22, 26, look.door);
+    p.rect(x, y + 52, w, 3, TRIM); p.rect(x, y + 55, w, 2, "rgba(40, 20, 50, 0.2)");
+  }
+  drawHouseWindow(p, x + 18, 158, 60, 40);                             // the living room's big window
+  drawFlowerBox(p, x + 14, 205, 68, seasonId);
+}
+
+// A striped cloth over a window, in the door's color
+function drawAwning(p, x, y, w, color) {
+  for (let i = 0; i < w; i++) {
+    const tone = Math.floor(i / 7) % 2 ? TRIM : color;
+    p.rect(x + i, y, 1, 10, tone);
+    p.rect(x + i, y + 10, 1, [2, 3, 3, 4, 3, 3, 2][i % 7], shade(tone, -0.08));   // a wavy edge
+    p.rect(x + i, y + 14, 1, 3, "rgba(40, 20, 50, 0.16)");
+  }
+  p.rect(x, y, w, 2, shade(color, -0.3));
 }
 
 // The front door: trim, panels, a little window, a knob, a porch light
@@ -452,52 +482,6 @@ function drawDoorPots(p, steps, seasonId) {
   }
 }
 
-// A porch roof on two white columns over the door. Mansion: a balcony on top, lanterns.
-function drawYardPorch(p, look, grand) {
-  p.rect(266, 134, 108, 8, shade(look.roof, -0.2));           // the porch roof
-  p.rect(266, 134, 108, 2, shade(look.roof, 0.15));
-  p.rect(268, 142, 104, 2, "#f4f1ea");
-  for (const x of [270, 364]) {                               // columns
-    p.rect(x, 144, 8, 84, "#f4f1ea");
-    p.rect(x, 144, 2, 84, "#ffffff");
-    p.rect(x + 6, 144, 2, 84, "#d6d0c4");
-    p.rect(x - 2, 144, 12, 3, "#e3ddd0");
-    p.rect(x - 2, 225, 12, 3, "#e3ddd0");
-  }
-  if (!grand) return;
-  p.rect(266, 120, 108, 2, "#f4f1ea");                        // balcony railing
-  for (let x = 268; x < 372; x += 6) p.rect(x, 122, 2, 12, "#f4f1ea");
-  // (the lanterns by the door: drawWallLantern, art pass)
-}
-
-// The library tower: round walls, tall arched windows, a pointed roof with a flag
-function drawYardTower(p, part, look, snow) {
-  const cx = part.x + part.w / 2;
-  drawSiding(p, part.x, part.y, part.w, part.h, look.walls, look.siding);
-  p.rect(part.x, part.y, 4, part.h, shade(look.walls, 0.15));          // round: light on the left...
-  p.rect(part.x + part.w - 6, part.y, 6, part.h, shade(look.walls, -0.2));   // ...shadow on the right
-  p.rect(part.x, 220, part.w, 8, shade(look.walls, -0.32));
-  for (const wy of [88, 150]) {                                         // two tall arched windows
-    p.rect(cx - 10, wy, 20, 34, "#f4f1ea");
-    p.ellipse(cx, wy, 10, 8, "#f4f1ea");
-    p.rect(cx - 7, wy, 14, 31, "#6f9fc4");
-    p.ellipse(cx, wy, 7, 6, "#6f9fc4");
-    p.rect(cx - 7, wy + 2, 4, 26, "#a5683d");                          // bookshelves inside!
-    p.rect(cx + 3, wy + 2, 4, 26, "#a5683d");
-    p.rect(cx - 1, wy - 6, 2, 37, "#f4f1ea");
-  }
-  const base = look.roofStyle === "copper" ? "#4f9a83" : look.roof;      // the pointed roof
-  for (let y = 4; y < 66; y++) {
-    const half = Math.round(((y - 4) / 62) * (part.w / 2 + 6));
-    p.rect(cx - half, y, half * 2, 1, (y % 6 === 5) ? shade(base, -0.25) : base);
-    p.rect(cx + half - 3, y, 3, 1, shade(base, -0.35));
-  }
-  p.rect(part.x - 6, 64, part.w + 12, 4, shade(base, -0.45));
-  if (snow) for (let y = 4; y < 20; y++) { const half = Math.round(((y - 4) / 62) * (part.w / 2 + 6)); p.rect(cx - half, y, half * 2, 1, "#f4f8fb"); }
-  p.rect(cx, -2, 1, 8, "#3d3d3d");                                      // a little flag on top
-  p.rect(cx + 1, -2, 7, 4, look.door);
-}
-
 // While a room is being built: wooden scaffolding where the house will grow
 function drawScaffolding(p, level) {
   const spots = { 1: YARD_HOUSE_PARTS.right, 2: YARD_HOUSE_PARTS.left, 3: YARD_HOUSE_PARTS.dormer, 4: YARD_HOUSE_PARTS.tower };
@@ -519,22 +503,22 @@ function drawScaffolding(p, level) {
 function drawYardDamageExtra(p, look, damage) {
   const level = look.level;
   if (damage === "hurricane") {
-    for (const part of [level >= 2 && YARD_HOUSE_PARTS.right, level >= 3 && YARD_HOUSE_PARTS.left]) {
+    for (const part of [level >= 2 && YARD_HOUSE_PARTS.right, [3, 4].includes(level) && YARD_HOUSE_PARTS.left]) {
       if (!part) continue;
       p.rect(part.x + 30, part.y - 18, 22, 10, "#2b1d14");               // a hole in the wing's roof
       for (let bx = part.x + 33; bx < part.x + 52; bx += 7) p.rect(bx, part.y - 18, 2, 10, "#8b5a2b");
       for (let i = 0; i < 40; i++) p.rect(part.x + 26 + i, 158 + Math.floor(i * 0.9), 6, 3, i % 9 ? "#b08355" : "#8b5a2b");   // a board
     }
-    if (level >= 4) {
+    if (level === 4) {
       const d = YARD_HOUSE_PARTS.dormer;                                 // the dormer's window cracked
       for (let i = 0; i < 16; i++) p.px(d.x + 16 + i, d.y + 24 + Math.floor(hash(i) * 14), "#2b2d42");
-      p.rect(278, 134, 18, 8, "#2b1d14");                                // a piece of the porch roof gone
+      p.rect(276, 124, 18, 8, "#2b1d14");                                // a piece of the porch roof gone
     }
     if (level >= 5) {
-      const t = YARD_HOUSE_PARTS.tower;                                  // the tower's roof lost its tip
-      p.rect(t.x + 22, 4, 16, 18, "#9cc9e8");
-      p.rect(t.x + 24, 20, 12, 3, "#2b1d14");
-      p.rect(t.x + 40, 214, 10, 4, "#4f9a83");                           // the flag, on the ground
+      const t = YARD_HOUSE_PARTS.tower;                                  // a hole in the tower's roof
+      p.rect(t.x + 44, 38, 18, 12, "#2b1d14");
+      for (let bx = t.x + 47; bx < t.x + 62; bx += 6) p.rect(bx, 38, 2, 12, "#8b5a2b");
+      for (let i = 0; i < 34; i++) p.rect(t.x + 22 + i, 88 + Math.floor(i * 0.8), 5, 3, i % 9 ? "#b08355" : "#8b5a2b");   // a board on the library
     }
   }
   if (damage === "flood" && level >= 2) {
@@ -551,6 +535,57 @@ function drawYardDamageExtra(p, look, damage) {
 // =========================================================
 const MINI_OFFSET = 14;   // the cottage is drawn 14 pixels in from the left
 
+// A tiny gable: the roof's edge, a white line, the wall
+function miniGable(p, cx, top, bottom, half, walls, roof) {
+  for (let y = top; y <= bottom; y++) {
+    const outer = Math.round(((y - top) / (bottom - top)) * half) + 1, inner = outer - 4;
+    p.rect(cx - outer, y, outer, 1, shade(roof, 0.1));
+    p.rect(cx, y, outer, 1, shade(roof, -0.12));
+    if (inner > 0) { p.rect(cx - inner - 1, y, inner * 2 + 2, 1, "#f4f1ea"); p.rect(cx - inner, y, inner * 2, 1, shade(walls, (y - top) % 3 === 2 ? -0.1 : 0.04)); }
+  }
+}
+
+// A tiny window with a white frame (flowers = a box of flowers under it)
+function miniWindow(p, x, y, w, h, flowers) {
+  p.rect(x - 1, y - 1, w + 2, h + 2, "#f4f1ea");
+  p.rect(x, y, w, h, glassColor());
+  p.rect(x, y, w, 2, glassColor(true));
+  p.rect(x + Math.floor(w / 2), y, 1, h, "#f4f1ea");
+  addLight(x, y, w, h);
+  if (!flowers) return;
+  p.rect(x - 1, y + h + 1, w + 2, 2, "#8a5a33");
+  for (let i = 0; i < w + 2; i++) p.px(x - 1 + i, y + h, i % 2 ? "#4a8238" : ["#e63946", "#ffd93d", "#ff7eb6"][(i / 2) % 3]);
+}
+
+// The mansion's round tower, tiny (cx = its middle): shaded from left to right, a curved pointed roof, roses
+function drawMiniTower(p, cx, look, roof, wall) {
+  const r = 10;
+  wall(cx - r, 28, r * 2, 46);
+  for (let i = 0; i < r * 2; i++) {
+    const nx = (i + 0.5 - r) / r, light = Math.cos(Math.asin(nx) + 0.55), low = Math.round(2 * Math.sqrt(1 - nx * nx));
+    p.rect(cx - r + i, 28, 1, 46, `rgba(52, 26, 72, ${(Math.max(0, 1 - light) * 0.5).toFixed(3)})`);
+    p.rect(cx - r + i, 28 + low, 1, 2, "rgba(40, 20, 50, 0.3)");
+    p.rect(cx - r + i, 48 + low, 1, 2, shade("#f4f1ea", -Math.max(0, 1 - light) * 0.35));
+  }
+  miniWindow(p, cx - 4, 34, 8, 11);
+  p.rect(cx - 3, 40, 2, 4, "#b5452f"); p.rect(cx + 2, 39, 2, 5, "#3f6f8f");   // books
+  miniWindow(p, cx - 4, 55, 8, 9, true);
+  for (let y = 6; y <= 28; y++) {                                         // the roof: like a bell, darker to the right
+    const half = Math.max(1, Math.round(13 * Math.pow((y - 6) / 22, 1.2)));
+    for (let k = -half; k < half; k++) {
+      const row = (y - Math.round(2 * Math.sqrt(1 - (k / half) ** 2))) % 4;
+      p.px(cx + k, y, shade(roof, 0.14 - ((k + half) / (half * 2)) * 0.34 - (row === 3 ? 0.18 : 0)));
+    }
+  }
+  p.rect(cx - 12, 29, 24, 1, shade(roof, -0.45));
+  p.rect(cx - 1, 0, 1, 6, "#3d3d3d"); p.rect(cx, 0, 5, 2, look.door); p.rect(cx, 2, 3, 1, look.door);   // a little flag
+  for (let y = 72; y > 40; y -= 2) {                                      // climbing roses
+    const x = cx + r - 2 + Math.round(Math.sin(y / 5) * 1.5);
+    p.rect(x, y, 2, 2, y % 4 ? "#4a8238" : "#3c6b2e");
+    if (y % 6 === 0) p.px(x + 1, y, "#e63946");
+  }
+}
+
 function drawMiniHouseBody(p, look) {
   const o = MINI_OFFSET, level = look.level;
   const wall = (x, y, w, h) => {
@@ -561,25 +596,25 @@ function drawMiniHouseBody(p, look) {
     else if (look.siding === "boards") for (let yy = y + 3; yy < y + h; yy += 4) p.rect(x, yy, w, 1, shade(look.walls, -0.1));
   };
   const roofColor = look.roofStyle === "copper" ? "#4f9a83" : look.roof;
-  // Wings behind the main house
-  const up = look.secondFloor ? 14 : 0;   // a second floor: taller wings
+  // Wings behind the main house: the living room's gable, the kitchen's low roof
+  const up = look.secondFloor ? 14 : 0;   // a second floor: a taller right wing
   if (level >= 2) {
-    wall(o + 76, 48 - up, 22, 25 + up);
-    drawRoof(p, o + 87, 40 - up, 49 - up, 4, 13, roofColor);
-    if (up) p.rect(o + 82, 38, 10, 6, glassColor());
-    p.rect(o + 81, 56, 12, 8, glassColor());
-    addLight(o + 81, 56, 12, 8);   // a glow at night (pixel-art.js)
-    p.rect(o + 81, 56, 12, 1, "#f4f1ea");
+    wall(o + 78, 50 - up, 22, 24 + up);
+    miniGable(p, o + 88, 34 - up, 51 - up, 13, look.walls, roofColor);
+    p.rect(o + 87, 44 - up, 3, 3, glassColor());
+    if (up) miniWindow(p, o + 84, 42, 9, 7);
+    miniWindow(p, o + 83, 56, 12, 9, true);
+    p.rect(o + 98, 51 - up, 2, 22 + up, "#e3ddd0");
   }
-  if (level >= 3) {
-    wall(o - 10, 48 - up, 18, 25 + up);
-    drawRoof(p, o - 1, 40 - up, 49 - up, 4, 12, roofColor);
-    if (up) p.rect(o - 6, 38, 8, 6, glassColor());
-    p.rect(o - 6, 56, 9, 7, glassColor());
-    addLight(o - 6, 56, 9, 7);
-    p.rect(o - 7, 63, 11, 2, "#e63946");
+  if (level === 3 || level === 4) {
+    p.rect(o - 8, 34, 3, 8, "#8a8a8a");                                 // the stove pipe
+    wall(o - 11, 50, 19, 24);
+    drawRoof(p, o - 1, 39, 50, 8, 13, roofColor);
+    miniWindow(p, o - 8, 57, 11, 8, true);
+    for (let x = 0; x < 13; x++) p.rect(o - 9 + x, 54, 1, 3, Math.floor(x / 3) % 2 ? "#f4f1ea" : look.door);   // the awning
   }
   // Chimney, then the roof over it
+  if (level >= 5) { p.rect(o + 20, 6, 8, 16, "#a65a3c"); p.rect(o + 19, 4, 10, 3, "#6d3d28"); }   // a mansion has two
   p.rect(o + 60, 4, 8, 16, "#a65a3c");
   p.rect(o + 59, 2, 10, 3, "#6d3d28");
   drawRoof(p, o + 44, 8, 34, 12, 42, roofColor);
@@ -592,12 +627,12 @@ function drawMiniHouseBody(p, look) {
   p.rect(o + 80, 37, 2, 36, "#e3ddd0");
   p.rect(o + 6, 71, 76, 3, shade(look.walls, -0.35));
   if (level >= 2) p.rect(o + 76, 71, 22, 3, shade(look.walls, -0.35));
-  if (level >= 3) p.rect(o - 10, 71, 18, 3, shade(look.walls, -0.35));
-  // Level 4: the studio dormer
-  if (level >= 4) {
-    p.rect(o + 20, 18, 12, 10, look.walls);
-    drawRoof(p, o + 26, 13, 19, 1, 8, roofColor);
-    p.ellipse(o + 26, 23, 3, 3, glassColor());
+  if (level >= 3) p.rect(o - 11, 71, 19, 3, shade(look.walls, -0.35));
+  // Level 4: the studio's dormers
+  if (level === 4) for (const x of [o + 25, o + 63]) {
+    p.rect(x - 5, 22, 10, 10, shade(look.walls, 0.05));
+    miniGable(p, x, 14, 23, 6, look.walls, roofColor);
+    miniWindow(p, x - 3, 24, 6, 6);
   }
   // Two windows and the door
   for (const x of [12, 62]) {
@@ -611,29 +646,26 @@ function drawMiniHouseBody(p, look) {
   p.rect(o + 39, 52, 10, 22, look.door);
   p.rect(o + 39, 52, 2, 22, shade(look.door, 0.15));
   p.px(o + 47, 63, "#d4a017");
-  // Level 4: porch columns. Level 5: a balcony
+  // Level 4: a porch with its little gable. Level 5: the balcony in its place, and the round tower
   if (level >= 4) {
-    p.rect(o + 32, 46, 24, 3, shade(roofColor, -0.2));
-    p.rect(o + 33, 49, 2, 25, "#f4f1ea");
-    p.rect(o + 53, 49, 2, 25, "#f4f1ea");
+    for (const x of [o + 32, o + 54]) { p.rect(x, 48, 3, 26, "#f4f1ea"); p.rect(x + 2, 48, 1, 26, "#d6d0c4"); }
+    p.rect(o + 31, 46, 27, 3, "#f4f1ea");
+    if (level === 4) miniGable(p, o + 44, 35, 45, 14, look.walls, roofColor);
   }
   if (level >= 5) {
-    p.rect(o + 32, 42, 24, 1, "#f4f1ea");
-    for (let x = o + 33; x < o + 56; x += 3) p.rect(x, 43, 1, 3, "#f4f1ea");
-    // The library tower, on the left corner
-    wall(o - 2, 22, 14, 52);
-    for (let y = 0; y < 18; y++) {
-      const half = Math.round((y / 18) * 9);
-      p.rect(o + 5 - half, 4 + y, half * 2, 1, roofColor);
-    }
-    p.rect(o + 5, 0, 1, 4, "#3d3d3d");
-    p.rect(o + 6, 0, 3, 2, look.door);
-    p.rect(o + 3, 30, 4, 8, "#6f9fc4");
-    p.rect(o + 3, 50, 4, 8, "#6f9fc4");
+    p.rect(o + 30, 26, 28, 20, look.walls);
+    miniGable(p, o + 44, 9, 26, 15, look.walls, roofColor);
+    p.ellipse(o + 44, 20, 2, 2, glassColor());
+    miniWindow(p, o + 40, 30, 8, 12);                                     // the balcony's door
+    p.rect(o + 34, 33, 3, 7, glassColor()); p.rect(o + 51, 33, 3, 7, glassColor());
+    p.rect(o + 30, 40, 28, 1, "#ffffff");
+    for (let x = o + 30; x < o + 58; x += 3) p.rect(x, 41, 1, 5, "#f4f1ea");
+    for (let x = o + 32; x < o + 56; x += 2) if (x !== o + 44) { p.px(x, 39, "#4a8238"); p.px(x + 1, 39, ["#e63946", "#ffd93d", "#ff7eb6"][x % 3]); }
+    drawMiniTower(p, o - 2, look, roofColor, wall);
   }
   // Scaffolding while a room is being built
   if (look.building && level < 5) {
-    const spot = [null, [o + 76, 44, 22], [o - 10, 44, 18], [o + 18, 14, 16], [o - 2, 18, 14]][level];
+    const spot = [null, [o + 76, 44, 22], [o - 10, 44, 18], [o + 18, 14, 16], [o - 13, 24, 22]][level];
     for (let x = spot[0]; x <= spot[0] + spot[2]; x += 6) p.rect(x, spot[1], 1, 74 - spot[1], "#b08355");
     for (let y = spot[1] + 4; y < 74; y += 8) p.rect(spot[0] - 1, y, spot[2] + 2, 1, "#c99a62");
   }

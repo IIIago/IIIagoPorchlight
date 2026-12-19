@@ -410,11 +410,17 @@ function drawParkExtras(roomEl) {
   drawParkTogether(roomEl);   // park-together.js: the swing, the merry-go-round, the picnic, pets
   const npcBuild = state.street.npcBuild;
   if (npcBuild) {
-    const friend = findFriend(npcBuild.by);   // a real neighbor (in the park right now? Then you see them already: live.js)
-    if (friend && !live.ghosts[userIdOf(friend.id)]) drawRealHelper(roomEl, friend, PARK_BUILD_SPOT.x - 40, PARK_BUILD_SPOT.y - 48);   // friend-helpers.js
-    const el = friend ? null : drawNeighborStanding(roomEl, npcBuild.by, PARK_BUILD_SPOT.x - 40, PARK_BUILD_SPOT.y - 48);
+    // (a real neighbor: live.js draws them, always hammering. Two pictures of one person was a bug.)
+    const el = isRealId(npcBuild.by) ? null : drawNeighborStanding(roomEl, npcBuild.by, PARK_BUILD_SPOT.x - 40, PARK_BUILD_SPOT.y - 48);
     if (el) { el.classList.add("hire-helper"); el.querySelector(".neighbor-bubble").textContent = "🔨"; }
   }
+}
+
+// The real neighbor building in our park now, while we're there: their user id, or null
+function parkBuilderId() {
+  const build = state.street.npcBuild;
+  if (currentScene !== "park" || guestStreet || !build || !isRealId(build.by) || !livePerson(userIdOf(build.by))) return null;
+  return userIdOf(build.by) === myUserId() ? null : userIdOf(build.by);
 }
 
 SCENES.park = {

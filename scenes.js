@@ -194,10 +194,10 @@ function enterScene(name) {
   placeCharacter();
 
   // The view button: from your yard it goes inside, from anywhere else to your yard
-  document.getElementById("view-button").innerHTML = pixelIcon(name === "yard" ? "bed" : "house");
-  updateMerchantBadge();                            // merchant.js: a small 🧳 on it while Marlo waits in your yard
+  // (inside, with 2 rooms or more: the plan of the house, house-plan.js)
+  closeHousePlan();
+  drawPlanButton();
   if (name !== "room") showMessage(scene.info());   // a short hint about the place (not for your own room)
-  drawRoomBar();                                    // house.js: the room buttons (only inside)
   devLog("Scene: " + name);
 }
 
@@ -215,6 +215,7 @@ function setSceneColor(part, color) {
 // Connects the view button. main.js calls this once.
 function setupScenes() {
   document.getElementById("view-button").addEventListener("click", () => {
+    if (planHere()) return openHousePlan();           // house-plan.js: which room?
     enterScene(currentScene === "yard" ? "room" : "yard");
   });
 }

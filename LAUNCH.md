@@ -22,6 +22,7 @@ Tick them in order.
       `20-shared-street.sql` (one street, one park: the projects everyone on a street builds together),
       `21-weekly-goal.sql` (the street's weekly goal and its prize; run it again if you ever run 20 again),
       `22-weekly-together.sql` (the weekly mission counts the help; run it again if you ever run 20 or 21 again),
+      `23-same-place.sql` (everyone in the same house sees each other, from any street),
       `16-push-timer.sql` (ONLY after the steps in `PUSH-SETUP.md`: the keys, the secrets, the function)
       (running one again is safe: they replace what they made).
 - [ ] Realtime > Settings: turn OFF **"Allow public access"**.

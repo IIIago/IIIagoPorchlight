@@ -298,7 +298,7 @@ function setupTouchHints() {
 // that step, and we add it again while there was something to close.
 // ---------------------------------------------------------
 const BACK_CLOSES = [   // the window on top first: [window, its close button]
-  ["ask-popup", "ask-no"], ["cook-popup", "cook-close"], ["row-popup", "row-close"],
+  ["ask-popup", "ask-no"], ["house-plan", "plan-close"], ["cook-popup", "cook-close"], ["row-popup", "row-close"],
   ["install-popup", "install-close"], ["merchant-popup", "merchant-close"], ["talk-popup", "talk-close"],
   ["minigame-popup", "minigame-close"], ["speed-popup", "speed-close"], ["popup", "popup-close"],
   ["shelter-popup", "shelter-close"], ["computer-popup", "computer-close"], ["park-popup", "park-close"],

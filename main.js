@@ -8,6 +8,7 @@ loadState();      // state.js:     load the save, or start a new game
 recordLogin();    // state.js:     write down this login (last login, Profile)
 setupUnlocks();   // unlocks.js:   your player level and what's open (others ask isUnlocked)
 setupSound();     // sound.js:     music and sounds start on the first click
+setupHousePlan(); // house-plan.js: the house cut open, to change rooms
 setupHouse();     // house.js:     your rooms (before the room is drawn)
 setupRoomStyles(); // room-styles.js: each room's wallpaper, floor and windows
 setupHouseLook();  // house-look.js:  your house's walls and roof style (outside)
@@ -122,7 +123,8 @@ function gameTick() {
   neighborsTick();  // neighbors.js:  sometimes a neighbor drops by
   merchantTick();   // merchant.js:   sometimes a wandering merchant stops at your door
   houseTick();      // house.js:      is a new room built?
-  drawRoomBar();    // house.js:      the room buttons (a countdown while building)
+  drawPlanButton(); // house-plan.js: the house button
+  refreshHousePlan(); // house-plan.js: the rooms (who is there, a countdown while building)
   collectionTick(); // collection.js: anything new for your collection?
   drawScenePanel(); // neighborhood.js: keep the repair button up to date
   mobileTick();     // mobile.js:     the chat button, room for the activity card
