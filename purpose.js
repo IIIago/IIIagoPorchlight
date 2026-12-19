@@ -93,13 +93,20 @@ function nextGoalFits() {
     && ["room", "yard"].includes(currentScene) && document.getElementById("emote-bar").hidden;
 }
 
+const NEXT_HELLO_SECONDS = 8;
+const nextHello = { news: "", until: 0 };   // what it last told you, and until when it stays
+
 // main.js calls this every second
 function updateNextGoal() {
   const button = document.getElementById("next-goal");
   const goal = nextGoalFits() ? nextGoal() : null;
-  button.hidden = !goal;
-  if (!goal) return;
-  const ready = firstStepReady(goal);
+  const ready = !!goal && firstStepReady(goal);
+  // A short hello when there's something new, then it goes away (nothing permanent on the screen).
+  // The goals are always in Quests.
+  const news = goal ? goal.id + (ready ? "!" : "") : "";
+  if (goal && nextHello.news !== news) Object.assign(nextHello, { news, until: Date.now() + NEXT_HELLO_SECONDS * 1000 });
+  button.hidden = !goal || Date.now() > nextHello.until;
+  if (button.hidden) return;
   const text = goal.text.replace(/ \(.*\)$/, "");   // the tip in brackets stays in Quests
   drawNextButton(button, ready, ready ? "🎁 Claim your reward!" : "🌱 Next:", text,
     goal.target > 1 && !ready ? firstStepProgress(goal) + " / " + goal.target : "");

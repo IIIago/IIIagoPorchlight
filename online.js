@@ -129,10 +129,10 @@ function makeSupabaseBackend(config) {
     async streetBuildEnd(finished) { check(await client.rpc("street_build_end", { finished })); },
     async streetVote(for_project) { check(await client.rpc("street_vote", { for_project })); },
     async streetThanks() { return check(await client.rpc("street_thanks")); },
-    // The weekly goal (weekly-goal.js, 21-weekly-goal.sql)
-    async streetWeek() { return check(await client.rpc("street_week")); },
+    // The weekly goal (weekly-goal.js, 22-weekly-together.sql)
+    async streetWeek() { return check(await client.rpc("street_week_mission")); },
     async streetHelp() { return check(await client.rpc("street_help")); },
-    async streetWeekPrizes() { return check(await client.rpc("street_week_prizes")); },
+    async streetWeekGifts() { return check(await client.rpc("street_week_gifts")); },
     async serverTime() { return Date.parse(check(await client.rpc("server_now"))); },
     // Streets (M2, supabase/02-streets.sql). Writing goes through the server's functions.
     async saveProfile(snapshot) { check(await client.rpc("save_profile", { new_snapshot: snapshot })); },
@@ -238,30 +238,38 @@ function fakeStreetProjects(fake, me) {
     for (const [id, h] of Object.entries(p.helpers)) if (h.stage > 0) { (fake.streetThanks ||= []).push({ user: id, project, stage, points: h.stage, built_by: by }); h.stage = 0; }
   };
   const materialsIn = (p) => Object.entries(stageOf(p).needs).every(([k, n]) => (p.given[k] || 0) + npcGave(p, n) >= n);
-  // The weekly goal: the same rules as 21-weekly-goal.sql. p.weeks[monday] = { kind, goal, done, reached, helpers: { id: { points, day, hands, prize } } }
+  // The weekly mission: the same rules as 22-weekly-together.sql.
+  // p.weeks[monday] = { kind, goal, done, reached, helpers: { id: { things, day, hands, steps, together } } }
   const W = RULES.weekly, DAY = 24 * HOUR;
   const gameDay = () => Math.floor((now() - 7 * HOUR) / DAY);
   const monday = () => gameDay() - ((gameDay() + 3) % 7);              // (day 0 was a Thursday)
   const dateOf = (day) => new Date(day * DAY).toISOString().slice(0, 10);
   function week(code, p) {
-    const active = Math.max(1, members(code).filter((id) => now() - Date.parse(fake.profiles[id].updated_at) < 7 * DAY).length);
-    const left = options(p).reduce((sum, id) => sum + count(id) - (p.progress[id] || 0), 0);
-    return ((p.weeks ||= {})[monday()] ||= { helpers: {}, done: 0, reached: false, kind: left ? "stages" : "help",
-      goal: left ? Math.min(left, W.maxStages, Math.ceil(active / W.playersPerStage)) : active * W.helpsPerPlayer });
+    const weeks = (p.weeks ||= {}), before = weeks[monday() - 7];
+    const helped = Object.keys(weeks).some((day) => day < monday())
+      ? Object.values((before && before.helpers) || {}).filter((h) => h.things > 0).length
+      : Object.values(p.helpers).filter((h) => h.points > 0).length;
+    return (weeks[monday()] ||= { helpers: {}, done: 0, reached: false, kind: options(p).length ? "things" : "deeds",
+      goal: Math.min(W.maxGoal, W.perHelper * Math.max(1, helped)) });
   }
-  const weekHelper = (code, p, id = me()) => (week(code, p).helpers[id] ||= { points: 0, day: 0, hands: 0, prize: false });
-  function weekStep(code, p, kind) {
+  const weekHelper = (code, p, id = me()) => (week(code, p).helpers[id] ||= { things: 0, day: 0, hands: 0, steps: 0, together: false });
+  function weekCount(code, p, id, n) {
     const w = week(code, p);
-    if (w.kind === kind && ++w.done >= w.goal) w.reached = true;
+    weekHelper(code, p, id).things += n;
+    w.done += n;
+    if (w.done >= w.goal) w.reached = true;
   }
+  const weekSteps = (things) => W.steps.filter((s) => things >= s).length
+    + Math.max(0, Math.min(W.maxExtras, Math.floor((things - W.steps.at(-1)) / W.extraEvery)));
+  const weekGifts = (p) => Object.entries((p && p.weeks) || {}).map(([day, w]) => ({ day, w, h: w.helpers[me()] }))
+    .filter(({ w, h }) => h && h.things > 0 && (weekSteps(h.things) > h.steps || (w.reached && !h.together)));
   function complete(code, p, by) {
     const id = p.project, stage = p.progress[id] || 0;
     if (fake.profiles[by]) {
       helper(p, by).points += S.buildPoints; helper(p, by).stage += S.buildPoints;
-      weekHelper(code, p, by).points += S.buildPoints;
+      weekCount(code, p, by, W.buildCounts);
     }
     thank(p, id, stage, by);
-    weekStep(code, p, "stages");
     p.progress[id] = stage + 1;
     (p.builders[id] ||= []).push(by);
     start(code, p, stage + 1 < count(id) ? id : null);
@@ -344,41 +352,39 @@ function fakeStreetProjects(fake, me) {
       const points = take * RULES.market.prices[item][0];
       helper(p, me()).points += points;
       helper(p, me()).stage += points;
-      weekHelper(code, p).points += points;
+      weekCount(code, p, me(), take);
       advance(code, p);
       return take;
     },
     async streetWeek() {
       const [code, p] = open(), w = week(code, p), mine = w.helpers[me()];
-      if (w.kind === "stages" && !options(p).length) w.reached = true;
       return { week: dateOf(monday()), ends: new Date((monday() + 7) * DAY + 7 * HOUR).toISOString(), kind: w.kind, goal: w.goal, done: w.done, reached: w.reached,
-        helpers: Object.entries(w.helpers).filter(([, h]) => h.points > 0).map(([id]) => ({ id, name: fake.profiles[id]?.snapshot?.name || null })),
-        hands: mine && mine.day === gameDay() ? mine.hands : 0,
-        prizes: Object.values(p.weeks).filter((k) => k.reached && k.helpers[me()]?.points > 0 && !k.helpers[me()].prize).length };
+        helpers: Object.entries(w.helpers).filter(([, h]) => h.things > 0).map(([id]) => ({ id, name: fake.profiles[id]?.snapshot?.name || null })),
+        mine: mine ? mine.things : 0, hands: mine && mine.day === gameDay() ? mine.hands : 0, gifts: weekGifts(p).length };
     },
     async streetHelp() {
       const [code, p] = open(), h = weekHelper(code, p);
       if (h.day !== gameDay()) { h.day = gameDay(); h.hands = 0; }
       if (h.hands >= W.helpsPerDay) return null;
-      h.hands++; h.points++;
-      weekStep(code, p, "help");
+      h.hands++;
+      weekCount(code, p, me(), W.helpGives);
       if (!p.project) return { item: null, amount: 0 };
       const [item, missing] = Object.entries(stageOf(p).needs).map(([k, n]) => [k, n - (p.given[k] || 0) - npcGave(p, n)]).sort((a, b) => b[1] - a[1])[0];
       const take = Math.max(0, Math.min(W.helpGives, missing));
       if (!take) return { item: null, amount: 0 };
       p.given[item] = (p.given[item] || 0) + take;
       const points = take * RULES.market.prices[item][0];
-      helper(p, me()).points += points; helper(p, me()).stage += points; h.points += points;
+      helper(p, me()).points += points; helper(p, me()).stage += points;
       advance(code, p);
       return { item, amount: take };
     },
-    async streetWeekPrizes() {
-      const p = fake.projects[fake.profiles[me()]?.street], got = [];
-      for (const [day, w] of Object.entries((p && p.weeks) || {})) {
-        const h = w.helpers[me()];
-        if (w.reached && h && h.points > 0 && !h.prize) { h.prize = true; got.push(dateOf(day)); }
-      }
-      return got;
+    async streetWeekGifts() {
+      return weekGifts(fake.projects[fake.profiles[me()]?.street]).map(({ day, w, h }) => {
+        const gift = { week: dateOf(day), from: h.steps, to: weekSteps(h.things), together: w.reached && !h.together };
+        h.steps = gift.to;
+        if (gift.together) h.together = true;
+        return gift;
+      });
     },
     async streetBuild(project, stage, seconds, npc) {
       const [, p] = open();

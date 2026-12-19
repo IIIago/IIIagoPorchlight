@@ -3508,8 +3508,11 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 /* ---- The street's weekly goal (weekly-goal.js) ---- */
 .week-card { margin: 10px 0; padding: 10px 12px; background: #fff3cf; border: 3px solid #d9a441; border-radius: 6px; display: grid; gap: 6px; }
 .week-card.reached { background: #e6f5d8; border-color: #6a994e; }
-.week-prize { display: flex; align-items: center; gap: 10px; }
-.week-prize .thumb { flex: none; }
+.week-title { font-size: 1.15em; font-weight: 700; }
+.week-steps { display: flex; gap: 6px; }
+.week-step { flex: 1; display: grid; justify-items: center; align-content: space-between; gap: 4px; padding: 6px 4px; background: #fffaf0; border: 2px dashed #d9a441; border-radius: 6px; }
+.week-step.got { background: #d9efc2; border: 2px solid #6a994e; }
+.week-gift { display: flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 700; }
 .week-card details > div { margin-top: 6px; }
 .week-card summary { cursor: pointer; min-height: 28px; font-weight: 700; }
 

@@ -914,15 +914,17 @@ const RULES = {
     },
   },
 
-  // THE STREET'S WEEKLY GOAL (weekly-goal.js, 2026-12-18): finish a few stages together each week.
-  // The first five numbers are also in supabase/21-weekly-goal.sql (the server decides): change both.
-  //   playersPerStage -> 1 stage for every 2 active players (seen in the last 7 days), at most maxStages
-  //   helpsPerPlayer  -> every project done? The goal is this many helping hands per active player
-  //   helpsPerDay     -> helping a neighbor counts this many times a day, and gives the street "helpGives"
-  //                      of the material it needs most
-  //   prizes          -> one yard decoration per week, taking turns, + prizeGold, for everyone who helped
-  weekly: { playersPerStage: 2, maxStages: 4, helpsPerPlayer: 5, helpsPerDay: 3, helpGives: 5,
-            prizeGold: 150, prizes: ["wishingWell", "flowerCart", "streetFlag", "neighborSign"] },
+  // THE WEEKLY MISSION, TOGETHER (weekly-goal.js, 2026-12-18): "donate 120 materials". It counts the HELP,
+  // and everybody's own gifts come from their own effort: nobody depends on the neighbors.
+  // All but the gold and the prizes are also in supabase/22-weekly-together.sql (the server decides): change both.
+  //   perHelper   -> the street's number: this much for each person who helped last week, at most maxGoal
+  //   a material counts 1, helping a neighbor counts helpGives (helpsPerDay times a day), building a stage buildCounts
+  //   steps       -> YOUR gifts: at 10, 20 and 30. stepGold = gold for each; the last one is the week's decoration
+  //   extraEvery  -> want to do more? extraGold for every 20 more, maxExtras times
+  //   togetherGold-> the street reached its number: for everyone who helped
+  weekly: { perHelper: 30, maxGoal: 240, helpsPerDay: 3, helpGives: 5, buildCounts: 20,
+            steps: [10, 20, 30], stepGold: [50, 100, 0], extraEvery: 20, extraGold: 40, maxExtras: 5, togetherGold: 150,
+            prizes: ["wishingWell", "flowerCart", "streetFlag", "neighborSign"] },
 
   // NEIGHBORS WHO PLAY (npcs.js, social core step S5): the made-up neighbors act like real players.
   //   levelUpDays   -> a neighbor gets +1 level in their specialty every this many game days (max 10)

@@ -1,6 +1,7 @@
 -- =========================================================
 -- PORCHLIGHT: 21 - THE STREET'S WEEKLY GOAL (2026-12-18)
 -- Run this AFTER 20-shared-street.sql, in the Supabase SQL Editor (New query > paste > Run).
+-- If you already ran 22-weekly-together.sql, run 22 again after this one (it has the newer rules).
 -- Running it again is safe. IMPORTANT: if you ever run 20 again, run this one again after it
 -- (it replaces three of its functions with versions that also count the week).
 --

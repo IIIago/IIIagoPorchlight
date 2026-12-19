@@ -84,7 +84,7 @@ function decorCost(decorId) {
 // Says why you can't buy a decoration, or "" if you can.
 function whyCantBuy(decorId) {
   const decor = RULES.decorations.items[decorId];
-  if (decor.event === "street") return "Only from your street's weekly goal";   // weekly-goal.js
+  if (decor.event === "street") return "Only from helping your street (Quests › Weekly)";   // weekly-goal.js
   if (decor.event) return "Only from Quests › Events";   // seasons.js: event items aren't sold here
   const locked = whyLocked(decor.need);                   // unlocks.js: a bigger house opens some
   if (locked) return "🔒 Needs " + locked;
