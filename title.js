@@ -113,6 +113,8 @@ function drawTitleScene(scene) {
 // ---------------------------------------------------------
 // The card: sign in / create account / play
 // ---------------------------------------------------------
+let titleCreating = false;   // the card's form: false = sign in, true = create an account (one more box)
+
 function drawTitleCard(card) {
   if (!online.backend) {
     // No online settings: just play
@@ -131,11 +133,12 @@ function drawTitleCard(card) {
   const invite = pendingInvite() ? `<p class="title-invite">🏮 A friend invited you to their street!<br>Create an account (or sign in) to move in.</p>` : "";
   card.innerHTML = `${invite}
     <form class="title-form">
-      <input name="email" type="email" placeholder="Email" autocomplete="email" required maxlength="200">
-      <input name="password" type="password" placeholder="Password (8+ letters)" autocomplete="current-password" required minlength="8" maxlength="72">
+      ${accountFields(titleCreating)}
       <div class="title-buttons">
-        <button type="submit" class="title-play" data-title="signin">Sign in</button>
-        <button type="submit" data-title="create">Create account</button>
+        ${titleCreating ? `<button type="submit" class="title-play" data-title="create">Create account</button>
+        <button type="button" data-title="havelogin">I have an account</button>`
+        : `<button type="submit" class="title-play" data-title="signin">Sign in</button>
+        <button type="button" data-title="newlogin">Create account</button>`}
       </div>
     </form>
     <p class="title-status"></p>
@@ -235,6 +238,7 @@ function setupTitle(onlineReady) {
   screen.hidden = false;
   drawTitleScene(screen.querySelector(".title-scene"));
   const card = screen.querySelector(".title-card");
+  titleCreating = !!pendingInvite();   // came from a friend's link: you most likely need an account
   Promise.resolve(onlineReady).finally(() => drawTitleCard(card));
 
   // mobile.js: the steps to put the game on the home screen (above the title screen)
@@ -244,7 +248,9 @@ function setupTitle(onlineReady) {
   card.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.target;
-    const create = event.submitter && event.submitter.dataset.title === "create";
+    const create = titleCreating, typo = passwordTypo(form);   // online.js
+    card.querySelector(".title-status").textContent = typo;
+    if (typo) return form.again.select();                // everything you typed stays there
     form.querySelectorAll("button").forEach((b) => { b.disabled = true; });
     card.querySelector(".title-status").textContent = create ? "Creating your account..." : "Signing in...";
     await onlineSignIn(form.email.value.trim(), form.password.value, create);   // online.js
@@ -259,10 +265,13 @@ function setupTitle(onlineReady) {
     if (action === "play") enterGame();
     // (you already know, and Ana's tour is over? Straight in)
     if (action === "guest") localStorage.getItem(GUEST_KEY) && !tutorialActive() ? enterGame() : drawGuestCard(card);
-    if (action === "account") {                          // back to the form, ready to type
+    if (["account", "newlogin", "havelogin"].includes(action)) {   // the form to sign in, or to create an account
+      const old = card.querySelector("[name=email]"), email = old ? old.value : "";
+      titleCreating = action !== "havelogin";
+      online.status = "";
       drawTitleCard(card);
-      card.querySelector("[name=email]").focus();
-      card.querySelector(".title-form").classList.add("creating");   // style.css: "Create account" is the big button
+      card.querySelector("[name=email]").value = email;
+      card.querySelector(email ? "[name=password]" : "[name=email]").focus();
     }
     if (action === "guestplay") { localStorage.setItem(GUEST_KEY, "1"); track("guest:play"); enterGame(); }
     if (action === "guestskip") { localStorage.setItem(GUEST_KEY, "1"); track("guest:skip"); endTutorial(false); enterGame(); }   // tutorial.js
