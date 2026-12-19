@@ -82,6 +82,7 @@ function setupDevPanel() {
       <div class="dev-row">
         <button data-action="player-level" title="Adds the missing XP to the trait chosen below">+1 player level</button>
         <button data-action="unlock-all">Unlock everything (on/off)</button>
+        <button data-action="unlock-next" title="One new thing at a time: skip the minutes between two">Next new thing now</button>
       </div>
 
       <h3>Neighbors</h3>
@@ -509,6 +510,7 @@ function setupDevPanel() {
       updateHud();
       devLog("Player level -> " + playerLevel() + " (XP to " + traitId + ")");
     }
+    else if (data.action === "unlock-next") { state.lastUnlock = { id: null, at: 0 }; openNextInLine(); }   // unlocks.js
     else if (data.action === "unlock-all") {
       state.devUnlockAll = !state.devUnlockAll;
       saveState();

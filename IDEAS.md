@@ -946,8 +946,8 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
 - **A new player sees only the basics:** the room, trips, crafting (Room tab), work on the computer, My Home,
   Notifications, Appearance and Profile. Fewer buttons = easy to learn; every level is a small surprise.
 - **What opens when (spread out 2026-12-12, at most 3 per level):** 1 = the social side too (map, Friends,
-  Messages, chat: decided 2026-12-12) · 2 = Quests + Study · 3 = Collection + Kitchen + Craft's Yard tab ·
-  4 = Events + Market + Pets · 5 = the merchant + Street projects (and storms can hit your house) · 6 = City
+  Messages, chat: decided 2026-12-12) · 2 = Quests + Study · 3 = Kitchen + Craft's Yard tab ·
+  4 = Pets + Market + Events (since 2026-12-19 things open one at a time) · 5 = Collection + the merchant + Street projects (and storms can hit your house) · 6 = City
   (city map, City app, ranking, taxes) + Bigger house (the Living room, about day 3-5) · 8 = Elections. Rules in game-rules.js: RULES.playerLevel and RULES.unlocks (sorted by level).
   Why: level 2 used to open 4 things at once and then nothing for a while; now every early level is a small gift.
 - **Beginner speed (2026-12-12):** while you're new, every timer (trips, work, study, crafting) is faster:
@@ -969,7 +969,7 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
   Appearance."). A tag goes away when you LEAVE the page where you saw it (not while you read it).
   Code: unlocks.js (needThings, checkNewLooks). Saved: state.openedLooks, state.newLooks.
 - Your level shows on your face in the top bar, in the Profile (with an XP bar) and on the phone's home screen
-  while there's a free row ("Next: Collection at level 3").
+  while there's a free row ("Next: Kitchen at level 3").
 - Once open, a thing stays open (even if XP goes down). A pet from a trip story opens Pets early.
 - No taxes and no storms on your house before you can deal with them.
 - Dev panel: "+1 player level" and "Unlock everything (on/off)".
@@ -2135,8 +2135,19 @@ house plan. Version 2026-12-19.3, SQL: `24-back-garden.sql` (without it everythi
   ever gets a few hearts, inside the server's limits.
 - **Later, if players like it:** a phone ping when it's ready, garden decorations you place yourself, selling between players.
 
-### Idea: one new thing at a time (too many screens at the start), NOT built, being discussed
-Ana's tour ends at level 4, so collection, kitchen, yard, events, market and pets all open in the first minutes.
+## One new thing at a time (built 2026-12-19)
+A friend said: "too many screens I don't understand". Ana's tour ends at level 4, so kitchen, yard, market, pets, events and
+collection all opened in the first minutes. Version 2026-12-19.4, no SQL.
+
+- **A level earns a thing, then it waits in line.** Things open one by one, with a small toast (a tap takes you there), a NEW tag
+  and Ana's tip. The next one comes when you looked at the last one AND 10 real minutes went by; never looked at it? After an hour.
+- **No waiting for Quests, Study and Pets** (`atOnce`): Ana's first day needs them. Then: kitchen, yard, market, events, collection...
+- **The order** is the order of RULES.unlocks; the pace is RULES.unlockPace. Code: unlocks.js (openNextInLine, readyForNext).
+- **Players from before keep everything.** Saved: `state.lastUnlock`. The minutes also count while the game is closed, so coming
+  back often brings something new.
+- The level popup, the level bar and locked buttons say "in a little while"; the Levels page says "Opens soon".
+- **Metrics:** `unlock:<thing>` and `tried:<thing>`; a ready query is at the end of metrics-queries.sql.
+- Rule for later: a new feature goes in RULES.unlocks and waits in line like the others. Never open two on purpose.
 
 ## Roadmap (suggested order)
 1. Starter room (done).
@@ -2292,7 +2303,9 @@ Ana's tour ends at level 4, so collection, kitchen, yard, events, market and pet
    Always together, the house plan, cozier big houses (2026-12-19): done (see "Always together, and the coziest house").
    Quests in order, create account with a second password box (2026-12-19): done (see "Quests in order, safer sign-up").
    The back garden (2026-12-19): done (see "The back garden").
-   NEXT (to decide with the owner): one new thing at a time for new players.
+   One new thing at a time for new players (2026-12-19): done (see "One new thing at a time").
+   NEXT: talk about the roadmap with the owner. Ideas on the table: a phone ping when the garden is ready, decorating the garden,
+       selling between players (needs server rules first).
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

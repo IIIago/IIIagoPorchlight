@@ -12,6 +12,13 @@
 //                       even if your XP ever goes down)
 //   state.levelSeen  -> the highest level we celebrated already
 //   state.newUnlocks -> opened but not tried yet ("NEW" tag)
+//   state.lastUnlock -> { id, at }: the last thing that opened, and when
+//
+// ONE NEW THING AT A TIME (2026-12-19): a level EARNS things, but they
+// wait in line and open one by one, with a small toast: the next one comes
+// when you've looked at the last one and had some minutes to enjoy it
+// (RULES.unlockPace). Nothing to save for the line itself: it's simply
+// "earned by level, but not in state.unlocked yet".
 //
 // SECURITY NOTE: the save can be edited, so a cheater can open
 // everything. That's harmless here: unlocks only HIDE things.
@@ -29,8 +36,13 @@ function isUnlocked(id) {
   if (!unlock) return true;
   if (DEV_MODE && state.devUnlockAll) return true;            // dev panel: "Unlock everything"
   if (id === "pets" && state.pets.length > 0) return true;    // a trip story gave you a pet early
-  return playerLevel() >= unlock.level || state.unlocked.includes(id);
+  return state.unlocked.includes(id) || (!!unlock.atOnce && isEarned(unlock));   // the others wait in line (below)
 }
+
+// Is your level high enough? (It may still be waiting in line)
+const isEarned = (unlock) => playerLevel() >= unlock.level;
+// Earned, and opening soon
+const isWaiting = (id) => !isUnlocked(id) && isEarned(getUnlock(id));
 
 // Is a style / look locked? (RULES.roomStyles, RULES.lockedLooks: a "need")
 // Returns "" when you can use it, or what it needs: "Level 5", "Collection 20%", "Cook 5 dishes".
@@ -52,8 +64,14 @@ function nextUnlock() {
 // "🔒 Market opens at level 3": for buttons you click too early
 function lockedText(id) {
   const unlock = getUnlock(id);
+  if (isWaiting(id)) return "🔒 " + unlock.name + " opens in a little while. One new thing at a time!";
   return "🔒 " + unlock.name + " opens at level " + unlock.level + ". Play to earn XP!";
 }
+
+// The same, short, for small buttons: "🔒 Level 3"
+const lockedShort = (id) => (isWaiting(id) ? "🔒 Opens soon" : "🔒 Level " + getUnlock(id).level);
+// "Next: Market at level 4" (the level popup, the level bar)
+const nextText = (unlock) => "Next: " + unlock.name + (isWaiting(unlock.id) ? ", in a little while" : " at level " + unlock.level);
 
 // Says it's locked: the toast + a soft "bonk" (sound.js)
 function showLocked(id) {
@@ -68,6 +86,7 @@ function isNewUnlock(id) {
 function markUnlockSeen(id) {
   if (!isNewUnlock(id)) return;
   state.newUnlocks = state.newUnlocks.filter((other) => other !== id);
+  track("tried:" + id);   // metrics.js: how many players look at each new thing?
   saveState();
 }
 
@@ -78,20 +97,18 @@ function checkPlayerLevel() {
   // ONE level at a time (playtest 2026-12-12: a trip jumped level 2 -> 4 and one popup opened 6 things).
   // Jumped two levels? Level 3's popup first; level 4's comes when you close it.
   const level = Math.min(playerLevel(), state.levelSeen + 1);
-  if (level <= state.levelSeen) return openLateUnlocks();
+  if (level <= state.levelSeen) return openNextInLine();
   if (editingLayout) return;   // not over the room while you place things: right after ✓ (layout.js)
   // One popup at a time: wait until the trip report or a trip story is closed
   if (!document.getElementById("report-popup").hidden || !document.getElementById("event-popup").hidden) return;
 
-  const opened = RULES.unlocks.filter((unlock) => unlock.level <= level && !state.unlocked.includes(unlock.id));
+  // What opens now: the things that don't wait, or else the first in line (if it's time)
+  const earned = RULES.unlocks.filter((unlock) => unlock.level <= level && !state.unlocked.includes(unlock.id));
+  let opened = earned.filter((unlock) => unlock.atOnce);
+  if (!opened.length && readyForNext()) opened = earned.slice(0, 1);
   const speedBefore = getBeginnerSpeed(state.levelSeen);   // game-rules.js: beginner speed (×10, ×5...)
   state.levelSeen = level;
-  for (const unlock of opened) {
-    state.unlocked.push(unlock.id);
-    // A pet slot tags the Pets app "NEW" (room for one more!); the merchant has no app to tag
-    const tag = /^pet\d$/.test(unlock.id) ? "pets" : unlock.id;
-    if (tag !== "merchant" && !state.newUnlocks.includes(tag)) state.newUnlocks.push(tag);
-  }
+  opened.forEach(openUnlock);
   saveState();
   applyUnlocks();
 
@@ -105,22 +122,53 @@ function checkPlayerLevel() {
       : "🌳 You're all settled in! Beginner speed is over: from now on, timers are normal." });
   }
   const next = nextUnlock();
-  if (next) notes.push({ text: "Next: " + next.name + " at level " + next.level + "." });
+  if (next) notes.push({ text: nextText(next) + "." });
   showReport({ title: "⭐ Level " + level + "!", gains: [], notes, sound: "levelup" });
   notify("⭐ You reached level " + level + "!" + (opened.length ? " New: " + opened.map((u) => u.name).join(", ") + "." : ""));
   devLog("Player level " + level + (opened.length ? ", opened " + opened.map((u) => u.id).join(", ") : ""));
 }
 
-// Something new in the game, for a level you passed long ago (RULES.unlocks late: true): it opens
-// now, with a small toast. Ana tells the rest (ana-tips.js).
-function openLateUnlocks() {
-  for (const unlock of RULES.unlocks) {
-    if (!unlock.late || unlock.level > state.levelSeen || unlock.level > playerLevel() || state.unlocked.includes(unlock.id)) continue;
-    state.unlocked.push(unlock.id);
-    if (!state.newUnlocks.includes(unlock.id)) state.newUnlocks.push(unlock.id);
-    notify("🎉 New: " + unlock.name + "! " + unlock.text);
-    smallToasts.push({ icon: unlock.icon, text: "New: " + unlock.name + "!", open: unlock.id === "garden" ? goToGarden : undefined });   // street-social.js, garden.js
+// Opens one thing: saved, tagged "NEW", counted
+function openUnlock(unlock) {
+  state.unlocked.push(unlock.id);
+  const tag = newTagOf(unlock.id);
+  if (tag && !state.newUnlocks.includes(tag)) state.newUnlocks.push(tag);
+  state.lastUnlock = { id: unlock.id, at: Date.now() };
+  track("unlock:" + unlock.id);   // metrics.js
+}
+// Which thing gets the "NEW" tag: a pet slot tags the Pets app (room for one more!), the merchant has no app
+const newTagOf = (id) => (/^pet\d$/.test(id) ? "pets" : id === "merchant" ? null : id);
+
+// Is it time for the next new thing? (RULES.unlockPace)
+function readyForNext() {
+  const { id, at } = state.lastUnlock, minutes = (Date.now() - at) / 60000;
+  const waits = id && !getUnlock(id).atOnce && isNewUnlock(newTagOf(id));   // you didn't look at the last one yet
+  return minutes >= (waits ? RULES.unlockPace.waitMinutes : RULES.unlockPace.restMinutes);
+}
+
+// Every second: the first in line opens, quietly (a small toast; tap it to go there). Ana tells the rest.
+function openNextInLine() {
+  const next = RULES.unlocks.find((unlock) => unlock.level <= state.levelSeen && !state.unlocked.includes(unlock.id));
+  if (!next || !readyForNext() || editingLayout || tutorialActive() || state.tutorial.tip) return;   // never while Ana talks
+  openUnlock(next);
+  saveState();
+  applyUnlocks();
+  notify("🎉 New: " + next.name + "! " + next.text);
+  smallToasts.push({ icon: next.icon, text: "New: " + next.name + "!", open: wayToUnlock(next.id) });   // street-social.js
+  devLog("Opened " + next.id + " (one new thing at a time)");
+}
+
+// What a tap on the toast does: open that app or tab (null = nothing to open)
+function wayToUnlock(id) {
+  if (id === "garden") return goToGarden;   // garden.js
+  if (id === "house") return () => openAppTab("myhome", null, "House");
+  const own = PHONE_APPS.find((app) => app.unlock === newTagOf(id));   // phone.js: a whole app...
+  if (own) return () => openAppTab(own.id, own.tabs ? own.tabs[0].id : null);
+  for (const app of PHONE_APPS) {                                      // ...or one tab of an app
+    const tab = (app.tabs || []).find((t) => t.unlock === id);
+    if (tab) return () => openAppTab(app.id, tab.id);
   }
+  return null;
 }
 
 // Shows or hides the buttons outside the phone, and redraws the phone's home screen
@@ -145,7 +193,7 @@ function drawLevelBar() {
     <div class="level-bar">
       <div class="level-row"><b>⭐ Level ${level}</b> <span class="small">${xp} / ${to} XP</span></div>
       <div class="level-track"><div class="level-fill" style="width: ${percent}%"></div></div>
-      <div class="level-row">${next ? `<span class="small">${pixelIcon(next.icon)} <span>Next: ${next.name} at level ${next.level}</span></span>` : "<span></span>"}
+      <div class="level-row">${next ? `<span class="small">${pixelIcon(next.icon)} <span>${nextText(next)}</span></span>` : "<span></span>"}
         <span class="small level-all">All levels ›</span></div>
     </div>`;   // tap it: levels-page.js
 }
@@ -165,6 +213,16 @@ function setupUnlocks() {
     for (const unlock of RULES.unlocks) {
       if (unlock.level <= state.levelSeen && !state.unlocked.includes(unlock.id)) state.unlocked.push(unlock.id);
     }
+  }
+  // A save from before "one new thing at a time": whatever was open stays open. (late: true = it never had it)
+  const last = state.lastUnlock;
+  if (!last || typeof last !== "object" || !Number.isFinite(last.at)) {
+    for (const unlock of RULES.unlocks) {
+      if (unlock.level <= state.levelSeen && !unlock.late && !state.unlocked.includes(unlock.id)) state.unlocked.push(unlock.id);
+    }
+    state.lastUnlock = { id: null, at: 0 };
+  } else {
+    state.lastUnlock = { id: getUnlock(last.id) ? last.id : null, at: Math.min(last.at, Date.now()) };
   }
   if (typeof state.devUnlockAll !== "boolean") state.devUnlockAll = false;
   saveState();

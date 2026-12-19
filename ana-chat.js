@@ -73,7 +73,7 @@ const ANA_FAQ = [
   { words: ["clothes", "appearance", "hair", "hat", "outfit", "look", "face", "dress"], open: "looks",
     answer: "Open the Me app (Looks tab) to change your face, hair and clothes. Some styles open later: look for the NEW tag!" },
   { words: ["collection", "collect", "album", "finds"], open: "collection",
-    answer: "The Collection (from level 3) keeps everything you made, found or adopted. Filling it opens special looks and room styles." },
+    answer: "The Collection (from level 5) keeps everything you made, found or adopted. Filling it opens special looks and room styles." },
   { words: ["friend", "request", "add"], open: "friends",
     answer: "Open a player's profile (Friends › Find people, or click a name in the chat) and press Add friend. Friends' messages go to your Inbox." },
   { words: ["chat", "talk", "help", "community", "people"], open: "chat",

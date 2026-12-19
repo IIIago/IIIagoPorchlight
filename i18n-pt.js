@@ -3990,6 +3990,18 @@ loadDictionary([
   ["and thank you with eggs. Your harvest makes new dishes, and friends can come and water for you. Nothing here ever dies, so take your time 💛 Want to read it again? Tap the", "e agradecem com ovos. Sua colheita vira pratos novos, e amigos podem vir regar para você. Aqui nada morre, então vá com calma 💛 Quer ler de novo? Toque no"],
   ["scarecrow", "espantalho"],
   ["It's beautiful!", "Que lindo!"],
+
+  // ---- One new thing at a time (2026-12-19) ----
+  ["{0} opens in a little while. One new thing at a time!", "{0} abre daqui a pouco. Uma novidade de cada vez!"],
+  ["Opens soon", "Abre em breve"],
+  ["Next: {0}, in a little while", "Próximo: {0}, daqui a pouco"],
+  ["Next: {0}, in a little while.", "Próximo: {0}, daqui a pouco."],
+  ["Eat it when your Kitchen opens, in a little while.", "Coma quando sua Cozinha abrir, daqui a pouco."],
+  ["Something smells good! Your", "Que cheirinho bom! Sua"],
+  ["is open, in", "está aberta, em"],
+  [". Cook a dish and eat it before a trip: each one helps in its own way.", ". Cozinhe um prato e coma antes de uma viagem: cada um ajuda do seu jeito."],
+  ["Yum!", "Hum, que delícia!"],
+  ["Jack-o'-lantern", "Abóbora iluminada"],
 ], {
  "carrots": "cenouras",
  "wheat": "trigo",

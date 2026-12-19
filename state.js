@@ -137,6 +137,7 @@ function createNewState() {
     //   devUnlockAll -> dev panel only: open everything
     unlocked: [],
     newUnlocks: [],
+    lastUnlock: null,   // the last new thing that opened: { id, at } (one new thing at a time, unlocks.js)
     levelSeen: null,
     devUnlockAll: false,
 

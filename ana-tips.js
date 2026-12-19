@@ -202,7 +202,13 @@ const ANA_CHAPTERS = {
   collection: unlockTip("collection", "collection", null,
     "Have you seen your <b>Collection</b>? Open it!",
     "Everything you ever made, found or adopted lands here: furniture, yard things, pets and rare finds. Filling it opens special looks and room styles. No rush, just enjoy it 📖"),
-  // (no Kitchen tip since 2026-12-18: its NEW tag and the "Cook a dish" goal show the way)
+  // Kitchen: only one bubble (2026-12-18: players found the cooking lesson too long)
+  food: {
+    when: () => openedFor("food"),
+    steps: [{ id: "explain", next: "Yum!",
+      text: () => "Something smells good! Your <b>Kitchen</b> is open, in <b>Craft</b>. Cook a dish and eat it before a trip: each one helps in its own way.",
+      target: () => appTarget("craft") }],
+  },
   events: unlockTip("events", "quests", "events",
     "Something's happening in town! Open <b>Quests</b> › <b>Events</b>.",
     "Seasons and holidays live here. During Halloween, Christmas and New Year, collect tokens for things you can only get then 🎉"),

@@ -90,3 +90,17 @@ select c.key as what, count(distinct s.user_id) as players, sum(c.value::text::i
 from public.play_stats s cross join jsonb_each(s.counts) c
 where (c.key like 'start:trip:%' or c.key like 'hours:%') and s.day > current_date - 14
 group by c.key order by total desc;
+
+
+-- NEW THINGS, ONE AT A TIME (2026-12-19): for each new part of the game, how many players opened it,
+-- and how many of them really went to look? A low "looked_pct" = it's not interesting, or not clear.
+with seen as (
+  select s.user_id, split_part(c.key, ':', 1) as step, split_part(c.key, ':', 2) as thing
+  from public.play_stats s cross join jsonb_each(s.counts) c
+  where c.key like 'unlock:%' or c.key like 'tried:%'
+)
+select thing, count(distinct user_id) filter (where step = 'unlock') as opened,
+       count(distinct user_id) filter (where step = 'tried') as looked,
+       round(100.0 * count(distinct user_id) filter (where step = 'tried')
+         / nullif(count(distinct user_id) filter (where step = 'unlock'), 0)) as looked_pct
+from seen group by thing order by opened desc;
