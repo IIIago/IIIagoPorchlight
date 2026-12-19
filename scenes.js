@@ -9,6 +9,8 @@
 //   "shelter"      inside the Adoption Center (pets.js)
 //   "job"          inside a neighbor's house, while you help them (help-jobs.js adds it)
 //   "park"         the street's park (street.js adds it)
+//   "garden"       your back garden, "friendGarden" someone else's (garden-scene.js adds them).
+//                  They draw themselves (canvas: true) and are wider (view: 760)
 // The character goes where you look (except the two maps).
 //
 // Each scene says:
@@ -67,7 +69,7 @@ const SCENES = {
     exitSpot: { x: 596, y: 344 },    // the bus stop
     doorSpot: { x: 320, y: 234 },    // going back inside (busy at home)
     // the storage crate (home.js), a visiting neighbor (neighbors.js), the wandering merchant (merchant.js)
-    extras: (roomEl) => { drawVisitor(roomEl); drawMerchantInYard(roomEl); drawStreetInYard(roomEl); },   // + street.js: bus stop, lamp
+    extras: (roomEl) => { drawVisitor(roomEl); drawMerchantInYard(roomEl); drawStreetInYard(roomEl); drawMyGardenGate(roomEl); },   // + street.js: bus stop, lamp
   },
   neighborhood: {
     outdoor: true,
@@ -127,6 +129,7 @@ const SCENES = {
     walkArea: { x1: 12, x2: 628, y1: 236, y2: 348 },
     wanderArea: { x1: 60, x2: 580, y1: 244, y2: 312 },
     extras: (roomEl) => {
+      drawFriendGate(roomEl);  // garden-friends.js: the way to their back garden
       drawYardOwner(roomEl);   // neighbors.js: the owner, if they're home
       if (visitedHouse().neighborhood === MY_NEIGHBORHOOD && !guestStreet) { drawHolidayGarland(roomEl, [306]); drawWeekFlags(roomEl, [306]); }   // your street's decorations
       if (!isGuestNeighbor(visitingId)) drawTourButton(roomEl);  // house-tour.js: look inside (not a stranger's)
@@ -162,13 +165,17 @@ function sceneObjects() {
 // Switches to another scene: redraws it and brings the character along.
 function enterScene(name) {
   if (!Object.hasOwn(SCENES, name) || name === currentScene) return;
-  if ((name === "visit" || name === "tour") && !visitedHouse()) return;   // visiting nobody
+  const away = ["visit", "tour", "friendGarden"].includes(name);
+  if (away && !visitedHouse()) return;   // visiting nobody
   if (editingLayout) toggleEditLayout();   // finish editing first (layout.js)
   if (cityEditing) toggleCityEdit();       // the mayor's edit mode too (city-map.js)
   leaveGuestStreet(name);                  // street-visit.js: going anywhere else = we left our friend's street
-  if (name !== "visit" && name !== "tour") visitingId = null;   // the tour is inside the visited house
+  leaveGardenScene();                      // garden-scene.js
+  if (!away) visitingId = null;   // the tour is inside the visited house
 
   currentScene = name;
+  WORLD.view = SCENES[name].view || WORLD.width;   // pixel-art.js: how wide this scene is
+  document.getElementById("room").classList.toggle("wide-scene", WORLD.view > WORLD.width);   // style.css
   closeOutside();
   closeShelter();                          // pets.js: the adoption popup
   drawRoom();                              // room.js: draws the current scene
@@ -197,7 +204,7 @@ function enterScene(name) {
   // (inside, with 2 rooms or more: the plan of the house, house-plan.js)
   closeHousePlan();
   drawPlanButton();
-  if (name !== "room") showMessage(scene.info());   // a short hint about the place (not for your own room)
+  if (name !== "room" && scene.info()) showMessage(scene.info());   // a short hint about the place (not for your own room)
   devLog("Scene: " + name);
 }
 

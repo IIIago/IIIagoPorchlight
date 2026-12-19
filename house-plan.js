@@ -95,7 +95,8 @@ function refreshHousePlan() {
     <div class="plan-house" style="--roof:${house.colors.roof};--wall:${house.colors.walls}">
       <div class="plan-roof"></div>
       ${up.length ? floor(up) : ""}${floor(down)}
-      <button class="plan-yard" data-plan-out>${house.out}</button>
+      <div class="plan-doors"><button class="plan-yard" data-plan-out>${house.out}</button>${planHere() === "mine" && gardenOpen()
+        ? `<button class="plan-yard" data-plan-garden>${pixelIcon("carrots")} Back garden${gardenWaiting() ? " ✨" : ""}</button>` : ""}</div>
     </div>`;
   const el = document.getElementById("house-plan");
   if (el.lastHtml === html) return;
@@ -135,6 +136,7 @@ function setupHousePlan() {
     if (event.target.closest("#plan-close")) return closeHousePlan();
     const tour = planHere() === "tour";
     if (event.target.closest("[data-plan-out]")) { closeHousePlan(); return enterScene(tour ? "visit" : "yard"); }
+    if (event.target.closest("[data-plan-garden]")) { closeHousePlan(); return goToGarden(); }   // garden.js
     const room = event.target.closest("[data-plan-room]");
     if (!room) return;
     closeHousePlan();

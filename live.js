@@ -24,6 +24,7 @@
 // and you can walk: canMoveFreely(). The timer just goes on.
 //
 // Places look like:  "yard:<user id>"           someone's yard
+//                    "garden:<user id>"         someone's back garden (garden-friends.js)
 //                    "room:<user id>:<room id>"  a room in someone's house
 //                    "park:<visit id>"           a street's park (park-together.js; guests come too: street-visit.js)
 //                    "street:<visit id>"         the street seen from above, the map (street-people.js)
@@ -44,7 +45,7 @@
 const LIVE_EVENTS = ["move", "emote", "look", "cook", "row", "park", "news"];        // the broadcast messages we listen to (online.js)
 const LIVE_TICK_MS = 100;                     // how often we check (and draw friends)
 const GHOST_SPEED = 90;                       // friends' characters walk this fast to catch up (pixels/second)
-const PLACE_PATTERN = /^(yard:[0-9a-f-]{36}|room:[0-9a-f-]{36}:[a-zA-Z]{1,20}|(park|street):[A-Za-z0-9-]{4,36}|away)$/;
+const PLACE_PATTERN = /^((yard|garden):[0-9a-f-]{36}|room:[0-9a-f-]{36}:[a-zA-Z]{1,20}|(park|street):[A-Za-z0-9-]{4,36}|away)$/;
 const STILL_HERE_MS = 5000;                   // standing still with a friend: say where we are again this often
 const SLEPT_MS = 20000;                       // hidden longer than this (a locked phone): connect again
 const HOME_RETRY_MS = 60000;                  // a house's channel refused us: try again this much later
@@ -83,6 +84,8 @@ function myPlace() {
   if (currentScene === "yard") return "yard:" + me;
   if (currentScene === "room") return "room:" + me + ":" + currentRoomId;                 // house.js
   if (currentScene === "visit" && friend) return "yard:" + userIdOf(friend.id);
+  if (currentScene === "garden") return "garden:" + me;
+  if (currentScene === "friendGarden" && friend) return "garden:" + userIdOf(friend.id);
   if (currentScene === "tour" && friend) return "room:" + userIdOf(friend.id) + ":" + tourRoomId;   // house-tour.js
   if (currentScene === "park" && parkPlaceId()) return "park:" + parkPlaceId();   // street-visit.js: ours or a friend's
   if (currentScene === "neighborhood" && parkPlaceId() && [MY_NEIGHBORHOOD, GUEST_STREET].includes(currentNeighborhood)) return "street:" + parkPlaceId();
@@ -106,7 +109,7 @@ const buildingInPark = () => !!state.activity && state.activity.type === "street
 // visiting someone or someone is with you (character.js, scenes.js, room.js ask this)
 function canMoveFreely() {
   if (buildingInPark()) return false;
-  return !state.activity || currentScene === "visit" || currentScene === "tour" || companyHere();
+  return !state.activity || ["visit", "tour", "garden", "friendGarden"].includes(currentScene) || companyHere();   // (you can look after your garden during a trip)
 }
 
 // A friend online right now? (house id "u-<user id>")
@@ -121,7 +124,8 @@ function placeText(place) {
   if (place.startsWith("street:")) return [street.code, street.info && street.info.visitId].includes(place.slice(7)) ? "walking down the street" : "visiting another street";
   const [kind, owner] = place.split(":");
   const whose = owner === myUserId() ? "your" : findFriend("u-" + owner) ? findFriend("u-" + owner).name + "'s" : "a";
-  if (owner === myUserId()) return kind === "yard" ? "visiting your yard!" : "touring your house!";
+  if (owner === myUserId()) return kind === "garden" ? "in your back garden!" : kind === "yard" ? "visiting your yard!" : "touring your house!";
+  if (kind === "garden") return "in " + whose + " back garden";
   return kind === "yard" ? "in " + whose + " yard" : "in " + whose + " house";
 }
 
@@ -325,7 +329,7 @@ function mergeLive() {
     const place = PLACE_PATTERN.test(entry.place) ? entry.place : "away";
     if (old && (old.t > time(entry) || old.place === place)) { now[entry.id] = { ...old, t: Math.max(old.t || 0, time(entry)) }; continue; }   // their moves told us already
     // Just arrived: where they stood when they said so, until their first move comes
-    now[entry.id] = { ...(old || {}), place, t: time(entry), doing: "idle", x: clampNumber(entry.x, 0, WORLD.width, undefined), y: clampNumber(entry.y, 0, WORLD.height, undefined) };
+    now[entry.id] = { ...(old || {}), place, t: time(entry), doing: "idle", x: clampNumber(entry.x, 0, WORLD.widest, undefined), y: clampNumber(entry.y, 0, WORLD.height, undefined) };
   }
   live.others = now;
   for (const [id, other] of Object.entries(now)) if (!before[id] || before[id].place !== other.place) knockKnock(id, other.place);
@@ -345,12 +349,12 @@ function onLiveMessage(event, payload) {
     if (t < other.t) return;                          // an old message, late
     other.t = t;
     other.place = payload.place;
-    other.x = clampNumber(payload.x, 0, WORLD.width, 320);
+    other.x = clampNumber(payload.x, 0, WORLD.widest, 320);
     other.y = clampNumber(payload.y, 0, WORLD.height, 300);
     other.dir = ["down", "up", "side"].includes(payload.dir) ? payload.dir : "down";
     other.facing = payload.facing === -1 ? -1 : 1;
     other.doing = typeof payload.doing === "string" && Object.hasOwn(STATE_LOOKS, payload.doing) ? payload.doing : "idle";   // sitting, dancing... (character.js)
-    other.pet = payload.place.startsWith("park:") ? cleanPet(payload.pet) : null;   // park-together.js: their pet came along
+    other.pet = /^(park|garden):/.test(payload.place) ? cleanPet(payload.pet) : null;   // park-together.js: their pet came along
   }
   if (event === "look") {
     // New clothes! cleanLook (real-neighbors.js) keeps only real options: never trust their data
@@ -381,13 +385,13 @@ function knockKnock(userId, place) {
     smallToasts.push({ icon: "house", text: livesHere ? name + " came to the park 🌳" : name + " is visiting from another street. Say hi! 👋" });   // street-social.js
     return;
   }
-  if (!place.startsWith("yard:" + myUserId()) && !place.startsWith("room:" + myUserId())) return;
+  if (!place.startsWith("yard:" + myUserId()) && place !== "garden:" + myUserId() && !place.startsWith("room:" + myUserId())) return;
   live.greeted = { id: userId, until: Date.now() + 6000 };           // mobile.js: the camera shows who came
   if (Date.now() - (live.knocked[userId] || 0) < RULES.online.knockMinutes * 60000) return;
   live.knocked[userId] = Date.now();
   const friend = livePerson(userId);
   const room = place.split(":")[2];                                  // tap it: go and say hi (house.js)
-  smallToasts.push({ icon: "house", text: friend.name + " is " + placeText(place), open: () => goHomeTo(room) });   // street-social.js
+  smallToasts.push({ icon: "house", text: friend.name + " is " + placeText(place), open: () => (place.startsWith("garden:") ? goToGarden() : goHomeTo(room)) });   // street-social.js
   playSound("knock");
 }
 
@@ -449,7 +453,8 @@ function drawGhosts() {
     const step = GHOST_SPEED * (LIVE_TICK_MS / 1000) * 1.5;
     if (seat || distance <= step || distance > 250) { ghost.x = goal.x; ghost.y = goal.y; }
     else { ghost.x += (dx / distance) * step; ghost.y += (dy / distance) * step; }
-    const walking = !seat && distance > 1;
+    const working = String(other.doing).startsWith("garden") && distance < 60;   // walking along a bed while watering it: not "walking"
+    const walking = !seat && !working && distance > 1;
     let pose = walking && Math.floor(performance.now() / FRAME_MS) % 2 ? "walkA" : "stand";
     let dir = walking && Math.abs(dx) > Math.abs(dy) ? "side" : other.dir;
     let facing = walking ? Math.sign(dx) || other.facing : other.facing;

@@ -213,7 +213,7 @@ function coopStart(partner, id) {
   coop.game = {
     id, partner, host: true, heard: Date.now(), said: 0, last: 0, bubble: null,
     data: { n: 0, dishes: 0, startsAt, endsAt: startsAt + seconds * 1000, shelves: dealCoopShelves(), order: null,
-      food: Math.floor(Math.random() * Object.keys(RULES.food.dishes).length), room, over: false, oops: 0 },
+      food: Math.floor(Math.random() * Object.values(RULES.food.dishes).filter((d) => !d.unlock).length), room, over: false, oops: 0 },
   };
   coop.ask = null;
   coop.end = null;

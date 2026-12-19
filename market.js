@@ -21,8 +21,9 @@
 function whyCantTrade(resource, buying) {
   // Object.hasOwn, not just prices[resource]: every object secretly has
   // extra names like "__proto__", and a cheater could send one of those
-  if (!Object.hasOwn(RULES.market.prices, resource)) return "Not sold here";
-  const prices = RULES.market.prices[resource];
+  // (getMarketPrice in game-rules.js uses Object.hasOwn)
+  const prices = getMarketPrice(resource);
+  if (!prices) return "Not sold here";
   const lot = RULES.market.lot;
   if (buying && state.gold < prices[0] * lot) return "Need 🪙 " + prices[0] * lot;
   if (!buying && amountOwned(resource) < lot) return "Need " + lot;
@@ -34,10 +35,10 @@ function buyResource(resource) {
   if (whyCantTrade(resource, true) !== "") return;          // check again: never trust the click
   track("market:buy");   // metrics.js
   const lot = RULES.market.lot;
-  addGold(-RULES.market.prices[resource][0] * lot);
+  addGold(-getMarketPrice(resource)[0] * lot);
   addResource(resource, lot);
   updateHud();
-  showMessage("Bought " + lot + " " + resource);
+  showMessage("Bought " + lot + " " + thingName(resource));
 }
 
 // Sells one lot of a resource.
@@ -46,20 +47,26 @@ function sellResource(resource) {
   track("market:sell");   // metrics.js
   const lot = RULES.market.lot;
   addResource(resource, -lot);
-  addGold(RULES.market.prices[resource][1] * lot);
+  addGold(getMarketPrice(resource)[1] * lot);
   updateHud();
-  showMessage("Sold " + lot + " " + resource);
+  showMessage("Sold " + lot + " " + thingName(resource));
 }
 
 // Where a material comes from: "the lumber yard" (for the material cards)
 function whereFrom(resource) {
+  if (Object.hasOwn(RULES.garden.prices, resource)) return "your back garden";
   const place = Object.keys(RULES.gathering.places).find((id) => RULES.gathering.places[id].gives[resource]);
   return place ? thePlace(place) : "";   // blueprints.js
 }
 
+// The Market's sections. Your back garden's harvest has its own, once the garden is open (unlocks.js)
+function marketSections() {
+  return isUnlocked("garden") ? { ...RULES.market.sections, "From the garden": Object.keys(RULES.garden.prices) } : RULES.market.sections;
+}
+
 // The Materials tab
 function drawMarketApp() {
-  const sections = RULES.market.sections;
+  const sections = marketSections();
 
   // 1. No section picked: the list of sections
   if (!appSection || !Object.hasOwn(sections, appSection)) {
@@ -74,16 +81,16 @@ function drawMarketApp() {
   const lot = RULES.market.lot;
   let html = `<h3>${appSection}</h3>`;
   for (const resource of sections[appSection]) {
-    const [buy, sell] = RULES.market.prices[resource];
+    const [buy, sell] = getMarketPrice(resource);
     const cantBuy = whyCantTrade(resource, true);
     const cantSell = whyCantTrade(resource, false);
     html += `
       <div class="recipe">
         <div class="recipe-top">
-          <b>${pixelIcon(resource)} <span class="cap">${resource}</span></b>
+          <b>${pixelIcon(resource)} <span class="cap">${thingName(resource)}</span></b>
           <span class="small">You have ${amountOwned(resource)}</span>
         </div>
-        <div class="small">Gathered at ${whereFrom(resource)}</div>
+        <div class="small">${Object.hasOwn(RULES.garden.prices, resource) ? "Grows in your back garden" : "Gathered at " + whereFrom(resource)}</div>
         <div class="trade-buttons">
           <button class="craft-button" data-buy="${resource}" ${cantBuy ? "disabled" : ""}
             >${cantBuy || `Buy ${lot} ${pixelIcon("gold")} ${buy * lot}`}</button>

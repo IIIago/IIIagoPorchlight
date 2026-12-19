@@ -62,6 +62,7 @@ function makeSnapshot() {
     yard: state.yard.objects.map(piece),
     projects: Object.fromEntries(Object.keys(RULES.streetProjects.projects).map((id) => [id, projectProgress(id)])),   // street.js: my park, for a friend's visit (street-visit.js)
     rooms,
+    garden: gardenSnapshot(),                             // garden-friends.js: what grows, for friends who water it
   };
 }
 
@@ -183,6 +184,7 @@ function cleanFriend(row, slot) {
     colors: cleanColors(house.colors, createStartingYard().colors),
     decorations: cleanPieces(s.yard, 60, prefix + "yard-"),
     rooms,
+    garden: cleanGarden(s.garden),                          // garden-friends.js (null = not open yet)
   };
 }
 
@@ -223,6 +225,7 @@ async function refreshStreet() {
     await refreshRealFriends().catch(() => {});              // real-friends.js (needs 07-social.sql)
     await refreshFriendJobs();                               // friend-helpers.js (needs 19-helpers-street-visits.sql)
     if (await isNewestGame()) await refreshMyHire();         // (an old game must not change the job)
+    await refreshGardenHelp();                               // garden-friends.js (needs 24-back-garden.sql)
     await refreshStreetInvites();                            // street-visit.js
     await refreshGuestStreet();
     await refreshRowGames();                                 // four-in-a-row.js (needs 12-four-in-a-row.sql)
@@ -238,7 +241,7 @@ function setFriends(friends) {
   if (signature === street.signature) return;
   street.signature = signature;
   // Visiting a friend who left the street? Back home.
-  if ((currentScene === "visit" || currentScene === "tour") && visitingId && visitingId.startsWith("u-") && !findHouse(visitingId)) {
+  if (onVisit() && visitingId && visitingId.startsWith("u-") && !findHouse(visitingId)) {
     enterScene("yard");
   } else if (currentScene === "neighborhood") {
     showNeighborhood(currentNeighborhood);                  // redraw the map with the new houses

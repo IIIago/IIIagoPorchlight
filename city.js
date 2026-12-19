@@ -98,7 +98,9 @@ function drawCityApp() {
 
 function drawStorage() {
   const city = state.city;
-  const things = ["gold", ...Object.keys(state.resources)];
+  // (the garden's goods come with the garden: garden.js)
+  const things = ["gold", ...Object.keys(state.resources)].filter((thing) => isUnlocked("garden") || state.resources[thing] > 0
+    || !(Object.hasOwn(RULES.garden.prices, thing) || thing === "fertilizer"));
 
   // What's in the storage
   let stock = "";

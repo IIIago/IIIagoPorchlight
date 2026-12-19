@@ -91,6 +91,13 @@ button { font-family: inherit; }
   isolation: isolate;
 }
 
+/* The back garden is wider (760 x 400): garden-scene.js. Its canvas draws the people too, so here only
+   their bubbles and names show. */
+#room.wide-scene { width: min(100vw, 190vh); aspect-ratio: 19 / 10; background-color: #8dbb7c; }
+#room.wide-scene .character { width: 4.21%; }
+#room.wide-scene .character .sprite, #room.wide-scene .character::after { visibility: hidden; }
+.garden-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; cursor: pointer; image-rendering: pixelated; }
+
 /* Only phones use these (mobile.css). "contents" = as if the box wasn't there. */
 #stage { display: contents; }
 #hud-menu-button, #chat-button { display: none; }
@@ -526,7 +533,7 @@ button { font-family: inherit; }
    POPUP (the bus stop's "go out into the city" menu)
    Centered on the screen with "fixed" + translate(-50%, -50%).
    ========================================================= */
-#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup, #merchant-popup, #speed-popup, #cook-popup, #row-popup, #park-popup, #house-plan {
+#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup, #merchant-popup, #speed-popup, #cook-popup, #row-popup, #park-popup, #garden-popup, #house-plan {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -2554,7 +2561,7 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 .swatch.new { box-shadow: 0 0 0 2px #ffd35a; }
 
 /* House tour (house-tour.js): the "House tour" sign on a visit (the rooms: house-plan.js) */
-.tour-button { z-index: 5; font-size: 13px; padding: 4px 8px; cursor: pointer; image-rendering: auto; }
+.tour-button { z-index: 5; padding: 4px 9px; border: 2px solid #6b3f22; border-radius: 8px; background: #fbf1d8; color: #4a2c17; font: 700 13px Nunito, sans-serif; cursor: pointer; image-rendering: auto; }
 
 /* The game clock (game-clock.js): the HUD chip and the "new day" banner */
 #clock-chip { cursor: help; white-space: nowrap; font-size: 13px; }
@@ -3578,3 +3585,46 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
   color: #fff4dc; background: rgba(30, 24, 60, 0.6); border: 2px solid rgba(255, 244, 220, 0.6); border-radius: 6px;
 }
 .arrival-skip:hover { background: rgba(60, 48, 110, 0.8); }
+
+/* =========================================================
+   THE BACK GARDEN (garden.js, garden-scene.js)
+   ========================================================= */
+/* The gate in the front yard, and its little bubble: something is ready */
+.garden-gate { position: absolute; padding: 0; border: 0; background: none center / 100% 100% no-repeat; image-rendering: pixelated; cursor: pointer; }
+.garden-gate:hover { filter: brightness(1.07); }
+.garden-waiting { position: absolute; left: 50%; top: -6%; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #f3ab38; background: #fff8e6; animation: garden-wait 2.6s ease-in-out infinite; translate: -50% -60%; }
+.garden-waiting .px-icon { width: 20px; height: 20px; margin: 0; }
+@keyframes garden-wait { 50% { transform: translateY(-4px); } }
+#room.editing .garden-gate { pointer-events: none; }
+.garden-new { position: absolute; left: 50%; top: -4%; translate: -50% -100%; padding: 1px 7px; border-radius: 7px; background: #2a9d8f; color: #fff; font: 900 12px/1.4 Nunito, sans-serif; animation: garden-wait 2.6s ease-in-out infinite; }
+
+/* The bubble over a bed or an animal */
+.garden-bubble { position: absolute; z-index: 1001; transform: translate(-50%, -100%); width: max-content; max-width: 330px; padding: 6px 9px; border: 2px solid #8a5c36; border-radius: 12px; background: #fff8e6; color: #4a2c17; font-size: 14px; text-align: center; box-shadow: 0 3px 0 rgba(60, 35, 15, 0.3); image-rendering: auto; }
+.garden-bubble .craft-button { margin: 3px 0 0; }
+.garden-seeds { display: flex; gap: 4px; }
+.garden-seeds button { display: grid; justify-items: center; gap: 1px; width: 56px; padding: 4px 2px; border: 2px solid transparent; border-radius: 9px; background: #f6e6c2; color: inherit; font: inherit; font-size: 12px; line-height: 1.25; cursor: pointer; }
+.garden-seeds button:hover, .garden-seeds button:focus-visible { border-color: #f3ab38; background: #ffefc4; }
+.garden-seeds button.poor { opacity: 0.45; }
+.garden-seeds button > .px-icon { width: 32px; height: 32px; margin: 0; }
+.garden-seeds span .px-icon { width: 13px; height: 13px; margin: 0 2px 0 0; vertical-align: -2px; }
+.garden-fill { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 5px; padding: 5px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.garden-fill i { width: 30px; height: 17px; border-radius: 9px; background: #cdb48a; position: relative; transition: background 0.15s; }
+.garden-fill i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+.garden-fill.on i { background: #6f9e3f; }
+.garden-fill.on i::after { left: 15px; }
+
+/* The window: the animals, how it works */
+.garden-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.garden-tabs .tab { flex: 1; padding: 7px 4px; border: 0; border-radius: 8px; background: rgba(138, 92, 54, 0.14); color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.garden-tabs .tab.chosen { background: #6b3f1f; color: #fff6e4; }
+.garden-animal, .garden-how { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-top: 1px solid rgba(138, 92, 54, 0.22); }
+.garden-tabs + .garden-animal, .garden-tabs + .garden-how { border-top: 0; }
+.garden-animal-face { width: 46px; height: 42px; object-fit: contain; image-rendering: pixelated; }
+.garden-animal-text { flex: 1; }
+.garden-animal .craft-button { width: auto; min-width: 92px; margin: 0; }
+.garden-animal .cost .px-icon { width: 18px; height: 18px; }
+.garden-mood { max-width: 92px; text-align: right; }
+.garden-how .px-icon { width: 34px; height: 34px; flex: none; margin: 0; }
+.plan-doors { display: flex; gap: 6px; }
+.plan-doors .plan-yard { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .garden-waiting { animation: none; } }

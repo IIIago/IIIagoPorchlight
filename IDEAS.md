@@ -2113,12 +2113,27 @@ Feedback from the owner and a friend ("I finished something and had to scroll to
   what you typed. Coming from a friend's link opens it directly.
 - **Portuguese**: "30 sec" made whole sentences stay in English; "X crafted!" had no translation ("Você criou: X!").
 
-### Idea: the back garden (a small farm behind your house), NOT built, being discussed
-A playable sketch was made on 2026-12-19. Plots behind the house (6, then more), a few crops, a hen, a pig, a cow.
-The same crop together grows faster (so friends specialize and trade), watering helps, friends can water for hearts, the pig
-makes fertilizer, prices have a lowest and a highest limit. Cozy rules: nothing dies, no stealing, no sick animals.
-Security: friends' watering must be checked by the server (a new SQL file). Suggested steps: 1. your garden, 2. friends, 3. more life.
-Open: is a mix slower or just normal? which level opens it? how do you get there?
+## The back garden (built 2026-12-19)
+The little farm behind your house (the owner's idea). Opens at level 7: through the white gate in the yard, or the button on the
+house plan. Version 2026-12-19.3, SQL: `24-back-garden.sql` (without it everything works except watering for real friends).
+
+- **Files:** garden.js (the rules in action), garden-scene.js (walking, tapping), garden-life.js (animals, drawing),
+  garden-friends.js (other people's gardens), sprites-garden.js (the art). Numbers: `RULES.garden` in game-rules.js.
+- **Beds:** 6 at the start, 12 at most. Carrots, wheat, strawberries, sunflowers, pumpkins. The same crop in more beds grows 5% faster
+  for each, up to 25%; a mix is just normal, never slower.
+- **Water:** once for each planting, 30% less time left. Rain (also while the game is closed) waters everything. Forgot? It still grows.
+- **Animals:** hens (from the start), ducks, a pig, a cow. Feed them, come back for eggs, milk or fertilizer (half the time left).
+  They are apart from pets. Two apple trees give fruit once a day.
+- **Friends:** visit a friend's garden and water: 15% less time for them, a heart for you. The server checks it: 3 beds in one
+  garden, 12 a day. Made-up neighbors have their own gardens too, all different, and one may water yours once a day.
+- **The harvest is for:** 5 new dishes (grow faster, more gold from work, shorter trips, stronger clicks, a soup that cures),
+  the Market (fixed, fair prices: one bed never beats a trip), board requests, asking friends, 2 daily missions.
+- **Cozy rules, don't break them:** nothing dies, nobody steals, no sick animals, a ready bed waits forever, nothing permanent
+  on the screen. The scarecrow explains it all. Your house there looks like YOUR house; the sky follows the game's clock and weather.
+- **Performance:** one canvas, 760 x 400: the yard plus a little, scrolling only to the right.
+- **Security:** what grows is in the player's own save (like gold), so an edited game could invent a bed. A friend watering it only
+  ever gets a few hearts, inside the server's limits.
+- **Later, if players like it:** a phone ping when it's ready, garden decorations you place yourself, selling between players.
 
 ### Idea: one new thing at a time (too many screens at the start), NOT built, being discussed
 Ana's tour ends at level 4, so collection, kitchen, yard, events, market and pets all open in the first minutes.
@@ -2276,7 +2291,8 @@ Ana's tour ends at level 4, so collection, kitchen, yard, events, market and pet
        before opening to more people.
    Always together, the house plan, cozier big houses (2026-12-19): done (see "Always together, and the coziest house").
    Quests in order, create account with a second password box (2026-12-19): done (see "Quests in order, safer sign-up").
-   NEXT (to decide with the owner): one new thing at a time for new players, then the back garden.
+   The back garden (2026-12-19): done (see "The back garden").
+   NEXT (to decide with the owner): one new thing at a time for new players.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

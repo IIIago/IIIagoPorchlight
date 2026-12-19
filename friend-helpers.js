@@ -53,6 +53,7 @@ function onHelperPing() {
   lastJobPing = Date.now();
   refreshMyHire();
   refreshFriendJobs();
+  refreshGardenHelp();                           // garden-friends.js: they watered for us
   refreshStreetInvites();                        // street-visit.js
 }
 

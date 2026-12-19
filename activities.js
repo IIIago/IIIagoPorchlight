@@ -70,6 +70,7 @@ function startActivity(activity) {
   // Faster while you're new; trips are faster with the bus stop upgrade (street.js)
   let seconds = activity.type === "gather" ? tripSeconds(activity.hours) : activitySeconds(activity.hours);
   if (activity.type === "craft") seconds *= 1 - foodEffect(activity, "craftSpeed");   // food.js: a Garden salad
+  if (activity.type === "gather") seconds *= 1 - foodEffect(activity, "tripSpeed"); // food.js: a Strawberry cake
   activity.endsAt = now + seconds * 1000;
   // The tutorial's first craft and lesson are quick, its first trip has its own short time (tutorial.js)
   const cap = tutorialTimeCap(activity);
@@ -173,7 +174,7 @@ function finishActivity() {
   };
 
   if (activity.type === "work") {
-    const gold = applyHealth(Math.round(getWorkReward(activity.hours, state.profession) * share), "gold");   // health.js
+    const gold = applyHealth(Math.round(getWorkReward(activity.hours, state.profession) * share * (1 + foodEffect(activity, "gold"))), "gold");   // health.js, food.js (an Apple pie)
     addGold(gold);
     report.title = "💼 Work done!";
     message = "💼 Work done! +" + gold + " gold.";
@@ -299,7 +300,7 @@ function durationText(seconds) {
   seconds = Math.max(0, Math.round(seconds));
   if (seconds < 60) return seconds + " sec";
   if (seconds < 3600) return Math.round(seconds / 60) + " min";
-  const h = Math.floor(seconds / 3600), m = Math.round((seconds % 3600) / 60);
+  const minutes = Math.round(seconds / 60), h = Math.floor(minutes / 60), m = minutes % 60;   // (round first: never "2h 60m")
   return m ? h + "h " + m + "m" : h + "h";
 }
 function gameHoursText(hours) {

@@ -560,7 +560,7 @@ function drawScenePanel() {
     panelFold.place = place;
     panelFold.until = currentScene === "park" ? 0 : Date.now() + PANEL_OPEN_MS;
   }
-  const folded = isMobile() && !panel.hidden && ["park", "visit", "tour"].includes(currentScene) && Date.now() > panelFold.until;
+  const folded = isMobile() && !panel.hidden && ["park", "visit", "tour", "friendGarden"].includes(currentScene) && Date.now() > panelFold.until;
   panel.classList.toggle("folded", folded);
   tab.hidden = !folded;
   const icon = currentScene === "park" ? "🌳" : "📋";
@@ -574,6 +574,7 @@ function fillScenePanel(panel) {
   if (currentScene === "neighborhood") return drawNeighborhoodPanel(panel);
   if (currentScene === "job") return drawJobPanel(panel);                 // help-jobs.js
   if (currentScene === "park") return drawParkPanel(panel);               // street.js
+  if (currentScene === "friendGarden") return drawFriendGardenPanel(panel);   // garden-friends.js
   if (currentScene === "tour") return drawTourPanel(panel);               // friend-helpers.js: they need a specialist
 
   const house = currentScene === "visit" ? visitedHouse()

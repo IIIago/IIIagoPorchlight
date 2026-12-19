@@ -67,8 +67,8 @@ let lastPhoneChatCount = -1;        // to scroll the phone chat down only when t
 
 // The house you're in, for local chat ("house:me", "house:n3"), or null on the maps
 function chatPlace() {
-  if (currentScene === "room" || currentScene === "yard") return "house:me";
-  if (currentScene === "visit" && visitingId) return "house:" + visitingId;
+  if (["room", "yard", "garden"].includes(currentScene)) return "house:me";
+  if ((currentScene === "visit" || currentScene === "friendGarden") && visitingId) return "house:" + visitingId;
   return null;
 }
 

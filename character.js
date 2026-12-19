@@ -84,6 +84,14 @@ const STATE_LOOKS = {
   swing0: ["down", "sitRelax"], swing1: ["down", "sitRelax"],
   ride0: ["down", "sitRelax"], ride1: ["down", "sitRelax"], ride2: ["down", "sitRelax"], ride3: ["down", "sitRelax"],
   picnic0: ["down", "sitRelax"], picnic1: ["down", "sitRelax"], picnic2: ["down", "sitRelax"], picnic3: ["down", "sitRelax"],
+  // The back garden (garden-scene.js). facing 0 = wherever the food goes
+  gardenPlant: ["side", "scatter", 1, 300],
+  gardenWater: ["side", "water", 1, 350],
+  gardenPick:  ["side", "pick", 1, 260],
+  gardenHoe:   ["side", "hoe", 1, 320],
+  gardenFeed:  ["side", "scatter", 0, 260],
+  gardenSwing: ["down", "sitRelax"],
+  gardenPier:  ["down", "sitRelax"],
   lookAtPhotos: ["up", "stand", 1, 0, "heart", 1100],
   listenClock:  ["up", "stand"],
   away:        ["up", "stand"],
@@ -209,8 +217,12 @@ function walkWithKeys(seconds) {
   if (!length) return true;
   const a = SCENES[currentScene].walkArea;
   const step = WALK_SPEED * seconds;
-  character.x = Math.max(a.x1, Math.min(a.x2, character.x + (dx / length) * step));
-  character.y = Math.max(a.y1, Math.min(a.y2, character.y + (dy / length) * step));
+  const x = Math.max(a.x1, Math.min(a.x2, character.x + (dx / length) * step));
+  const y = Math.max(a.y1, Math.min(a.y2, character.y + (dy / length) * step));
+  // The back garden has things you can't walk through (garden-scene.js): slide along them
+  const solid = SCENES[currentScene].solid, stuck = solid && solid(character.x, character.y);
+  if (!solid || stuck || !solid(x, character.y)) character.x = x;
+  if (!solid || stuck || !solid(character.x, y)) character.y = y;
   character.dir = Math.abs(dx) > Math.abs(dy) ? "side" : (dy < 0 ? "up" : "down");
   if (dx !== 0) character.facing = dx < 0 ? -1 : 1;
   if (character.state !== "walking") setCharacterState("walking");
@@ -251,10 +263,22 @@ function moveTowardTarget(seconds) {
   const target = character.target;
   if (!target) return;
 
-  const dx = target.x - character.x;
-  const dy = target.y - character.y;
+  // The next corner of the way around things (only the back garden has one), or the place itself
+  const next = target.way && target.way.length > 1 ? target.way[0] : target;
+  const dx = next.x - character.x;
+  const dy = next.y - character.y;
   const distance = Math.hypot(dx, dy);
-  const step = WALK_SPEED * seconds;
+  // In the garden long walks are a bit faster: it's a big place and you have things to do
+  const hurry = target.way ? Math.min(70, Math.hypot(target.x - character.x, target.y - character.y) * 0.3) : 0;
+  const step = (WALK_SPEED + hurry) * seconds;
+
+  if (next !== target && distance <= step) {
+    character.x = next.x;
+    character.y = next.y;
+    target.way.shift();
+    lookToward(target.way[0]);
+    return placeCharacter();
+  }
 
   if (distance <= step) {
     character.x = target.x;
@@ -494,14 +518,20 @@ function wander() {
 function walkTo(x, y, onArrive) {
   clearTimeout(character.timer);   // cancel whatever we were waiting for
 
-  // Which way to look: sideways if moving more left/right than up/down
-  const dx = x - character.x;
-  const dy = y - character.y;
+  // Around things in the way? (scenes.js: only the back garden has a "route")
+  const way = SCENES[currentScene].route ? SCENES[currentScene].route(character, { x, y }) : null;
+  lookToward(way ? way[0] : { x, y });
+
+  character.target = { x, y, onArrive, way };
+  setCharacterState("walking");
+}
+
+// Which way to look while walking there: sideways if moving more left/right than up/down
+function lookToward(point) {
+  const dx = point.x - character.x;
+  const dy = point.y - character.y;
   character.dir = Math.abs(dx) > Math.abs(dy) ? "side" : (dy < 0 ? "up" : "down");
   if (dx !== 0) character.facing = dx < 0 ? -1 : 1;
-
-  character.target = { x, y, onArrive };
-  setCharacterState("walking");
 }
 
 // States "lookOutside", "useComputer", "readInBed": do it for a while, then rest.

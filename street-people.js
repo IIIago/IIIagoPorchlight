@@ -15,11 +15,12 @@ const STREET_PERSON = { w: 18, h: 27 };   // a character (32 × 48) made small
 // Where a person stands on the map, or null: { x, y (their feet), inside, go }
 function streetSpot(userId, place, houses) {
   const [kind, owner] = place.split(":");
-  if (kind === "yard" || kind === "room") {
+  if (kind === "yard" || kind === "room" || kind === "garden") {
     const house = houses.find((h) => (owner === myUserId() ? h.mine : h.id === "u-" + owner));
     if (!house) return null;
     const lot = lotPosition(house.lot);
     const go = () => goToPlace(place, house);
+    if (kind === "garden") return { x: lot.x + 8, y: lot.y + 78, go };   // by the side of the house
     return kind === "room" ? { x: lot.x + 58, y: lot.y + 82, inside: true, go } : { x: lot.x + 22, y: lot.y + 94, go };
   }
   if (place === "park:" + parkPlaceId()) return { x: 250, y: 388, go: () => (guestStreet ? goToGuestPark() : visitPark()) };
@@ -34,8 +35,11 @@ function streetSpot(userId, place, houses) {
 // Going where they are: our own yard or room, or a visit (neighborhood.js)
 function goToPlace(place, house) {
   const room = place.split(":")[2];
+  const garden = place.startsWith("garden:");
+  if (house.mine && garden) return goToGarden();          // garden.js
   if (house.mine) return goHomeTo(room);                  // house.js
   visitHouse(house.id);
+  if (garden && currentScene === "visit") return goToFriendGarden();   // garden-friends.js
   if (room && currentScene === "visit" && !isGuestNeighbor(house.id)) startTour();   // house-tour.js: it starts in the room where they are
 }
 

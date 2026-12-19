@@ -21,6 +21,16 @@ const RULES = {
     fish: 0,
     crops: 0,
     cloth: 0,
+    // From your back garden (RULES.garden, garden.js)
+    carrots: 0,
+    wheat: 0,
+    strawberries: 0,
+    sunflowers: 0,
+    pumpkins: 0,
+    apples: 0,
+    eggs: 0,
+    milk: 0,
+    fertilizer: 0,
     // Special materials: ONLY found on trips (never made at home, never sold in the Market)
     oak: 0,
     copper: 0,
@@ -678,12 +688,14 @@ const RULES = {
         { id: "look",     icon: "👕", text: "Change something in your look", target: 1 },
         { id: "pet",      icon: "🐾", text: "Click your pet to pet it",      target: 3 },
         { id: "cook",     icon: "🍳", text: "Cook a dish",                   target: 1, unlock: "food" },
+        { id: "harvest",  icon: "🥕", text: "Harvest beds in your back garden", target: 3, unlock: "garden" },
       ],
       social: [
         { id: "visit",    icon: "🏡", text: "Visit other people's houses",   target: 2 },
         { id: "like",     icon: "❤️", text: "Like somebody's house",         target: 1 },
         { id: "leaf",     icon: "🍂", text: "Sweep leaves in any yard",      target: 3 },
         { id: "chat",     icon: "💬", text: "Say something in the chat",     target: 1 },
+        { id: "waterFor", icon: "💧", text: "Water somebody's garden",       target: 2, unlock: "garden" },
       ],
     },
     rewards: {
@@ -769,6 +781,9 @@ const RULES = {
     ],
     specialValue: 20,
     bonus: { gold: 30, specials: 3 },
+    // With a back garden: this often an Easy or Medium request is for something that grows there
+    gardenChance: 0.4,
+    gardenAsks: { carrots: [6, 12], wheat: [6, 12], strawberries: [5, 9], sunflowers: [4, 8], pumpkins: [3, 6], apples: [3, 6], eggs: [3, 6], milk: [2, 3] },
   },
 
   // HELP WANTED: neighbors hire a specialist (help-jobs.js, social core step S2)
@@ -1682,6 +1697,13 @@ const RULES = {
       salad:    { name: "Garden salad",          icon: "🥗", effect: "craftSpeed", value: 0.3,  short: "Crafting 30% faster",           cost: { herbs: 8, crops: 6 } },
       pie:      { name: "Harvest pie",           icon: "🥧", effect: "xp",         value: 0.25, short: "+25% XP",                      cost: { crops: 10, wood: 6, flowers: 2 } },
       tea:      { name: "Bargain tea & cookies", icon: "🍵", effect: "hearts",     value: 0.5,  short: "+50% hearts from your street",  cost: { herbs: 6, crops: 6, flowers: 4 } },
+      // From your back garden: new kinds of help, so each one is a real choice too.
+      // (New dishes go at the END: Cook Together sends a dish by its place in this list.)
+      breakfast:  { name: "Farmhouse breakfast",  icon: "🥚", effect: "grow",      value: 0.2,  short: "What you plant grows 20% faster", unlock: "garden", cost: { eggs: 3, milk: 1, wheat: 4 } },
+      applePie:   { name: "Apple pie",            icon: "🍎", effect: "gold",      value: 0.25, short: "+25% gold from work",            unlock: "garden", cost: { apples: 6, wheat: 4, eggs: 2 } },
+      cake:       { name: "Strawberry cake",      icon: "🍰", effect: "tripSpeed", value: 0.15, short: "Trips are 15% shorter",          unlock: "garden", cost: { strawberries: 8, wheat: 4, milk: 1 } },
+      sunBread:   { name: "Sunflower bread",      icon: "🍞", effect: "clicks",    value: 1,    short: "Speed up clicks count double",   unlock: "garden", cost: { sunflowers: 5, wheat: 8 } },
+      soup:       { name: "Pumpkin soup",         icon: "🎃", effect: "cure",      value: 1,    short: "Feel better right away",         unlock: "garden", cost: { pumpkins: 3, carrots: 6, milk: 1 } },
     },
   },
 
@@ -1721,6 +1743,51 @@ const RULES = {
       { name: "Street pizza", icon: "🍕" }, { name: "Curry", icon: "🍛" }, { name: "Stew", icon: "🥘" },
       { name: "Omelette", icon: "🍳" }, { name: "Savory pie", icon: "🥧" },
     ],
+  },
+
+  // THE BACK GARDEN (garden.js, 2026-12-19): the little farm behind your house.
+  //   crops     -> hours: how long it grows (game hours); seed: gold to plant one bed; yield: what one bed gives
+  //   sameBonus -> the same crop in other beds: 5% faster for each, at most "sameMost" beds (25%). A mix = normal speed
+  //   water     -> watering takes 30% off the time left, once per crop. Rain (and snow) waters every bed for you
+  //   friendWater -> a friend's watering takes 15% off too, once per crop (so there's always something they can do)
+  //   fertilizer -> half the time left, once per crop (the pig makes it)
+  //   clearGold -> clearing a wild patch: the 1st, the 2nd...
+  //   animals   -> gold: to bring one home (0 = there from the start); eats -> gives, after "hours"
+  //   apples    -> each tree gives this many, once a day
+  //   friends   -> in someone's garden: beds you can water there in 24 hours, hearts for each, and the most in
+  //                24 hours in all gardens. THE SERVER CHECKS THESE (supabase/24-back-garden.sql: change both!)
+  //                npcBedsPerDay -> the same for your made-up neighbors' gardens (only in your save)
+  //   prices    -> [buy, sell] in the Market. The rule: one bed sold (minus its seeds) never beats a city trip
+  // Cozy rules: nothing ever dies or gets sick, nobody can steal, a harvest waits for you as long as you like.
+  garden: {
+    beds: 12,
+    startBeds: 6,
+    clearGold: [20, 30, 45, 60, 80, 100],
+    crops: {
+      carrots:      { hours: 2, seed: 3,  yield: 6 },
+      wheat:        { hours: 3, seed: 4,  yield: 6 },
+      strawberries: { hours: 5, seed: 7,  yield: 6 },
+      sunflowers:   { hours: 6, seed: 9,  yield: 6 },
+      pumpkins:     { hours: 8, seed: 12, yield: 6 },
+    },
+    sameBonus: 0.05,
+    sameMost: 5,
+    water: 0.3,
+    friendWater: 0.15,
+    fertilizer: 0.5,
+    xpPerHour: 4,          // Urban farming XP for one bed: its hours × this
+    animals: {
+      hens:  { name: "Hens",  gold: 0,   hours: 2, eats: { wheat: 2 },   gives: { eggs: 3 } },
+      ducks: { name: "Ducks", gold: 60,  hours: 3, eats: { wheat: 2 },   gives: { eggs: 3 } },
+      pig:   { name: "Pig",   gold: 150, hours: 3, eats: { carrots: 3 }, gives: { fertilizer: 1 } },
+      cow:   { name: "Cow",   gold: 300, hours: 4, eats: { wheat: 4 },   gives: { milk: 2 } },
+    },
+    apples: 3,
+    friends: { bedsPerGarden: 3, bedsPerDay: 12, npcBedsPerDay: 6, hearts: 1 },
+    prices: {
+      carrots: [2, 1], wheat: [3, 1], strawberries: [5, 2], sunflowers: [6, 2], pumpkins: [9, 3],
+      apples: [5, 2], eggs: [5, 2], milk: [9, 4],
+    },
   },
 
   // METRICS (metrics.js, 2026-12-18): what players do, counted per day (supabase/14-metrics.sql: the same limits)
@@ -1851,7 +1918,9 @@ const RULES = {
     { id: "street",    level: 5, icon: "street",  name: "Street projects", text: "Build a park with your neighbors, stage by stage. Watch it grow on the map!" },
     { id: "city",      level: 6, icon: "city",    name: "City",            text: "The city map, city storage and taxes." },
     { id: "house",     level: 6, icon: "house",   name: "Bigger house",    text: "My Home › House: build a Living room! Your house grows outside too, for everyone to see." },
+    // late: true = added to the game later: players who are already past that level get told once (unlocks.js)
     // More room for pets (F7): goals after level 10 too (keep this list in level order)
+    { id: "garden",    level: 7,  icon: "carrots", late: true, name: "Back garden",    text: "Behind your house: plant, water and harvest, and look after hens. Friends can come and water for you. Go through the gate in your yard!" },
     { id: "pet2",      level: 7,  icon: "pets",   name: "2nd pet slot",    text: "Your home has room for a 2nd pet. Visit the Adoption Center!" },
     { id: "elections", level: 8, icon: "city",    name: "Elections",       text: "Run for Mayor or Community Leader, and vote." },
     { id: "pet3",      level: 11, icon: "pets",   name: "3rd pet slot",    text: "Room for a 3rd pet!" },
@@ -1883,6 +1952,38 @@ const RULES = {
 if (new URLSearchParams(location.search).has("fast") && new URLSearchParams(location.search).has("dev")
     && (location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
   RULES.secondsPerGameHour = 10;
+}
+
+// ---------------------------------------------------------
+// THE BACK GARDEN (garden.js): the maths
+// ---------------------------------------------------------
+// The price of a material in the Market, [buy, sell], or null if it's not sold there
+function getMarketPrice(thing) {
+  if (Object.hasOwn(RULES.market.prices, thing)) return RULES.market.prices[thing];
+  return Object.hasOwn(RULES.garden.prices, thing) ? RULES.garden.prices[thing] : null;
+}
+
+// The same crop in other beds: how much faster it grows. 1 = alone (or a mix), 1.25 = 5 more beds or a lot more
+function getSameCropSpeed(others) {
+  return 1 + RULES.garden.sameBonus * Math.min(RULES.garden.sameMost, Math.max(0, others));
+}
+
+// How long a crop takes, in ms. others = beds with the same crop, food = the breakfast you ate (0.2 = 20% less)
+function getGrowMs(cropId, others, food = 0) {
+  const ms = RULES.garden.crops[cropId].hours * RULES.secondsPerGameHour * 1000;
+  return Math.round((ms / getSameCropSpeed(others)) * (1 - food));
+}
+
+// Something helped at the moment "at" (water, rain, a friend, fertilizer): "share" less of the time LEFT.
+// getSoonerReady(100 (at), 200 (ready), 0.3) -> 170
+function getSoonerReady(at, ready, share) {
+  return ready <= at ? ready : Math.round(at + (ready - at) * (1 - share));
+}
+
+// The gold to clear the next wild patch (the first costs 20, then a bit more each)
+function getClearGold(bedsOwned) {
+  const g = RULES.garden;
+  return g.clearGold[Math.min(g.clearGold.length - 1, Math.max(0, bedsOwned - g.startBeds))];
 }
 
 // How much gold a work shift pays.
@@ -2265,7 +2366,7 @@ function makeRng(seed) {
 //   variant   -> goes up when you swap it (a different request)
 //   neighbors -> the ids of who can ask
 // Returns { from, needs: { wood: 12, oak: 2 }, gold, hearts, tier }
-function getQuest(day, playerId, slot, variant, neighbors) {
+function getQuest(day, playerId, slot, variant, neighbors, garden = false) {
   const q = RULES.quests;
   const tier = q.tiers[slot];
   const rng = makeRng(day * 7919 + playerId * 31 + slot * 104729 + variant * 15485863);
@@ -2282,10 +2383,22 @@ function getQuest(day, playerId, slot, variant, neighbors) {
     needs[specials[Math.floor(rng() * specials.length)].id] = between(tier.special);
   }
 
+  // Your back garden is open: sometimes they ask for what grows there (its own dice, so the rest doesn't change)
+  if (garden && slot < 2) {
+    const dice = makeRng(day * 6151 + playerId * 17 + slot * 7027 + variant * 99991);
+    if (dice() < q.gardenChance) {
+      const goods = Object.keys(q.gardenAsks), thing = goods[Math.floor(dice() * goods.length)];
+      const [min, max] = q.gardenAsks[thing];
+      delete needs[Object.keys(needs)[0]];
+      needs[thing] = min + Math.floor(dice() * (max - min + 1));
+    }
+  }
+
   // Reward: what it would cost to BUY it in the Market, × the tier's bonus
   let value = 0;
   for (const [thing, amount] of Object.entries(needs)) {
-    value += amount * (RULES.market.prices[thing] ? RULES.market.prices[thing][0] : q.specialValue);
+    const price = getMarketPrice(thing);
+    value += amount * (price ? price[0] : q.specialValue);
   }
   const from = neighbors.length ? neighbors[Math.floor(rng() * neighbors.length)] : null;
   return { from, needs, gold: Math.round(value * tier.gold + (tier.extra || 0)), hearts: tier.hearts, tier: tier.name };
@@ -2521,7 +2634,7 @@ function coopFoods(dishes) {
 // ---------------------------------------------------------
 // What one unit is worth in gold: the Market's buy price (special materials: quest value)
 function getThingValue(thing) {
-  const price = RULES.market.prices[thing];
+  const price = getMarketPrice(thing);
   return price ? price[0] : isRare(thing) ? RULES.special.rare.value : RULES.quests.specialValue;
 }
 
