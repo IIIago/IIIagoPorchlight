@@ -128,7 +128,7 @@ const SCENES = {
     wanderArea: { x1: 60, x2: 580, y1: 244, y2: 312 },
     extras: (roomEl) => {
       drawYardOwner(roomEl);   // neighbors.js: the owner, if they're home
-      if (visitedHouse().neighborhood === MY_NEIGHBORHOOD && !guestStreet) drawHolidayGarland(roomEl, [306]);   // your street's decorations
+      if (visitedHouse().neighborhood === MY_NEIGHBORHOOD && !guestStreet) { drawHolidayGarland(roomEl, [306]); drawWeekFlags(roomEl, [306]); }   // your street's decorations
       if (!isGuestNeighbor(visitingId)) drawTourButton(roomEl);  // house-tour.js: look inside (not a stranger's)
     },
     entrySpot: { x: 20, y: 336 },    // walks in from the sidewalk

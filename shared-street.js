@@ -66,6 +66,7 @@ async function askSharedStreet() {
     saveState();
     tellWhatChanged(before, first, gotBack);
     if (Number(raw.thanks) > 0 && (await isNewestGame())) await takeStreetThanks();
+    await loadWeek();                                                  // weekly-goal.js
   } catch (error) {
     shared.notReady = missingInDatabase(error);                        // my-street.js (else: no internet for a moment)
   }

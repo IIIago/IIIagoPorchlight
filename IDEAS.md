@@ -257,6 +257,8 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   makes what, and a Next button always shows your next goal.
 - **Shared street projects (2026-12-18):** everyone on a street builds the same park and projects, votes together and
   gets thanked together.
+- **The street's weekly goal (2026-12-18):** every Monday the street gets one goal, the next step of its project, with a
+  decoration and gold for everyone who helped, and flags over the street
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -2060,6 +2062,23 @@ Branch shared-street, version 2026-12-18.10, supabase/20-shared-street.sql. Step
 - Honest limit: materials and levels live in the browser, so a cheater could finish their OWN street sooner.
 - Code: shared-street.js (copies the server's answer into state.street, so street.js draws it as always).
 
+## The street's weekly goal (built 2026-12-18)
+Branch weekly-goal, version 2026-12-18.11, supabase/21-weekly-goal.sql. Step 2 of "Purpose: why am I here?".
+- **One goal a week, not a second list:** "finish 2 stages together". It's the project the street is already building.
+  It changes on Mondays, 04:00 in Brazil.
+- **Sized to who plays:** 1 stage for 1-2 active players (seen in the last 7 days), 2 for 3-4, at most 4.
+- **Three ways to help:** give materials, build a stage, or help a neighbor (a request, a job, a repair: gives the street 5
+  of what it needs most, up to 3 times a day).
+- **The prize, for everyone who helped, even once, even if they're away:** 150 gold + the week's yard decoration. Four take
+  turns: wishing well, flower cart, street flag, good neighbors sign. They can't be bought (Collection: "Street prizes").
+- **Missing it costs nothing.** We show who helped, never how much, never who didn't.
+- **Where you see it:** the top of the Street app, the street map's sign, the park's sign, flags over the street when it's
+  reached, and the Next button once your first goals are done.
+- Every project done? The goal becomes helping each other (5 helping hands per active player).
+- The holiday project moved below the street's project (it's still one per player).
+- Honest limit: "I helped a neighbor" comes from the browser, so it's worth little and has a daily limit on the server.
+- Code: weekly-goal.js, sprites-weekly.js, numbers in RULES.weekly (the first five are also in the SQL file).
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -2207,7 +2226,10 @@ Branch shared-street, version 2026-12-18.10, supabase/20-shared-street.sql. Step
    Purpose (2026-12-18): the arrival scene, what furniture gives, who makes what, the Next button. Done (see
        "Purpose: why am I here?").
    Shared street projects (2026-12-18): one street, one park, on the server. Done (see "Shared street projects").
-       NEXT: the weekly street goal (the current project's next step).
+   The street's weekly goal (2026-12-18): the project's next step, with a prize for everyone who helped. Done (see
+       "The street's weekly goal").
+       NEXT: measure (metrics-queries.sql), then simplify what nobody uses; a weekly Supabase backup; server rules
+       before opening to more people.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

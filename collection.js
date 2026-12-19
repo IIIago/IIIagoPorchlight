@@ -266,6 +266,7 @@ function showInCraft(categoryId, id) {
   const item = room ? RULES.crafting.recipes[id] : RULES.decorations.items[id];
   if (!item) return;
   playSound("click");
+  if (item.event === "street") return openAppTab("city", "park");   // weekly-goal.js: a weekly prize
   if (item.event) return openAppTab("quests", "events");   // phone.js (it says if Events is still locked)
   if (room) craftFilter = "all";                          // phone.js: a filter could hide it
   openAppTab("craft", room ? "room" : "yard", item.section);

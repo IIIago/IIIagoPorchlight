@@ -20,6 +20,7 @@ Tick them in order.
       `18-street-names-scores.sql` (street names and the streets' rankings),
       `19-helpers-street-visits.sql` (friends as specialists, visits to a friend's street and park),
       `20-shared-street.sql` (one street, one park: the projects everyone on a street builds together),
+      `21-weekly-goal.sql` (the street's weekly goal and its prize; run it again if you ever run 20 again),
       `16-push-timer.sql` (ONLY after the steps in `PUSH-SETUP.md`: the keys, the secrets, the function)
       (running one again is safe: they replace what they made).
 - [ ] Realtime > Settings: turn OFF **"Allow public access"**.

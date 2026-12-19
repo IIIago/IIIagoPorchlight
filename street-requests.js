@@ -151,6 +151,7 @@ async function fillFriendRequest(id) {
     saveState();
     updateHud();
     playSound("reward");
+    noteNeighborHelped();                                  // weekly-goal.js
     notify("📦 You brought " + request.from.name + " " + row.amount + " " + thingName(row.item) + ": +" + gold + " gold, +" + RULES.online.fillHearts + " hearts.");
     showMessage(request.from.name + " will be so happy!");
   } catch (error) {
