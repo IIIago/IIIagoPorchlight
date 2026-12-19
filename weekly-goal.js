@@ -41,7 +41,7 @@ async function loadWeek() {
   const now = weekly.info;
   if (state.weekSeen !== now.week) {
     state.weekSeen = now.week;
-    if (!now.reached && isUnlocked("street")) notify("🗓️ A new goal for your street this week: " + weekGoalText(now) + "! (Street app)");
+    if (!now.reached && isUnlocked("street")) notify("🗓️ A new goal for your street this week: " + weekGoalText(now) + "! (Quests › Weekly)");
     saveState();
   }
   if (now.reached && state.weekReached !== now.week) {
@@ -50,7 +50,7 @@ async function loadWeek() {
     saveState();
   }
   if (!was || was.reached !== now.reached) redrawStreetScenes();       // the flags
-  else if (openAppId === "city" && JSON.stringify(was) !== JSON.stringify(now)) refreshPhone();
+  else if (openAppId === "quests" && JSON.stringify(was) !== JSON.stringify(now)) refreshPhone();
   if (Number(raw.prizes) > 0 && (await isNewestGame())) await takeWeekPrizes();
 }
 
@@ -102,7 +102,7 @@ async function noteNeighborHelped() {
     const got = await online.backend.streetHelp();
     if (got) {
       const amount = clampNumber(got.amount, 0, 100, 0);
-      smallToasts.push({ icon: "street", open: () => openAppTab("city", "park"),   // street-social.js
+      smallToasts.push({ icon: "street", open: () => openAppTab("quests", "weekly"),   // street-social.js
         text: amount && Object.hasOwn(RULES.market.prices, got.item) ? "Your kindness helps the street too: +" + amount + " " + thingName(got.item) + " for the project!"
           : "Your kindness counts for the street's weekly goal!" });
       track("week:hand");                                              // metrics.js
@@ -121,10 +121,17 @@ function weekTimeLeft(info) {
   return hours >= 48 ? Math.floor(hours / 24) + " days" : hours === 1 ? "1 hour" : hours + " hours";
 }
 
-// The top of the Street app
+// The Weekly tab in the Quests app (phone.js), next to the daily missions. The ONLY place with the goal:
+// it lasts all week, so it must never sit on the screen while you play (the owner's wish, 2026-12-18).
+function drawWeeklyTab() {
+  if (!shared.notReady) loadSharedStreet();   // shared-street.js: look again
+  return drawWeekCard();
+}
+
 function drawWeekCard() {
   const info = weekGoal();
-  if (!info) return street.code || !online.user ? "" : `<p class="small">🏘️ Live on a street with friends to get a goal and a prize every week (Porch app).</p>`;
+  if (!info) return `<p class="small">${street.code ? "Your street's goal isn't here yet. Look again in a moment."
+    : "🏘️ Live on a street with friends to get a goal and a prize every week (Porch app)."}</p>`;
   const id = weekPrize(info.week);
   const names = info.helpers.map((h) => (h.id === "me" ? "<b>You</b>" : `<span data-no-translate>${escapeHtml(h.name)}</span>`)).join(", ");
   const stage = projectStage();
@@ -141,36 +148,17 @@ function drawWeekCard() {
       <div class="small">${!iHelpedThisWeek() ? "Help once, any way you like, and the prize is for you too."
         : info.reached ? "✅ You helped. Thank you!" : "✅ You helped: the prize is yours when the street gets there."}</div>
       <details class="small"><summary>Ways to help</summary>
-        <div>📦 Give materials to the project below.</div>
+        <div>📦 Give materials to the street's project.</div>
         <div>🔨 Build a stage, if you have the level.</div>
         <div>🤝 Help a neighbor: a request, a job or a repair also gives the street ${RULES.weekly.helpGives} of what it needs.</div>
         <div>Today: ${info.hands} / ${RULES.weekly.helpsPerDay}</div>
       </details>
+      <button class="craft-button" data-park-open>🏗️ See the project</button>
     </div>`;
-}
-
-// One line for the sign in the park and on the street's map (or "")
-function weekLine() {
-  const info = weekGoal();
-  return !info ? "" : info.reached ? "🎉 This week's goal: reached!" : "🗓️ This week: " + info.done + " / " + info.goal;
 }
 
 // Reached: flags over the street until Monday (a holiday's garland goes first)
 function drawWeekFlags(roomEl, ys) {
   const info = weekGoal();
   if (info && info.reached && !holidayDone()) addGarland(roomEl, ys, "week");   // holiday-project.js
-}
-
-// The "Next" button once your first goals are done (purpose.js): the street's next step, when YOU can do something
-function nextStreetStep() {
-  if (!isUnlocked("street") || streetFrozen()) return null;
-  const info = weekGoal();
-  if (info && info.reached) return null;
-  const label = info ? "🗓️ This week:" : "🌱 Next:";
-  const vote = state.street.vote, stage = projectStage();
-  if (vote) return vote.mine ? null : { label: "🗳️ Vote:", text: "what do we build next?" };
-  if (info && info.kind === "help") return { label, text: "Help your neighbors", progress: info.done + " / " + info.goal };
-  if (!stage || beingBuilt()) return null;
-  if (materialsDone()) return whyCantBuildStage() === "" ? { label: "🔨 Ready to build:", text: stage.name } : null;
-  return { label, text: stage.name, progress: stagePercent() + "%" };
 }
