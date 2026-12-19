@@ -184,7 +184,7 @@ function drawQuestsApp() {
   const doneCount = q.done.filter(Boolean).length;
 
   // Delivered requests leave the board (players' feedback 2026-12-15): only what's still to do
-  const cards = quests.filter((quest) => !quest.done).map((quest) => {
+  const drawCard = (quest) => {
     if (!quest.posted) {   // someone will post it later today (npcs.js)
       const hours = Math.max(0, RULES.npcs.requestHours[quest.slot] - questHoursIntoDay());
       return `<div class="quest-card waiting"><span class="small">🕐 Another neighbor will post a request in about
@@ -201,7 +201,7 @@ function drawQuestsApp() {
     const button = `<button class="craft-button" data-quest-deliver="${quest.slot}" ${reason ? "disabled" : ""}>${reason || "Deliver"}</button>
          ${swapsLeft > 0 ? `<button class="link-button" data-quest-swap="${quest.slot}">Swap for another request (${swapsLeft} left today)</button>` : ""}`;
     return `
-      <div class="quest-card">
+      <div class="quest-card ${reason ? "" : "done"}">
         <div class="quest-top">
           ${face}
           <div><b>${escapeHtml(neighborName(quest.from))}</b> <span class="quest-tier ${quest.tier.toLowerCase()}">${quest.tier}</span>
@@ -212,23 +212,42 @@ function drawQuestsApp() {
         <div class="small">Reward: ${pixelIcon("gold")} ${getFriendQuestGold(quest.gold, friendshipLevel(quest.from))} · ${pixelIcon("heart")} ${quest.hearts}${friendshipLevel(quest.from) ? " · friend bonus!" : ""}</div>
         ${button}
       </div>`;
-  }).join("");
+  };
+
+  // THE ORDER (a friend's feedback 2026-12-19, "I had to scroll to collect"):
+  //   1. ready: rewards to claim and requests you can deliver   2. in progress   3. finished for today
+  const left = quests.filter((quest) => !quest.done);
+  const ready = missionCards(true) + left.filter((quest) => !whyCantDeliver(quest)).map(drawCard).join("");   // daily.js
+  const waiting = left.filter(whyCantDeliver).sort((a, b) => b.posted - a.posted).map(drawCard).join("");   // not posted yet: last
+  const dailyDone = state.daily.bonus;
 
   const b = RULES.quests.bonus;
   // (real friends' requests have their own app: porch.js)
   // YOUR missions first, then real friends, then 3 short requests (players' feedback 2026-12-15:
   // "too many NPC tasks"). Jobs and trades moved to the Neighbors tab (neighbors.js).
   return `
-    ${drawDailySection()}
+    ${ready ? `<h3>🎁 Ready for you</h3>${ready}` : ""}
+    ${dailyDone ? "" : drawDailySection()}
     ${drawFriendsOnBoard()}
     <h3>🏘️ Neighbors' requests</h3>
-    <p class="small">Today's requests from your neighbors. A new board in <b>${timeToNextBoard()}</b> (at 4:00 on the game clock). Ready requests are delivered for you if the day ends first.</p>
-    ${cards}
+    ${q.bonus ? "" : `<p class="small">Today's requests from your neighbors. A new board in <b>${timeToNextBoard()}</b> (at 4:00 on the game clock). Ready requests are delivered for you if the day ends first.</p>`}
+    ${waiting}
     <div class="quest-bonus ${q.bonus ? "claimed" : ""}">
       🎁 <b>Daily bonus</b> ${doneCount} / 3
       <div class="progress"><div style="width: ${(doneCount / 3) * 100}%"></div></div>
       <div class="small">${q.bonus ? "Claimed! Come back tomorrow for a new board." : "Finish all 3 for +" + b.gold + " gold and " + b.specials + " special materials."}</div>
-    </div>`;
+    </div>
+    ${dailyDone ? drawDailySection() : ""}`;
+}
+
+// How many things wait on the Board: rewards to claim + requests you can deliver
+const boardWaiting = () => missionsReady() + deliverableQuests();
+
+// The Quests app opens where something waits for you (phone.js), or on the tab you used last
+function questsTabWaiting() {
+  if (firstStepsReady()) return "steps";   // first-steps.js
+  if (boardWaiting()) return "board";
+  return eventsWaiting() ? "events" : null;   // seasons.js
 }
 
 // Real players on the Board: what your friends need, or a nudge to visit them
@@ -265,7 +284,7 @@ function openQuestBoard() {
 function updateQuestBadge() {
   const icon = document.querySelector('.app-icon[data-app="quests"] .badge');
   if (!icon) return;
-  const n = deliverableQuests() + missionsReady() + eventsWaiting() + firstStepsReady();   // first-steps.js: rewards to claim
+  const n = boardWaiting() + eventsWaiting() + firstStepsReady();   // first-steps.js: rewards to claim
   icon.textContent = n;
   icon.hidden = n === 0;
 }

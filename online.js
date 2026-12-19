@@ -33,6 +33,7 @@ let online = {
   busy: false,
   status: "",           // a short line in the panel ("Wrong password", ...)
   choice: null,         // the cloud save waiting for the player to choose (see askWhichGame)
+  creating: false,      // the signed-out form: false = sign in, true = create an account
   changingPassword: false,   // the "Change password" form is open
   deletingAccount: false,    // the "Delete my account" form is open
   isAdmin: false,       // the game owner (the SERVER says so: supabase/06-admin.sql). Only shows the panel.
@@ -958,12 +959,27 @@ function serverNow() {
   return Date.now() + online.clockOffset;
 }
 
+// The sign-in form's boxes (here and on the title screen). A new account asks the password twice:
+// a typo there would lock you out (there's no "forgot password" email yet).
+function accountFields(create) {
+  return `
+    <input name="email" type="email" placeholder="Email" autocomplete="email" required maxlength="200">
+    <input name="password" type="password" placeholder="Password (8+ letters)" autocomplete="${create ? "new-password" : "current-password"}" required minlength="8" maxlength="72">
+    ${create ? `<input name="again" type="password" placeholder="Confirm password" autocomplete="new-password" required minlength="8" maxlength="72">` : ""}`;
+}
+
+// What's wrong with a filled-in form, or "" (a sign-in form has no second box)
+function passwordTypo(form) {
+  return form.again && form.again.value !== form.password.value ? "The two passwords are not the same." : "";
+}
+
 async function onlineSignIn(email, password, create) {
   online.status = create ? "Creating your account..." : "Signing in...";
   drawAccountPanel();
   try {
     const user = create ? await online.backend.signUp(email, password) : await online.backend.signIn(email, password);
     await afterSignIn(user);
+    online.creating = false;   // next time: the sign-in form
   } catch (error) {
     online.status = /invalid login/i.test(error.message)
       ? "Wrong email or password. Forgot your password? Ask the game's owner for a new one."
@@ -1297,6 +1313,12 @@ function drawAccountPanel() {
     panel.querySelector(".account-status").textContent = online.status;
     return;
   }
+  // Signing in or creating an account: same, so a wrong password doesn't empty the boxes
+  const signin = panel.querySelector(".signin-form");
+  if (!online.user && signin && !!signin.again === online.creating) {
+    panel.querySelector(".account-status").textContent = online.status;
+    return;
+  }
   const codeBox = panel.querySelector(".street-form [name=code]");
   const typedCode = codeBox ? codeBox.value : "", codeFocus = document.activeElement === codeBox;   // a friend's code, half typed
   if (online.user && online.deletingAccount) {
@@ -1344,20 +1366,23 @@ function drawAccountPanel() {
     const newBox = panel.querySelector(".street-form [name=code]");
     if (newBox && typedCode) { newBox.value = typedCode; if (codeFocus) newBox.focus(); }
   } else {
+    const create = online.creating, email = signin ? signin.email.value : "";   // (keep the email when you switch)
     panel.innerHTML = `
-      <div class="popup-top"><b class="popup-title">${pixelIcon("cloud")} Play online</b></div>
+      <div class="popup-top"><b class="popup-title">${pixelIcon("cloud")} ${create ? "Create account" : "Play online"}</b></div>
       <p class="small">With an account your game is saved online (play on any device), and you can live next to your friends.</p>
       <p class="small account-guest">🔒 You're playing as a <b>guest</b>: no online multiplayer yet. Create an account and this game comes with you.</p>
-      <form class="account-form">
-        <input name="email" type="email" placeholder="Email" autocomplete="email" required maxlength="200">
-        <input name="password" type="password" placeholder="Password (8+ letters)" autocomplete="current-password" required minlength="8" maxlength="72">
+      <form class="account-form signin-form">
+        ${accountFields(create)}
         <div class="account-buttons">
-          <button type="submit" class="main" data-account="signin">Sign in</button>
-          <button type="submit" data-account="create">Create account</button>
+          ${create ? `<button type="submit" class="main" data-account="create">Create account</button>
+          <button type="button" data-account="havelogin">I have an account</button>`
+          : `<button type="submit" class="main" data-account="signin">Sign in</button>
+          <button type="button" data-account="newlogin">Create account</button>`}
         </div>
       </form>
       <p class="account-status small"></p>
       <button type="button" class="link-button" data-account="exit">Back to the first screen</button>`;
+    panel.querySelector("[name=email]").value = email;
   }
   panel.querySelector(".account-status").textContent = online.status;
 }
@@ -1413,8 +1438,9 @@ async function setupOnline() {
     if (form.classList.contains("street-form")) return joinStreet(form.code.value);   // real-neighbors.js
     if (form.classList.contains("password-form")) return changePassword(form);
     if (form.classList.contains("delete-form")) return deleteMyAccount(form);
-    const create = event.submitter && event.submitter.dataset.account === "create";
-    onlineSignIn(form.email.value.trim(), form.password.value, create);
+    online.status = passwordTypo(form);
+    if (online.status) return drawAccountPanel();
+    onlineSignIn(form.email.value.trim(), form.password.value, online.creating);
   });
   panel.addEventListener("click", (event) => {
     const button = event.target.closest("[data-account]");
@@ -1423,6 +1449,11 @@ async function setupOnline() {
     if (action === "save") uploadSave(true).then(drawAccountPanel);
     if (action === "signout") onlineSignOut();
     if (action === "exit") goToFirstScreen();           // title.js
+    if (action === "newlogin" || action === "havelogin") {
+      online.creating = action === "newlogin";
+      online.status = "";
+      drawAccountPanel();
+    }
     if (["password", "nopassword", "delete", "nodelete"].includes(action)) {
       online.changingPassword = action === "password";
       online.deletingAccount = action === "delete";

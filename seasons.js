@@ -290,31 +290,36 @@ function drawEventsApp() {
   const event = RULES.events.list[id];
   const e = state.events;
   const daysLeft = getEventDaysLeft(id, today());   // game-rules.js
+
+  // One goal. Claimed goals leave the list (their item is in your home)
+  const goalCard = (i) => {
+    const goal = event.goals[i];
+    const reward = goal.item ? furnitureThumb(goal.item) + " " + itemName(goal.item) + " 🏆"
+      : goal.gold ? pixelIcon("gold") + " " + goal.gold + " gold" : "⭐ " + goal.specials + " special materials";
+    const percent = Math.min(100, Math.floor((e.earned / goal.tokens) * 100));
+    return `
+      <div class="event-goal">
+        <span class="small">${goal.tokens} ${event.token.name} → ${reward}</span>
+        ${claimableGoals().includes(i) ? `<button class="craft-button" data-event-goal="${i}">Claim!</button>`
+          : `<span class="event-bar"><span style="width:${percent}%"></span></span>`}
+      </div>`;
+  };
+  // What waits for you goes first, above everything (the same order as the other Quests tabs)
+  const ready = (canClaimGift() ? `<button class="craft-button" data-event-gift>🎁 Daily gift: +${RULES.events.dailyGift} ${event.token.name}</button>` : "")
+    + claimableGoals().map(goalCard).join("");
+  if (ready) html = `<h3>🎁 Ready for you</h3>${ready}` + html;
   html += `
     <div class="event-card event-${id}">
       <b>${event.icon} ${event.name}</b>
       <span class="small">${daysLeft} day${daysLeft === 1 ? "" : "s"} left · Items come back next year</span>
       <span class="event-tokens">${tokenIcon(id)} <b>${e.tokens}</b> ${event.token.name}</span>
     </div>
-    <button class="craft-button" data-event-gift ${canClaimGift() ? "" : "disabled"}>
-      ${canClaimGift() ? `🎁 Daily gift: +${RULES.events.dailyGift} ${event.token.name}` : "🎁 Come back tomorrow for another gift"}</button>
+    ${canClaimGift() ? "" : `<p class="small">🎁 Come back tomorrow for another gift</p>`}
     <p class="small">Every trip brings ${RULES.events.tokensPerTripHour} ${event.token.name} per hour. Visiting neighbors bring some too.</p>`;
 
   // The goals: tokens earned during the event
-  html += `<h3>Goals (${event.token.name} earned: ${e.earned})</h3>`;
-  event.goals.forEach((goal, i) => {
-    const reward = goal.item ? furnitureThumb(goal.item) + " " + itemName(goal.item) + " 🏆"
-      : goal.gold ? pixelIcon("gold") + " " + goal.gold + " gold" : "⭐ " + goal.specials + " special materials";
-    const done = e.claimed.includes(i);
-    const percent = Math.min(100, Math.floor((e.earned / goal.tokens) * 100));
-    html += `
-      <div class="event-goal ${done ? "done" : ""}">
-        <span class="small">${goal.tokens} ${event.token.name} → ${reward}</span>
-        ${done ? "<span>✔</span>" : claimableGoals().includes(i)
-          ? `<button class="craft-button" data-event-goal="${i}">Claim!</button>`
-          : `<span class="event-bar"><span style="width:${percent}%"></span></span>`}
-      </div>`;
-  });
+  const goalsLeft = event.goals.map((goal, i) => i).filter((i) => !e.claimed.includes(i) && !claimableGoals().includes(i));
+  if (goalsLeft.length) html += `<h3>Goals (${event.token.name} earned: ${e.earned})</h3>` + goalsLeft.map(goalCard).join("");
 
   // The shop: limited items
   html += `<h3>Limited items</h3>`;

@@ -2,7 +2,7 @@
 // DAILY MISSIONS (players' feedback, 2026-12-15): a small reason to come back every day
 // Each day you get 3 EASY missions about what YOU like to do, not about neighbors' shopping:
 //   one to PLAY (trip, craft, mini-game...), one at HOME (decorate, pet...), one SOCIAL (visit...).
-// Each one has a reward to claim. All 3: a bonus. They sit at the top of Quests › Board.
+// Each one has a reward to claim. All 3: a bonus. They sit in Quests › Board (finished ones at the very top).
 //
 // The missions and rewards are in game-rules.js (RULES.dailyMissions).
 // Saved: state.daily = { day, ids: ["trip", "look", "visit"], counts: { trip: 1 }, claimed: ["trip"], bonus }
@@ -112,14 +112,12 @@ function claimLeftMissions() {
 }
 
 // ---------------------------------------------------------
-// The top of Quests › Board (quests.js draws it)
+// Its place in Quests › Board (quests.js puts the page together)
 // ---------------------------------------------------------
-function drawDailySection() {
+// The missions you haven't claimed yet: ready = only the finished ones, or only the others
+function missionCards(ready) {
   checkDaily();
-  const d = state.daily;
-  const title = `<h3>☀️ Daily missions ${d.claimed.length} / ${d.ids.length}</h3>`;
-  if (d.bonus) return title + `<p class="small">All done for today! New missions in <b>${timeToNextBoard()}</b>.</p>`;
-  const rows = d.ids.map(getMission).filter((m) => !d.claimed.includes(m.id)).map((m) => `
+  return state.daily.ids.map(getMission).filter((m) => !state.daily.claimed.includes(m.id) && missionReady(m) === ready).map((m) => `
     <div class="quest-card ${missionReady(m) ? "done" : ""}">
       <div><span class="mission-icon">${m.icon}</span> <b>${m.text}</b></div>
       <div class="mission-row">
@@ -127,7 +125,15 @@ function drawDailySection() {
         <button class="craft-button" data-claim-mission="${m.id}" ${missionReady(m) ? "" : "disabled"}>${missionReady(m) ? "Claim!" : missionProgress(m) + " / " + m.target}</button>
       </div>
     </div>`).join("");
-  return `${title}${rows}
+}
+
+// What's still to do today. All 3 claimed: one quiet line (quests.js moves it to the bottom)
+function drawDailySection() {
+  checkDaily();
+  const d = state.daily;
+  const title = `<h3>☀️ Daily missions ${d.claimed.length} / ${d.ids.length}</h3>`;
+  if (d.bonus) return title + `<p class="small">All done for today! New missions in <b>${timeToNextBoard()}</b>.</p>`;
+  return `${title}${missionCards(false)}
     <p class="small"><span>Bonus for all 3:</span> <span>${rewardHtml(RULES.dailyMissions.bonus)}</span></p>`;
 }
 

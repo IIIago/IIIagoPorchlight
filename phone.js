@@ -17,10 +17,10 @@
 // unlock: the app (or tab) only shows from that player level on (RULES.unlocks, unlocks.js).
 const PHONE_APPS = [
   { id: "myhome",   name: "My Home",  icon: "🏠", draw: drawHomeApp },   // the heart of the game
-  { id: "quests",   name: "Quests",   icon: "📋", unlock: "quests", tabs: [            // the daily board
+  { id: "quests",   name: "Quests",   icon: "📋", unlock: "quests", openOn: () => questsTabWaiting(), tabs: [   // the daily board
     { id: "steps",     name: "🌱 Goals", draw: drawFirstStepsTab,   // first-steps.js: "First steps", gone when all done
       hidden: firstStepsFinished, badge: () => redBadge(firstStepsReady()) },
-    { id: "board",     name: "📋 Board",     draw: drawQuestsApp },
+    { id: "board",     name: "📋 Board",     draw: drawQuestsApp, badge: () => redBadge(boardWaiting()) },
     { id: "weekly",    name: "🗓️ Weekly",    draw: drawWeeklyTab, unlock: "street" },   // weekly-goal.js: the street's goal
     { id: "neighbors", name: "🏘️ Neighbors", draw: drawNeighborsTab },                // neighbors.js: friendship
     { id: "events",    name: "🎉 Events",    draw: drawEventsApp, unlock: "events",      // seasons.js: holidays
@@ -248,6 +248,9 @@ function setupPhone() {
     if (appButton) {
       devLog("Phone: opened " + appButton.dataset.app);
       appSection = null;
+      const app = PHONE_APPS.find((a) => a.id === appButton.dataset.app);
+      const waiting = app && app.openOn ? app.openOn() : null;   // a reward waiting in one of its tabs?
+      if (waiting) appTabs[app.id] = waiting;
       openApp(appButton.dataset.app);
     }
     if (backButton) goBack();

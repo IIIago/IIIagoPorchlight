@@ -260,6 +260,7 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - **The weekly mission, together (2026-12-18):** "donate 120 materials" with your street; your own gifts come from your own
   effort, and one more for everyone when the street gets there
 - **Always together (2026-12-19):** friends in the same place always see each other, little people on the street map, the house plan to change rooms, levels 2-5 houses redrawn. SQL 23.
+- **Quests in order, safer sign-up (2026-12-19):** rewards to claim always on top, claimed things leave the list, Quests opens where something waits, create account asks the password twice.
 
 ## Vision
 - A social web game (mobile later). People play because their friends and celebrities play.
@@ -2100,6 +2101,28 @@ The owner's feedback after playing with a friend. Version 2026-12-19.1, needs `s
 - **Houses** (house-look-parts.js): levels 2 to 5 redrawn, in the yard and on the map. Gables, flower boxes, an awning, climbing
   roses, dormers, a real porch; the Mansion has a round tower with the library, a balcony, a garden and path lanterns.
 
+## Quests in order, safer sign-up (2026-12-19)
+
+Feedback from the owner and a friend ("I finished something and had to scroll to collect"). Version 2026-12-19.2, no SQL.
+
+- **One rule for the Quests app** (Goals, Board, Events): 1. what waits for you (claim, deliver, daily gift) is always on top,
+  in green or under "Ready for you"; 2. what's in progress; 3. locked or not posted yet. Claimed things leave the list;
+  "all done for today" is one quiet line at the bottom. New things in Quests must follow it.
+- **The app opens where something waits**, and the Board tab has its own red number.
+- **Create account** is its own form: email, password, confirm password (title.js, online.js: `accountFields`). A typo keeps
+  what you typed. Coming from a friend's link opens it directly.
+- **Portuguese**: "30 sec" made whole sentences stay in English; "X crafted!" had no translation ("Você criou: X!").
+
+### Idea: the back garden (a small farm behind your house), NOT built, being discussed
+A playable sketch was made on 2026-12-19. Plots behind the house (6, then more), a few crops, a hen, a pig, a cow.
+The same crop together grows faster (so friends specialize and trade), watering helps, friends can water for hearts, the pig
+makes fertilizer, prices have a lowest and a highest limit. Cozy rules: nothing dies, no stealing, no sick animals.
+Security: friends' watering must be checked by the server (a new SQL file). Suggested steps: 1. your garden, 2. friends, 3. more life.
+Open: is a mix slower or just normal? which level opens it? how do you get there?
+
+### Idea: one new thing at a time (too many screens at the start), NOT built, being discussed
+Ana's tour ends at level 4, so collection, kitchen, yard, events, market and pets all open in the first minutes.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -2252,6 +2275,8 @@ The owner's feedback after playing with a friend. Version 2026-12-19.1, needs `s
        NEXT: measure (metrics-queries.sql), then simplify what nobody uses; a weekly Supabase backup; server rules
        before opening to more people.
    Always together, the house plan, cozier big houses (2026-12-19): done (see "Always together, and the coziest house").
+   Quests in order, create account with a second password box (2026-12-19): done (see "Quests in order, safer sign-up").
+   NEXT (to decide with the owner): one new thing at a time for new players, then the back garden.
    Later (after the fun pass): new places unlocked by level.
 9. Google sign-in, server, database, API. Move rules to the server.
 10. Character customization saved to profile.

@@ -83,21 +83,23 @@ function claimFirstStep(goalId) {
   refreshPhone();
 }
 
-// Quests › First steps: the goals, with a bar and a Claim button
+// Quests › First steps: the goals, with a bar and a Claim button.
+// The order (a friend's feedback 2026-12-19, "I had to scroll to collect"): rewards to claim first,
+// then what you're doing, then the locked ones. Claimed goals leave the list (the count stays).
 function drawFirstStepsTab() {
   const goals = RULES.firstSteps.goals;
   const claimed = state.firstSteps.claimed.length;
   let html = `<p class="small"><b>🌱 First steps</b>: your first goals in the neighborhood. Each one has a reward! (${claimed} / ${goals.length} done)</p>`;
-  for (const goal of goals) {
-    const done = state.firstSteps.claimed.includes(goal.id);
+  const place = (goal) => (firstStepReady(goal) ? 0 : isUnlocked(goal.unlock) ? 1 : 2);
+  const list = goals.filter((goal) => !state.firstSteps.claimed.includes(goal.id)).sort((a, b) => place(a) - place(b));
+  for (const goal of list) {
     const locked = !isUnlocked(goal.unlock);
     const progress = locked ? 0 : firstStepProgress(goal);
     const reward = rewardHtml(goal.reward);   // welcome-week.js: "30 [gold]"
-    const button = done ? `<span class="small">✅ Done</span>`
-      : locked ? `<span class="small">${lockedText(goal.unlock)}</span>`
+    const button = locked ? `<span class="small">${lockedText(goal.unlock)}</span>`
       : `<button class="craft-button" data-first-step="${goal.id}" ${firstStepReady(goal) ? "" : "disabled"}>${firstStepReady(goal) ? "Claim!" : progress + " / " + goal.target}</button>`;
     html += `
-      <div class="recipe first-step ${done ? "done" : ""}">
+      <div class="recipe first-step ${firstStepReady(goal) ? "ready" : ""}">
         <b>${goal.text}</b>
         <div class="progress"><div style="width: ${(progress / goal.target) * 100}%"></div></div>
         <div class="first-step-row"><span class="small">Reward: ${reward}</span>${button}</div>

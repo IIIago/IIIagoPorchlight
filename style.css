@@ -2485,7 +2485,7 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 .beginner-tag { padding: 3px 6px; background: #eaf6e4; border: 2px solid #9fd17a; border-radius: 4px; color: #3f6b2a; }
 
 /* FIRST STEPS (first-steps.js): goals with a bar and a Claim button */
-.first-step.done { opacity: 0.6; }
+.first-step.ready { background: #e6f6d8; border-color: #6fae4a; }   /* a reward to claim: green, like the Board's */
 .first-step-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 4px; }
 .first-step-row .craft-button { width: auto; padding: 3px 10px; white-space: nowrap; flex-shrink: 0; }   /* "Resgatar!" on one line */
 .reward-part { white-space: nowrap; }   /* "30 [gold]": the number stays with its icon */
@@ -2861,8 +2861,6 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 .guest-list li { padding: 4px 6px; }
 .guest-list .no { margin-top: 4px; background: #fff1c9; border: 2px solid #e8c88a; }
 .guest-later { margin: 8px 0 0; }
-.title-form.creating [data-title="create"] { order: -1; border-image-source: var(--px-button); font-weight: 700; }
-.title-form.creating [data-title="signin"] { border-image-source: var(--px-buttonSoft); font-weight: 400; }
 .account-guest { padding: 5px 7px; background: #fff1c9; border: 2px solid #e8c88a; }
 
 /* Calm motion: no fireflies flying around, no breathing lights */
