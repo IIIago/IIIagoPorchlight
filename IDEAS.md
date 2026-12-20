@@ -580,7 +580,7 @@ they hate feeling pushed to pay to finish a set.
   the menu, or the app's first page). The top bar stays visible while scrolling.
   The phone's home button is round. The city popup has the same back button.
 - **Long lists use sections:** Craft (both tabs) and Market show their sections first, because there will be hundreds of items.
-- **Market app:** buy and sell materials in lots of 10, in sections (Building materials, Nature, Food).
+- **Market app:** buy and sell materials, 1, 5, 10 or 50 at a time, in sections (Building materials, Nature, Food).
   Buying costs more than selling gives back, so it's never free money. Prices in gold only.
 - **Market shop (decided 2026-12-11):** the Room and Yard tabs sell ready-made furniture and decorations,
   in the same sections as the Craft app. **Gold only, about 3 x what it's worth** (its gold + materials at
@@ -610,7 +610,8 @@ they hate feeling pushed to pay to finish a set.
 ## Traits (skills)
 - **Crafting & Production:** Carpentry (wood furniture), Engineering (electronics), Tailoring (clothes), Cooking (food).
 - **Gathering & Resources:** Woodworking, Recycling, Gardening, Fishing, Urban farming, Thrifting.
-- **Knowledge & Utility:** Trading, Negotiation, Leadership.
+- **Knowledge & Utility:** Commerce (better Market prices). Since 2026-12-19 Negotiation is part of it, and Leadership rests
+  (hidden, its XP is kept) until elections come back. See "Market and skills".
 - Raise Crafting and Knowledge traits by studying at home on the computer: 1h, 2h, 4h, 8h.
 - Gathering traits can't be studied: they only gain XP by gathering.
 - **Trait levels (decided 2026-12-12): max level 10**, from a table in game-rules.js (RULES.traitLevels).
@@ -627,7 +628,7 @@ they hate feeling pushed to pay to finish a set.
   | 10 | 30,000 | about 5 weeks | **master** (the max) |
 
   A casual player (one trip a day) takes 2-3 weeks to reach level 5, and can hire a specialist meanwhile.
-  Mastering all 13 traits would take more than a year, so everyone specializes: that's what makes
+  Mastering every trait would take more than a year, so everyone specializes: that's what makes
   neighbors need each other. XP after level 10 still counts for the player level.
 - Why: the user wanted "I need a level 5 engineer" to mean something you worked days for.
 
@@ -882,6 +883,8 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
 - **Craft help:** invite a friend with a high craft level to speed up your craft. Their character appears in your house working on it.
 
 ## Elections (built 2026-12-11)
+- **Resting since 2026-12-19** (too few neighbors for a mayor): see "Market and skills". To reopen: `RULES.elections.open`.
+  Decided for that day: you need **Leadership level 1** to run for Mayor or Community Leader.
 - Two elected roles: **Mayor** (the whole city votes) and **Community Leader** (only the neighborhood votes).
 - A player can run for **only one** role. Winning makes it your **profession** (no longer a Freelancer).
   You still work from home and earn a bit more per hour (Mayor +30%, Leader +15%; careers come later).
@@ -894,6 +897,7 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
 - Later: campaign posters on the map, debates, "X is running!" news, rules against vote buying.
 
 ## City and Mayor
+- **No mayor for now (2026-12-19):** the street will vote for its next building instead (roadmap below, step 4).
 - Mayor is a player elected by majority vote (see "Elections"). Term 14 game days.
 - If the mayor doesn't log in for 3 days, the second most voted player takes over.
 - Mayor receives a small contribution from each neighborhood to construct buildings.
@@ -948,7 +952,8 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
 - **What opens when (spread out 2026-12-12, at most 3 per level):** 1 = the social side too (map, Friends,
   Messages, chat: decided 2026-12-12) · 2 = Quests + Study · 3 = Kitchen + Craft's Yard tab ·
   4 = Pets + Market + Events (since 2026-12-19 things open one at a time) · 5 = Collection + the merchant + Street projects (and storms can hit your house) · 6 = City
-  (city map, City app, ranking, taxes) + Bigger house (the Living room, about day 3-5) · 8 = Elections. Rules in game-rules.js: RULES.playerLevel and RULES.unlocks (sorted by level).
+  (city map, City app, ranking, taxes) + Bigger house (the Living room, about day 3-5) · 7 = Back garden · 8 = 2nd pet slot
+  (elections were here: they rest since 2026-12-19). Rules in game-rules.js: RULES.playerLevel and RULES.unlocks (sorted by level).
   Why: level 2 used to open 4 things at once and then nothing for a while; now every early level is a small gift.
 - **Beginner speed (2026-12-12):** while you're new, every timer (trips, work, study, crafting) is faster:
   ×10 at levels 1-2, ×5 at level 3, ×2.5 at level 4, normal from level 5 (about the end of day one / day two
@@ -2133,7 +2138,7 @@ house plan. Version 2026-12-19.3, SQL: `24-back-garden.sql` (without it everythi
 - **Performance:** one canvas, 760 x 400: the yard plus a little, scrolling only to the right.
 - **Security:** what grows is in the player's own save (like gold), so an edited game could invent a bed. A friend watering it only
   ever gets a few hearts, inside the server's limits.
-- **Later, if players like it:** a phone ping when it's ready, garden decorations you place yourself, selling between players.
+- **Later, if players like it:** a phone ping when it's ready. Decorations and swapping crops: see "Market and skills".
 
 ## One new thing at a time (built 2026-12-19)
 A friend said: "too many screens I don't understand". Ana's tour ends at level 4, so kitchen, yard, market, pets, events and
@@ -2148,6 +2153,28 @@ collection all opened in the first minutes. Version 2026-12-19.4, no SQL.
 - The level popup, the level bar and locked buttons say "in a little while"; the Levels page says "Opens soon".
 - **Metrics:** `unlock:<thing>` and `tried:<thing>`; a ready query is at the end of metrics-queries.sql.
 - Rule for later: a new feature goes in RULES.unlocks and waits in line like the others. Never open two on purpose.
+
+## Market and skills (built 2026-12-19)
+Crops were only good for selling, two skills did nothing, and elections made no sense with a few friends. Version 2026-12-19.5, no SQL.
+
+- **Commerce** (the old Trading) has a job: each level sells for 5% more and buys for 2% less at the Market.
+  Negotiation became part of it: its XP moved there, so nobody lost anything (`mergeNegotiation` in market.js).
+- **Small lots:** 1, 5, 10 or 50 at a time. Buying rounds up and selling rounds down, and a test checks every item, amount and
+  level: buying to sell again never makes gold.
+- **The harvest has a full price until 120 gold a day** (counted before Commerce), then half price until tomorrow (4:00).
+  Why: 12 busy beds made more gold than working. Only garden goods; wood, fish etc. never change. Numbers: `RULES.market`.
+- **Elections rest** (`RULES.elections.open: false`). The code stays. Someone elected keeps the role until the mandate ends,
+  then gets a thank-you. No tab, no mayor or leader names, no chat about it. Leadership is hidden, its XP is kept.
+- The 2nd pet slot moved to level 8, so level 7 is only the garden. Who had it keeps it.
+
+**Next steps agreed (one branch each; talk about each one before building it):**
+1. ~~Skills, Market limit, small lots~~ (this one).
+2. **Two dishes at once** (a meal and a dessert, never the same effect twice) and **farm decorations made from crops** (hay bales,
+   sunflower arch, pumpkin lanterns; new looks for the fence, path, beds, scarecrow, barn). Little space: a patch is a bed OR a decoration.
+3. **A favorite crop for each player** and a **farm stand** at the gate where friends swap crops for crops (not gold). The server checks it.
+4. **Careers** (study Medicine to level 3 and work as a doctor, for more gold) and **street votes for the next building**. Design it together first.
+
+Not now: garden phone pings, weekly rankings with prizes (too few neighbors), a mayor.
 
 ## Roadmap (suggested order)
 1. Starter room (done).

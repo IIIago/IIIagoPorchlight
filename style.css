@@ -604,6 +604,8 @@ button { font-family: inherit; }
   translate: none;
 }
 .trade-buttons { display: flex; gap: 4px; }
+.market-amounts { align-items: center; gap: 6px; }
+.market-amounts .look-chip { min-width: 40px; border-radius: 6px; font-weight: 700; }
 .trade-buttons .craft-button { font-size: 12px; }
 
 /* =========================================================

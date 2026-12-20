@@ -19,11 +19,11 @@
 // =========================================================
 
 // What made-up players answer. {me} = your name
-const MESSAGE_REPLIES = [
+const MESSAGE_REPLIES = quietLines([   // chat.js
   "Hey {me}! Good to hear from you :)", "Haha, sure!", "I'm crafting right now, talk later?",
   "Thanks for the message!", "We should clean leaves together sometime.", "Did you vote in the election?",
   "Come visit my yard sometime!", "Nice! Tell me more.",
-];
+]);
 const QUESTION_REPLIES = ["Hmm, good question!", "I think so, yes.", "No idea, sorry :)", "Maybe! Let me check."];
 const DM_FOLDERS = ["Inbox", "Requests"];
 

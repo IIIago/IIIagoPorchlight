@@ -186,7 +186,7 @@ function currentLeaderName() {
 // A player's profession: an elected role, or Freelancer
 function professionOf(player) {
   if (player.mine) return state.profession;
-  const r = state.election.results;
+  const r = RULES.elections.open ? state.election.results : null;
   if (r && r.mayor && r.mayor.id === player.id) return "mayor";
   if (r && r.leader && r.leader.id === player.id) return "leader";
   return "freelancer";
@@ -198,6 +198,7 @@ function checkElections() {
   const el = state.election;
   const term = currentTerm();
   if (el.resolved === term) return;
+  if (!RULES.elections.open) return restElections(term);
 
   const results = { term: term };
   for (const role of Object.keys(RULES.elections.roles)) {
@@ -233,6 +234,21 @@ function checkElections() {
   devLog("Election #" + term + ": mayor " + (results.mayor && results.mayor.name) + ", leader " + (results.leader && results.leader.name));
 }
 
+// No elections for now (RULES.elections.open): whoever was elected keeps the role until their
+// mandate ends on its day. After that nobody holds it, and everyone is a Freelancer.
+function restElections(term) {
+  const el = state.election;
+  if (state.profession === "mayor" || state.profession === "leader") {
+    state.profession = "freelancer";
+    notify("Your mandate ended: thank you for taking care of everyone! 💛 Elections are taking a break until the town has more people.");
+  }
+  el.resolved = term;
+  el.results = null;
+  clearCampaign();
+  saveState();
+  updateHud();
+}
+
 function clearCampaign() {
   const el = state.election;
   el.term = null;
@@ -265,6 +281,7 @@ function myCandidacy() {
 }
 
 function whyCantApply(role, message) {
+  if (!RULES.elections.open) return "No elections for now";
   if (!Object.hasOwn(RULES.elections.roles, role)) return "Unknown role";
   if (!campaignOpen()) return "The election isn't open yet";
   if (myCandidacy()) return "You can only run for one role";
@@ -299,6 +316,7 @@ function myVote(role) {
 }
 
 function whyCantVote(role, candidateId) {
+  if (!RULES.elections.open) return "No elections for now";
   if (!Object.hasOwn(RULES.elections.roles, role)) return "Unknown role";
   if (!campaignOpen()) return "The election isn't open yet";
   if (myVote(role)) return "You already voted";

@@ -191,14 +191,14 @@ function setupDevPanel() {
         <button data-action="mayor">Be the mayor (on/off)</button>
       </div>
 
-      <h3>Elections</h3>
+      ${RULES.elections.open ? `<h3>Elections</h3>
       <div class="dev-row">
         <button data-action="election-open">Open election now</button>
         <button data-action="election-end">End election (count votes)</button>
       </div>
       <div class="dev-row">
         <button data-action="election-votes">+10 votes for me</button>
-      </div>
+      </div>` : ""}
 
       <h3>Pets</h3>
       <div class="dev-row">

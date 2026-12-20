@@ -55,6 +55,9 @@ const CHAT_LINES = {
     "Any tips for new players?", "Rare find on a thrift trip today!", "What's the weather in your city?", "GG everyone, good night!",
   ],
 };
+// No elections for now? Then nobody talks about them (election.js)
+const quietLines = (lines) => (RULES.elections.open ? lines : lines.filter((line) => !/mayor|election|leader/i.test(line)));
+for (const channel in CHAT_LINES) CHAT_LINES[channel] = quietLines(CHAT_LINES[channel]);
 const CHAT_REPLIES = ["Haha, true!", "Nice one, {me}!", "I agree.", "Hi {me}!", "Same here.", "Good idea!", "Really? Tell me more.", ":)"];
 
 let chatChannel = "neighborhood";   // the channel you're looking at (not saved)

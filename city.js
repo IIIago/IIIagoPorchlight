@@ -85,7 +85,7 @@ function checkTaxes() {
 const CITY_SECTIONS = ["City storage", "Taxes"];
 
 function drawCityApp() {
-  const top = `<p class="small">${CITY.name} · Mayor ${escapeHtml(CITY.mayor)}</p>`;
+  const top = `<p class="small">${CITY.name}${RULES.elections.open ? " · Mayor " + escapeHtml(CITY.mayor) : ""}</p>`;
 
   // 1. No section picked: the list
   if (!CITY_SECTIONS.includes(appSection)) {
@@ -127,9 +127,10 @@ function drawStorage() {
   return `
     <h3>${pixelIcon("storage")} City storage</h3>
     <div class="notice">
-      ${pixelIcon("lock")} Only the <b>mayor</b> can use the storage, and only for things that help
+      ${RULES.elections.open ? `${pixelIcon("lock")} Only the <b>mayor</b> can use the storage, and only for things that help
       <b>everyone</b>: buildings, repairing disasters, city events.
-      Nobody can take from it for themselves, not even the mayor.
+      Nobody can take from it for themselves, not even the mayor.`
+      : `${pixelIcon("lock")} <span>The storage is for things that help everyone: buildings, repairing disasters, city events. Nobody can take from it for themselves.</span>`}
     </div>
     <div class="stock">${stock}</div>
     <h3>Donate</h3>
@@ -149,6 +150,6 @@ function drawTaxes() {
       <li><span>Total you paid</span> <b>${pixelIcon("gold")} ${city.taxPaid}</b></li>
       <li><span>You owe</span> <b class="${city.taxDebt ? "debt" : ""}">${pixelIcon("gold")} ${city.taxDebt}</b></li>
     </ul>
-    <p class="small">Mayor ${escapeHtml(CITY.mayor)} chose this amount. Taxes are paid automatically, only in gold,
+    <p class="small">${RULES.elections.open ? `Mayor ${escapeHtml(CITY.mayor)} chose this amount. ` : ""}Taxes are paid automatically, only in gold,
       and go to the city storage, to build things for everyone.</p>`;
 }

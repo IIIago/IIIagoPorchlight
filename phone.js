@@ -69,7 +69,8 @@ const PHONE_APPS = [
     { id: "park",      name: "🏗️ Projects", draw: drawStreetTab },                     // street.js: street projects
     { id: "plaque",    name: "🏆 Plaque", draw: drawPlaqueTab },
     { id: "city",      name: "City",      draw: drawCityApp, unlock: "city" },         // city.js
-    { id: "elections", name: "Elections", draw: drawElectionsApp, unlock: "elections" },                  // election.js
+    { id: "elections", name: "Elections", draw: drawElectionsApp, unlock: "elections",
+      hidden: () => !RULES.elections.open },                                           // election.js (resting: too few players)
   ] },
   { id: "ranking",  name: "Ranking",  icon: "🏆", draw: () => drawRankingApp(), unlock: "quests" },   // ranking.js: the top 10s (opens with Quests, level 2)
   { id: "collection", name: "Collection", icon: "📖", unlock: "collection", tabs: [    // collection.js: everything you collected
@@ -485,7 +486,7 @@ function drawTraitList(clickable, skipGathering) {
   let html = "";
   let currentGroup = "";
 
-  for (const trait of RULES.traits) {
+  for (const trait of openTraits()) {
     if (skipGathering && isGatheringTrait(trait.id)) continue;   // jump to the next trait
 
     // A title each time a new group starts
@@ -677,7 +678,7 @@ function escapeHtml(text) {
 // It's your "specialty": a freelancer who loves Carpentry, for example.
 function bestTrait() {
   let best = null;
-  for (const trait of RULES.traits) {
+  for (const trait of openTraits()) {
     if (state.traits[trait.id] > 0 && (!best || state.traits[trait.id] > state.traits[best.id])) best = trait;
   }
   return best;

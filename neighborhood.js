@@ -123,7 +123,8 @@ function makePlayer(i, id, name, neighborhood, lot, hoursAway) {
     look: lookFromSeed(i),
     bio: PLAYER_BIOS[Math.floor(hash(i * 3.3 + 7) * PLAYER_BIOS.length)],
     // Their best trait and their level in it (hire.js). Your street: fixed; the rest of the city: random.
-    specialty: street ? STREET_SKILLS[i][0] : RULES.traits[Math.floor(hash(i * 6.1 + 4) * RULES.traits.length)].id,
+    // (13 = how many skills there were at first: so nobody's specialty changes. The last 3 are all Commerce now)
+    specialty: street ? STREET_SKILLS[i][0] : RULES.traits[Math.min(10, Math.floor(hash(i * 6.1 + 4) * 13))].id,
     baseSkill: street ? STREET_SKILLS[i][1] : RULES.hiring.npcLevels[0] + Math.floor(hash(i * 8.3 + 5) * (RULES.hiring.npcLevels[1] - RULES.hiring.npcLevels[0] + 1)),
     get skillLevel() { return npcSkillLevel(this); },   // npcs.js: it grows over the days
     // Their house level (1-5): your street fixed, the rest of the city random. It grows too (npcs.js)
@@ -641,7 +642,7 @@ function drawNeighborhoodPanel(panel) {
     <b>${pixelIcon("map")} ${neighborhoodName(currentNeighborhood)}</b>
     <div class="small">${houses} houses · ${free} free lot${free === 1 ? "" : "s"}</div>
     <div class="small">${currentNeighborhood === MY_NEIGHBORHOOD
-      ? "Your neighborhood · Leader: " + escapeHtml(currentLeaderName())   // election.js
+      ? "Your neighborhood" + (RULES.elections.open ? " · Leader: " + escapeHtml(currentLeaderName()) : "")   // election.js
       : "Click a house to visit"}</div>`;
 }
 
