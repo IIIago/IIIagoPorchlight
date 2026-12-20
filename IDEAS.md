@@ -164,7 +164,7 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
 - Garden became the Craft app's Yard tab; craft sections reorganized (Beds & seats, Tables & storage, Kitchen,
   Lights & decor, Music & games, Art & sport, Plants & pets / Flowers & trees, Outdoor fun, Yard decor).
 - Market shop: tabs Goods (materials), Room, Yard (ready-made furniture, same sections as Craft) and Meds
-  (pharmacy). Shop items cost gold only, about 3x what crafting costs. Blueprint furniture is never sold.
+  (pharmacy). Shop items cost gold only, about 4x what crafting costs. Blueprint furniture is never sold.
   Material cards say where you can gather them ("Gathered at the forest").
 - Fun pass F1, gradual unlocks: a player level from all your XP; new players see only the basics, and each
   level opens more (Quests, Study, Market, Yard, Pets, Neighbors, City, Elections) with a "Level up!" popup,
@@ -485,7 +485,7 @@ they hate feeling pushed to pay to finish a set.
 - **Pity**: a Rare or Legendary coat is guaranteed within 15 adoptions.
 - **Pet slots (decided 2026-12-11, F7):** you start with **1 pet**. More slots open with your level:
   2nd at level 7, 3rd at 11, 4th at 15, 5th at 20 (max 5). Each new pet costs more:
-  100 / 300 / 700 / 1,500 / 3,000 gold. Pity: a Rare+ coat within 15 adoptions.
+  100 / 500 / 1,200 / 2,500 / 5,000 gold (raised 2026-12-20). Pity: a Rare+ coat within 15 adoptions.
 - **Pets live only in your room**: dogs, cats and birds walk around, fish swim in a bowl by the wall.
   One interaction for now: **click a pet to pet it** (a jump, a heart and a reaction).
 - **Pets app**: your pets with coat, rarity and eyes. **Put up for adoption** = the pet is **gone for good**
@@ -587,7 +587,7 @@ they hate feeling pushed to pay to finish a set.
 - **Market app:** buy and sell materials, 1, 5, 10 or 50 at a time, in sections (Building materials, Nature, Food).
   Buying costs more than selling gives back, so it's never free money. Prices in gold only.
 - **Market shop (decided 2026-12-11):** the Room and Yard tabs sell ready-made furniture and decorations,
-  in the same sections as the Craft app. **Gold only, about 3 x what it's worth** (its gold + materials at
+  in the same sections as the Craft app. **Gold only, about 4 x what it's worth** (its gold + materials at
   Market prices; specials count as quest value), rounded to 5. Delivered at once: no trait level, no timer.
   It's expensive on purpose: crafting at home should almost always be the better choice. The shop is for
   rich players in a hurry. **Blueprint furniture is never sold** (craft only, for now).
@@ -1105,7 +1105,7 @@ everyone votes and gives. The lines here are the old plan, kept for the day a ma
   hours you were away count, so you may find Marlo when you come back) and stays **6 game hours**.
   Opens at player level 5 (after the Market, 2026-12-12). Not during the tutorial.
 - When Marlo comes: a knock, a message and a notification. While he waits and you're not in the yard, a **small 🧳 on the house
-  button** (2026-12-17; it was a big sign over every room, which covered the room buttons).
+  button** (2026-12-17; it was a big sign over every room, which covered the room buttons). Since 2026-12-20: a button in the Market app instead.
 - **Marlo stands at your door** (2026-12-12): a traveler in a purple feathered hat, grey beard, brown jacket and
   a big backpack (bedroll, pot, lantern). Click him in the yard to see the deals. Nothing in your yard
   can stand on top of him (a bench took the click and he didn't answer); the same for visiting neighbors.
@@ -1181,8 +1181,8 @@ everyone votes and gives. The lines here are the old plan, kept for the day a ma
   | House level | Room you add | Needs | Build time | How it looks outside |
   |---|---|---|---|---|
   | 1 Cottage | 🛏️ Bedroom | (start) | | the little starting house |
-  | 2 Family house | 🛋️ Living room | level 6, 800 gold | 12 game h | + a right wing with a big picture window |
-  | 3 Big house | 🍳 Kitchen | level 9, 3000 gold, 150 wood, 120 metal, 6 copper | 24 game h | + a left wing, flower box, stove pipe |
+  | 2 Family house | 🛋️ Living room | level 6, 1,200 gold | 12 game h | + a right wing with a big picture window |
+  | 3 Big house | 🍳 Kitchen | level 9, 4,500 gold, 150 wood, 120 metal, 6 copper | 24 game h | + a left wing, flower box, stove pipe |
   | 4 Villa | 🎨 Studio | level 12, 8000 gold, 250 wood, 200 cloth, 10 silk, 6 pearls | 36 game h | + a studio dormer with a round window, a porch on columns, wider steps |
   | 5 Mansion | 📚 Library | level 15, 20000 gold, 400 wood, 200 cloth, 20 oak, 12 silk, 10 pearls | 48 game h | + a library tower (bookshelves in its windows), a balcony, lanterns |
 
@@ -1950,6 +1950,7 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
     top view on the city's up/down roads, turned to face the way they drive).
 
 ## Launch polish (built 2026-12-18, a few hours before the friends arrive)
+- (Changed 2026-12-20: nothing on the house button any more, see "Balance and farm life".)
 - Marlo always works: the 🧳 on the house button stays while he's here, and tapping the 🧳 opens his
   deals from anywhere, even on a trip or at work. (On a phone the activity card covered Marlo in the
   yard, so clicking him "did nothing".) Tapping the rest of the house button still takes you home.
@@ -2258,6 +2259,35 @@ SQL: `26-city-careers.sql` (run it again if 10 or 19 is ever run again).
   gives 60 XP, the chef brings pancakes, the firefighter repairs the house, the scientist brings parts. The server allows one a day.
 - Idea for later: more careers, and different pay for each one.
 - Files: careers.js, `RULES.careers`.
+
+## Balance and farm life (built 2026-12-20)
+The owner: "in 3 days we can almost buy anything with gold". Version 2026-12-21.2, no SQL.
+- **Why it was too easy:** the first balance was made before daily missions, weekly gifts and the garden. A regular player earned
+  about 850 gold a day, a third of it from the quest board, and the whole garden cost about 850.
+- **The garden has slow steps now,** paid with gold AND harvest, so saved gold alone can't buy it all. A regular player
+  (about 780 a day, half of it for the garden) gets there around these days after it opens:
+
+  | New patch | Cost | Day | Animal | Cost | Day |
+  |---|---|---|---|---|---|
+  | 1st | 60 gold | same day | Hens | free | there from the start |
+  | 2nd | 500 gold, 30 carrots | 2 | Ducks | 90 gold | same day |
+  | 3rd | 800 gold, 40 wheat | 5 | Pig | 600 gold, 40 carrots | 3 |
+  | 4th | 1,400 gold, 50 strawberries | 9 | Cow | 1,800 gold, 80 wheat | 12 |
+  | 5th | 2,000 gold, 60 sunflowers | 16 | | | |
+  | 6th | 2,800 gold, 70 pumpkins | 22 | | | |
+- **Everywhere else:** board gold about 25% less, Market furniture 4x (was 3x), pets from the 2nd, the Living room, the Kitchen
+  and the bigger crates cost more. What a player already has stays theirs.
+- These days are an estimate (a small simulation with three kinds of players), not real data: check them with the metrics.
+- **Marlo:** his 🧳 left the house button (players hit it when going home). When he comes: a notification and one small
+  message you can tap. While he waits: a button at the top of the Market app, a 🧳 on "Yard" in the house plan, and himself in the yard.
+- **Iris leaves last** when friends fill a street (Ana never leaves): her finished house shows what a home can become.
+- **Old furniture redrawn** at double detail: about 50 plain pieces of the room and the yard (sprites-fine.js), and the icons
+  of carrots, wheat and sunflowers. Same sizes, same colors to choose.
+- **Furniture moves in the apps too** (cozy-life.js `livingThumb`): My Home, Craft, Market, Collection. What you don't have rests.
+  The farm pieces that stood still got something small (a worm in an apple, a chick on the rug...). The beds stay still in the room.
+- **Animal voices,** made by code like all sounds. One animal calls now and then, softer if far, never at night. The ones that are
+  hungry or have a gift call first, so the sound tells you who needs you. They also answer when you touch, feed or collect.
+- **The scarecrow waves** now and then, because tapping him explains the garden. After you asked him once, only about once a minute.
 
 ## Roadmap (suggested order)
 1. Starter room (done).

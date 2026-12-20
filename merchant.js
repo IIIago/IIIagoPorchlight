@@ -10,7 +10,7 @@
 // from what's in your bag (game-rules.js: getMerchantDeals).
 // Opens at player level 4. The numbers are in game-rules.js (RULES.merchant).
 // Marlo STANDS in your yard, next to the door: click Marlo to see the deals.
-// (The 🧳 on the house button opens his deals too, from anywhere.)
+// (Not at home? The Market app has a button for his deals while he waits.)
 //
 // Saved: state.merchant = { until, deals: [{ kind, give, get, blueprint, done }] } or null
 //        state.merchantRolledHour = the last game hour we rolled for a visit
@@ -45,7 +45,7 @@ function merchantTick() {
   if (state.merchant && !merchantHere()) merchantLeaves();
   const hour = Math.floor(Date.now() / gameHourMsM());
   if (!Number.isInteger(state.merchantRolledHour) || state.merchantRolledHour > hour) state.merchantRolledHour = hour;
-  if (hour === state.merchantRolledHour) return updateMerchantBadge();
+  if (hour === state.merchantRolledHour) return drawMerchantTimeLeft();
   const missed = Math.min(hour - state.merchantRolledHour, 24);
   state.merchantRolledHour = hour;
   saveState();
@@ -53,7 +53,6 @@ function merchantTick() {
     const chance = 1 - Math.pow(1 - RULES.merchant.chancePerGameHour, missed);   // at least once in "missed" hours
     if (Math.random() < chance) merchantArrives();
   }
-  updateMerchantBadge();
 }
 
 // The blueprints Marlo may sell: ones you never found first, else any
@@ -68,12 +67,11 @@ function merchantArrives() {
   state.merchant = { until: Date.now() + RULES.merchant.stayGameHours * gameHourMsM(), deals, line: pickRandom(MERCHANT_LINES) };
   saveState();
   notify("🧳 " + MERCHANT_NAME + ", a wandering merchant, stopped at your door! " + deals.length + " deals, for " + RULES.merchant.stayGameHours + " hours.");
-  showMessage("🧳 A wandering merchant is at your door! Click Marlo in your yard, or the 🧳 on the house button.");
+  smallToasts.push({ icon: "bag", text: MERCHANT_NAME + " is at your door!", open: openMerchant });   // street-social.js: once, a tap opens his deals
   drawSceneIfVisitor();   // neighbors.js: Marlo appears if you're looking at the yard
   playSound("knock");
   setTimeout(() => playSound("knock"), 250);
   devLog("Merchant: " + JSON.stringify(deals));
-  updateMerchantBadge();
 }
 
 function merchantLeaves() {
@@ -81,7 +79,6 @@ function merchantLeaves() {
   saveState();
   drawSceneIfVisitor();   // Marlo leaves the yard
   closeMerchant();
-  updateMerchantBadge();
 }
 
 // ---------------------------------------------------------
@@ -267,25 +264,10 @@ function drawMerchantTimeLeft() {
   el.textContent = "Leaving in " + hours + " hour" + (hours === 1 ? "" : "s") + ".";
 }
 
-// While Marlo waits: a small 🧳 on the house button. Tapping the 🧳 opens his deals right away,
-// from anywhere, even on a trip or at work (2026-12-18: on a phone the activity card covered
-// Marlo in the yard, so clicking him "didn't work"). Tapping the rest of the button still
-// takes you home as before.
-function updateMerchantBadge() {
-  const button = document.getElementById("view-button");
-  const badge = button.querySelector(".marlo-badge");
-  const show = merchantHere();
-  if (show && !badge) {
-    button.insertAdjacentHTML("beforeend", `<span class="marlo-badge" title="Trade with ${MERCHANT_NAME}">🧳</span>`);
-    button.querySelector(".marlo-badge").addEventListener("click", (event) => {
-      event.stopPropagation();   // not the house button's own click
-      event.preventDefault();
-      playSound("coins");
-      openMerchant();
-    });
-  }
-  if (!show && badge) badge.remove();
-  drawMerchantTimeLeft();
+// While Marlo waits, the Market app shows this on top (market.js): his deals from anywhere, also on a trip.
+// (Until 2026-12-20 a small bag sat on the house button: players hit it when they only wanted to go home.)
+function merchantMarketButton() {
+  return merchantHere() ? `<button class="craft-button" data-open-merchant>🧳 <span>${MERCHANT_NAME} is at your door: see the deals</span></button>` : "";
 }
 
 // ---------------------------------------------------------
@@ -313,5 +295,4 @@ function setupMerchant() {
     // The phone's click from the tap that OPENED the window can land on a deal: ignore the first 0.4 s
     if (button && performance.now() - merchantOpenedAt > 400) takeDeal(Number(button.dataset.deal));
   });
-  updateMerchantBadge();
 }

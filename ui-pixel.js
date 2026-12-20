@@ -1084,5 +1084,5 @@ function furnitureThumb(type) {
     || (typeof DECORATION_LOOKS !== "undefined" && DECORATION_LOOKS[type]);
   if (!looks || !FURNITURE_SPRITES[type]) return "";
   const picture = furniturePicture({ type: type, colors: looks.colors });
-  return `<span class="thumb"><img src="${picture}" alt=""></span>`;
+  return `<span class="thumb">${livingThumb(type, picture)}</span>`;   // cozy-life.js: it moves a little
 }

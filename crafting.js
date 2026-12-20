@@ -181,12 +181,19 @@ function whyCantCraft(recipeId) {
     return "Needs " + getTrait(recipe.trait).name + " Lv " + recipe.level;
   }
 
-  const cost = craftCost(recipeId);
+  return whatIsMissing(craftCost(recipeId));   // empty text = nothing stops you
+}
+
+// Can you pay { gold: 500, carrots: 30 }? "" = yes, or "Needs 12 more carrots"
+function whatIsMissing(cost) {
   for (const thing in cost) {
     const missing = cost[thing] - amountOwned(thing);
     if (missing > 0) return "Needs " + missing + " more " + thingName(thing);   // "oak" -> "oak planks"
   }
-  return "";   // empty text = nothing stops you
+  return "";
+}
+function payCost(cost) {
+  for (const thing in cost) thing === "gold" ? addGold(-cost[thing]) : addResource(thing, -cost[thing]);
 }
 
 // Starts crafting: pay the cost, then start the timer.

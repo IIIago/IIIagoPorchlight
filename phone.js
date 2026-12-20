@@ -337,6 +337,7 @@ function openApp(appId) {
   if (screen.dataset.lastHtml !== html) {
     screen.innerHTML = html;
     screen.dataset.lastHtml = html;
+    keepThumbsMoving(screen);   // cozy-life.js
   }
 }
 

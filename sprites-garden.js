@@ -329,8 +329,7 @@ const GARDEN_ART = (() => {
       const h = s === 2 ? 34 : 50, y = 67 - h;
       blade(p, 23, 67, h, 0, "#5a9a3f", 3); leafBlob(p, 15, 52, 7, 3, L); leafBlob(p, 33, 46, 7, 3, shade(L, 0.1)); if (s === 3) leafBlob(p, 15, 38, 6, 3, L);
       if (s === 2) { p.ellipse(24, y, 6, 6, "#5a9a3f"); p.ellipse(24, y, 3, 3, "#f2c230"); return; }
-      for (let a = 0; a < 14; a++) { const t = (a / 14) * Math.PI * 2; p.ellipse(24 + Math.round(Math.cos(t) * 10), y + Math.round(Math.sin(t) * 10), 4, 4, a % 2 ? "#f5b81f" : "#ffd24a"); }
-      p.ellipse(24, y, 9, 9, "#ffcf3a"); p.ellipse(24, y, 7, 7, "#6b4226"); p.ellipse(23, y - 1, 4, 4, "#8a5a33");
+      fineSunflower(p, 24, y, 15, "#ffc62e", 0.2);   // sprites-fine.js
     },
     pumpkins(p, s) {
       if (s === 1) return sprout(p, "#5b9a42");
@@ -347,10 +346,27 @@ const GARDEN_ART = (() => {
   // ICONS for the bag, the Market, the Kitchen... (40 x 40: ui-pixel.js iconPicture)
   // ---------------------------------------------------------
   const ICONS = {
-    carrots: (p) => { for (let i = 0; i < 20; i++) { const w = Math.max(1, Math.round(6 - i * 0.28)); p.rect(20 - w, 16 + i, w * 2, 1, shade("#f08a2c", 0.08 - i * 0.008)); p.rect(20 - w, 16 + i, 2, 1, "#ffb768"); } for (const y of [20, 25, 30]) p.rect(18, y, 5, 1, "#c9641a"); for (const l of [-6, -2, 2, 6]) blade(p, 19, 16, 12, l, L); },
-    wheat: (p) => { for (const [x, l] of [[14, -6], [19, 0], [24, 6]]) { blade(p, x, 36, 28, l, "#dba63a"); const t = x + l; for (let k = 0; k < 6; k++) { p.rect(t - 3, 6 + k * 3, 3, 3, "#f3c95a"); p.rect(t + 2, 7 + k * 3, 3, 3, "#d09a30"); } } p.rect(13, 26, 14, 3, "#b5603a"); },
+    carrots: (p) => {                                     // one plump carrot, leaning, with a feathery top
+      for (const [l, h] of [[-9, 11], [-4, 13], [2, 13], [8, 9]]) { blade(p, 26, 13, h, l, L, 3); for (const k of [0.45, 0.7, 0.95]) p.ellipse(Math.round(27 + l * k * k), Math.round(13 - h * k), 3, 1, shade(L, k * 0.35 - 0.1)); }
+      for (let y = 9; y < 40; y++) for (let x = 2; x < 38; x++) {
+        const along = ((x - 27) * -0.55 + (y - 13) * 0.835), side = (x - 27) * 0.835 + (y - 13) * 0.55, half = along < 0 ? 7 - along * along * 0.6 : 8 * (1 - (along / 29) ** 1.8);
+        if (along < -2 || along > 28 || Math.abs(side) > half) continue;
+        const ring = Math.round(along) % 7 === 4 && side > -half * 0.2 && side < half * 0.7;
+        p.px(x, y, ring ? "#c9641a" : side < -half * 0.45 ? "#ffb768" : side > half * 0.55 ? "#d96f1c" : "#f08a2c");
+      }
+    },
+    wheat: (p) => {                                       // three fat ears tied with a ribbon
+      for (const [x, l, top] of [[15, -8, 12], [24, 8, 12], [19, 0, 6]]) {
+        const t = x + l; blade(p, x, 39, 39 - top, l, "#c8922e", 2); p.rect(t, top - 5, 2, 5, "#f6dc8a");
+        for (let k = 0; k < 4; k++) { const y = top + k * 5; p.ellipse(t - 2, y + 1, 2, 2, "#f7d066"); p.ellipse(t + 3, y + 1, 2, 2, "#dca235"); p.px(t - 3, y, "#fff3c0"); p.rect(t - 3, y + 4, 8, 1, "#a8741f"); }
+      }
+      p.rect(13, 30, 15, 4, "#c8433a"); p.rect(13, 30, 15, 1, "#f08a80"); p.rect(19, 29, 3, 6, "#8f2a24");
+    },
     strawberries: (p) => { p.ellipse(20, 20, 12, 10, "#e23b45"); p.ellipse(20, 27, 8, 8, "#dc3540"); p.ellipse(15, 17, 4, 4, "#ff8a8f"); for (const [x, y] of [[18, 24], [25, 20], [22, 30], [14, 24], [26, 27], [20, 16]]) p.rect(x, y, 2, 2, "#ffe08a"); for (const l of [-8, -3, 3, 8]) leafBlob(p, 20 + l, 10, 4, 3, L); p.rect(19, 4, 3, 6, "#3f8a35"); },
-    sunflowers: (p) => { for (let a = 0; a < 14; a++) { const t = (a / 14) * Math.PI * 2; p.ellipse(20 + Math.round(Math.cos(t) * 12), 20 + Math.round(Math.sin(t) * 12), 5, 5, a % 2 ? "#f5b81f" : "#ffd24a"); } p.ellipse(20, 20, 10, 10, "#ffcf3a"); p.ellipse(20, 20, 8, 8, "#6b4226"); p.ellipse(18, 18, 4, 4, "#8a5a33"); },
+    sunflowers: (p) => {                                  // pointed petals in two rings, a seedy heart, a stem (sprites-fine.js)
+      p.rect(19, 28, 4, 12, "#4f8a3c"); p.rect(19, 28, 1, 12, "#84bc62"); leafBlob(p, 11, 35, 7, 3, L); leafBlob(p, 30, 36, 7, 3, shade(L, 0.1)); p.rect(5, 35, 13, 1, "#3f7a30"); p.rect(24, 36, 12, 1, "#3f7a30");
+      fineSunflower(p, 20, 17, 16.5, "#ffc62e");
+    },
     pumpkins: (p) => { for (const [x, r, c] of [[8, 6, "#d9701e"], [32, 6, "#cf671b"], [14, 7, "#ea8529"], [26, 7, "#e27a22"], [20, 7, "#f59a3c"]]) p.ellipse(x, 23, r, 12, c); p.ellipse(15, 18, 3, 5, "#ffbf7a"); p.rect(18, 6, 5, 7, "#5d7d33"); },
     apples: (p) => { p.ellipse(14, 22, 10, 12, "#d8343c"); p.ellipse(26, 22, 10, 12, "#c92c36"); p.ellipse(20, 23, 10, 12, "#dc3a42"); p.ellipse(13, 17, 3, 4, "#ff9a94"); p.rect(19, 5, 3, 8, "#6d4c33"); leafBlob(p, 27, 7, 5, 3, L); },
     eggs: (p) => { p.ellipse(20, 21, 10, 13, "#fff1da"); p.ellipse(17, 16, 4, 6, "#ffffff"); p.ellipse(23, 29, 6, 3, "#ead3ae"); },
@@ -425,14 +441,22 @@ const GARDEN_ART = (() => {
   // THINGS that stand in the garden
   // ---------------------------------------------------------
   const thing = (w, h, f) => ({ w: w / 2, h: h / 2, a: makePicture(w, h, (p) => { f(p); p.outline(-0.55); p.under(() => shadow(p, Math.round(w / 2), h - 4, Math.round(w * 0.42))); }) });
-  const makeThings = () => ({
-    scarecrow: thing(72, 100, (p) => {
-      p.rect(34, 40, 5, 56, "#8a5c36"); p.rect(34, 40, 2, 56, "#b98350"); p.rect(6, 44, 60, 4, "#8a5c36");
-      p.rect(14, 40, 44, 12, "#3f7fae"); p.rect(23, 42, 26, 32, "#3f7fae"); p.rect(23, 42, 5, 32, "#5b9ac6"); for (const x of [29, 42]) p.rect(x, 42, 2, 32, "#2f6288"); for (const y of [52, 64]) p.rect(23, y, 26, 2, "#2f6288"); p.rect(40, 62, 9, 9, "#e0a83a");
-      for (const x of [6, 9, 12, 58, 61, 64]) p.rect(x, 44 + (x % 2) * 2, 2, 9, "#ecd07a"); for (let i = 0; i < 9; i++) p.rect(22 + i * 3, 74, 2, 6 + (i % 3) * 3, "#ecd07a");
+  // The scarecrow: arms wide, or his left arm up in two heights (he waves now and then: garden-life.js)
+  const scarecrowWith = (wave) => thing(72, 100, (p) => {
+      p.rect(34, 40, 5, 56, "#8a5c36"); p.rect(34, 40, 2, 56, "#b98350"); p.rect(wave ? 30 : 6, 44, wave ? 36 : 60, 4, "#8a5c36");
+      p.rect(wave ? 23 : 14, 40, wave ? 35 : 44, 12, "#3f7fae"); p.rect(23, 42, 26, 32, "#3f7fae"); p.rect(23, 42, 5, 32, "#5b9ac6"); for (const x of [29, 42]) p.rect(x, 42, 2, 32, "#2f6288"); for (const y of [52, 64]) p.rect(23, y, 26, 2, "#2f6288"); p.rect(40, 62, 9, 9, "#e0a83a");
+      for (const x of wave ? [58, 61, 64] : [6, 9, 12, 58, 61, 64]) p.rect(x, 44 + (x % 2) * 2, 2, 9, "#ecd07a"); for (let i = 0; i < 9; i++) p.rect(22 + i * 3, 74, 2, 6 + (i % 3) * 3, "#ecd07a");
       p.ellipse(36, 28, 12, 12, "#f0d9a0"); p.ellipse(33, 25, 6, 6, "#f9e8bd"); p.rect(30, 26, 3, 3, "#33231a"); p.rect(40, 26, 3, 3, "#33231a"); p.rect(35, 30, 3, 3, "#e07a2e"); p.rect(30, 36, 13, 1, "#8a5a3a"); for (const x of [30, 34, 38, 42]) p.rect(x, 35, 1, 3, "#8a5a3a");
       p.rect(27, 41, 18, 3, "#c8433a"); p.ellipse(36, 17, 19, 4, "#c99a45"); p.rect(26, 4, 20, 13, "#dcb057"); p.rect(26, 4, 6, 13, "#f0cb7c"); p.rect(26, 12, 20, 4, "#b5432f");
-    }),
+      if (wave) {
+        const hx = wave === 1 ? 8 : 14, hy = wave === 1 ? 24 : 18;
+        for (let i = 0; i <= 14; i++) { const k = i / 14; p.ellipse(Math.round(26 + (hx + 2 - 26) * k), Math.round(46 + (hy + 8 - 46) * k), 5, 5, "#3f7fae"); }
+        for (let i = 0; i <= 14; i++) { const k = i / 14; p.rect(Math.round(23 + (hx - 23) * k), Math.round(43 + (hy + 5 - 43) * k), 3, 2, "#5b9ac6"); }
+        for (const d of [-4, -1, 2, 5]) for (let k = 0; k < 8; k++) p.rect(Math.round(hx + 1 + d * 0.5 + d * k * 0.08), hy + 5 - k, 2, 1, k > 5 ? "#f9e8a8" : "#ecd07a");   // a hand of straw
+      }
+    });
+  const makeThings = () => ({
+    scarecrow: scarecrowWith(0), scarecrowWave1: scarecrowWith(1), scarecrowWave2: scarecrowWith(2),
     pump: thing(56, 72, (p) => {
       p.rect(4, 50, 48, 16, "#a97445"); for (let x = 4; x < 52; x += 8) p.rect(x, 50, 1, 16, "#7d5230"); p.rect(4, 50, 48, 3, "#d6a06a"); p.ellipse(28, 51, 21, 4, "#3f7fae"); p.ellipse(26, 50, 15, 2, "#a6dcf5"); p.rect(4, 58, 48, 2, "#6d747b");
       p.rect(13, 16, 9, 34, "#3f8a6a"); p.rect(13, 16, 3, 34, "#68b592"); p.ellipse(17, 15, 7, 5, "#3f8a6a"); p.rect(22, 24, 12, 5, "#3f8a6a"); p.rect(31, 27, 4, 7, "#2f6b52"); p.rect(32, 36, 2, 12, "#a6dcf5"); armLine(p, 17, 12, 40, 4, 3, "#2f6b52"); p.ellipse(42, 5, 3, 3, "#c8433a");

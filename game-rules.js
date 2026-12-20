@@ -557,7 +557,7 @@ const RULES = {
     // no trait level, no timer. Gold ONLY, and MUCH more than crafting (decided 2026-12-11),
     // so making things at home is the smart way. Blueprint furniture is never sold.
     //   priceMultiplier -> × what it's worth (see getShopPrice)
-    shop: { priceMultiplier: 3, roundTo: 5 },
+    shop: { priceMultiplier: 4, roundTo: 5 },
   },
 
   // Professions: your job. Everyone starts as a freelancer.
@@ -811,10 +811,11 @@ const RULES = {
     // (F7: the reward is about what the things COST in the Market, so buying them to deliver
     //  is NOT a money machine anymore; you win when you gathered them yourself. Harder = more.)
     //   extra -> gold on top, so a Hard request always pays the most
+    // (2026-12-20: the board gave more than a third of all gold, 375 a day. Now about 280: still the best hour of the day.)
     tiers: [
-      { name: "Easy",   asks: 1, amount: [8, 15],  special: null,   gold: 0.9, extra: 5,  hearts: 2 },
-      { name: "Medium", asks: 2, amount: [8, 18],  special: null,   gold: 1.0, extra: 15, hearts: 3 },
-      { name: "Hard",   asks: 2, amount: [10, 20], special: [2, 3], gold: 1.1, extra: 40, hearts: 5 },
+      { name: "Easy",   asks: 1, amount: [8, 15],  special: null,   gold: 0.8, extra: 5,  hearts: 2 },
+      { name: "Medium", asks: 2, amount: [8, 18],  special: null,   gold: 0.8, extra: 10, hearts: 3 },
+      { name: "Hard",   asks: 2, amount: [10, 20], special: [2, 3], gold: 0.8, extra: 25, hearts: 5 },
     ],
     specialValue: 20,
     bonus: { gold: 30, specials: 3 },
@@ -1154,8 +1155,8 @@ const RULES = {
     storage: [
       { hours: 12 },
       { hours: 16, cost: { wood: 40, metal: 20, gold: 100 } },
-      { hours: 20, cost: { wood: 80, metal: 40, parts: 20, gold: 250 } },
-      { hours: 24, cost: { wood: 150, metal: 80, parts: 50, gold: 500 } },
+      { hours: 20, cost: { wood: 80, metal: 40, parts: 20, gold: 400 } },
+      { hours: 24, cost: { wood: 150, metal: 80, parts: 50, gold: 1000 } },
     ],
     comfort: {
       // room furniture
@@ -1300,7 +1301,7 @@ const RULES = {
     // PET SLOTS (F7): you start with room for ONE pet. More open with your player level
     // (RULES.unlocks "pet2"..."pet5"), up to 5. Each pet you have makes the next one cost more:
     //   costs -> gold to adopt when you have 0, 1, 2, 3, 4 pets
-    costs: [100, 300, 700, 1500, 3000],
+    costs: [100, 500, 1200, 2500, 5000],
     firstFree: true,   // playtest 2c: your very FIRST adoption is free (Ana's pets tip). The next ones cost "costs".
     max: 5,
     wishBonus: 1.25,
@@ -1464,8 +1465,8 @@ const RULES = {
     comfortPerRoom: 20,
     rooms: {
       bedroom: { name: "Bedroom",     icon: "🛏️", level: 1,  cost: null, hours: 0,                                                          colors: { wall: "#9fc5c8", floor: "#b07a4f" } },
-      living:  { name: "Living room", icon: "🛋️", level: 6,  cost: { gold: 800 }, hours: 12,                                               colors: { wall: "#f2d0a9", floor: "#8d5a35" } },
-      kitchen: { name: "Kitchen",     icon: "🍳", level: 9,  cost: { gold: 3000, wood: 150, metal: 120, copper: 6 }, hours: 24,               colors: { wall: "#f4f1ea", floor: "#a5a58d" } },
+      living:  { name: "Living room", icon: "🛋️", level: 6,  cost: { gold: 1200 }, hours: 12,                                               colors: { wall: "#f2d0a9", floor: "#8d5a35" } },
+      kitchen: { name: "Kitchen",     icon: "🍳", level: 9,  cost: { gold: 4500, wood: 150, metal: 120, copper: 6 }, hours: 24,               colors: { wall: "#f4f1ea", floor: "#a5a58d" } },
       studio:  { name: "Studio",      icon: "🎨", level: 12, cost: { gold: 8000, wood: 250, cloth: 200, silk: 10, pearl: 6 }, hours: 36,     colors: { wall: "#cdb4db", floor: "#d4a373" } },
       library: { name: "Library",     icon: "📚", level: 15, cost: { gold: 20000, wood: 400, cloth: 200, oak: 20, silk: 12, pearl: 10 }, hours: 48, colors: { wall: "#8e9aaf", floor: "#6b705c" } },
       // THE SECOND FLOOR (mansion extras, 2026-12-12): only for a Mansion. Upstairs rooms don't raise the
@@ -1865,8 +1866,10 @@ const RULES = {
   //   water     -> watering takes 30% off the time left, once per crop. Rain (and snow) waters every bed for you
   //   friendWater -> a friend's watering takes 15% off too, once per crop (so there's always something they can do)
   //   fertilizer -> half the time left, once per crop (the pig makes it)
-  //   clearGold -> clearing a wild patch: the 1st, the 2nd...
-  //   animals   -> gold: to bring one home (0 = there from the start); eats -> gives, after "hours"
+  //   clearCost -> clearing a wild patch: the 1st, the 2nd... Gold AND harvest (2026-12-20): with gold alone, a player
+  //               with 3,000 saved bought the whole garden in one minute. A regular player earns about 750 a day and
+  //               puts half of it here: the 1st the same day, the 2nd after 2-3 days, the 3rd after 5, then slower and slower.
+  //   animals   -> cost: to bring one home (null = there from the start); eats -> gives, after "hours"
   //   apples    -> each tree gives this many, once a day
   //   friends   -> in someone's garden: beds you can water there in 24 hours, hearts for each, and the most in
   //                24 hours in all gardens. THE SERVER CHECKS THESE (supabase/24-back-garden.sql: change both!)
@@ -1876,7 +1879,14 @@ const RULES = {
   garden: {
     beds: 12,
     startBeds: 6,
-    clearGold: [20, 30, 45, 60, 80, 100],
+    clearCost: [
+      { gold: 60 },
+      { gold: 500, carrots: 30 },
+      { gold: 800, wheat: 40 },
+      { gold: 1400, strawberries: 50 },
+      { gold: 2000, sunflowers: 60 },
+      { gold: 2800, pumpkins: 70 },
+    ],
     crops: {
       carrots:      { hours: 2, seed: 3,  yield: 6 },
       wheat:        { hours: 3, seed: 4,  yield: 6 },
@@ -1892,10 +1902,10 @@ const RULES = {
     fertilizer: 0.5,
     xpPerHour: 4,          // Urban farming XP for one bed: its hours × this
     animals: {
-      hens:  { name: "Hens",  gold: 0,   hours: 2, eats: { wheat: 2 },   gives: { eggs: 3 } },
-      ducks: { name: "Ducks", gold: 60,  hours: 3, eats: { wheat: 2 },   gives: { eggs: 3 } },
-      pig:   { name: "Pig",   gold: 150, hours: 3, eats: { carrots: 3 }, gives: { fertilizer: 1 } },
-      cow:   { name: "Cow",   gold: 300, hours: 4, eats: { wheat: 4 },   gives: { milk: 2 } },
+      hens:  { name: "Hens",  cost: null, hours: 2, eats: { wheat: 2 },   gives: { eggs: 3 } },
+      ducks: { name: "Ducks", cost: { gold: 90 }, hours: 3, eats: { wheat: 2 },   gives: { eggs: 3 } },
+      pig:   { name: "Pig",   cost: { gold: 600, carrots: 40 }, hours: 3, eats: { carrots: 3 }, gives: { fertilizer: 1 } },
+      cow:   { name: "Cow",   cost: { gold: 1800, wheat: 80 }, hours: 4, eats: { wheat: 4 },   gives: { milk: 2 } },
     },
     apples: 3,
     friends: { bedsPerGarden: 3, bedsPerDay: 12, npcBedsPerDay: 6, hearts: 1 },
@@ -2153,10 +2163,10 @@ function getBedYield(cropId, favorite) {
   return cropId === favorite ? RULES.garden.favorite.yield : RULES.garden.crops[cropId].yield;
 }
 
-// The gold to clear the next wild patch (the first costs 20, then a bit more each)
-function getClearGold(bedsOwned) {
+// What clearing the next wild patch costs: { gold: 500, carrots: 30 }. Each one costs a lot more than the one before.
+function getClearCost(bedsOwned) {
   const g = RULES.garden;
-  return g.clearGold[Math.min(g.clearGold.length - 1, Math.max(0, bedsOwned - g.startBeds))];
+  return g.clearCost[Math.min(g.clearCost.length - 1, Math.max(0, bedsOwned - g.startBeds))];
 }
 
 // How much gold a work shift pays.
@@ -2604,7 +2614,7 @@ function getPetBond(walks) {
 // The Market's price for a ready-made furniture or decoration, from its crafting cost:
 // gold + every material at the Market's BUY price (special materials at the quest value),
 // times priceMultiplier, rounded up to 5.
-//   getShopPrice({ wood: 30, gold: 10 }) -> (30 × 3 + 10) × 3 = 300
+//   getShopPrice({ wood: 30, gold: 10 }) -> (30 × 3 + 10) × 4 = 400
 function getShopPrice(cost) {
   let worth = 0;
   for (const [thing, amount] of Object.entries(cost)) {

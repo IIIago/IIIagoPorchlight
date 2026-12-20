@@ -23,7 +23,8 @@
 // =========================================================
 
 // Who gives their lot to a friend, in order: the least active first. Never Ana (n0).
-const REPLACE_ORDER = ["n7", "n6", "n4", "n2", "n5", "n1", "n8", "n3"];
+// Iris (n8) is the last one to leave: her finished house shows new players what a home can become.
+const REPLACE_ORDER = ["n7", "n6", "n4", "n2", "n5", "n1", "n3", "n8"];
 const STREET_REFRESH_SECONDS = 60;    // look for friends' changes this often (technical, not a game rule)
 const PROFILE_REFRESH_MINUTES = 5;    // publish at least this often, so "last seen" stays true
 

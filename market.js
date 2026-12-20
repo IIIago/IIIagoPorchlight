@@ -100,7 +100,7 @@ function drawMarketApp() {
 
   // 1. No section picked: the list of sections
   if (!appSection || !Object.hasOwn(sections, appSection)) {
-    let html = `<p class="small">Sell what you have too much of, buy what you're missing. <span>${perk}</span></p>`;
+    let html = merchantMarketButton() + `<p class="small">Sell what you have too much of, buy what you're missing. <span>${perk}</span></p>`;
     for (const name in sections) {
       html += sectionButton(name, pixelIcon(sections[name][0]), sections[name].length + " items");
     }
@@ -225,6 +225,7 @@ function marketClick(event) {
     marketAmount = Number(chip.dataset.marketAmount);
     return refreshPhone();
   }
+  if (event.target.closest("[data-open-merchant]")) { closePhoneIfOpen(); return openMerchant(); }   // merchant.js
   const button = event.target.closest("[data-shop]");
   if (!button) return;
   buyFromShop(button.dataset.shop, button.dataset.shopId);
