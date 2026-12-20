@@ -31,6 +31,7 @@ function startWork(hours) {
 function startStudy(traitId, hours) {
   if (!getTrait(traitId)) return;                       // only real traits
   if (isGatheringTrait(traitId)) return;                // those are trained outside
+  if (getTrait(traitId).career && !careerOpen(traitId)) return;   // careers.js: its building isn't open yet
   if (!RULES.study.sessions.includes(hours)) return;    // only allowed lengths
   startActivity({ type: "study", trait: traitId, hours: hours });
 }
@@ -163,7 +164,9 @@ function finishActivity() {
   if (early) report.notes.push({ text: "⏹ You stopped early: you got " + Math.round(share * 100) + "% of it." });
 
   // XP with the dish you ate (food.js: a Harvest pie gives more), and the beginner bonus (unlocks.js)
-  const withFood = (xp) => Math.round(xp * share * (1 + foodEffect(activity, "xp")) * getBeginnerXp(playerLevel()));
+  // and for a Teacher, trips and crafting teach more (careers.js)
+  const practice = ["gather", "craft"].includes(activity.type) ? 1 + careerEffect("practice") : 1;
+  const withFood = (xp) => Math.round(xp * share * practice * (1 + foodEffect(activity, "xp")) * getBeginnerXp(playerLevel()));
 
   // Level up? Adds a note to the report and text to the message.
   const levelUp = (traitId, levelsGained) => {
@@ -174,14 +177,20 @@ function finishActivity() {
   };
 
   if (activity.type === "work") {
-    const gold = applyHealth(Math.round(getWorkReward(activity.hours, state.profession) * share * (1 + foodEffect(activity, "gold"))), "gold");   // health.js, food.js (an Apple pie)
+    const gold = applyHealth(Math.round(myWorkReward(activity.hours) * share * (1 + foodEffect(activity, "gold"))), "gold");   // health.js, food.js (an Apple pie)
     addGold(gold);
     report.title = "💼 Work done!";
     message = "💼 Work done! +" + gold + " gold.";
+    const xp = withFood(jobXp(activity.hours));   // careers.js: you learn on the job
+    if (xp) {
+      report.xp = { amount: xp, trait: getTrait(myCareer()).name };
+      message += " +" + xp + " " + getTrait(myCareer()).name + " XP.";
+      levelUp(myCareer(), addTraitXp(myCareer(), xp));
+    }
   }
 
   if (activity.type === "study") {
-    const xp = withFood(applyHealth(getStudyXp(activity.hours), "xp"));
+    const xp = withFood(applyHealth(myStudyXp(activity.hours), "xp"));
     const trait = getTrait(activity.trait);
     report.title = "📚 Study done!";
     report.xp = { amount: xp, trait: trait.name };

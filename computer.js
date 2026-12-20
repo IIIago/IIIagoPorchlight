@@ -1,13 +1,13 @@
 // =========================================================
 // THE COMPUTER (in your room)
 // Click the computer on your desk to work or study: a little
-// computer screen with two tabs, Work and Study. (They used to be
+// computer screen with three tabs: Work, Study and Career (careers.js). (They used to be
 // phone apps; decided 2026-12-11: your room matters more, the
 // phone has fewer apps.) The character walks to the desk and types.
 // The rules (shifts, rewards, XP) stay in game-rules.js.
 // =========================================================
 
-const COMPUTER_TABS = { work: "💼 Work", study: "📚 Study" };
+const COMPUTER_TABS = { work: "💼 Work", study: "📚 Study", career: "🎓 Career" };
 let computerTab = "work";   // the tab open on the screen (remembered while you play)
 let studyTraitId = null;    // the trait picked in Study (null = the list of traits)
 
@@ -30,8 +30,8 @@ function refreshComputer() {
 
   // The back button only shows on a trait's page in Study
   const back = document.getElementById("computer-back");
-  const backHtml = computerTab === "study" && studyTraitId && !state.activity
-    ? `<button class="round-back" data-computer-back title="All traits">${pixelIcon("arrow")}${pixelIcon("study")}</button>`
+  const backHtml = (computerTab === "study" && studyTraitId && !state.activity) || (computerTab === "career" && careerPick)
+    ? `<button class="round-back" data-computer-back title="Back to the list">${pixelIcon("arrow")}${pixelIcon("study")}</button>`
     : "";
   if (back.innerHTML !== backHtml) back.innerHTML = backHtml;
 
@@ -40,7 +40,7 @@ function refreshComputer() {
     ? `<button class="look-tab ${id === computerTab ? "chosen" : ""}" data-computer-tab="${id}">${name}${isNewUnlock(id) ? ` <span class="new-tag">NEW</span>` : ""}</button>`
     : `<button class="look-tab locked" data-computer-locked="${id}" title="${lockedText(id)}">🔒 ${name}</button>`).join("");
   markUnlockSeen(computerTab);
-  const html = `<div class="look-tabs">${tabs}</div>` + (computerTab === "study" ? drawStudyApp() : drawWorkApp());
+  const html = `<div class="look-tabs">${tabs}</div>` + (computerTab === "study" ? drawStudyApp() : computerTab === "career" ? drawCareerTab() : drawWorkApp());
 
   const content = document.getElementById("computer-content");
   if (content.dataset.lastHtml !== html) {   // only redraw if something changed
@@ -56,7 +56,7 @@ function drawWorkApp() {
     return `
       <p>Working a shift at the computer...</p>
       ${drawTimerAndSpeed()}
-      <p>You'll earn <b>🪙 ${applyHealth(getWorkReward(state.activity.hours, state.profession), "gold")}</b></p>`;
+      <p>You'll earn <b>🪙 ${applyHealth(myWorkReward(state.activity.hours), "gold")}</b></p>`;
   }
   if (state.activity) return drawBusy();
 
@@ -67,10 +67,13 @@ function drawWorkApp() {
     buttons += `
       <button class="shift" data-shift="${hours}">
         <b>${durationText(realSeconds)} shift</b>
-        <span>🪙 +${applyHealth(getWorkReward(hours, state.profession), "gold")}</span>
+        <span>🪙 +${applyHealth(myWorkReward(hours), "gold")}</span>
       </button>`;
   }
-  return `<p>You're a ${RULES.professions[state.profession].name.toLowerCase()}. Pick a shift:</p>${beginnerSpeedTag()}${buttons}`;
+  const mine = myCareer();   // careers.js
+  return `<p>${mine ? `${getTrait(mine).icon} <span>You work as: <b>${getTrait(mine).name}</b>.</span> <span>Pick a shift:</span>`
+    : `You're a ${RULES.professions[state.profession].name.toLowerCase()}. Pick a shift:`}</p>${beginnerSpeedTag()}${buttons}
+    ${mine ? `<p class="small">You also learn on the job: +${RULES.careers.workXp} XP an hour in your career.</p>` : ""}`;
 }
 
 // STUDY: pick a trait, then a session length. Or watch the current one.
@@ -83,7 +86,7 @@ function drawStudyApp() {
     return `
       <p>Studying ${trait.icon} ${trait.name} for ${activity.hours}h...</p>
       ${drawTimerAndSpeed()}
-      <p>You'll gain <b>${applyHealth(getStudyXp(activity.hours), "xp")} XP</b></p>`;
+      <p>You'll gain <b>${applyHealth(myStudyXp(activity.hours), "xp")} XP</b></p>`;
   }
   if (activity) return drawBusy();
 
@@ -97,30 +100,33 @@ function drawStudyApp() {
 
   // 3. A trait is picked: its level, XP bar, and session buttons
   const trait = getTrait(studyTraitId);
-  const xp = state.traits[trait.id];
+  return `
+    <h3>${trait.icon} ${trait.name} · Level ${getLevel(state.traits[trait.id])}</h3>
+    ${traitBarHtml(trait.id)}
+    ${trait.perk ? `<p class="small">${trait.perk}</p>` : ""}
+    ${beginnerSpeedTag()}
+    ${lessonButtonsHtml()}`;
+}
+
+// A trait's XP bar (careers.js uses these two as well)
+function traitBarHtml(id) {
+  const xp = state.traits[id];
   const level = getLevel(xp);
   const levelStart = getXpForLevel(level);       // XP where this level began
   const levelEnd = getXpForLevel(level + 1);     // XP needed for the next one
   const isMax = level >= maxTraitLevel();         // level 10: a master, no next level
   const percent = isMax ? 100 : ((xp - levelStart) / (levelEnd - levelStart)) * 100;
+  return `<div class="progress"><div style="width: ${percent}%"></div></div>
+    <p class="small">${isMax ? "🏆 Max level: you're a master! (XP still counts for your player level)" : `${xp} / ${levelEnd} XP to level ${level + 1}`}</p>`;
+}
 
-  let buttons = "";
-  for (const hours of RULES.study.sessions) {
-    const realSeconds = activitySeconds(hours);   // activities.js: faster while you're new
-    buttons += `
+// One button per lesson length
+function lessonButtonsHtml() {
+  return RULES.study.sessions.map((hours) => `
       <button class="shift" data-study="${hours}">
         <b>${hours}h</b>
-        <span>+${applyHealth(getStudyXp(hours), "xp")} XP · ${formatTime(realSeconds)}</span>
-      </button>`;
-  }
-
-  return `
-    <h3>${trait.icon} ${trait.name} · Level ${level}</h3>
-    <div class="progress"><div style="width: ${percent}%"></div></div>
-    <p class="small">${isMax ? "🏆 Max level: you're a master! (XP still counts for your player level)" : `${xp} / ${levelEnd} XP to level ${level + 1}`}</p>
-    ${trait.perk ? `<p class="small">${trait.perk}</p>` : ""}
-    ${beginnerSpeedTag()}
-    ${buttons}`;
+        <span>+${applyHealth(myStudyXp(hours), "xp")} XP · ${formatTime(activitySeconds(hours))}</span>
+      </button>`).join("");   // (activitySeconds: faster while you're new)
 }
 
 // ---------------------------------------------------------
@@ -141,14 +147,15 @@ function setupComputer() {
     if (locked) showLocked((locked.dataset.computerLocked));
     if (tab && Object.hasOwn(COMPUTER_TABS, tab.dataset.computerTab) && isUnlocked(tab.dataset.computerTab)) {
       computerTab = tab.dataset.computerTab;
-      studyTraitId = null;
+      studyTraitId = careerPick = null;
     }
-    if (event.target.closest("[data-computer-back]")) studyTraitId = null;
+    if (event.target.closest("[data-computer-back]")) studyTraitId = careerPick = null;
     if (trait && openTraits().some((t) => t.id === trait.dataset.trait)) studyTraitId = trait.dataset.trait;   // only real traits
     // Starting work or study: activities.js checks the numbers again, then the
     // window closes so you can watch your character walk to the desk.
     if (shift) startWork(Number(shift.dataset.shift));
-    if (study) startStudy(studyTraitId, Number(study.dataset.study));
+    if (study) startStudy(computerTab === "career" ? careerPick : studyTraitId, Number(study.dataset.study));
+    if (computerTab === "career") careerClick(event);   // careers.js
     if ((shift || study) && state.activity) return closeComputer();
     refreshComputer();
   });

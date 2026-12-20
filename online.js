@@ -212,6 +212,14 @@ function makeSupabaseBackend(config) {
     async standClose(crate) { return check(await client.rpc("stand_close", { crate_id: crate })); },
     async myStandSwaps() { return check(await client.rpc("my_stand_swaps")); },
     async visitStreet(userId) { return check(await client.rpc("visit_street", { friend: userId })); },
+    // The shared city and careers (26-city-careers.sql: city.js, careers.js)
+    async visitCityStreet(visit) { return check(await client.rpc("visit_city_street", { visit })); },
+    async cityState() { return check(await client.rpc("city_state")); },
+    async cityGive(for_building, item, amount) { return check(await client.rpc("city_give", { for_building, item, amount })); },
+    async cityVote(for_building) { check(await client.rpc("city_vote", { for_building })); },
+    async cityThanks() { return check(await client.rpc("city_thanks")); },
+    async careerHelp(userId, career) { check(await client.rpc("career_help", { target: userId, my_career: career })); },
+    async myCareerHelp() { return check(await client.rpc("my_career_help")); },
     async inviteToStreet(userId) { check(await client.rpc("invite_to_street", { friend: userId })); },
     async myStreetInvites() { return check(await client.rpc("my_street_invites")); },
     async peopleCards(ids) { return check(await client.rpc("people_cards", { people: ids })); },
@@ -442,10 +450,89 @@ function fakeStreetProjects(fake, me) {
   };
 }
 
+// The fake backend's shared city: the same rules as supabase/26-city-careers.sql.
+//   fake.city = { built: [types], project, given, share, started, build: { started, ends }, vote: ends, votes, helpers, thanks }
+function fakeCity(fake, me) {
+  const R = RULES.cityProject, HOUR = 3600000;
+  const now = () => Date.now() + fake.clockOffset, iso = (t) => new Date(t).toISOString();
+  const c = (fake.city ||= { built: [], project: null, given: {}, share: 0, started: 0, build: null, vote: null, votes: {}, helpers: {}, thanks: [] });
+  const options = () => R.order.filter((id) => id !== c.project && !c.built.some((b) => b.type === id)).slice(0, R.choices);
+  const needs = () => getCityNeeds(c.project, c.built.length);
+  const npcGave = (need) => Math.floor(need * c.share * Math.min(1, Math.max(0, (now() - c.started) / HOUR / R.npcFillHours)));
+  function advance() {
+    for (let i = 0; i < 5; i++) {
+      if (!c.project) {
+        if (!options().length) return;
+        if (!c.vote) { c.vote = now() + R.voteHours * HOUR; return; }
+        if (now() < c.vote || !Object.keys(c.votes).length) return;
+        const votes = (id) => Object.values(c.votes).filter((v) => v === id).length;
+        const project = options().reduce((best, id) => (votes(id) > votes(best) ? id : best));
+        const players = Object.values(fake.profiles).filter((p) => now() - Date.parse(p.updated_at) < 7 * 24 * HOUR).length;
+        Object.assign(c, { project, given: {}, started: now(), vote: null, votes: {}, share: Math.max(R.npcShareLeast, R.npcShare - R.npcShareLess * Math.max(0, players - 1)) });
+      } else if (c.build) {
+        if (now() < c.build.ends) return;
+        for (const [user, h] of Object.entries(c.helpers)) if (h.stage) { c.thanks.push({ user, building: c.project, points: h.stage }); h.stage = 0; }
+        c.built.push({ type: c.project, at: iso(c.build.ends) });
+        Object.assign(c, { project: null, build: null });
+      } else {
+        if (Object.entries(needs()).some(([thing, n]) => (c.given[thing] || 0) + npcGave(n) < n)) return;
+        const days = R.days[Math.min(c.built.length, R.days.length - 1)];
+        c.build = { started: now(), ends: now() + days * 24 * HOUR };
+        c.vote = c.build.ends;
+        return;
+      }
+    }
+  }
+  const open = () => { me(); advance(); };
+  return {
+    async cityState() {
+      open();
+      const mine = c.helpers[me()] || { points: 0, stage: 0 }, votes = {};
+      for (const v of Object.values(c.votes)) votes[v] = (votes[v] || 0) + 1;
+      const streets = Object.entries(fake.citySlots).map(([code, slot]) => ({ code, slot,
+        people: Object.entries(fake.profiles).filter(([, p]) => p.street === code).sort((a, b) => a[1].joined_at.localeCompare(b[1].joined_at)) }))
+        .filter((s) => s.people.length).map(({ code, slot, people }) => ({ slot, visit_id: fake.visitIdOf(code), name: fake.streetNames[code] || null, mine: fake.profiles[me()]?.street === code,
+          host: (fake.profiles[fake.streets[code]]?.street === code ? fake.profiles[fake.streets[code]] : people[0][1]).snapshot?.name || null,
+          friends: people.filter(([id]) => fake.isFriendOf(id)).length, houses: people.map(([, p]) => p.snapshot?.house || {}) }));
+      return JSON.parse(JSON.stringify({ built: c.built, project: c.project, given: c.given, npc_share: c.share, stage_started: iso(c.started),
+        build: c.build && { started: iso(c.build.started), ends: iso(c.build.ends) },
+        vote: c.vote && { ends: iso(c.vote), options: options(), mine: c.votes[me()] || null, votes },
+        mine: { points: mine.points, stage_points: mine.stage }, thanks: c.thanks.filter((t) => t.user === me()).length, streets,
+        helpers: Object.entries(c.helpers).sort((a, b) => b[1].points - a[1].points).slice(0, 10).map(([id, h]) => ({ id, points: h.points, name: fake.profiles[id]?.snapshot?.name || null })) }));
+    },
+    async cityGive(building, item, amount) {
+      open();
+      if (!(amount >= 1 && amount <= 100)) throw new Error("Bad amount");
+      if (!c.project || c.project !== building || c.build) return 0;
+      const need = needs()[item];
+      if (!need) throw new Error("Not needed");
+      const take = Math.max(0, Math.min(amount, need - (c.given[item] || 0) - npcGave(need)));
+      if (!take) return 0;
+      c.given[item] = (c.given[item] || 0) + take;
+      const h = (c.helpers[me()] ||= { points: 0, stage: 0 });
+      h.points += take * R.values[item]; h.stage += take * R.values[item];
+      advance();
+      return take;
+    },
+    async cityVote(building) {
+      open();
+      if (!c.vote) throw new Error("The vote is over");
+      if (!options().includes(building)) throw new Error("Not an option");
+      c.votes[me()] = building;
+      advance();
+    },
+    async cityThanks() {
+      const mine = c.thanks.filter((t) => t.user === me());
+      c.thanks = c.thanks.filter((t) => t.user !== me());
+      return mine.map(({ building, points }) => ({ building, points }));
+    },
+  };
+}
+
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, push: { subs: {}, queue: {} }, park: {}, projects: {}, streetNames: {}, helperJobs: [], gardenHelp: [], standSwaps: [], visitIds: {}, invites: [], session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, push: { subs: {}, queue: {} }, park: {}, projects: {}, streetNames: {}, helperJobs: [], gardenHelp: [], standSwaps: [], citySlots: {}, careerHelps: [], visitIds: {}, invites: [], session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   // The street's host: who made it while they live there, else who lives there the longest
   const fakeHost = () => {
@@ -459,8 +546,16 @@ function makeFakeBackend() {
   const friendCount = (who) => fake.friendships.filter((f) => f.accepted && (f.from === who || f.to === who)).length;
   // A street's id for guests (never its code): the same for everybody
   const fakeVisitId = (code) => (fake.visitIds[code] ||= "99999999-0000-4000-8000-" + String(Object.keys(fake.visitIds).length + 1).padStart(12, "0"));
-  const isStreetGuest = (code) => !fake.removed.some((r) => r.street === code && r.id === me())
-    && Object.entries(fake.profiles).some(([id, p]) => p.street === code && isFriend(id));
+  const isStreetGuest = (code) => Object.hasOwn(fake.streets, code) && !fake.removed.some((r) => r.street === code && r.id === me());   // 26: everybody in the city
+  fake.visitIdOf = fakeVisitId;
+  fake.isFriendOf = isFriend;
+  // The first free place in the city (26-city-careers.sql). Empty streets give theirs back.
+  const freeSlot = () => {
+    for (const code of Object.keys(fake.citySlots)) if (!Object.values(fake.profiles).some((p) => p.street === code)) delete fake.citySlots[code];
+    const slot = Array.from({ length: RULES.cityStreets }, (_, i) => i).find((i) => !Object.values(fake.citySlots).includes(i));
+    if (slot === undefined) throw new Error("The city is full: it has 10 streets. Ask a friend for their street's code!");
+    return slot;
+  };
   const sameStreet = (other) => { const a = fake.profiles[me()], b = fake.profiles[other]; return isFriend(other) || !!(a && b && a.street && a.street === b.street); };
   const standLeft = () => Math.max(0, RULES.stand.swapsPerDay - fake.standSwaps.filter((s) => s.taker === me() && Date.now() + fake.clockOffset - Date.parse(s.at) < 86400000).length);
   const gardenLeft = (owner) => {
@@ -566,8 +661,13 @@ function makeFakeBackend() {
     async createStreet() {
       const id = me();
       if (Object.values(fake.streets).filter((by) => by === id).length >= 3) throw new Error("You already made 3 streets");
+      const old = fake.profiles[id]?.street;
+      if (old) fake.profiles[id].street = null;                           // I move out first: alone there = its place is free
+      let slot;
+      try { slot = freeSlot(); } catch (error) { if (old) { fake.profiles[id].street = old; } throw error; }
       const code = "ST" + String(Object.keys(fake.streets).length).padStart(4, "0");
       fake.streets[code] = id;
+      fake.citySlots[code] = slot;
       fake.profiles[id] = { snapshot: {}, updated_at: now(), ...fake.profiles[id], street: code, joined_at: now() };
       return code;
     },
@@ -578,6 +678,9 @@ function makeFakeBackend() {
       if (Object.entries(fake.profiles).filter(([u, p]) => p.street === clean && u !== id).length >= 9) throw new Error("That street is full (9 players)");
       const old = fake.profiles[id] || { snapshot: {}, updated_at: now() };
       fake.profiles[id] = { ...old, street: clean, joined_at: old.street === clean ? old.joined_at : now() };
+      if (!Object.hasOwn(fake.citySlots, clean)) {                        // it was empty: it needs a place again
+        try { fake.citySlots[clean] = freeSlot(); } catch (error) { fake.profiles[id] = old; throw error; }
+      }
       return clean;
     },
     // Leaving and removing: the same rules as supabase/10-street-moves.sql
@@ -802,6 +905,31 @@ function makeFakeBackend() {
           const { rooms, bio, ...outside } = JSON.parse(JSON.stringify(p.snapshot || {}));   // from outside only
           return { user_id: id, snapshot: outside, updated_at: p.updated_at };
         }) };
+    },
+    // The shared city and careers: the same rules as supabase/26-city-careers.sql
+    ...fakeCity(fake, me),
+    async visitCityStreet(visit) {
+      const code = Object.keys(fake.visitIds).find((c) => fake.visitIds[c] === visit);
+      if (!code) throw new Error("Couldn't find that street. Try again later.");
+      if (code === fake.profiles[me()]?.street) throw new Error("You live on the same street");
+      if (!isStreetGuest(code)) throw new Error("You can't visit this street");
+      const people = Object.entries(fake.profiles).filter(([, p]) => p.street === code).sort((a, b) => a[1].joined_at.localeCompare(b[1].joined_at));
+      return { visit_id: visit, name: fake.streetNames[code] || null, merry: !!fake.park[code]?.merry?.done, progress: { ...(fake.projects[code]?.progress || {}) },
+        host: people.some(([id]) => id === fake.streets[code]) ? fake.streets[code] : people[0] && people[0][0],
+        houses: people.map(([id, p]) => {
+          const { rooms, bio, garden, ...outside } = JSON.parse(JSON.stringify(p.snapshot || {}));   // from outside only
+          return { user_id: id, snapshot: outside, updated_at: p.updated_at };
+        }) };
+    },
+    async careerHelp(target, career) {
+      if (target === me() || !sameStreet(target)) throw new Error("You can only help friends and neighbors");
+      if (fake.careerHelps.some((h) => h.from === me() && Date.now() - h.at < 18 * 3600000)) throw new Error("You already helped today");
+      fake.careerHelps.push({ from: me(), to: target, career, at: Date.now(), claimed: false });
+    },
+    async myCareerHelp() {
+      const mine = fake.careerHelps.filter((h) => h.to === me() && !h.claimed);
+      mine.forEach((h) => { h.claimed = true; });
+      return mine.map((h) => ({ from_user: h.from, name: fake.profiles[h.from]?.snapshot?.name || null, career: h.career }));
     },
     async inviteToStreet(friend) {
       if (!fake.profiles[me()]?.street) throw new Error("Join a street first");

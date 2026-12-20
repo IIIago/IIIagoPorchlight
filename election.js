@@ -41,7 +41,7 @@ const CAMPAIGN_MESSAGES = {
     "Lower taxes and more buildings. I will use every coin of the storage for you.",
     "I fixed more houses after storms than anyone. Let me fix the whole city.",
     "Schools! A city that studies is a city that grows.",
-    "More jobs for everyone: police, firefighters, doctors, cooks.",
+    "More jobs for everyone: teachers, firefighters, doctors, chefs.",
     "I'll publish every coin I spend. No secrets in City Hall.",
   ],
   leader: [

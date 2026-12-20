@@ -28,6 +28,8 @@ setupMissingHelp(); // crafting.js: "Missing: 12 wood" buttons take you there
 setupLayout();    // layout.js:    connect the Edit layout button
 setupScenes();    // scenes.js:    connect the Room / Yard button
 setupNeighborhood(); // neighborhood.js: the map button and repairs
+setupCareers();   // careers.js:   your career (before anything that pays or costs)
+setupCity();      // city.js:      what you gave, and the app's buttons
 setupCityMap();   // city-map.js:  the city button and clicks on the city
 checkElections(); // election.js:  count the votes if a new mandate started while you were away
 setupChat();      // chat.js:      the chat box on the right

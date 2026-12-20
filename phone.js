@@ -162,12 +162,6 @@ function setupPhone() {
     const decorButton = event.target.closest("[data-decor]");
     const sceneButton = event.target.closest("[data-scene]");
     const renameButton = event.target.closest("[data-rename]");
-    const donateButton = event.target.closest("[data-donate]");
-
-    if (donateButton) {
-      donate(donateButton.dataset.donate, Number(donateButton.dataset.amount));   // city.js
-      refreshPhone();
-    }
 
     if (renameButton) renameFromProfile();
     if (event.target.closest("[data-save-bio]")) saveBioFromProfile();
@@ -591,7 +585,6 @@ function drawCraftApp() {
 // It grows as the game grows (traits, health, house...).
 function drawProfileApp() {
   if (appSection === "levels") return drawLevelsPage();   // levels-page.js
-  const job = RULES.professions[state.profession];
   const best = bestTrait();
   const house = findHouse("me");
 
@@ -604,7 +597,7 @@ function drawProfileApp() {
     <p class="small">Your name shows over your house in the neighborhood.</p>
     ${drawLevelBar()}
     ${profileCard(getCharacterPicture("down", "stand", false), `
-      <li><span>${pixelIcon("profession")} Profession</span> <b>${job.name}</b></li>
+      <li><span>${pixelIcon("profession")} Profession</span> <b>${myJobName()}</b></li>
       <li><span>⭐ Specialty</span> <b>${best ? best.icon + " " + best.name : "None yet"}</b></li>
       <li><span>${getHealth().icon} Health</span> <b>${getHealth().name}</b></li>
       <li><span>${pixelIcon("gold")} Gold</span> <b>${state.gold}</b></li>

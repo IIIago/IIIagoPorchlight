@@ -46,7 +46,7 @@ function setupDevPanel() {
   const eventOptions = makeOptions([["auto", "Auto (real date)"], ["none", "No event"]].concat(Object.entries(RULES.events.list).map(([id, e]) => [id, e.icon + " " + e.name])));
   const disasterOptions = makeOptions(Object.entries(RULES.disasters).map(([id, d]) => [id, d.name]));
   const buildingOptions = makeOptions(Object.entries(RULES.cityBuildings)
-    .filter(([id, b]) => id !== "cityHall" && !b.starter).map(([id, b]) => [id, b.name]));
+    .filter(([, b]) => !b.starter).map(([id, b]) => [id, b.name]));
   const petOptions = makeOptions(Object.entries(RULES.pets.species).map(([id, s]) => [id, s.name]));
   const healthOptions = makeOptions(Object.entries(RULES.health.states).map(([id, h]) => [id, h.icon + " " + h.name]));
   // Every furniture action (interactions.js), plus just walking around
@@ -190,7 +190,6 @@ function setupDevPanel() {
       </div>
       <div class="dev-row">
         <button data-action="unbuild">Remove all buildings</button>
-        <button data-action="mayor">Be the mayor (on/off)</button>
       </div>
 
       ${RULES.elections.open ? `<h3>Elections</h3>
@@ -561,7 +560,6 @@ function setupDevPanel() {
     else if (data.action === "bp-specials") devSpecials();
     else if (data.action === "crate-level") devCrateLevel();
     else if (data.action === "unbuild") devRemoveBuildings();
-    else if (data.action === "mayor") devToggleMayor();
     else if (data.action === "election-open") devOpenCampaign();   // election.js
     else if (data.action === "election-end") devEndCampaign();
     else if (data.action === "election-votes") devAddVotes();

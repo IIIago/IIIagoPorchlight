@@ -5,7 +5,7 @@ _Started 2026-12-10. Everything here is an idea, open to polish._
 ## Core concept (decided 2026-12-10)
 - **Name: Porchlight** (decided 2026-12-12). A porch light means "someone's home, come by": your house,
   your friends and your street in one word. The GitHub repo can keep its old name for now.
-- **Present day.** A modern city life sim: your room, your phone, jobs, neighbors, a mayor, police, a pharmacy.
+- **Present day.** A modern city life sim: your room, your phone, jobs, neighbors, a city we build together.
   No medieval or fantasy setting. Every name, item and place should feel like today.
 - **Resources still matter, not only money.** Furniture, clothes and food need materials, and materials come
   from places in the city. Money alone can't buy everything quickly.
@@ -901,7 +901,8 @@ Until multiplayer, the made-up neighbors do what a real player would do (npcs.js
 - Later: campaign posters on the map, debates, "X is running!" news, rules against vote buying.
 
 ## City and Mayor
-- **No mayor for now (2026-12-19):** the street will vote for its next building instead (roadmap below, step 4).
+**Changed 2026-12-21: see "One city, built together" below.** There is no mayor, no city storage and no moving of buildings now:
+everyone votes and gives. The lines here are the old plan, kept for the day a mayor returns.
 - Mayor is a player elected by majority vote (see "Elections"). Term 14 game days.
 - If the mayor doesn't log in for 3 days, the second most voted player takes over.
 - Mayor receives a small contribution from each neighborhood to construct buildings.
@@ -2176,7 +2177,9 @@ Crops were only good for selling, two skills did nothing, and elections made no 
 2. ~~Two dishes at once, and furniture made from crops~~ (built 2026-12-19, see Food and Farmhouse furniture). Farm decorations stay
    a picture for now (little space).
 3. ~~A favorite crop for each player and a farm stand~~ (built 2026-12-20, see "Farm stand and favorite crop").
-4. **Careers** (study Medicine to level 3 and work as a doctor, for more gold) and **street votes for the next building**. Design it together first.
+4. ~~Careers and votes for the next building~~ (built 2026-12-21, see "One city, built together" and "Careers").
+
+After these four, nothing else is agreed: talk first.
 
 Not now: garden phone pings, weekly rankings with prizes (too few neighbors), a mayor.
 
@@ -2218,6 +2221,43 @@ A reason to visit each other's gardens. Version 2026-12-20.1, SQL: `25-farm-stan
 - **Far fewer friend requests from them:** only neighbors from your street, one at a time, at most one every 48 hours (it was every
   15 minutes, from anyone), and never again after you decline. None at all on a street with real players, as before.
 - Old requests from strangers disappear by themselves.
+
+## One city, built together (built 2026-12-21)
+There aren't 100 players yet, so everyone is close: **all streets are in one city, Maple Bay**. Version 2026-12-21.1,
+SQL: `26-city-careers.sql` (run it again if 10 or 19 is ever run again).
+
+- **10 places for streets.** A new street takes the first free one; an empty street gives its place back. The 11th hears "The city is
+  full" and is told to ask a friend for their street's code. Made-up streets only fill free places.
+- **Visit any street:** tap it on the city map. A 💛 marks the streets where you have a friend. You see the street, the houses from
+  outside and the park, and you can play in the park with the people there. Rooms, About me and gardens stay for friends, invite
+  codes are never sent, and someone the host removed can't come in.
+- **The vote:** 3 buildings to choose from, 24 hours, one vote each (you can change it). First vote: Hospital, High School, Restaurant.
+  The vote for the next one is open while the builders work, so there's always something to do.
+- **One pot for everyone:** materials and gold, +5, +20 or +100 at a time, never more than it needs. Bots fill up to 60% of it
+  over 3 days (less when more real players give), so two friends can finish one too.
+- **Progressive:** the 1st building costs 200 gold and 200 materials, the 2nd 350, up to 6,000 for the 12th. Builders take 3 days for
+  the 1st, then 5, 5, 6, 6, and 7.
+- **Thank-you when it opens:** 30% of what you gave back in gold, and up to 15 hearts.
+- **12 buildings, each with a reason:** five open a career (below). Pharmacy: medicine half price. Grocery: +40 gold a day of harvest at
+  full price. College: +10% study XP. Bank: the crate holds 4 more hours. Supermarket: materials 5% cheaper. Mall: furniture 15%
+  cheaper. Hotel: work pays 5% more. Police station and prison were removed: nothing cozy to do there.
+- What people gave to the old city storage came back to their bags, once.
+- **Security:** the server counts votes, gifts, dates and places, and builds by itself. Honest limit: materials live in the player's own
+  save, so an edited game could give things it doesn't have; the pot never takes more than it needs, and only the city wins.
+- Files: city.js, city-map.js, street-visit.js, `RULES.cityProject` (the same numbers are in the SQL: change both).
+
+## Careers (built 2026-12-21)
+- The computer has a **Career** tab (from level 8, waits in line). A city building opens a career for everyone; study it to
+  **level 3** and you can work as it. Crafting and gathering skills stay normal skills.
+- **The same pay for all:** +20% at level 3, +5% for each level after, +50% at most. Working also teaches it (15 XP an hour).
+- **One at a time,** and you can change once a week. What you studied stays.
+- **Each one has a small benefit:** Doctor (Hospital): medicine half price. Teacher (High School): +15% XP from trips and crafting.
+  Chef (Restaurant): dishes need 25% fewer ingredients. Firefighter (Fire Department): storm repairs are free, at home and for
+  neighbors. Scientist (Research Center): +25% study XP.
+- **Once a day, help someone** on your street: +30 gold and +3 hearts for you. A real player gets a gift: the doctor cures, the teacher
+  gives 60 XP, the chef brings pancakes, the firefighter repairs the house, the scientist brings parts. The server allows one a day.
+- Idea for later: more careers, and different pay for each one.
+- Files: careers.js, `RULES.careers`.
 
 ## Roadmap (suggested order)
 1. Starter room (done).

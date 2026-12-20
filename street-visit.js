@@ -6,26 +6,29 @@
 //   - they can't give to the street's projects, and they don't move in
 //   - they see the neighbors' houses from outside; going IN (and using the furniture) is for friends
 //   - "Invite" sends a friend a little invitation; friends can also come by without one.
-// Where: Porch › My street ("Visits between streets"), a friend's row in the Friends app, a
+//   - since 2026-12-21 every street is in the same city: ANYBODY can look at any street from the city
+//     map (visitCityStreet), also without a friend there
+// Where: the city map, Porch › My street ("Visits between streets"), a friend's row in the Friends app, a
 // friend's yard (the wooden sign).
 //
 // How it works: "guestStreet" holds the street we're visiting (null = we're at home). The map and the
 // park (neighborhood.js, street.js, park-together.js) draw it instead of ours, and it's forgotten as
 // soon as we go anywhere else (scenes.js calls leaveGuestStreet).
 //
-// SECURITY (supabase/19-helpers-street-visits.sql): the server only answers to friends, never sends
-// the street's invite CODE (who has it can move in) nor the rooms of people who aren't our friends.
+// SECURITY (supabase/19-helpers-street-visits.sql and 26-city-careers.sql): the server never sends
+// the street's invite CODE (who has it can move in) nor the rooms, "About me" and gardens of people who
+// aren't our friends. Someone the host removed can't come.
 // Houses are other players' data: cleanFriend rebuilds them, like always.
 // =========================================================
 
 const GUEST_STREET = "guest";     // its id on the map, next to the NEIGHBORHOODS (neighborhood.js)
 
-let guestStreet = null;           // { host, visitId, name, merry, projects, houses } or null
+let guestStreet = null;           // { host, visitId, name, merry, projects, houses, city } or null (city: we came from the city map)
 let goingToGuestPark = false;     // the park scene is for both: this says "theirs"
 let streetInvites = [];           // friends who invited us: { from (id), name, street } (not saved)
 
 // The street's name, or a friendly one (it goes into HTML: cleanStreetName keeps only safe letters)
-const guestStreetName = () => (guestStreet && guestStreet.name) || "Your friend's street";
+const guestStreetName = () => (guestStreet && guestStreet.name) || (guestStreet && guestStreet.city ? "A street in the city" : "Your friend's street");
 
 // A house on the street we're visiting
 const guestHouse = (id) => (guestStreet && guestStreet.houses.find((house) => house.id === id)) || null;
@@ -65,7 +68,8 @@ function cleanGuestStreet(raw, host) {
   for (const row of rows) meetPerson(cleanPerson(row.user_id, row.snapshot, row.updated_at));   // real-friends.js: their profiles open
   // What's built in their park: our friend's, as they see it at home (it's in their snapshot)
   const mine = rows.find((row) => row.user_id === userIdOf(host));
-  const seen = mine && isObject(mine.snapshot) && isObject(mine.snapshot.projects) ? mine.snapshot.projects : {};
+  // (from the city map, the server tells it itself: raw.progress)
+  const seen = isObject(raw.progress) ? raw.progress : mine && isObject(mine.snapshot) && isObject(mine.snapshot.projects) ? mine.snapshot.projects : {};
   const projects = {};
   for (const [id, project] of Object.entries(RULES.streetProjects.projects)) {
     projects[id] = clampNumber(seen[id], 0, project.stages.length, id === "park" ? project.stages.length : 0);
@@ -98,6 +102,32 @@ async function visitFriendStreet(friendId) {
   }
 }
 
+// From the city map: any street, by its visit id. Its host's house goes in the middle.
+const askCityStreet = async (visitId) => {
+  const raw = await online.backend.visitCityStreet(visitId);
+  const there = cleanGuestStreet(raw, isObject(raw) ? "u-" + raw.host : null);
+  return there && { ...there, city: true };
+};
+async function visitCityStreet(visitId) {
+  if (!realFriendsOn() || goingToStreet) return;
+  if (tutorialActive()) return showMessage("Let's finish the tutorial first!");
+  goingToStreet = true;
+  try {
+    const there = await askCityStreet(visitId);
+    if (!there) throw new Error("Couldn't find that street. Try again later.");
+    closePhoneIfOpen();
+    guestStreet = there;
+    track("visit:street");   // metrics.js
+    noteDaily("visit");      // daily.js
+    const friend = there.houses.find((house) => findFriend(house.id));   // a friend lives here: their house blinks
+    showNeighborhood(GUEST_STREET, friend && friend.id);
+  } catch (error) {
+    showMessage(visitProblem(error));
+  } finally {
+    goingToStreet = false;
+  }
+}
+
 // scenes.js: every time we go somewhere. Still on their street? Keep it. Anywhere else: we went home.
 function leaveGuestStreet(scene) {
   if (!guestStreet) return;
@@ -120,7 +150,7 @@ async function refreshGuestStreet() {
   if (!guestStreet) return;
   const before = guestStreet;
   let there;
-  try { there = cleanGuestStreet(await online.backend.visitStreet(userIdOf(before.host)), before.host); }
+  try { there = before.city ? await askCityStreet(before.visitId) : cleanGuestStreet(await online.backend.visitStreet(userIdOf(before.host)), before.host); }
   catch (error) { return; }                                    // (no internet for a moment: keep what we have)
   if (!there || guestStreet !== before) return;
   guestStreet = there;
@@ -203,7 +233,8 @@ function drawGuestMapPanel(panel) {
   panel.innerHTML = `
     <b>${pixelIcon("map")} <span ${guestStreet.name ? "data-no-translate" : ""}>${guestStreetName()}</span></b>
     <div class="small">💛 You're a guest: welcome!</div>
-    <button class="craft-button" data-guest-park>🌳 Go to their park</button>`;
+    <button class="craft-button" data-guest-park>🌳 Go to their park</button>
+    ${guestStreet.city ? `<button class="craft-button soft" data-guest-city>🗺️ Back to the city</button>` : ""}`;
 }
 // ...in their park...
 function drawGuestParkPanel(panel) {
@@ -227,6 +258,7 @@ function streetVisitClick(event) {
   if (visit) visitFriendStreet(visit.dataset.streetVisit);
   if (invite) { invite.disabled = true; inviteToMyStreet(invite.dataset.streetInvite); }
   if (event.target.closest("[data-guest-park]")) goToGuestPark();
+  if (event.target.closest("[data-guest-city]")) enterScene("city");
   if (event.target.closest("[data-guest-map]") && guestStreet) showNeighborhood(GUEST_STREET);
 }
 

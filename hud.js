@@ -39,7 +39,7 @@ function updateFaceButton() {
   if (img.src !== picture) img.src = picture;
   const level = playerLevel();
   document.getElementById("face-level").textContent = "Lvl: " + level;   // next to the face, never on it
-  document.getElementById("face-button").title = state.name + " · " + RULES.professions[state.profession].name
+  document.getElementById("face-button").title = state.name + " · " + myJobName()
     + " · Level " + level + " (click for your profile)";
 }
 

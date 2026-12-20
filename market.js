@@ -4,7 +4,7 @@
 //   Room, Yard -> the SHOP: ready-made furniture and decorations, gold only,
 //                 3× what they're worth (crafting at home is much cheaper).
 //                 Same sections as the Craft app. Blueprint furniture: never sold.
-//   Meds      -> medicine (half price if the city built a Pharmacy)
+//   Meds      -> medicine (half price if the city has a Pharmacy)
 //   Drinks    -> energy drinks, to speed up timers (speedup.js)
 //
 // Buying costs MORE than selling gives back: the market keeps the
@@ -28,10 +28,11 @@ function gardenSoldToday() {
   return sales && sales.day === questDay() && sales.gold > 0 ? Number(sales.gold) : 0;
 }
 // How much more it can make today at full price
-const gardenGoldLeft = () => Math.max(0, RULES.market.gardenDay - gardenSoldToday());
+const gardenGoldLeft = () => Math.max(0, RULES.market.gardenDay + cityEffect("harvest") - gardenSoldToday());   // city.js: the Grocery Store
 
 // What it costs or pays right now, for you
-const marketTotal = (resource, amount, buying) => getMarketTotal(resource, amount, buying, commerceLevel(), gardenSoldToday());
+const marketTotal = (resource, amount, buying) => getMarketTotal(resource, amount, buying, commerceLevel(), gardenSoldToday(),
+  { buy: cityEffect("buy"), harvest: cityEffect("harvest") });   // city.js: the Supermarket, the Grocery Store
 
 // Says why you can't buy / sell this many, or "" if you can.
 function whyCantTrade(resource, buying, amount = marketAmount) {
@@ -147,9 +148,9 @@ const SHOP = {
 };
 
 // The shop's price: from the crafting cost, and like crafting, each copy of a thing
-// that produces costs more (no trait discount: it's ready-made)
+// that produces costs more (no trait discount: it's ready-made). With a Shopping Mall: 15% less (city.js)
 function shopPrice(kind, id) {
-  return getShopPrice(getCraftCost(SHOP[kind].things()[id].cost, 0, ownedCount(id), isProducer(id)));
+  return Math.ceil(getShopPrice(getCraftCost(SHOP[kind].things()[id].cost, 0, ownedCount(id), isProducer(id))) * (1 - cityEffect("shop")));
 }
 
 // Says why you can't buy it, or "" if you can.
@@ -232,18 +233,16 @@ function marketClick(event) {
 
 // ---------------------------------------------------------
 // PHARMACY: medicine cures a health state at once.
-// Always sold here (players' feedback 2026-12-15). A Pharmacy in the city (the mayor builds it)
-// makes it cheaper: game-rules.js getMedicinePrice.
+// Always sold here (players' feedback 2026-12-15). A Pharmacy in the city
+// makes it cheaper, and so does being a Doctor: game-rules.js getMedicinePrice.
 // ---------------------------------------------------------
-function cityHasPharmacy() {
-  return Object.hasOwn(state.city.buildings, "pharmacy");
-}
+const medicineOff = () => [cityEffect("medicine"), careerEffect("medicine")];   // city.js, careers.js
 
 function whyCantBuyMedicine(id) {
   if (!Object.hasOwn(RULES.pharmacy, id)) return "Not sold here";
   const medicine = RULES.pharmacy[id];
   if (state.health.status !== medicine.cures) return "You're not " + RULES.health.states[medicine.cures].name.toLowerCase();
-  const price = getMedicinePrice(id, cityHasPharmacy());
+  const price = getMedicinePrice(id, medicineOff());
   if (state.gold < price) return "Need 🪙 " + price;
   return "";
 }
@@ -251,14 +250,14 @@ function whyCantBuyMedicine(id) {
 function buyMedicine(id) {
   if (whyCantBuyMedicine(id) !== "") return;   // check again: never trust the click
   const medicine = RULES.pharmacy[id];
-  addGold(-getMedicinePrice(id, cityHasPharmacy()));
+  addGold(-getMedicinePrice(id, medicineOff()));
   setHealth("healthy");                        // health.js
   notify("You took the " + medicine.name.toLowerCase() + ". You feel healthy again!");
 }
 
 function drawPharmacy() {
   let html = `
-    <p class="small">Feeling bad goes away by itself, but medicine cures you at once! ${cityHasPharmacy() ? "Your city has a Pharmacy: half price." : "A Pharmacy in the city makes it half price."}</p>`;
+    <p class="small">Feeling bad goes away by itself, but medicine cures you at once! <span>${cityHas("pharmacy") ? "Your city has a Pharmacy: half price." : "A Pharmacy in the city makes it half price."}</span> ${careerEffect("medicine") ? "<span>You're a Doctor: half price for you.</span>" : ""}</p>`;
   for (const [id, medicine] of Object.entries(RULES.pharmacy)) {
     const cures = RULES.health.states[medicine.cures];
     const reason = whyCantBuyMedicine(id);
@@ -269,7 +268,7 @@ function drawPharmacy() {
           <span class="small">Cures ${cures.icon} ${cures.name}</span>
         </div>
         <button class="craft-button" data-medicine="${id}" ${reason ? "disabled" : ""}
-          >${reason || `Buy and use ${pixelIcon("gold")} ${getMedicinePrice(id, cityHasPharmacy())}`}</button>
+          >${reason || `Buy and use ${pixelIcon("gold")} ${getMedicinePrice(id, medicineOff())}`}</button>
       </div>`;
   }
   return html;

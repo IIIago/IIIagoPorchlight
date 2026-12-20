@@ -47,7 +47,7 @@ function homeEffect(kind) {
 }
 
 function storageHours() {
-  return getStorageHours(state.home.storageLevel);
+  return getStorageHours(state.home.storageLevel) + cityEffect("crateHours");   // city.js: the Bank
 }
 
 function crateIsFull() {

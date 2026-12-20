@@ -37,6 +37,8 @@ const ANA_LINKS = {
   friends:    { label: "👥 Open Friends",     go: () => openAppTab("friends", "list") },
   chat:       { label: "💬 Open the Chat",    go: () => openAppTab("messages", "chat") },
   profile:    { label: "👤 Open Profile",     go: () => openAppTab("looks", "profile") },
+  career:     { label: "🎓 Open Career",      go: () => { closePhoneIfOpen(); openComputer("career"); } },
+  city:       { label: "🏙️ Open City",        go: () => openAppTab("city", "city") },
   street:     { label: "🌳 Open Street",      go: () => openAppTab("city", "park") },
 };
 
@@ -80,6 +82,10 @@ const ANA_FAQ = [
     answer: "The Chat is for the whole street: say hi, ask questions, neighbors love to help!" },
   { words: ["name", "rename", "profile"], open: "profile",
     answer: "You can change your name any time in the Me app (Profile tab), or click your face at the top left." },
+  { words: ["career", "profession", "doctor", "teacher", "chef", "firefighter", "scientist"], open: "career",
+    answer: "Careers open when the city builds their place: a hospital for doctors, a school for teachers... Then study it on your computer, in Career. From level 3 you can take it, and each career helps you in its own way 🎓" },
+  { words: ["city", "town", "hospital", "school", "restaurant", "tax", "taxes"], open: "city",
+    answer: "All the streets are in one city! Vote for its next building and give materials or gold in Street › City. On the map, tap a street to visit it 🏙️" },
   { words: ["park", "street", "project", "vote", "plaque"], open: "street",
     answer: "Street projects open at level 5: we build a park together, then vote for the next project. Your name goes on the plaque!" },
   { words: ["room", "layout", "move", "wallpaper", "edit", "floor"],

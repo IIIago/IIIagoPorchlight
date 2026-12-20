@@ -195,6 +195,7 @@ function translateWords(text, namesOk = true) {
   // \p{L} = any letter, also accented ones: "Vizinhança" is ONE word. (With A-Z only, a text that
   // was already Portuguese split at the "ç", and its last "a" became "um": "Vizinhançum".)
   const result = text.replace(/\p{L}[\p{L}' ]*\p{L}|\p{L}/gu, (run, at) => {
+    if (run === "a" && text.slice(at - 1, at + 2) === "(a)") return run;   // already Portuguese: "Professor(a)", not "Professor(um)"
     if (run === "gold" && /[\d#] $/.test(text.slice(0, at))) { changed = true; return "de ouro"; }   // "100 gold" -> "100 de ouro"
     // A name with a capital letter can be a thing we know: "Snowflakes" -> "Flocos de neve"
     const whole = lookUpWord(run) ?? (/^[A-Z]/.test(run) ? I18N_EXACT.get(run) ?? null : null);

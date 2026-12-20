@@ -563,7 +563,7 @@ const RULES = {
   // Professions: your job. Everyone starts as a freelancer.
   // Winning an election makes the role your profession (election.js).
   //   pay -> work pays this many times more (you still work from home)
-  // City buildings will add more jobs later (see IDEAS.md).
+  // City buildings open careers, a different thing: RULES.careers below.
   professions: {
     freelancer: { name: "Freelancer",       icon: "💻", pay: 1 },
     leader:     { name: "Community Leader", icon: "📣", pay: 1.15 },
@@ -647,8 +647,6 @@ const RULES = {
     vitamins: { name: "Vitamins", cures: "exhausted", price: 15 },   // ("Energy drink" before: now those speed up timers)
     bandage:  { name: "Bandage",  cures: "injured",   price: 15 },
   },
-  // With a Pharmacy in the city, medicine costs this share of the price (0.5 = half)
-  pharmacyPriceShare: 0.5,
 
   // RANKINGS (ranking.js, supabase/08-rankings.sql): the top 10 of all real players.
   //   group -> "games" = your best score in a mini-game, "players" = how you are now
@@ -660,7 +658,7 @@ const RULES = {
       level:      { group: "players", name: "Highest level",   picture: "study",      most: 1e8, how: "All your skills' XP together." },
       gold:       { group: "players", name: "Richest",         picture: "gold",       most: 1e8, icon: "gold", how: "The gold you have right now." },
       hearts:     { group: "players", name: "Biggest heart",   picture: "heart",      most: 1e8, icon: "heart", how: "Hearts from helping others." },
-      donations:  { group: "players", name: "Most generous",   picture: "storage",    most: 1e9, icon: "gold", how: "What you gave to the city storage, worth in gold." },
+      donations:  { group: "players", name: "Most generous",   picture: "storage",    most: 1e9, icon: "gold", how: "What you gave to the city's buildings, worth in gold." },
       comfort:    { group: "players", name: "Coziest home",    picture: "myhome",     most: 1e5, unit: "comfort", how: "Your home's comfort." },
       collection: { group: "players", name: "Best collector",  picture: "collection", most: 1000, unit: "found", how: "Things in your Collection." },
       clicks:     { group: "players", name: "Fastest fingers", picture: "craft",      most: 1e9, unit: "clicks", how: "Every click that made something go faster." },
@@ -1031,38 +1029,102 @@ const RULES = {
   //               The MAYOR chooses it (fixed here until elections exist).
   //               Taxes go to the city storage. Only gold.
   //   maxMissedTaxes -> after a long time away, you pay at most this many at once
-  //   donations -> the amounts you can give at once (gold or any resource)
-  //   startingStorage -> what's already in the storage (other citizens gave it)
   city: {
     tax: { gold: 1, hours: 24 },    // once a day
     maxMissedTaxes: 3,
-    donations: [1, 10, 100],
-    startingStorage: { gold: 850, wood: 120, metal: 60, parts: 25, cloth: 40, herbs: 30, flowers: 15, fish: 10, crops: 35 },
   },
 
-  // CITY BUILDINGS (city-map.js). Every city starts with only the City Hall
-  // and 5 neighborhoods. The mayor builds the rest with the CITY STORAGE.
-  // Costs are big on purpose: the whole city has to donate.
-  // (For now buildings only show on the map: building them comes later.)
-  //   days -> how long it takes to build (real days, later)
+  // CITY BUILDINGS (city.js, city-map.js): the same city for every player (2026-12-21).
+  //   career     -> it opens this career (RULES.careers)
+  //   effect     -> what it does for EVERYONE once it's open (cityEffect in city.js):
+  //     medicine: 0.5 = half price   study, work: 0.1 = +10%   buy, shop: 0.05 = 5% cheaper
+  //     harvest: 40 = the Market buys 40 gold more of your harvest a day   crateHours: 4 = your crate holds 4 hours more
+  //   effectText -> the same, in words
+  //   mix        -> what it's made of, for a building of size 100 (RULES.cityProject.sizes)
+  //   starter    -> every city has it from the start
+  // "mix" and the numbers of cityProject are also in supabase/26-city-careers.sql: change both.
   cityBuildings: {
-    cityHall:    { name: "City Hall",       description: "The heart of the city: its plans and its taxes.", cost: {}, days: 0 },
-    police:      { name: "Police Station",  description: "Keeps the city safe. A new job: police officer.", cost: { wood: 400, metal: 500, parts: 200, gold: 3000 }, days: 5 },
-    fire:        { name: "Fire Department", description: "Helps the city after disasters. A new job: firefighter.", cost: { wood: 300, metal: 600, parts: 250, gold: 3000 }, days: 5 },
-    prison:      { name: "Prison",          description: "Where the police take rule breakers. Needs a police station.", cost: { metal: 900, parts: 150, gold: 2500 }, days: 6 },
-    highSchool:  { name: "High School",     description: "Study faster. A new job: teacher.", cost: { wood: 600, cloth: 200, parts: 100, gold: 3500 }, days: 5 },
-    college:     { name: "College",         description: "Study much faster and unlock new traits.", cost: { wood: 900, metal: 300, cloth: 300, parts: 300, gold: 6000 }, days: 7 },
-    research:    { name: "Research Center", description: "Discovers city buffs, like faster crafting.", cost: { metal: 700, parts: 600, gold: 6000 }, days: 7 },
-    hospital:    { name: "Hospital",        description: "Heals sick and injured players faster. A new job: doctor.", cost: { wood: 500, metal: 500, cloth: 300, herbs: 300, gold: 5000 }, days: 6 },
-    pharmacy:    { name: "Pharmacy",        description: "Medicine costs half for everyone.", cost: { wood: 200, herbs: 300, gold: 1500 }, days: 3 },
-    shopping:    { name: "Shopping Mall",   description: "Many shops in one place: clothes, furniture, gifts.", cost: { wood: 800, metal: 600, cloth: 400, gold: 7000 }, days: 7 },
-    grocery:     { name: "Grocery Store",   description: "Fresh fish and crops from city players.", cost: { wood: 250, crops: 200, fish: 100, gold: 1200 }, days: 3 },
-    bank:        { name: "Bank",            description: "Keep your gold safe and earn a little interest.", cost: { metal: 600, parts: 200, gold: 8000 }, days: 6 },
-    hotel:       { name: "Hotel",           description: "Visitors from other cities can stay here.", cost: { wood: 700, cloth: 500, metal: 300, gold: 5000 }, days: 6 },
-    restaurant:  { name: "Restaurant",      description: "Eat for buffs. A new job: cook.", cost: { wood: 300, fish: 200, crops: 200, gold: 2000 }, days: 4 },
-    supermarket: { name: "Supermarket",     description: "Everything you need, at fair prices.", cost: { wood: 500, metal: 400, crops: 300, gold: 4000 }, days: 5 },
-    // starter: true -> every city already has it (like the City Hall), but the mayor can move it
-    shelter:     { name: "Adoption Center", description: "Adopt a dog, cat, fish, parrot or bird.", cost: {}, days: 0, starter: true },
+    cityHall:    { name: "City Hall",       description: "The heart of the city. The quest board is here.", starter: true },
+    shelter:     { name: "Adoption Center", description: "Adopt a dog, cat, fish, parrot or bird.", starter: true },
+    hospital:    { name: "Hospital",        icon: "🏥", description: "Someone to look after us all.", career: "doctor",
+      mix: { wood: 30, metal: 25, cloth: 20, herbs: 25, gold: 100 } },
+    highSchool:  { name: "High School",     icon: "🏫", description: "Books, chalk and a big bell.", career: "teacher",
+      mix: { wood: 60, cloth: 25, parts: 15, gold: 100 } },
+    restaurant:  { name: "Restaurant",      icon: "🍽️", description: "The whole street smells good.", career: "chef",
+      mix: { wood: 40, fish: 25, crops: 35, gold: 100 } },
+    fire:        { name: "Fire Department", icon: "🚒", description: "Ready when the next storm comes.", career: "firefighter",
+      mix: { wood: 30, metal: 50, parts: 20, gold: 100 } },
+    research:    { name: "Research Center", icon: "🔬", description: "Big questions and small machines.", career: "scientist",
+      mix: { metal: 50, parts: 50, gold: 100 } },
+    pharmacy:    { name: "Pharmacy",        icon: "💊", description: "A little help on a bad day.",
+      effect: { medicine: 0.5 }, effectText: "Medicine costs half for everyone.", mix: { wood: 40, herbs: 60, gold: 100 } },
+    grocery:     { name: "Grocery Store",   icon: "🥕", description: "Fresh things from our gardens.",
+      effect: { harvest: 40 }, effectText: "Every day the Market buys 40 gold more of your harvest at full price.", mix: { wood: 45, crops: 40, fish: 15, gold: 100 } },
+    college:     { name: "College",         icon: "🎓", description: "For everyone who wants to know more.",
+      effect: { study: 0.1 }, effectText: "Studying gives 10% more XP.", mix: { wood: 50, metal: 20, cloth: 15, parts: 15, gold: 100 } },
+    bank:        { name: "Bank",            icon: "🏦", description: "A big safe for the whole city.",
+      effect: { crateHours: 4 }, effectText: "The crate in your room holds 4 more hours.", mix: { metal: 75, parts: 25, gold: 150 } },
+    supermarket: { name: "Supermarket",     icon: "🛒", description: "Everything you need, at fair prices.",
+      effect: { buy: 0.05 }, effectText: "Materials in the Market cost 5% less.", mix: { wood: 40, metal: 35, crops: 25, gold: 100 } },
+    shopping:    { name: "Shopping Mall",   icon: "🛍️", description: "Many shops in one place.",
+      effect: { shop: 0.15 }, effectText: "Ready-made furniture costs 15% less.", mix: { wood: 40, metal: 35, cloth: 25, gold: 125 } },
+    hotel:       { name: "Hotel",           icon: "🏨", description: "Visitors bring new jobs to the city.",
+      effect: { work: 0.05 }, effectText: "Work pays 5% more.", mix: { wood: 45, cloth: 35, metal: 20, gold: 125 } },
+  },
+
+  // BUILDING THE CITY TOGETHER (city.js, supabase/26-city-careers.sql: the server uses the same numbers).
+  // Vote -> everybody fills one pot -> the builders work some days -> it opens for everyone.
+  // The vote for the NEXT building is open while one is being built.
+  //   order     -> you vote between the first "choices" of these that aren't built (careers first)
+  //   sizes     -> the 1st building is small and cheap, every next one is bigger: needs = mix × size / 100
+  //   days      -> how many REAL days the builders take (the last number repeats)
+  //   npcShare  -> made-up people give this part, npcShareLess less for each real player of the week,
+  //                but never under npcShareLeast. It comes little by little, over npcFillHours
+  //   giveSteps -> the "Give" buttons     values -> points for one unit (gold: 1)
+  //   rewardGold, heartsPer, maxHearts -> the thank-you when it opens: gold and hearts for your points
+  cityProject: {
+    choices: 3,
+    voteHours: 24,
+    order: ["hospital", "highSchool", "restaurant", "fire", "research", "pharmacy", "grocery", "college", "bank", "supermarket", "shopping", "hotel"],
+    sizes: [200, 350, 550, 800, 1100, 1500, 2000, 2600, 3300, 4100, 5000, 6000],
+    days: [3, 5, 5, 6, 6, 7],
+    npcShare: 0.6,
+    npcShareLess: 0.05,
+    npcShareLeast: 0.2,
+    npcFillHours: 72,
+    giveSteps: [5, 20, 100],
+    values: { gold: 1, wood: 3, metal: 4, parts: 6, cloth: 4, herbs: 3, flowers: 3, fish: 5, crops: 2 },
+    rewardGold: 0.3,
+    heartsPer: 40,
+    maxHearts: 15,
+  },
+  cityStreets: 10,   // streets in the city (the same number is in 26-city-careers.sql)
+
+  // CAREERS (careers.js): a city building opens one, you study it in the computer's Career tab, and
+  // from "level" on you can work as it. ONE career at a time; change it every "changeDays" real days
+  // (what you studied stays). Each career is also a trait below, with the same id and "career: true".
+  //   pay      -> work pays this much more at "level", and payPerLevel more for every level after, up to maxPay
+  //   workXp   -> XP in your career for every hour you work as it: you learn on the job
+  //   effect   -> what it does for YOU while it's your career (careerEffect in careers.js):
+  //     medicine: 0.5 = half price   study: 0.25 = +25% XP   cooking: 0.25 = 25% fewer ingredients
+  //     repair: 1 = free repairs   practice: 0.15 = +15% XP from trips and crafting
+  //   help     -> once a day you can help one person. gift = what a REAL player gets:
+  //     cure: true, repair: true, xp (in their best skill), dish, things
+  careers: {
+    level: 3, pay: 0.2, payPerLevel: 0.05, maxPay: 0.5, workXp: 15, changeDays: 7,
+    reward: { gold: 30, hearts: 3 },
+    jobs: {
+      doctor:      { building: "hospital",   effect: { medicine: 0.5 },  effectText: "Medicine costs you half.",
+        help: "Make a house call", gift: { cure: true, things: { herbs: 5 } },   giftText: "looked after you: you feel fine, and here are 5 herbs" },
+      teacher:     { building: "highSchool", effect: { practice: 0.15 }, effectText: "You learn faster by doing: +15% XP from trips and crafting.",
+        help: "Give a lesson",     gift: { xp: 60 },                            giftText: "taught you something: +60 XP in your best skill" },
+      chef:        { building: "restaurant", effect: { cooking: 0.25 },  effectText: "Your dishes need 25% fewer ingredients.",
+        help: "Bring a warm meal", gift: { dish: "pancakes" },                  giftText: "cooked for you: Lumberjack pancakes are in your Kitchen" },
+      firefighter: { building: "fire",       effect: { repair: 1 },      effectText: "You repair storm damage for free, at home and for your neighbors.",
+        help: "Check their house", gift: { repair: true, things: { wood: 5 } }, giftText: "checked your house: no storm damage left, and here are 5 wood" },
+      scientist:   { building: "research",   effect: { study: 0.25 },    effectText: "Studying gives you 25% more XP.",
+        help: "Show an invention", gift: { things: { parts: 5 } },              giftText: "showed you an invention: here are 5 parts" },
+    },
   },
 
   // YOUR HOME WORKS FOR YOU (home.js) - the heart of the game:
@@ -1992,12 +2054,13 @@ const RULES = {
     { id: "collection", level: 5, icon: "collection", name: "Collection",  text: "Everything you can collect: furniture, yard things, pets and rare finds. Fill it for rewards!" },
     { id: "merchant",  level: 5, icon: "market",  name: "Wandering merchant", text: "Now and then a merchant stops at your door with deals: trade what you have too much of!" },
     { id: "street",    level: 5, icon: "street",  name: "Street projects", text: "Build a park with your neighbors, stage by stage. Watch it grow on the map!" },
-    { id: "city",      level: 6, icon: "city",    name: "City",            text: "The city map, city storage and taxes." },
+    { id: "city",      level: 6, icon: "city",    name: "City",            text: "The city map: see every street, and vote for the next building." },
     { id: "house",     level: 6, icon: "house",   name: "Bigger house",    text: "My Home › House: build a Living room! Your house grows outside too, for everyone to see." },
     // late: true = added to the game later: older saves don't have it yet, so it waits in line for them too (unlocks.js)
     // More room for pets (F7): goals after level 10 too (keep this list in level order)
     { id: "garden",    level: 7,  icon: "carrots", late: true, name: "Back garden",    text: "Behind your house: plant, water and harvest, and look after hens. Friends can come and water for you. Go through the gate in your yard!" },
     { id: "stand",     level: 8,  icon: "apples", late: true, name: "Farm stand",     text: "In your back garden: pick a favorite crop that gives more, and swap crops with friends and neighbors." },
+    { id: "career",    level: 8,  icon: "profession", late: true, name: "Careers",     text: "On your computer: the city's buildings open careers. Study one, work as it for more gold, and help a neighbor every day." },
     { id: "pet2",      level: 8,  icon: "pets",   name: "2nd pet slot",    text: "Your home has room for a 2nd pet. Visit the Adoption Center!" },
     { id: "pet3",      level: 11, icon: "pets",   name: "3rd pet slot",    text: "Room for a 3rd pet!" },
     { id: "pet4",      level: 15, icon: "pets",   name: "4th pet slot",    text: "Room for a 4th pet!" },
@@ -2021,6 +2084,12 @@ const RULES = {
       perk: "Better Market prices: every level, sell for 5% more and buy for 2% less." },
     // resting: not shown until it does something (elections). The XP you have stays yours.
     { id: "leadership",  name: "Leadership",    icon: "👑", group: "Knowledge & Utility", resting: true },
+    // career: true = studied in the computer's Career tab, not with the others (RULES.careers)
+    { id: "doctor",      name: "Doctor",        icon: "🩺", group: "Career", career: true },
+    { id: "teacher",     name: "Teacher",       icon: "🍎", group: "Career", career: true },
+    { id: "chef",        name: "Chef",          icon: "🧑‍🍳", group: "Career", career: true },
+    { id: "firefighter", name: "Firefighter",   icon: "🚒", group: "Career", career: true },
+    { id: "scientist",   name: "Scientist",     icon: "🔬", group: "Career", career: true },
   ],
 };
 
@@ -2045,21 +2114,22 @@ function getMarketPrice(thing) {
 // What "amount" of a thing costs (buying) or pays (selling), in gold. 0 = too few to be worth a coin.
 //   commerce  -> your Commerce level       soldToday -> gold the garden's harvest made today (before Commerce)
 // Buying rounds up and selling rounds down (small amounts), so nobody wins gold by buying and selling.
-function getMarketTotal(thing, amount, buying, commerce = 0, soldToday = 0) {
+//   city      -> what the city's shops do: { buy: 0.05 } = 5% cheaper, { harvest: 40 } = 40 gold more a day at full price
+function getMarketTotal(thing, amount, buying, commerce = 0, soldToday = 0, city = {}) {
   const price = getMarketPrice(thing), m = RULES.market;
   if (!price) return 0;
   const round = (gold) => (amount >= 10 ? Math.round(gold) : buying ? Math.ceil(gold - 1e-9) : Math.floor(gold + 1e-9));
-  if (buying) return round(price[0] * amount * (1 - m.commerce.buy * commerce));
+  if (buying) return round(price[0] * amount * (1 - m.commerce.buy * commerce) * (1 - (city.buy || 0)));
   let worth = price[1] * amount;
   if (Object.hasOwn(RULES.garden.prices, thing)) {
-    const full = Math.min(worth, Math.max(0, m.gardenDay - soldToday));   // the part still at full price
+    const full = Math.min(worth, Math.max(0, m.gardenDay + (city.harvest || 0) - soldToday));   // the part still at full price
     worth = full + (worth - full) * m.gardenAfter;
   }
   return round(worth * (1 + m.commerce.sell * commerce));
 }
 
-// The skills you can see and train (a "resting" one is hidden until it does something)
-const openTraits = () => RULES.traits.filter((trait) => !trait.resting);
+// The skills you can see and train (a "resting" one is hidden until it does something; careers have their own tab)
+const openTraits = () => RULES.traits.filter((trait) => !trait.resting && !trait.career);
 
 // The same crop in other beds: how much faster it grows. 1 = alone (or a mix), 1.25 = 5 more beds or a lot more
 function getSameCropSpeed(others) {
@@ -2093,9 +2163,27 @@ function getClearGold(bedsOwned) {
 // It's a function, so the formula can get smarter later
 // (bonuses for long shifts, the "Motivated" health state...).
 // profession: a Mayor or Community Leader earns a bit more per hour.
-function getWorkReward(hours, profession = "freelancer") {
+// bonus: your career and the city's Hotel (0.25 = +25%).
+function getWorkReward(hours, profession = "freelancer", bonus = 0) {
   const pay = Object.hasOwn(RULES.professions, profession) ? RULES.professions[profession].pay : 1;
-  return Math.round(hours * RULES.work.goldPerHour * pay);
+  return Math.round(hours * RULES.work.goldPerHour * pay * (1 + bonus));
+}
+
+// How much more a career of this level pays: level 3 -> 0.2, level 4 -> 0.25 ... 0.5 at most. Under level 3: 0.
+function getCareerPay(level) {
+  const c = RULES.careers;
+  return level < c.level ? 0 : Math.round(Math.min(c.maxPay, c.pay + (level - c.level) * c.payPerLevel) * 100) / 100;
+}
+
+// What a city building needs: { wood: 60, gold: 200 }. done = how many the city built already (each next one is bigger)
+function getCityNeeds(type, done) {
+  const sizes = RULES.cityProject.sizes, size = sizes[Math.min(done, sizes.length - 1)];
+  return Object.fromEntries(Object.entries(RULES.cityBuildings[type].mix).map(([thing, n]) => [thing, Math.round(n * size / 100)]));
+}
+
+// What a dish needs when you cook with "less" fewer ingredients (a Chef: 0.25). At least 1 of each.
+function getDishCost(dish, less = 0) {
+  return Object.fromEntries(Object.entries(dish.cost).map(([thing, n]) => [thing, Math.max(1, Math.round(n * (1 - less)))]));
 }
 
 // SPEED UP: how many ms ONE click takes off an activity that takes fullMs in all
@@ -2114,14 +2202,15 @@ function getMinigameTimeShare(points) {
   return points * RULES.speedUp.minigameSharePerPoint;
 }
 
-// What a medicine costs: half if the city has a Pharmacy
-function getMedicinePrice(id, hasPharmacy) {
-  return Math.ceil(RULES.pharmacy[id].price * (hasPharmacy ? RULES.pharmacyPriceShare : 1));
+// What a medicine costs. off = the discounts: [0.5, 0.5] (the city's Pharmacy, and you're a Doctor) = a quarter
+function getMedicinePrice(id, off = []) {
+  return Math.ceil(off.reduce((price, part) => price * (1 - part), RULES.pharmacy[id].price));
 }
 
 // How much XP a study session gives.
-function getStudyXp(hours) {
-  return hours * RULES.study.xpPerHour;
+// bonus: the city's College, a Scientist (0.25 = +25%).
+function getStudyXp(hours, bonus = 0) {
+  return Math.round(hours * RULES.study.xpPerHour * (1 + bonus));
 }
 
 // How much faster things go for a player of this level (1 = normal speed)

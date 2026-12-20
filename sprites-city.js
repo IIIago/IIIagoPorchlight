@@ -113,7 +113,7 @@ function tinyText(p, text, x, y, color) {
 
 // The 16 buildings are in sprites-city-buildings.js (double detail, art pass 4).
 
-// An EMPTY PLOT: a little green space, different on every plot, until the mayor builds there.
+// An EMPTY PLOT: a little green space, different on every plot, until the city builds there.
 // A small wooden sign with a "+" in the corner says "you can build here". Double detail (art pass 4).
 //   variant 0 a meadow with two trees, 1 a pond with reeds and a duck, 2 a grove, 3 a bench under a big tree
 function emptyPlotPicture(variant = 0, seasonId = "summer") {
