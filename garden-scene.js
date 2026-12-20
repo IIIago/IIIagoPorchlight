@@ -145,6 +145,8 @@ const gs = {
   look: {},             // per bed: how wet it looks, when its plants last grew, a patch being cleared
   herd: [], allHerd: [], chicks: [], ducks: { eat: 0, k: 0, x: 655, y: 345 },
   pets: {}, crow: null, swing: 0.04, fishIn: 4, wheel: 0,
+  callIn: 5,            // seconds until an animal calls
+  wave: { t: 3, asked: localStorage.getItem("porchlight-scarecrow") === "1" },   // the scarecrow (garden-life.js): t < 0 = waving
   mark: { x: 0, y: 0, t: 0 },
   back: null, backKey: "", lights: [],
 };
@@ -370,13 +372,14 @@ function tapAnimal(view, kind, animal) {
   const say = (html) => { const w = where(); showGardenBubble(w.x, w.y - w.h - 4, html, 4); };
   if (!view.mine || mood === "making") {
     love();
-    playSound(kind === "ducks" || kind === "hens" ? "tweet" : "pop");
+    playSound(ANIMAL_VOICES[kind]);                        // garden-life.js
     const gift = animalGift(kind);
     if (view.mine) say(() => `${pixelIcon(gift[0])} ${gift[1]} in ${durationText((state.garden.animals[kind].ready - Date.now()) / 1000)}`);
     return;
   }
   if (mood === "gift") return addGardenJobs([collectJob(kind, animal, love)]);
   const [food, n] = animalFood(kind);
+  playSound(ANIMAL_VOICES[kind]);
   if (whyCantFeed(kind)) return say(() => `Hungry! ${pixelIcon(food)} ${state.resources[food]}/${n}`);
   addGardenJobs([feedJob(kind, animal)]);
 }
@@ -384,7 +387,7 @@ function tapAnimal(view, kind, animal) {
 function collectJob(kind, animal, love) {
   const spot = kind === "ducks" ? { x: 649, y: 322 } : besideAnimal(animal).stand;
   return { ...spot, state: "gardenPick", seconds: 0.9, facing: kind !== "ducks" && animal.x < spot.x ? -1 : 1, check: () => animalMood(kind) === "gift",
-    done: () => { const got = collectAnimal(kind); if (got) { love(); gainText(got); } } };
+    done: () => { const got = collectAnimal(kind); if (got) { love(); playSound(ANIMAL_VOICES[kind]); gainText(got); } } };
 }
 
 // Where to stand next to an animal, and where the food lands: on the side with room
@@ -502,7 +505,7 @@ function showSeedBubble(i) {
 }
 
 function showClearBubble(i) {
-  showBedBubble(i, () => `<button class="craft-button" data-garden-clear>Clear this patch ${pixelIcon("gold")} ${getClearGold(bedsOwned())}</button>`);
+  showBedBubble(i, () => `<button class="craft-button" data-garden-clear>Clear this patch</button><div class="garden-clear-cost">${costHtml(getClearCost(bedsOwned()))}</div>`);
 }
 
 function showGrowingBubble(i) {

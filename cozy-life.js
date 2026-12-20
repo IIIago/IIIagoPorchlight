@@ -48,6 +48,14 @@ const COZY_EFFECTS = {
   strawberryRug: [["farm-ladybug", 14, 26, 5, 4, "ladybug"]],
   sunflowerMirror: [["farm-shine", 14, 14, 20, 20, "shine"]],
   jamJars:       [["farm-shine small", 2, 6, 24, 12, "shine"]],
+  strawRug:      [["farm-walk", 10, 16, 9, 11, "chick"]],     // a chick crosses the rug
+  carrotPlush:   [["farm-blink", 9, 24, 12, 5, "carrotLids"]],
+  appleBasket:   [["farm-peek", 8, 1, 6, 8, "worm"]],         // somebody lives in an apple
+  pumpkinPouf:   [["farm-ladybug", 8, 12, 5, 4, "ladybug"]],
+  preserveShelf: [["farm-shine", 8, 12, 24, 16, "shine"], ["farm-shine small", 32, 56, 24, 12, "shine"]],
+  // (the farm bed stays still, like every bed)
+  birdcage:      [["farm-heart", 18, 6, 6, 8, "note"]],       // the bird sings
+  kitchenCounter: [["drip", 50, 5, 2, 3, "drop"]],
   fishbowl:  [["fishbubble", 7, 15, 2, 2], ["fishbubble", 12, 16, 2, 2], ["fishbubble", 15, 14, 2, 2]],
 };
 
@@ -79,8 +87,13 @@ function decorateCozy(el, item) {
   }
   if (item.id === cozyRocking) el.classList.add("cozy-rocking");   // still rocking after a redraw
   if (item.type === "window") windowLayers(el, item);
-  const sprite = FURNITURE_SPRITES[item.type];
-  (COZY_EFFECTS[item.type] || []).forEach(([kind, x, y, w, h, guest], i) => {
+  cozyEffects(item.type, seed).forEach((fx) => el.appendChild(fx));
+}
+
+// The little moving pictures of one kind of piece, ready to put on top of its picture
+function cozyEffects(type, seed) {
+  const sprite = FURNITURE_SPRITES[type];
+  return (COZY_EFFECTS[type] || []).map(([kind, x, y, w, h, guest], i) => {
     const fx = document.createElement("div");
     fx.className = "cozy-fx " + kind;
     fx.style.left = (x / sprite.w) * 100 + "%";
@@ -92,8 +105,23 @@ function decorateCozy(el, item) {
     if (kind === "steam") fx.style.backgroundImage = "url(" + steamPicture() + ")";
     if (guest) fx.style.backgroundImage = "url(" + farmGuest(guest) + ")";
     if (kind === "fishbubble") fx.style.backgroundImage = "url(" + bubblePicture() + ")";
-    el.appendChild(fx);
+    return fx;
   });
+}
+
+// ---------------------------------------------------------
+// In the apps (2026-12-20, "in my house app the furniture doesn't move"): the same life, in the
+// small pictures of My Home, Craft, the Market... (ui-pixel.js furnitureThumb)
+// ---------------------------------------------------------
+function livingThumb(type, picture) {
+  const seed = cozySeed(type);
+  const sways = COZY_SWAY_FROM_TOP.includes(type) ? " thumb-sway from-top" : COZY_SWAY.includes(type) ? " thumb-sway" : COZY_TWINKLE.includes(type) ? " thumb-twinkle" : "";
+  const effects = cozyEffects(type, seed).map((fx) => fx.outerHTML).join("");
+  return `<span class="thumb-live${sways}" style="animation-delay:-${(seed * 7).toFixed(2)}s"><img src="${picture}" alt="">${effects}</span>`;
+}
+// The open app is drawn again when a number changes: its pictures go on moving from where they were
+function keepThumbsMoving(screen) {
+  for (const move of screen.getAnimations({ subtree: true })) if (move.effect.target.closest(".thumb-live")) move.startTime = 0;
 }
 
 // THE WINDOW in 3 layers: the view (the piece's own picture), the clouds drifting by, the frame on top
@@ -170,6 +198,10 @@ const FARM_GUESTS = {
     for (const x of [5, 16]) { p.ellipse(x, 6, 4, 4, "#a99a90"); p.ellipse(x, 6, 2, 2, "#f2b6ae"); }
     p.ellipse(11, 13, 7, 6, "#b8aaa0"); p.rect(7, 11, 2, 3, "#2a1c16"); p.rect(13, 11, 2, 3, "#2a1c16"); p.rect(10, 15, 2, 2, "#e88a90"); p.outline(-0.5); }],
   lid: [14, 8, (p) => { p.rect(2, 1, 6, 6, "#f6ead2"); p.rect(2, 4, 5, 1, "#5a3a2a"); }],
+  worm: [12, 16, (p) => { for (let i = 0; i < 12; i++) p.rect(4 + Math.round(Math.sin(i / 2.5) * 1.5), 4 + i, 5, 1, i % 3 ? "#a9cf5a" : "#86ad3f"); p.ellipse(6, 4, 4, 3, "#bfe06e"); p.rect(4, 3, 1, 2, "#23321a"); p.rect(8, 3, 1, 2, "#23321a"); p.rect(5, 6, 3, 1, "#c8573f"); p.outline(-0.5); }],
+  carrotLids: [24, 10, (p) => { for (const x of [1, 17]) { p.rect(x, 1, 6, 7, "#f39a44"); p.rect(x, 5, 6, 1, "#33231a"); } }],
+  note: [12, 16, (p) => { p.ellipse(4, 12, 3, 2, "#5d4a8a"); p.rect(6, 2, 2, 11, "#5d4a8a"); p.rect(8, 2, 3, 3, "#5d4a8a"); p.rect(10, 4, 1, 3, "#5d4a8a"); p.px(3, 11, "#b0a0e0"); }],
+  drop: [4, 6, (p) => { p.rect(1, 0, 2, 5, "#4fb0dc"); p.rect(0, 2, 4, 3, "#74c8ea"); p.px(1, 2, "#ffffff"); }],
   heart: [12, 12, (p) => { p.ellipse(4, 4, 3, 3, "#f0707c"); p.ellipse(8, 4, 3, 3, "#f0707c"); for (let i = 0; i < 6; i++) p.rect(1 + i, 5 + i, 10 - i * 2, 1, "#f0707c"); p.rect(3, 3, 2, 1, "#ffc4ca"); }],
   bee: [24, 10, (p) => {                                       // 2 frames: wings up, wings down
     for (const [x, up] of [[0, 0], [12, 3]]) { p.rect(x + 4, up, 3, 3, "#eef8ff"); p.ellipse(x + 6, 6, 4, 2, "#f2c22e"); p.rect(x + 5, 4, 1, 5, "#3a2a1a"); p.rect(x + 8, 5, 1, 3, "#3a2a1a"); p.rect(x + 10, 5, 1, 2, "#3a2a1a"); } }],

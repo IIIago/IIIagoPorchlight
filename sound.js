@@ -35,6 +35,9 @@ let audio = null;   // { ctx, master, musicGain, sfxGain, musicBus, noise, rain,
 // A note number (MIDI: 60 = middle C, +1 = a half step) -> frequency in Hz
 const noteHz = (note) => 440 * Math.pow(2, (note - 69) / 12);
 
+// How loud the effect playing now is (1 = normal). An animal far away calls softly: playSound("moo", 0.3)
+let soundLoud = 1;
+
 // One tone with a quick start and a soft fade (an "envelope").
 //   freq   -> Hz       when -> start time      dur -> how long (seconds)
 //   type   -> "sine" (soft), "triangle" (a bit brighter), "square" (buzzy)
@@ -48,7 +51,7 @@ function tone(freq, when, dur, { type = "sine", volume = 0.1, attack = 0.005, sl
   if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, when + dur);
   // Volumes can't ramp from exactly 0, so we use 0.0001 (silent enough)
   gain.gain.setValueAtTime(0.0001, when);
-  gain.gain.exponentialRampToValueAtTime(volume, when + attack);
+  gain.gain.exponentialRampToValueAtTime(volume * soundLoud, when + attack);
   gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
   osc.connect(gain).connect(out);
   osc.start(when);
@@ -67,7 +70,7 @@ function noiseHit(when, dur, { filter = "lowpass", freq = 1000, sweepTo = null, 
   if (sweepTo) shape.frequency.exponentialRampToValueAtTime(sweepTo, when + dur);
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.0001, when);
-  gain.gain.exponentialRampToValueAtTime(volume, when + Math.min(0.02, dur / 3));
+  gain.gain.exponentialRampToValueAtTime(volume * soundLoud, when + Math.min(0.02, dur / 3));
   gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
   source.connect(shape).connect(gain).connect(out);
   source.start(when, Math.random() * 1.5);   // a random part of the noise: never the same twice
@@ -91,6 +94,26 @@ function breath(when, dur, freq, sweepTo, volume) {
   source.connect(shape).connect(gain).connect(audio.sfxGain);
   source.start(when, Math.random() * 1.5);
   source.stop(when + dur + 0.05);
+}
+
+// An animal's throat: a buzzy tone through a soft filter. pitch and mouth are lists of Hz, spread
+// evenly over the time: the voice goes up and down, the mouth opens (high) and closes (low).
+function voice(when, dur, pitch, mouth, volume) {
+  const ctx = audio.ctx, osc = ctx.createOscillator(), shape = ctx.createBiquadFilter(), gain = ctx.createGain();
+  osc.type = "sawtooth";
+  shape.type = "lowpass";
+  shape.Q.value = 3;
+  for (const [knob, list] of [[osc.frequency, pitch], [shape.frequency, mouth]]) {
+    knob.setValueAtTime(list[0], when);
+    list.slice(1).forEach((hz, i) => knob.linearRampToValueAtTime(hz, when + dur * (i + 1) / (list.length - 1)));
+  }
+  gain.gain.setValueAtTime(0.0001, when);
+  gain.gain.exponentialRampToValueAtTime(volume * soundLoud, when + Math.min(0.12, dur * 0.25));
+  gain.gain.setValueAtTime(volume * soundLoud, when + dur * 0.6);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  osc.connect(shape).connect(gain).connect(audio.sfxGain);
+  osc.start(when);
+  osc.stop(when + dur + 0.05);
 }
 
 // Notes one after the other: arpeggio([72, 76, 79], when, 0.08)
@@ -142,6 +165,17 @@ const SOUNDS = {
   bubbles: (t) => [0, 0.1, 0.17, 0.3].forEach((d, i) => tone(500 + i * 180 + Math.random() * 80, t + d, 0.07, { volume: 0.06, slideTo: 1100 + i * 200 })),
   // Little bird: three quick chirps
   tweet:   (t) => [0, 0.11, 0.2].forEach((d) => tone(2900 + Math.random() * 400, t + d, 0.06, { volume: 0.04, slideTo: 3900 })),
+
+  // ---------- THE BACK GARDEN (2026-12-20): each animal's own voice, a bit different every time ----------
+  // "Bok, bok, bok... b'gaak!"
+  cluck:   (t) => { const k = 0.92 + Math.random() * 0.16; [0, 0.17, 0.32].forEach((d) => voice(t + d, 0.09, [430 * k, 520 * k, 340 * k], [900, 1700, 700], 0.05)); if (Math.random() < 0.6) voice(t + 0.52, 0.3, [480 * k, 760 * k, 560 * k], [1000, 2400, 1100], 0.05); },
+  peep:    (t) => [0, 0.16, 0.36].forEach((d) => tone(3300 + Math.random() * 300, t + d, 0.08, { volume: 0.025, slideTo: 2500 })),
+  // "Mmmoooo": a closed mouth that opens slowly
+  moo:     (t) => { const k = 0.94 + Math.random() * 0.12; voice(t, 1.35, [118 * k, 150 * k, 146 * k, 104 * k], [260, 620, 760, 300], 0.09); },
+  // "Oink oink": two short snorts with air in them
+  oink:    (t) => [0, 0.24].forEach((d) => { voice(t + d, 0.15, [170, 265, 190], [600, 1300, 600], 0.055); noiseHit(t + d, 0.13, { filter: "bandpass", freq: 900, sweepTo: 1500, volume: 0.05 }); }),
+  quack:   (t) => [0, 0.2, 0.37].forEach((d, i) => voice(t + d, 0.14, [430 - i * 25, 380 - i * 25, 300 - i * 20], [1100, 2100, 900], 0.05)),
+  caw:     (t) => [0, 0.36].forEach((d) => { voice(t + d, 0.26, [560, 520, 430], [1400, 2300, 1100], 0.035); noiseHit(t + d, 0.2, { filter: "bandpass", freq: 1800, volume: 0.03 }); }),
 
   // ---------- FURNITURE (2026-12-12): when the character uses it ----------
   sizzle:  (t) => { noiseHit(t, 1.4, { filter: "highpass", freq: 4000, volume: 0.05 }); noiseHit(t + 0.3, 0.9, { filter: "highpass", freq: 6000, volume: 0.035 }); },
@@ -231,7 +265,7 @@ function playBlips(note, gap) {
 // Plays one effect now. Quietly does nothing before the first click,
 // when sounds are off, or if the browser has no Web Audio.
 const lastPlayed = {};
-function playSound(name) {
+function playSound(name, loud = 1) {
   if (!audio || !soundSettings.sounds || !SOUNDS[name]) return;
   const now = audio.ctx.currentTime;
   // The same sound twice in a row (e.g. 5 materials at once): play it once
@@ -240,7 +274,9 @@ function playSound(name) {
   const big = Math.max(lastPlayed.reward || -9, lastPlayed.levelup || -9);
   if ((name === "ding" || name === "pop" || name === "coin") && now - big < 0.6) return;
   lastPlayed[name] = now;
+  soundLoud = loud;
   SOUNDS[name](now + 0.01);
+  soundLoud = 1;
 }
 
 // ---------------------------------------------------------

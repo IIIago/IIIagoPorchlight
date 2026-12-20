@@ -42,7 +42,7 @@ function newGarden() {
   const garden = {
     openDay: questDay(),   // quests.js
     beds: Array.from({ length: g.beds }, (_, i) => emptyBed(i < g.startBeds)),
-    animals: Object.fromEntries(GARDEN_ANIMALS.map((id) => [id, { own: g.animals[id].gold === 0, ready: null }])),
+    animals: Object.fromEntries(GARDEN_ANIMALS.map((id) => [id, { own: !g.animals[id].cost, ready: null }])),
     trees: Array(APPLE_TREES).fill(null),
     npc: { day: null, beds: {} },
     helpDay: null,
@@ -74,7 +74,7 @@ function setupGarden() {
     for (const id of GARDEN_ANIMALS) {
       const old = (raw.animals || {})[id] || {}, rule = RULES.garden.animals[id];
       const longest = now + rule.hours * RULES.secondsPerGameHour * 1000;
-      garden.animals[id] = { own: rule.gold === 0 || old.own === true, ready: Number.isFinite(old.ready) ? Math.min(old.ready, longest) : null };
+      garden.animals[id] = { own: !rule.cost || old.own === true, ready: Number.isFinite(old.ready) ? Math.min(old.ready, longest) : null };
     }
     garden.trees = garden.trees.map((_, i) => day(list(raw.trees)[i]));
     const npc = raw.npc || {};
@@ -195,13 +195,12 @@ function harvestBed(i) {
 function whyCantClear(i) {
   const bed = state.garden && state.garden.beds[i];
   if (!bed || bed.own) return "Nothing to clear";
-  const missing = getClearGold(bedsOwned()) - state.gold;
-  return missing > 0 ? "Needs " + missing + " more gold" : "";
+  return whatIsMissing(getClearCost(bedsOwned()));   // crafting.js
 }
 
 function clearBed(i) {
   if (whyCantClear(i) !== "") return false;
-  addGold(-getClearGold(bedsOwned()));
+  payCost(getClearCost(bedsOwned()));   // crafting.js
   state.garden.beds[i] = emptyBed(true);
   track("garden:clear");
   gardenChanged();
@@ -249,13 +248,12 @@ function collectAnimal(id) {
 
 function whyCantBuyAnimal(id) {
   if (!state.garden || !GARDEN_ANIMALS.includes(id) || state.garden.animals[id].own) return "Already yours";
-  const missing = RULES.garden.animals[id].gold - state.gold;
-  return missing > 0 ? "Needs " + missing + " more gold" : "";
+  return whatIsMissing(RULES.garden.animals[id].cost);
 }
 
 function buyAnimal(id) {
   if (whyCantBuyAnimal(id) !== "") return false;
-  addGold(-RULES.garden.animals[id].gold);
+  payCost(RULES.garden.animals[id].cost);
   state.garden.animals[id] = { own: true, ready: null };
   track("garden:animal");
   gardenChanged();
@@ -408,6 +406,7 @@ const gardenPopup = () => document.getElementById("garden-popup");
 function openGardenPopup(tab = "animals") {
   gardenPopupTab = tab;
   gardenPopup().hidden = false;
+  if (tab === "how") { gs.wave.asked = true; localStorage.setItem("porchlight-scarecrow", "1"); }   // he waves less from now on (only on this device)
   gardenPopup().lastHtml = null;
   refreshGardenPopup();
   playSound("pop");
@@ -438,7 +437,7 @@ function gardenAnimalsHtml() {
       <div class="garden-animal-text"><b>${rule.name}</b>
         <div class="small"><span class="cost">${pixelIcon(food)}${eats}</span> → <span class="cost">${pixelIcon(gift)}${gives}</span> · ${gameHoursText(rule.hours)}</div></div>
       ${mood ? `<span class="small garden-mood">${now}</span>`
-        : `<button class="craft-button" data-garden-buy="${id}" ${reason ? `disabled title="${reason}"` : ""}>${pixelIcon("gold")} ${rule.gold}</button>`}
+        : `<button class="craft-button" data-garden-buy="${id}" ${reason ? `disabled title="${reason}"` : ""}>${costHtml(rule.cost)}</button>`}
     </div>`;
   }).join("");
 }

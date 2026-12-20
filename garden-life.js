@@ -99,6 +99,7 @@ function crowFlies(x, y, z, next) {
 }
 function crowLeaves(scared = false) {
   const c = gs.crow;
+  if (scared) playSound("caw", 0.7);
   if (scared) gardenBit({ x: c.x, y: c.y - 22, vy: -20, life: 1.5, text: "Caw!", top: true });
   const away = CROW_PERCH.filter((p) => Math.hypot(p[0] - character.x, p[2] - character.y) > 60 && Math.hypot(p[0] - c.x, p[1] - c.y) > 20);
   crowFlies(...pickRandom(away.length ? away : CROW_PERCH), "perch");
@@ -147,6 +148,37 @@ function duckAt(i, late) {
   return { x: x + (676 + i * 11 - x) * k, y: y + ([344, 349, 346][i] - y) * k, flip: k > 0.5 ? false : Math.cos(t) < 0 };
 }
 
+// THEIR VOICES: one animal calls now and then, softly. First the ones that need you (hungry, or with
+// something to give), so a "moo" means "come here". Nobody calls at night.
+const ANIMAL_VOICES = { hens: "cluck", ducks: "quack", pig: "oink", cow: "moo" };
+function animalsCall(seconds, view) {
+  gs.callIn -= seconds;
+  if (gs.callIn > 0) return;
+  gs.callIn = randomBetween(9, 18);
+  const kinds = Object.keys(ANIMAL_VOICES).filter((kind) => view.animals[kind]);
+  if (!kinds.length || skyTime() === "night") return;
+  const needy = view.mine ? kinds.filter((kind) => view.animals[kind] !== "making") : [];
+  const kind = pickRandom(needy.length ? needy : kinds);
+  const a = kind === "ducks" ? { x: gs.ducks.x, y: gs.ducks.y, h: 16 } : pickRandom(gs.herd.filter((h) => h.kind === kind).map((h) => ({ x: h.x, y: h.y, h: h.p.h })));
+  if (!a) return;
+  const near = keepBetween(1 - Math.abs(a.x - character.x) / 620, 0.3, 0.75);   // far away = softer
+  playSound(kind === "hens" && Math.random() < 0.3 ? "peep" : ANIMAL_VOICES[kind], near);
+  if (!CALM_MOTION.matches) gardenBit({ x: a.x, y: a.y - a.h - 2, vy: -12, life: 1.3, text: "♪", top: true });   // who was it?
+}
+
+// THE SCARECROW waves at you: soon after you come in, then rarely. He knows how the garden works
+// (tap him), so he waves a bit more until you asked him once.
+const WAVE_SECONDS = 1.9;
+function scarecrowPicture(art) {
+  const w = gs.wave;
+  if (CALM_MOTION.matches || w.t > 0 || w.t < -WAVE_SECONDS) return art.scarecrow.a;
+  return art[Math.floor(-w.t / 0.27) % 2 ? "scarecrowWave2" : "scarecrowWave1"].a;
+}
+function scarecrowWaves(seconds) {
+  gs.wave.t -= seconds;
+  if (gs.wave.t < -WAVE_SECONDS) gs.wave.t = gs.wave.asked ? randomBetween(45, 70) : randomBetween(16, 24);
+}
+
 // Small things in the air: { x, y, vx, vy, g (falls), life, color + s (a square) | icon | text | star,
 //   top (over everyone), lie (stays on the ground this long) }
 function gardenBit(bit) { if (gs.bits.length < 240) gs.bits.push({ t: 0, life: 1, vx: 0, vy: 0, g: 0, ...bit }); }
@@ -169,6 +201,8 @@ function gardenStep(seconds, view) {
   chicksFollow(seconds);
   petsFollow(seconds);
   crowLives(seconds);
+  animalsCall(seconds, view);
+  scarecrowWaves(seconds);
   const ducks = gs.ducks, swim = duckAt(0, 0);
   ducks.x = swim.x;
   ducks.y = swim.y;
@@ -490,7 +524,7 @@ function drawGardenBeds(view, season) {
 // [{ y (its feet: who is in front), draw() }]
 function standingThings(view, people, art) {
   const g = gs.g, T = gs.T, still = CALM_MOTION.matches, all = [];
-  for (const t of GARDEN_THINGS) { const p = art.things[t.kind]; all.push({ y: t.y, draw: () => putPicture(p.a, t.x - p.w / 2, t.y - p.h + 2, p.w, p.h) }); }
+  for (const t of GARDEN_THINGS) { const p = art.things[t.kind], now = t.kind === "scarecrow" ? scarecrowPicture(art.things) : p.a; all.push({ y: t.y, draw: () => putPicture(now, t.x - p.w / 2, t.y - p.h + 2, p.w, p.h) }); }
   if (view.stand) all.push({ y: STAND_PLACE.y, draw: () => drawStand(view.stand) });   // farm-stand.js
   view.beds.forEach((bed, i) => {
     if (!bed.crop) return;

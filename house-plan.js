@@ -95,7 +95,7 @@ function refreshHousePlan() {
     <div class="plan-house" style="--roof:${house.colors.roof};--wall:${house.colors.walls}">
       <div class="plan-roof"></div>
       ${up.length ? floor(up) : ""}${floor(down)}
-      <div class="plan-doors"><button class="plan-yard" data-plan-out>${house.out}</button>${planHere() === "mine" && gardenOpen()
+      <div class="plan-doors"><button class="plan-yard" data-plan-out>${house.out}${planHere() === "mine" && merchantHere() ? " 🧳" : ""}</button>${planHere() === "mine" && gardenOpen()
         ? `<button class="plan-yard" data-plan-garden>${pixelIcon("carrots")} Back garden${gardenWaiting() ? " ✨" : ""}</button>` : ""}</div>
     </div>`;
   const el = document.getElementById("house-plan");
@@ -114,7 +114,6 @@ function drawPlanButton() {
   if (button.dataset.icon !== icon) {
     button.dataset.icon = icon;
     button.innerHTML = pixelIcon(icon);
-    updateMerchantBadge();                              // merchant.js: a small 🧳 on it while Marlo waits in your yard
   }
   button.classList.toggle("plan-new", !!plan && !localStorage.getItem("porchlight-plan-seen"));
 }

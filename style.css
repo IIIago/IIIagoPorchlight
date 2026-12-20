@@ -1541,7 +1541,7 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .set-piece small { position: absolute; right: -2px; bottom: -2px; font-size: 10px; font-weight: 600; }
 .comfort-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 6px 0; font-size: 13px; }
 .idea-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
-.idea-row span { flex: 1; }
+.idea-row > span:not(.thumb) { flex: 1; }   /* (the picture keeps its own size) */
 
 /* =========================================================
    BLUEPRINTS and SPECIAL MATERIALS (blueprints.js)
@@ -2092,15 +2092,6 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 /* ---------------------------------------------------------
    The wandering merchant (merchant.js)
    --------------------------------------------------------- */
-/* Marlo is in your yard: a small backpack on the house button. Tap it to trade (merchant.js) */
-.marlo-badge {
-  position: absolute; right: -8px; top: -8px; padding: 2px 3px; z-index: 2;
-  font-size: 16px; line-height: 1; background: #fff1c4; border: 2px solid #4a2c17; cursor: pointer;
-  animation: marlo-bob 1.6s ease-in-out infinite;
-}
-.marlo-badge::after { content: ""; position: absolute; inset: -8px; }   /* a bigger spot to tap on a phone */
-@keyframes marlo-bob { 50% { transform: translateY(-2px); } }
-.marlo-badge .px-icon { width: 16px !important; height: 16px !important; display: block; }
 #merchant-popup { width: 380px; z-index: 66; image-rendering: pixelated; }
 #merchant-popup[hidden] { display: none; }
 .merchant-line { font-style: italic; margin: 2px 0 4px; }
@@ -2385,20 +2376,27 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
   50%      { transform: translateY(0) rotate(0deg); }
   75%      { transform: translateY(-1px) rotate(2deg); }
 }
-.collection-cell.have .thumb img, .collection-cell.have .thumb .px-icon,
-.recipe .thumb img, .section-row .thumb img {
-  animation: thumb-alive 3.2s ease-in-out infinite; transform-origin: 50% 100%;
-}
-.collection-cell:nth-child(3n+1) .thumb img, .collection-cell:nth-child(3n+1) .thumb .px-icon, .recipe:nth-child(3n+1) .thumb img, .section-row:nth-child(3n+1) .thumb img { animation-delay: -1.1s; }
-.collection-cell:nth-child(3n+2) .thumb img, .collection-cell:nth-child(3n+2) .thumb .px-icon, .recipe:nth-child(3n+2) .thumb img, .section-row:nth-child(3n+2) .thumb img { animation-delay: -2.3s; animation-duration: 3.8s; }
+.collection-cell.have .thumb .px-icon { animation: thumb-alive 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.collection-cell:nth-child(3n+1) .thumb .px-icon { animation-delay: -1.1s; }
+.collection-cell:nth-child(3n+2) .thumb .px-icon { animation-delay: -2.3s; animation-duration: 3.8s; }
+/* Furniture in every app (2026-12-20, cozy-life.js livingThumb): the piece breathes, and its own little
+   things move too: steam, a flame, the chick in the egg basket, plants in the breeze */
+.thumb-live { position: relative; display: inline-block; line-height: 0; transform-origin: 50% 100%; animation: thumb-alive 3.6s ease-in-out infinite; }
+.thumb-live.thumb-sway { animation: thumb-sway 4.6s ease-in-out infinite; }
+.thumb-live.thumb-sway.from-top { transform-origin: 50% 0; }
+@keyframes thumb-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.thumb-live.thumb-twinkle { animation: cozy-twinkle 2.4s ease-in-out infinite; }
+/* What you don't have yet rests */
+.collection-cell.missing .thumb-live, .set-piece:not(.owned) .thumb-live { animation: none; }
+.collection-cell.missing .cozy-fx, .set-piece:not(.owned) .cozy-fx { display: none; }
 /* Tap or hover one: a happy little hop */
 @keyframes thumb-hop { 0%, 100% { transform: translateY(0) scale(1); } 40% { transform: translateY(-5px) scale(1.08); } }
-.collection-cell:hover .thumb img, .collection-cell:active .thumb img,
-.recipe:hover .thumb img, .section-row:hover .thumb img { animation: thumb-hop 0.5s ease-out; }
+.collection-cell:hover .thumb-live, .collection-cell:active .thumb-live, .idea-row:hover .thumb-live,
+.recipe:hover .thumb-live, .section-row:hover .thumb-live { animation: thumb-hop 0.5s ease-out; }
 /* The piece you came to see from the Collection glows for a moment */
 .recipe.recipe-glow { animation: claim-glow 0.7s ease-in-out 3; }
 @media (prefers-reduced-motion: reduce) {
-  .collection-cell .thumb img, .collection-cell .thumb .px-icon, .recipe .thumb img, .section-row .thumb img { animation: none !important; }
+  .thumb-live, .collection-cell .thumb .px-icon { animation: none !important; }
 }
 
 /* =========================================================
@@ -3292,6 +3290,14 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
   0%, 100% { translate: 0 0; rotate: 0deg; } 24% { translate: 560% -60%; rotate: 0deg; } 27%, 46% { translate: 580% 0; rotate: 90deg; }
   50% { translate: 560% 180%; rotate: 170deg; } 76% { translate: 120% 260%; rotate: 190deg; } 80% { translate: 60% 200%; rotate: 270deg; } 97% { translate: 0 20%; rotate: 280deg; }
 }
+.cozy-fx.farm-walk { opacity: 0; animation: farm-walk 26s linear infinite; }
+@keyframes farm-walk {   /* across the rug in little hops, a look around, and away */
+  0%, 40% { opacity: 0; translate: 0 0; } 43% { opacity: 1; translate: 60% -12%; } 46% { translate: 130% 0; } 49% { translate: 200% -12%; } 52% { translate: 270% 0; rotate: 0deg; }
+  56% { rotate: 14deg; } 59% { rotate: 0deg; } 62% { rotate: 14deg; } 65% { translate: 270% 0; rotate: 0deg; }
+  69% { translate: 350% -12%; } 73% { translate: 430% 0; } 77% { opacity: 1; translate: 510% -12%; } 81%, 100% { opacity: 0; translate: 580% 0; }
+}
+.cozy-fx.drip { opacity: 0; animation: tap-drip 4.4s ease-in infinite; }
+@keyframes tap-drip { 0%, 60% { opacity: 0; translate: 0 0; } 68% { opacity: 1; translate: 0 10%; } 84% { opacity: 1; translate: 0 230%; } 86%, 100% { opacity: 0; translate: 0 240%; } }
 .cozy-fx.farm-shine { opacity: 0; animation: farm-shine 8s ease-in-out infinite; }
 .cozy-fx.farm-shine.small { animation-duration: 11s; }
 @keyframes farm-shine { 0%, 74%, 100% { opacity: 0; translate: -30% 0; } 82% { opacity: 0.9; } 92% { opacity: 0; translate: 30% 0; } }
@@ -3429,7 +3435,7 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 
 /* "Reduce motion" (the phone's setting): everything stands still */
 @media (prefers-reduced-motion: reduce) {
-  .cozy-fx[class*="farm-"], .cozy-fx.steam, .cozy-fx.fishbubble, .dust, .butterfly-path, .firefly, .sky-cloud, .chimney-smoke, .falling-leaf, .sidewalk-bird { display: none; }
+  .cozy-fx[class*="farm-"], .cozy-fx.drip, .cozy-fx.steam, .cozy-fx.fishbubble, .dust, .butterfly-path, .firefly, .sky-cloud, .chimney-smoke, .falling-leaf, .sidewalk-bird { display: none; }
   .object.cozy-leaves, .object.cozy-rocking, .object.cozy-settle, .character.cozy-rocking .sprite, .character.readInBed .sprite { animation: none; }
   .object.cozy-sway, .object.cozy-twinkle, .window-clouds, .cozy-fx.flame, .cozy-fx.fire, .light-glow.fire, .sunbeam { animation: none; }
   .pet img, .pet-meet-heart { animation: none !important; }
@@ -3695,3 +3701,6 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 .career-mine { font-weight: bold; color: #2f7d4f; }
 .career-facts { list-style: none; margin: 6px 0; padding: 0; text-align: left; }
 .career-facts li { margin: 3px 0; }
+
+/* The price of a new patch, under its button (garden-scene.js showClearBubble) */
+.garden-clear-cost { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 6px; margin-top: 4px; font-size: 13px; }
