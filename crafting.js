@@ -102,6 +102,27 @@ const FURNITURE_LOOKS = {
   discoBall:    { x: 300, y: 10,  colors: { mirror: "#c0c8d0" } },
   balloons:     { x: 560, y: 220, colors: { color1: "#e63946", color2: "#4ea8de" } },
   midnightClock: { x: 340, y: 40, colors: { gold: "#d4a017" } },
+  // Farmhouse: made only with crops (sprites-furniture-farm.js)
+  wheatWreath:     { x: 300, y: 36,  colors: { ribbon: "#c8433a" } },
+  harvestGarland:  { x: 240, y: 22,  colors: {} },
+  sunflowerMirror: { x: 250, y: 40,  colors: {} },
+  dryingRack:      { x: 420, y: 40,  colors: {} },
+  strawberryRug:   { x: 300, y: 250, colors: {} },
+  strawRug:        { x: 280, y: 250, colors: { band: "#c8433a" } },
+  sunflowerVase:   { x: 340, y: 190, colors: { pot: "#b98350" } },
+  appleBasket:     { x: 330, y: 200, colors: {} },
+  jamJars:         { x: 350, y: 204, colors: {} },
+  eggBasket:       { x: 320, y: 200, colors: {} },
+  pumpkinLamp:     { x: 360, y: 198, colors: {} },
+  haySofa:         { x: 420, y: 280, colors: { cushion1: "#c8433a", cushion2: "#4e8a5c", blanket: "#4f7fae" } },
+  pumpkinPouf:     { x: 360, y: 300, colors: {} },
+  harvestTable:    { x: 300, y: 220, colors: { cloth: "#c8433a" } },
+  farmBed:         { x: 460, y: 140, colors: { quilt: "#e0525a" } },
+  sunflowerLamp:   { x: 560, y: 180, colors: {} },
+  pottedApple:     { x: 560, y: 220, colors: {} },
+  preserveShelf:   { x: 400, y: 70,  colors: {} },
+  henNest:         { x: 240, y: 300, colors: { feathers: "#f4e3c4" } },
+  carrotPlush:     { x: 300, y: 290, colors: {} },
 };
 
 // The furniture you start with. They're never removed by the dev panel's "Remove all".
@@ -150,6 +171,7 @@ function whyCantCraft(recipeId) {
   const recipe = RULES.crafting.recipes[recipeId];
 
   if (recipe.event) return "Only from Quests › Events";   // seasons.js: event items aren't crafted
+  if (recipe.harvest && !isUnlocked("garden")) return "Opens with your back garden";   // unlocks.js
   if (roomIsFull()) return "Room is full";
   if (state.activity) return "Busy: " + activityLabel(state.activity);   // activities.js
 
@@ -402,6 +424,7 @@ function missingHelpHtml(recipeId) {
   const recipe = RULES.crafting.recipes[recipeId];
   if (recipe.event) return "";   // event items come from Quests › Events
   const missing = [], buttons = [];
+  if (recipe.harvest && isUnlocked("garden")) buttons.push(getButton(pixelIcon("carrots") + " Go to your back garden", "data-get-garden"));
   if (recipe.trait && getLevel(state.traits[recipe.trait]) < recipe.level) {
     const trait = getTrait(recipe.trait);
     missing.push(trait.name + " Lv " + recipe.level);
@@ -434,6 +457,7 @@ function setupMissingHelp() {
     const place = event.target.closest("[data-get-place]");
     const study = event.target.closest("[data-get-study]");
     const work = event.target.closest("[data-get-work]");
+    if (event.target.closest("[data-get-garden]")) return goToGarden();   // garden.js
     if (!place && !study && !work) return;
     closePhoneIfOpen();   // help-jobs.js
     if (place) {

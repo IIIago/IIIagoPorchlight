@@ -155,7 +155,7 @@ function createNewState() {
     bests: {},               // ranking.js: your best score in each mini-game { match: 48 }
     clicks: 0,               // speedup.js: every click that sped something up (a ranking)
     daily: null,             // daily.js: today's 3 missions { day, ids, counts, claimed, bonus }
-    food: null,              // food.js: { have: { pancakes: 2 }, cooked, eaten: { dish, until } }
+    food: null,              // food.js: { have: { pancakes: 2 }, cooked, eaten: { meal: { dish, until }, dessert } }
     welcome: null,           // welcome-week.js: { claimed: 3, lastDay } (the first 7 days' gifts)
     firstSteps: null,        // first-steps.js: { claimed: [], requests, told: [], finished } (first goals)
     npcs: null,              // npcs.js: neighbors who play { firstDay, levels, giftDay, trades, ask }

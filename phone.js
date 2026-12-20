@@ -527,7 +527,8 @@ function drawCraftApp() {
   if (appSection && appSection.startsWith("hire:")) return drawHireForm(appSection.slice(5));
 
   const recipes = RULES.crafting.recipes;
-  const inSection = (section) => Object.keys(recipes).filter((id) => recipes[id].section === section);
+  // (the Farmhouse furniture needs crops: it shows when your back garden is open)
+  const inSection = (section) => Object.keys(recipes).filter((id) => recipes[id].section === section && (!recipes[id].harvest || isUnlocked("garden")));
   const blueprints = blueprintCount();   // blueprints.js
   const roomCount = `<p class="small">Furniture in this room (${RULES.house.rooms[currentRoomId].name}): ${homeRoom().objects.length} / ${RULES.room.maxFurniture}
     · ${pixelIcon("blueprint")} Blueprints: ${blueprints.found} / ${blueprints.total}</p>`;

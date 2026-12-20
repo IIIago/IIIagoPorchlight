@@ -57,7 +57,7 @@ const ANA_FAQ = [
   { words: ["house", "room", "rooms", "bigger", "mansion", "kitchen", "living", "library", "expand"], open: "house",
     answer: "From level 6 you can build a Living room in My Home › House! Each room makes your house one level bigger, from a Cottage to a Mansion. Everyone sees it grow from the street and the map, and each level opens new things to customize 🏡" },
   { words: ["food", "cook", "dish", "eat", "kitchen", "hungry", "pancake", "tea"], open: "kitchen",
-    answer: "Cook in Craft › Kitchen, then eat one dish: each helps differently for a few hours. Pancakes = bigger trips, chowder = luck, sandwich = safety, salad = faster crafting, pie = more XP, tea = more hearts. Cooking also trains your Cooking skill!" },
+    answer: "Cook in Craft › Kitchen, then eat one meal and one dessert: each helps differently for a few hours. Pancakes = bigger trips, chowder = luck, sandwich = safety, salad = faster crafting, pie = more XP, tea = more hearts. Cooking also trains your Cooking skill!" },
   { words: ["crate", "storage", "collect", "offline", "production"], open: "myhome",
     answer: "Your home fills a storage crate by itself, even when you're offline. Open My Home and press Collect. More comfort = more stuff!" },
   { words: ["comfort", "cozy"], open: "myhome",

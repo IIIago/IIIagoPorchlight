@@ -2480,7 +2480,6 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 .dish-icon { font-size: 30px; width: 44px; text-align: center; }
 .dish-buttons { display: flex; gap: 6px; }
 .dish-buttons .craft-button { flex: 1; }
-.food-now { padding: 4px 6px; background: #eaf6e4; border: 2px solid #9fd17a; border-radius: 4px; }
 
 /* WELCOME WEEK (welcome-week.js): the 7 days in the report */
 .welcome-strip { display: flex; gap: 3px; flex: 1; min-width: 0; margin: 4px 0; }
@@ -3270,6 +3269,31 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
   25%  { opacity: 0.8; }
   100% { opacity: 0; translate: 20% -70%; }
 }
+/* Farmhouse furniture (cozy-life.js, FARM_GUESTS): little guests that come and go, slowly */
+.cozy-fx.farm-peek { clip-path: inset(0 0 100% 0); animation: farm-peek 11s ease-in-out infinite; }
+@keyframes farm-peek {   /* comes up from inside, looks around, goes down again */
+  0%, 52%, 100% { translate: 0 90%; clip-path: inset(0 0 90% 0); }
+  58%, 92% { translate: 0 0; clip-path: inset(0 0 0 0); rotate: 0deg; }
+  68% { rotate: -6deg; } 76% { rotate: 6deg; } 84% { rotate: 0deg; }
+}
+.cozy-fx.farm-blink { opacity: 0; animation: farm-blink 5.2s steps(1) infinite; }
+@keyframes farm-blink { 0%, 100% { opacity: 0; } 92% { opacity: 1; } 95% { opacity: 0; } }
+.cozy-fx.farm-heart { opacity: 0; animation: farm-heart 9s ease-out infinite; }
+@keyframes farm-heart { 0%, 70%, 100% { opacity: 0; translate: 0 60%; } 78% { opacity: 1; } 94% { opacity: 0; translate: 40% -120%; } }
+.cozy-fx.farm-bee { background-size: 200% 100%; background-repeat: repeat-x; animation: cozy-frames 0.22s steps(2) infinite, farm-bee 13s ease-in-out infinite; }
+.cozy-fx.farm-bee.far { animation-duration: 0.22s, 19s; }
+@keyframes farm-bee {
+  0%, 100% { translate: 0 0; } 18% { translate: 150% -60%; } 34% { translate: 260% 60%; } 44% { translate: 260% 70%; }   /* a rest on a flower */
+  62% { translate: 80% 180%; } 80% { translate: -120% 40%; }
+}
+.cozy-fx.farm-ladybug { animation: farm-ladybug 34s linear infinite; }
+@keyframes farm-ladybug {
+  0%, 100% { translate: 0 0; rotate: 0deg; } 24% { translate: 560% -60%; rotate: 0deg; } 27%, 46% { translate: 580% 0; rotate: 90deg; }
+  50% { translate: 560% 180%; rotate: 170deg; } 76% { translate: 120% 260%; rotate: 190deg; } 80% { translate: 60% 200%; rotate: 270deg; } 97% { translate: 0 20%; rotate: 280deg; }
+}
+.cozy-fx.farm-shine { opacity: 0; animation: farm-shine 8s ease-in-out infinite; }
+.cozy-fx.farm-shine.small { animation-duration: 11s; }
+@keyframes farm-shine { 0%, 74%, 100% { opacity: 0; translate: -30% 0; } 82% { opacity: 0.9; } 92% { opacity: 0; translate: 30% 0; } }
 .cozy-fx.fishbubble { opacity: 0; animation: cozy-bubble 3s linear infinite; }
 @keyframes cozy-bubble {
   0%   { opacity: 0; translate: 0 0; }
@@ -3404,7 +3428,7 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 
 /* "Reduce motion" (the phone's setting): everything stands still */
 @media (prefers-reduced-motion: reduce) {
-  .cozy-fx.steam, .cozy-fx.fishbubble, .dust, .butterfly-path, .firefly, .sky-cloud, .chimney-smoke, .falling-leaf, .sidewalk-bird { display: none; }
+  .cozy-fx[class*="farm-"], .cozy-fx.steam, .cozy-fx.fishbubble, .dust, .butterfly-path, .firefly, .sky-cloud, .chimney-smoke, .falling-leaf, .sidewalk-bird { display: none; }
   .object.cozy-leaves, .object.cozy-rocking, .object.cozy-settle, .character.cozy-rocking .sprite, .character.readInBed .sprite { animation: none; }
   .object.cozy-sway, .object.cozy-twinkle, .window-clouds, .cozy-fx.flame, .cozy-fx.fire, .light-glow.fire, .sunbeam { animation: none; }
   .pet img, .pet-meet-heart { animation: none !important; }
@@ -3630,3 +3654,10 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 .plan-doors { display: flex; gap: 6px; }
 .plan-doors .plan-yard { flex: 1; }
 @media (prefers-reduced-motion: reduce) { .garden-waiting { animation: none; } }
+
+/* Craft › Kitchen: what you ate, a card for the meal and one for the dessert (food.js) */
+.food-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.food-slot { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 4px; border: 2px dashed #c9b48c; }
+.food-slot.full { border: 2px solid #9fd17a; background: #eaf6e4; }
+/* The pumpkin lamp: its flame only burns when it is lit */
+.pumpkinLamp:not(.on) .flame { display: none; }

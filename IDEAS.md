@@ -522,8 +522,12 @@ they hate feeling pushed to pay to finish a set.
 - **Why (S6):** before, all six dishes were "+30% materials at one place": six versions of the same reward,
   like the season, mini-game, pet and level bonuses. Now food is a real choice: "what do I need today?" (a long
   trip for a blueprint -> chowder; a big craft -> salad; a day of helping neighbors -> tea).
-- One dish at a time (eating another one replaces it). The dish is saved on an activity when it STARTS, so a
-  trip keeps its dish; hearts count while the dish lasts. The top bar chip and the trip screen show it, and
+- **Two dishes at once (2026-12-19): one meal and one dessert.** A new meal replaces only the meal, a new dessert only the
+  dessert, and the Kitchen says it before you eat ("Takes the place of"). Meals: pancakes, chowder, sandwich, salad, breakfast,
+  sunflower bread. Desserts: harvest pie, tea & cookies, apple pie, strawberry cake. No effect is in both, so nothing counts
+  twice. The pumpkin soup cures at once and takes no place. Why: crops keep a use after the furniture is done.
+- The dishes are saved on an activity when it STARTS, so a
+  trip keeps its dishes; hearts count while the dish lasts. The top bar chip and the trip screen show it, and
   the report says what it did.
 - **No "dishes cooked" counter any more (S6):** the chef hat (Cooking 2), the Bistro curtains (Cooking 2) and the
   chef jacket (Cooking 3) need a **Cooking level**, a meter players already know. Old saves: dishes cooked turned
@@ -2169,12 +2173,28 @@ Crops were only good for selling, two skills did nothing, and elections made no 
 
 **Next steps agreed (one branch each; talk about each one before building it):**
 1. ~~Skills, Market limit, small lots~~ (this one).
-2. **Two dishes at once** (a meal and a dessert, never the same effect twice) and **farm decorations made from crops** (hay bales,
-   sunflower arch, pumpkin lanterns; new looks for the fence, path, beds, scarecrow, barn). Little space: a patch is a bed OR a decoration.
+2. ~~Two dishes at once, and furniture made from crops~~ (built 2026-12-19, see Food and Farmhouse furniture). Farm decorations stay
+   a picture for now (little space).
 3. **A favorite crop for each player** and a **farm stand** at the gate where friends swap crops for crops (not gold). The server checks it.
 4. **Careers** (study Medicine to level 3 and work as a doctor, for more gold) and **street votes for the next building**. Design it together first.
 
 Not now: garden phone pings, weekly rankings with prizes (too few neighbors), a mayor.
+
+## Farmhouse furniture (built 2026-12-19)
+The owner's idea: the farm has little space and its decorations would be finished in a week, so crops become **furniture for the
+house**, which has much more room. Version 2026-12-19.7, no SQL.
+
+- **20 pieces made only with the harvest** (no gold, no wood), in two Craft sections that show once the back garden is open:
+  Farmhouse (sofa, table, bed, lamps, shelf, hen...) and Harvest decor (wreath, garland, mirror, rugs, baskets...).
+- **Urban farming** levels 1 to 5 open them and make them faster, never cheaper. Never sold in the Market, never asked for on the
+  "Help wanted" board. `harvest: true` in RULES.crafting.recipes.
+- **Cost:** all 20 = about 1,770 crops, plus apples, eggs and milk: about 25 days with 6 beds twice a day, 8 days with 12 beds
+  three times a day, saving everything. Furniture ends one day: food is the use that never ends (two dishes at once, see Food).
+- **6 sets:** Harvest feast, Farmhouse bedroom, Sunny corner, Pumpkin evening, Happy hens, Country pantry.
+- **They live:** a chick pops out of the egg basket, a mouse looks over the hay sofa, the hen blinks and sends a heart, a ladybug walks
+  on the strawberry rug, bees visit the sunflowers, the pie steams, the pumpkin lamp flickers. None of it with "reduce motion".
+- Files: sprites-furniture-farm.js (art at double detail, `fine: 2`), cozy-life.js (FARM_GUESTS), style.css (farm-...).
+- **The farm's own decorations** (sunflower arch, lanterns, stand, cart...) are only a picture: the owner saw it and it's ok to leave it there for now.
 
 ## Roadmap (suggested order)
 1. Starter room (done).
