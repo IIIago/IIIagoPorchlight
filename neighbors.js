@@ -494,7 +494,7 @@ function drawNeighborsTab() {
       <button class="trait-row neighbor-row" data-talk="${player.id}">
         <img class="dm-face" src="${getCharacterPicture("down", "stand", false, player.look, "healthy")}" alt="">
         <span class="neighbor-info">
-          <b>${escapeHtml(player.name)}</b> <small>${p.icon} ${p.name}</small>${isBirthday(player) ? " 🎂" : ""}${visitorHere(player.id) ? " 🚪" : ""}
+          <b>${escapeHtml(player.name)}</b>${botTag(player)} <small>${p.icon} ${p.name}</small>${isBirthday(player) ? " 🎂" : ""}${visitorHere(player.id) ? " 🚪" : ""}
           ${friendshipRowHtml(player.id)}
           <small>Loves: ${known.length ? known.map((t) => pixelIcon(t) + thingLabel(t)).join(" ") : ""}${"❓".repeat(2 - known.length)} · 🎂 ${birthdayText(player)}</small>
         </span>

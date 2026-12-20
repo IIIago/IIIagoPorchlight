@@ -174,7 +174,7 @@ function drawMessagesApp(folder) {
       <button class="dm-row" data-dm="${id}">
         <img class="dm-face" src="${getCharacterPicture("down", "stand", false, player.look, "healthy")}" alt="">
         <span class="dm-text">
-          <b>${escapeHtml(player.name)}</b>
+          <b>${escapeHtml(player.name)}${botTag(player)}</b>
           <span class="small">${(msg.from === "me" ? "You: " : "") + escapeHtml(msg.text)}</span>
         </span>
         ${unread ? `<span class="${dmFolder === "Inbox" ? "badge" : "quiet-count"}">${unread}</span>` : ""}
@@ -202,7 +202,7 @@ function drawConversation(player) {
   const friendBar = isFriend(player.id) ? "" : `
     <div class="dm-stranger small">Not your friend. ${friendButton(player.id)}</div>`;
   return `
-    <h3>${escapeHtml(player.name)} <span class="small"><span class="status-dot ${activityStatus(player.lastLogin)}"></span>
+    <h3>${escapeHtml(player.name)}${botTag(player)} <span class="small"><span class="status-dot ${activityStatus(player.lastLogin)}"></span>
       ${timeAgo(player.lastLogin)}</span></h3>
     ${friendBar}
     <div class="dm-log">${bubbles || `<p class="small">No messages yet. Say hi!</p>`}</div>

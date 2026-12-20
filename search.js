@@ -63,7 +63,7 @@ function drawSearchResult(player) {
         <img class="search-portrait" src="${portrait}" alt="">
       </button>
       <div class="search-info">
-        <b>${escapeHtml(player.name)}${player.mine ? " (you)" : ""}</b> <span class="small">#${player.playerId}</span>
+        <b>${escapeHtml(player.name)}${player.mine ? " (you)" : ""}</b>${botTag(player)} <span class="small">#${player.playerId}</span>
         <div class="small">${pixelIcon("map")} ${neighborhoodName(player.neighborhood)}</div>
         <div class="small"><span class="status-dot ${status}"></span> Last login: ${seen}</div>
         ${button}
@@ -125,7 +125,7 @@ function drawPlayerProfile(player) {
   const movedOut = !player.mine && isMovedOut(player);
   const status = player.mine ? "active" : activityStatus(player.lastLogin);
   return `
-    <h3>${escapeHtml(player.name)}${player.mine ? " (you)" : ""}</h3>
+    <h3>${escapeHtml(player.name)}${player.mine ? " (you)" : ""}${botTag(player)}</h3>
     ${profileCard(getCharacterPicture("down", "stand", false, player.look, "healthy"), `
       <li><span>${pixelIcon("profession")} Profession</span> <b>${job.name}</b></li>
       <li><span>⭐ Specialty</span> <b>${trait ? trait.icon + " " + trait.name : "None yet"}</b></li>

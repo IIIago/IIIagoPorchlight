@@ -34,10 +34,12 @@ function gardenSnapshot() {
     beds: state.garden.beds.map((bed) => (!bed.own ? 0 : !bed.crop ? 1
       : [bed.crop, bed.id, Math.round((bed.ready + online.clockOffset) / 10000) * 10, bed.water ? 1 : 0, bed.help ? 1 : 0])),
     animals: GARDEN_ANIMALS.filter((id) => state.garden.animals[id].own),
+    fav: favoriteCrop(),                                                 // farm-stand.js
+    stand: standSnapshot(),
   };
 }
 
-// A friend's garden, rebuilt: only real things. Returns { beds, animals } or null (they don't have one yet)
+// A friend's garden, rebuilt: only real things. Returns { beds, animals, fav, stand } or null (they don't have one yet)
 function cleanGarden(raw) {
   if (!isObject(raw) || !Array.isArray(raw.beds)) return null;   // real-neighbors.js
   const now = Date.now();
@@ -49,7 +51,8 @@ function cleanGarden(raw) {
     const ready = Math.min(readyAt * 1000 - online.clockOffset, now + getGrowMs(crop, 0));
     return { ...emptyBed(true), crop, id, ready, planted: ready - getGrowMs(crop, 0), water: water === 1, help: help === 1 ? "?" : null };
   });
-  return { beds, animals: GARDEN_ANIMALS.filter((id) => Array.isArray(raw.animals) && raw.animals.includes(id)) };
+  return { beds, animals: GARDEN_ANIMALS.filter((id) => Array.isArray(raw.animals) && raw.animals.includes(id)),
+    fav: GARDEN_CROPS.includes(raw.fav) ? raw.fav : null, stand: cleanFriendStand(raw.stand) };   // farm-stand.js
 }
 
 // ---------------------------------------------------------
@@ -58,7 +61,7 @@ function cleanGarden(raw) {
 function npcGarden(player) {
   const n = player.playerId, g = RULES.garden, now = Date.now();
   const level = Math.max(1, player.houseLevel || 1), owned = Math.min(g.beds, g.startBeds + Math.floor((level - 1) * 1.5 + hash(n * 2.3) * 2));
-  const favorite = Math.floor(hash(n * 5.1) * GARDEN_CROPS.length);      // most of their beds: the crop they love
+  const favorite = GARDEN_CROPS.indexOf(npcFavorite(player));            // most of their beds: the crop they love (farm-stand.js)
   const beds = Array.from({ length: g.beds }, (_, i) => {
     if (i >= owned) return emptyBed(false);
     const mix = hash(n * 1.7 + i * 3.3) < 0.55 ? favorite : Math.floor(hash(n * 9.1 + i * 7.7) * GARDEN_CROPS.length);
@@ -71,7 +74,7 @@ function npcGarden(player) {
     return bed;
   });
   const animals = ["hens", ...["ducks", "pig", "cow"].filter((id, i) => hash(n * 4.7 + i * 2.9) < 0.25 + level * 0.12)];
-  return { beds, animals };
+  return { beds, animals, fav: GARDEN_CROPS[favorite], stand: standOpen() ? npcStand(player) : null };
 }
 // Today's beds we watered there: ["3:1790000000", ...]
 const watersOf = (id) => (state.garden && state.garden.npc.day === questDay() && Object.hasOwn(state.garden.npc.beds, id) ? state.garden.npc.beds[id] : []);
@@ -98,6 +101,7 @@ function goToFriendGarden() {
   enterScene("friendGarden");
   track("garden:visit");   // metrics.js
   loadFriendGarden();
+  loadFriendStand(house.id);   // farm-stand.js
 }
 
 // garden-scene.js: what to draw. (Made-up gardens follow the clock: worked out again once a second)
@@ -107,7 +111,8 @@ function friendGardenView() {
   if (friendGarden.id !== house.id) Object.assign(friendGarden, { id: house.id, garden: house.real ? house.garden : npcGarden(house), left: house.real ? null : npcLeft(house.id), loadedAt: 0 });
   if (!friendGarden.garden) return null;
   return { mine: false, beds: friendGarden.garden.beds, look: friendGarden.look = friendGarden.look && friendGarden.lookOf === house.id ? friendGarden.look : lookOfFriend(house),
-    animals: Object.fromEntries(friendGarden.garden.animals.map((id) => [id, "making"])), picked: Array(APPLE_TREES).fill(false) };
+    animals: Object.fromEntries(friendGarden.garden.animals.map((id) => [id, "making"])), picked: Array(APPLE_TREES).fill(false),
+    stand: friendGarden.garden.stand && standOpen() ? friendCrates() : null };   // farm-stand.js
 }
 function lookOfFriend(house) { friendGarden.lookOf = house.id; return houseLook(house); }   // house-look.js
 
@@ -137,7 +142,7 @@ async function loadFriendGarden() {
 // main.js: every second
 function friendGardenTick() {
   if (currentScene !== "friendGarden" || !friendGarden.id) return;
-  if (isRealId(friendGarden.id)) { if (Date.now() - friendGarden.loadedAt > FRIEND_GARDEN_REFRESH_MS && !gs.now) loadFriendGarden(); }
+  if (isRealId(friendGarden.id)) { if (Date.now() - friendGarden.loadedAt > FRIEND_GARDEN_REFRESH_MS && !gs.now) { loadFriendGarden(); loadFriendStand(friendGarden.id); } }
   else {
     friendGarden.garden = npcGarden(visitedHouse());
     friendGarden.left = npcLeft(friendGarden.id);

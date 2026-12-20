@@ -451,6 +451,10 @@ function drawGarden(view) {
 
   // Over everyone: what the animals want, little texts, where you tapped
   if (view.mine) GARDEN_ANIMALS.forEach((kind) => drawWishOf(kind, view.animals[kind]));
+  if (view.mine && view.stand) {                          // somebody swapped with you? (a heart: it's new, come and see)
+    const done = view.stand.find((crate) => crate.by);
+    if (done || isNewUnlock("stand")) drawAnimalWish(STAND_PLACE.x, STAND_PLACE.y - 82, done ? done.want : "heart", true);
+  }
   gs.bits.forEach((b) => { if (b.top) drawBit(b); });
   if (gs.mark.t > 0) {
     const m = gs.mark;
@@ -487,6 +491,7 @@ function drawGardenBeds(view, season) {
 function standingThings(view, people, art) {
   const g = gs.g, T = gs.T, still = CALM_MOTION.matches, all = [];
   for (const t of GARDEN_THINGS) { const p = art.things[t.kind]; all.push({ y: t.y, draw: () => putPicture(p.a, t.x - p.w / 2, t.y - p.h + 2, p.w, p.h) }); }
+  if (view.stand) all.push({ y: STAND_PLACE.y, draw: () => drawStand(view.stand) });   // farm-stand.js
   view.beds.forEach((bed, i) => {
     if (!bed.crop) return;
     const b = BED_PLACES[i], pop = keepBetween((T - bedLook(i).grewAt) / 0.4, 0.2, 1), img = gardenImg(GARDEN_ART.crop(bed.crop, bedAge(bed)));

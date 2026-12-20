@@ -206,6 +206,11 @@ function makeSupabaseBackend(config) {
     async gardenVisit(userId) { return check(await client.rpc("garden_visit", { garden_owner: userId })); },
     async waterGarden(userId, bed, planted) { return check(await client.rpc("water_garden", { garden_owner: userId, garden_bed: bed, bed_planted: planted })); },
     async myGardenHelp() { return check(await client.rpc("my_garden_help")); },
+    // The farm stand (25-farm-stand.sql): one line for each crate, so it's swapped only once
+    async standLook(userId) { return check(await client.rpc("stand_look", { stand_owner: userId })); },
+    async standSwap(userId, crate, give, want, size) { return check(await client.rpc("stand_swap", { stand_owner: userId, crate_id: crate, crate_give: give, crate_want: want, crate_size: size })); },
+    async standClose(crate) { return check(await client.rpc("stand_close", { crate_id: crate })); },
+    async myStandSwaps() { return check(await client.rpc("my_stand_swaps")); },
     async visitStreet(userId) { return check(await client.rpc("visit_street", { friend: userId })); },
     async inviteToStreet(userId) { check(await client.rpc("invite_to_street", { friend: userId })); },
     async myStreetInvites() { return check(await client.rpc("my_street_invites")); },
@@ -440,7 +445,7 @@ function fakeStreetProjects(fake, me) {
 // A fake backend that keeps everything in memory, for tests (and to try the
 // panel in dev mode without a database: index.html?dev&fakeonline).
 function makeFakeBackend() {
-  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, push: { subs: {}, queue: {} }, park: {}, projects: {}, streetNames: {}, helperJobs: [], gardenHelp: [], visitIds: {}, invites: [], session: null, clockOffset: 0 };
+  const fake = { users: {}, saves: {}, profiles: {}, streets: {}, likes: [], gifts: [], requests: [], admins: [], adminGifts: [], friendships: [], removed: [], feedback: [], playDays: {}, chat: [], row: { rev: 0, games: [] }, stats: {}, scores: {}, push: { subs: {}, queue: {} }, park: {}, projects: {}, streetNames: {}, helperJobs: [], gardenHelp: [], standSwaps: [], visitIds: {}, invites: [], session: null, clockOffset: 0 };
   const me = () => { if (!fake.session) throw new Error("Sign in first"); return fake.session.id; };
   // The street's host: who made it while they live there, else who lives there the longest
   const fakeHost = () => {
@@ -457,6 +462,7 @@ function makeFakeBackend() {
   const isStreetGuest = (code) => !fake.removed.some((r) => r.street === code && r.id === me())
     && Object.entries(fake.profiles).some(([id, p]) => p.street === code && isFriend(id));
   const sameStreet = (other) => { const a = fake.profiles[me()], b = fake.profiles[other]; return isFriend(other) || !!(a && b && a.street && a.street === b.street); };
+  const standLeft = () => Math.max(0, RULES.stand.swapsPerDay - fake.standSwaps.filter((s) => s.taker === me() && Date.now() + fake.clockOffset - Date.parse(s.at) < 86400000).length);
   const gardenLeft = (owner) => {
     const mine = fake.gardenHelp.filter((h) => h.helper === me() && Date.now() + fake.clockOffset - Date.parse(h.at) < 86400000), g = RULES.garden.friends;
     return Math.max(0, Math.min(g.bedsPerGarden - mine.filter((h) => h.owner === owner).length, g.bedsPerDay - mine.length));
@@ -761,6 +767,29 @@ function makeFakeBackend() {
       const mine = fake.gardenHelp.filter((h) => h.owner === me() && !h.claimed);
       mine.forEach((h) => { h.claimed = true; });
       return mine.map((h) => ({ helper: h.helper, name: fake.profiles[h.helper]?.snapshot?.name || null, bed: h.bed, planted: h.planted, at: h.at }));
+    },
+    // The farm stand: the same rules as supabase/25-farm-stand.sql
+    async standLook(owner) {
+      if (owner === me() || !sameStreet(owner)) throw new Error("You can only swap with friends and neighbors");
+      return { gone: fake.standSwaps.filter((s) => s.owner === owner).map((s) => s.crate), left: standLeft() };
+    },
+    async standSwap(owner, crate, give, want, size) {
+      if (owner === me() || !sameStreet(owner)) throw new Error("You can only swap with friends and neighbors");
+      if (standLeft() <= 0) throw new Error("That was enough swapping for today");
+      const there = (fake.profiles[owner]?.snapshot?.garden?.stand || []).some((c) => JSON.stringify(c) === JSON.stringify([crate, give, want, size]));
+      if (!there || fake.standSwaps.some((s) => s.owner === owner && s.crate === crate)) throw new Error("This crate is gone");
+      fake.standSwaps.push({ owner, crate, taker: me(), give, want, size, at: now(), claimed: false });
+      return standLeft();
+    },
+    async standClose(crate) {
+      const there = fake.standSwaps.find((s) => s.owner === me() && s.crate === crate);
+      if (!there) fake.standSwaps.push({ owner: me(), crate, taker: null, at: now(), claimed: true });
+      return !there || !there.taker;
+    },
+    async myStandSwaps() {
+      const mine = fake.standSwaps.filter((s) => s.owner === me() && s.taker && !s.claimed);
+      mine.forEach((s) => { s.claimed = true; });
+      return mine.map((s) => ({ crate: s.crate, taker: s.taker, name: fake.profiles[s.taker]?.snapshot?.name || null }));
     },
     async visitStreet(friend) {
       if (!isFriend(friend)) throw new Error("Only friends can visit your street");

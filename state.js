@@ -82,7 +82,7 @@ function createNewState() {
     //   unread   -> how many new messages from each player: { n0: 2 }
     //   welcomed -> a neighbor already sent you the welcome message
     friends: [],
-    friendRequests: { sent: {}, received: {} },
+    friendRequests: { sent: {}, received: {}, no: [], nextBot: 0 },   // no: bots you declined, nextBot: when one may ask
     messages: {},
     unread: {},
     welcomed: false,
@@ -420,7 +420,7 @@ function loadState() {
       if (typeof state.bio !== "string") state.bio = "";
       // Friends and messages (messages.js checks the ids again)
       if (!Array.isArray(state.friends)) state.friends = [];
-      if (!state.friendRequests || typeof state.friendRequests !== "object") state.friendRequests = { sent: {}, received: {} };
+      if (!state.friendRequests || typeof state.friendRequests !== "object") state.friendRequests = { sent: {}, received: {}, no: [], nextBot: 0 };
       for (const box of ["sent", "received"]) {
         const value = state.friendRequests[box];
         if (!value || typeof value !== "object" || Array.isArray(value)) state.friendRequests[box] = {};

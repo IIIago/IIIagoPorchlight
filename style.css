@@ -533,7 +533,7 @@ button { font-family: inherit; }
    POPUP (the bus stop's "go out into the city" menu)
    Centered on the screen with "fixed" + translate(-50%, -50%).
    ========================================================= */
-#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup, #merchant-popup, #speed-popup, #cook-popup, #row-popup, #park-popup, #garden-popup, #house-plan {
+#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup, #talk-popup, #merchant-popup, #speed-popup, #cook-popup, #row-popup, #park-popup, #garden-popup, #stand-popup, #house-plan {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -3661,3 +3661,26 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 .food-slot.full { border: 2px solid #9fd17a; background: #eaf6e4; }
 /* The pumpkin lamp: its flame only burns when it is lit */
 .pumpkinLamp:not(.on) .flame { display: none; }
+
+/* The farm stand (farm-stand.js): crates to swap, filling one, the favorite crop */
+.stand-crate { margin: 8px 0; padding: 8px; border: 2px solid #c9b48c; border-radius: 4px; }
+.stand-crate.done { border-color: #9fd17a; background: #eaf6e4; }
+.stand-deal { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; text-align: center; }
+.stand-deal > div { display: grid; gap: 2px; }
+.stand-amount { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 5px; }
+.stand-amount .px-icon { width: 30px; height: 30px; margin: 0; }
+.stand-arrow { font-size: 20px; color: #8a5c36; }
+.stand-crate .craft-button { width: 100%; margin: 6px 0 0; }
+.stand-wait { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.stand-wait .link-button { width: auto; margin: 0; }
+.stand-new { width: 100%; margin-top: 6px; }
+.stand-things { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.stand-things button { display: grid; justify-items: center; align-content: center; min-height: 54px; padding: 4px; border: 2px solid transparent; border-radius: 8px; background: rgba(138, 92, 54, 0.12); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.stand-things button.chosen { border-color: #f3ab38; background: #ffefc4; }
+.stand-things .px-icon { width: 30px; height: 30px; margin: 0; }
+.stand-size { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 6px 0 0; }
+.stand-mine { min-width: 92px; text-align: center; font-weight: 800; }
+.garden-seeds button { position: relative; }
+.seed-favorite { position: absolute; right: 1px; top: 1px; }
+.seed-favorite .px-icon { width: 15px; height: 15px; margin: 0; }
+.bot-tag { font-weight: 400; opacity: 0.75; }

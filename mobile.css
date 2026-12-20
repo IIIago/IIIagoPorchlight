@@ -203,7 +203,7 @@ body.mobile .phone-chat-log { height: calc((100dvh - 320px) / 1.2); }
    THE OTHER WINDOWS: as wide as the screen, the ✕ always in reach
    --------------------------------------------------------- */
 body.mobile :is(#popup, #shelter-popup, #event-popup, #report-popup, #computer-popup, #minigame-popup,
-  #talk-popup, #merchant-popup, #speed-popup, #cook-popup, #row-popup, #park-popup, #garden-popup, #house-plan, #gift-panel, #admin-panel, #install-popup) {
+  #talk-popup, #merchant-popup, #speed-popup, #cook-popup, #row-popup, #park-popup, #garden-popup, #stand-popup, #house-plan, #gift-panel, #admin-panel, #install-popup) {
   width: min(96vw, 520px);
   max-height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;

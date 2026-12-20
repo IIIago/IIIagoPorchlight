@@ -47,6 +47,8 @@ function newGarden() {
     npc: { day: null, beds: {} },
     helpDay: null,
     fill: false,
+    fav: null,               // farm-stand.js: your favorite crop
+    stand: emptyStand(),     // farm-stand.js: the crates on your farm stand
   };
   ["carrots", "wheat"].forEach((crop, i) => Object.assign(garden.beds[i], { crop, planted: now - getGrowMs(crop, 0), ready: now, id: bedId(now) + i, water: true, told: true }));
   return garden;
@@ -66,7 +68,8 @@ function setupGarden() {
   else {
     const fresh = newGarden(), now = Date.now(), list = (value) => (Array.isArray(value) ? value : []);
     const day = (value) => (Number.isInteger(value) && value <= questDay() + 1 ? value : null);
-    const garden = { ...fresh, openDay: day(raw.openDay) ?? fresh.openDay, fill: raw.fill === true, helpDay: day(raw.helpDay) };
+    const garden = { ...fresh, openDay: day(raw.openDay) ?? fresh.openDay, fill: raw.fill === true, helpDay: day(raw.helpDay),
+      fav: cleanFavorite(raw.fav), stand: cleanStand(raw.stand) };   // farm-stand.js
     garden.beds = fresh.beds.map((_, i) => cleanBed(list(raw.beds)[i], i, now));
     for (const id of GARDEN_ANIMALS) {
       const old = (raw.animals || {})[id] || {}, rule = RULES.garden.animals[id];
@@ -179,14 +182,14 @@ function fertilizeBed(i) {
 function harvestBed(i) {
   const bed = state.garden && state.garden.beds[i];
   if (!bed || !bedReady(bed)) return null;
-  const crop = bed.crop, rule = RULES.garden.crops[crop];
+  const crop = bed.crop, rule = RULES.garden.crops[crop], amount = getBedYield(crop, favoriteCrop());   // farm-stand.js
   state.garden.beds[i] = emptyBed(true);
-  addResource(crop, rule.yield);
+  addResource(crop, amount);
   addTraitXp("farming", rule.hours * RULES.garden.xpPerHour);   // state.js: Urban farming
   noteDaily("harvest");   // daily.js
   track("garden:harvest");
   gardenChanged();
-  return [crop, rule.yield];
+  return [crop, amount];
 }
 
 function whyCantClear(i) {
@@ -349,10 +352,11 @@ function gardenTick() {
   refreshGardenPopup();
 }
 
-// How many things wait for you there (beds to harvest, gifts from the animals)
+// How many things wait for you there (beds to harvest, gifts from the animals, swapped crates)
 function gardenWaiting() {
   if (!gardenOpen()) return 0;
-  return state.garden.beds.filter((bed) => bedReady(bed)).length + GARDEN_ANIMALS.filter((id) => animalMood(id) === "gift").length;
+  return state.garden.beds.filter((bed) => bedReady(bed)).length + GARDEN_ANIMALS.filter((id) => animalMood(id) === "gift").length
+    + cratesToCollect();   // farm-stand.js
 }
 
 // ---------------------------------------------------------
@@ -382,7 +386,7 @@ function drawMyGardenGate(roomEl) {
 function drawGardenBadge() {
   const gate = currentScene === "yard" ? document.querySelector(".garden-gate") : null;
   if (!gate) return;
-  const html = isNewUnlock("garden") ? `<span class="garden-new">NEW</span>` : gardenWaiting() ? `<span class="garden-waiting">${pixelIcon("carrots")}</span>` : "";
+  const html = isNewUnlock("garden") || isNewUnlock("stand") ? `<span class="garden-new">NEW</span>` : gardenWaiting() ? `<span class="garden-waiting">${pixelIcon("carrots")}</span>` : "";
   if (gate.lastHtml !== html) { gate.lastHtml = html; gate.innerHTML = html; }
 }
 
@@ -420,6 +424,7 @@ function gardenHowHtml() {
     + row("fertilizer", "Fertilizer", "The pig makes it. Tap a growing bed to use it: half the time left.")
     + row("eggs", "Animals", "Feed them and come back later: they leave you eggs, milk or fertilizer.")
     + row("apples", "Apple trees", `Each tree gives ${g.apples} apples a day.`)
+    + (standOpen() ? row("strawberries", "Farm stand", `Tap it to swap crops with friends and neighbors, and to pick your favorite crop: ${g.favorite.yield} from each bed.`) : "")
     + row("sunflowers", "No hurry", "Nothing dies, nobody gets sick and nobody can take your harvest. It waits for you.");
 }
 

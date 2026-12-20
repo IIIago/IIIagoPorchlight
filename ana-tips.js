@@ -228,6 +228,12 @@ const ANA_CHAPTERS = {
         text: () => "The hens love <b>wheat</b> and thank you with eggs. Your harvest makes new dishes, and friends can come and water for you. Nothing here ever dies, so take your time 💛 Want to read it again? Tap the <b>scarecrow</b>." },
     ],
   },
+  // The farm stand (2026-12-20): it stands in the back garden (farm-stand.js)
+  stand: {
+    when: () => openedFor("stand") && gardenOpen() && !onVisit(),
+    steps: [{ id: "explain", next: "Let's swap!",
+      text: () => "There's a <b>farm stand</b> in your back garden now! Pick a <b>favorite crop</b>: it gives more in every bed. Then fill a crate, and friends and neighbors will swap with you 🧺" }],
+  },
   merchant: {
     when: () => openedFor("merchant"),
     steps: [{ id: "explain", next: "Ooh!",

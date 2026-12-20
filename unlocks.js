@@ -160,7 +160,7 @@ function openNextInLine() {
 
 // What a tap on the toast does: open that app or tab (null = nothing to open)
 function wayToUnlock(id) {
-  if (id === "garden") return goToGarden;   // garden.js
+  if (id === "garden" || id === "stand") return goToGarden;   // garden.js (the farm stand is there)
   if (id === "house") return () => openAppTab("myhome", null, "House");
   const own = PHONE_APPS.find((app) => app.unlock === newTagOf(id));   // phone.js: a whole app...
   if (own) return () => openAppTab(own.id, own.tabs ? own.tabs[0].id : null);
