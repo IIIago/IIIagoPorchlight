@@ -630,12 +630,13 @@ const RULES = {
   //   max            -> friends per player
   //   maxPendingSent -> requests you can have waiting at the same time
   //   answerSeconds  -> made-up players answer your request after [min, max] seconds
-  //   npcRequestSeconds -> a made-up player sends YOU a request about every N seconds
+  //   npcRequestHours -> a made-up NEIGHBOR (only from your street) asks to be your friend at most once in
+  //                      this many hours, one at a time, and never again after a "no"
   friends: {
     max: 100,
     maxPendingSent: 20,
     answerSeconds: [5, 15],
-    npcRequestSeconds: 900,   // playtest 2: was 180 (too many pop-ups)
+    npcRequestHours: 48,      // 2026-12-20, the owner: far fewer bots asking (was every 15 minutes)
   },
 
   // MEDICINE (Market › Meds). Always sold there (players' feedback 2026-12-15: before, the city
@@ -1821,6 +1822,7 @@ const RULES = {
       sunflowers:   { hours: 6, seed: 9,  yield: 6 },
       pumpkins:     { hours: 8, seed: 12, yield: 6 },
     },
+    favorite: { yield: 8, changeDays: 7 },   // your favorite crop (farm-stand.js): more from each bed; change it once a week
     sameBonus: 0.05,
     sameMost: 5,
     water: 0.3,
@@ -1839,6 +1841,22 @@ const RULES = {
       carrots: [2, 1], wheat: [3, 1], strawberries: [5, 2], sunflowers: [6, 2], pumpkins: [9, 3],
       apples: [5, 2], eggs: [5, 2], milk: [9, 4],
     },
+  },
+
+  // THE FARM STAND (farm-stand.js, 2026-12-20): swap crops with friends and neighbors. Never gold.
+  //   crate       -> a small crate of each thing. Every line is worth about the same (18 gold at the Market),
+  //                  so a swap is always fair. sizes: 3 -> a big crate is 3 small ones.
+  //   crates      -> how many on your stand      swapsPerDay -> how many you can take from others in a day
+  //                  (swapsPerDay is also in supabase/25-farm-stand.sql: change both!)
+  //   botHours    -> nobody wanted your crate for this many game hours [min, max]? A made-up neighbor takes it
+  //   hearts      -> for taking somebody's crate
+  stand: {
+    crate: { carrots: 9, wheat: 6, strawberries: 4, sunflowers: 3, pumpkins: 2, apples: 4, eggs: 4, milk: 2 },
+    sizes: 3,
+    crates: 3,
+    swapsPerDay: 5,
+    botHours: [6, 20],
+    hearts: 1,
   },
 
   // METRICS (metrics.js, 2026-12-18): what players do, counted per day (supabase/14-metrics.sql: the same limits)
@@ -1979,6 +1997,7 @@ const RULES = {
     // late: true = added to the game later: older saves don't have it yet, so it waits in line for them too (unlocks.js)
     // More room for pets (F7): goals after level 10 too (keep this list in level order)
     { id: "garden",    level: 7,  icon: "carrots", late: true, name: "Back garden",    text: "Behind your house: plant, water and harvest, and look after hens. Friends can come and water for you. Go through the gate in your yard!" },
+    { id: "stand",     level: 8,  icon: "apples", late: true, name: "Farm stand",     text: "In your back garden: pick a favorite crop that gives more, and swap crops with friends and neighbors." },
     { id: "pet2",      level: 8,  icon: "pets",   name: "2nd pet slot",    text: "Your home has room for a 2nd pet. Visit the Adoption Center!" },
     { id: "pet3",      level: 11, icon: "pets",   name: "3rd pet slot",    text: "Room for a 3rd pet!" },
     { id: "pet4",      level: 15, icon: "pets",   name: "4th pet slot",    text: "Room for a 4th pet!" },
@@ -2057,6 +2076,11 @@ function getGrowMs(cropId, others, food = 0) {
 // getSoonerReady(100 (at), 200 (ready), 0.3) -> 170
 function getSoonerReady(at, ready, share) {
   return ready <= at ? ready : Math.round(at + (ready - at) * (1 - share));
+}
+
+// How many one bed gives. favorite = your favorite crop, or null (farm-stand.js)
+function getBedYield(cropId, favorite) {
+  return cropId === favorite ? RULES.garden.favorite.yield : RULES.garden.crops[cropId].yield;
 }
 
 // The gold to clear the next wild patch (the first costs 20, then a bit more each)

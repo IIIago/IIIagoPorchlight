@@ -9,14 +9,18 @@
 //
 // For now the other players are made up: active players accept your
 // request after a few seconds, away players sometimes, inactive never.
-// Now and then a made-up player sends YOU a request.
+// Now and then (at most every RULES.friends.npcRequestHours) a made-up NEIGHBOR from your street sends
+// YOU a request: one at a time, and never again after you said no.
 //
 // SECURITY: player ids come from buttons (editable!), so every id is
 // checked against the real players. Later the SERVER keeps the requests,
 // so nobody can make themselves someone's friend without their OK.
 // =========================================================
 
-let nextNpcFriendRequest = null;   // when a made-up player sends you a request (not saved)
+// Made-up players say so after their name, so you always know who is a real person (the owner, 2026-12-20)
+const isBot = (player) => !!player && !player.real && !player.mine;
+const botName = (player) => player.name + (isBot(player) ? " (bot)" : "");                              // as text
+const botTag = (player) => (isBot(player) ? ` <span class="bot-tag" data-no-translate>(bot)</span>` : "");   // in HTML
 
 function isFriend(id) {
   return state.friends.includes(id);
@@ -79,6 +83,7 @@ function acceptFriend(id) {
 function declineFriend(id) {
   if (!requestFrom(id)) return;
   delete state.friendRequests.received[id];   // (they are not told: no hard feelings)
+  if (!state.friendRequests.no.includes(id)) state.friendRequests.no.push(id);   // and they won't ask again
   saveState();
   updateMessageBadges();
 }
@@ -104,7 +109,7 @@ function scheduleFriendAnswer(id) {
   setTimeout(() => {
     if (!requestSentTo(id)) return;                                // you cancelled it
     makeFriends(id);
-    notify("🤝 " + player.name + " accepted your friend request!");
+    notify("🤝 " + botName(player) + " accepted your friend request!");
     refreshPhone();
   }, (min + Math.random() * (max - min)) * 1000);
 }
@@ -114,7 +119,7 @@ function receiveFriendRequest(id) {
   if (!messagePlayer(id) || isFriend(id) || requestFrom(id) || requestSentTo(id)) return;
   state.friendRequests.received[id] = Date.now();
   saveState();
-  notify("🤝 " + messagePlayer(id).name + " wants to be your friend!");
+  notify("🤝 " + botName(messagePlayer(id)) + " wants to be your friend!");
   updateMessageBadges();
   refreshPhone();
 }
@@ -125,13 +130,14 @@ function friendsTick() {
   // On a street with REAL players (real-neighbors.js), made-up people don't ask to be your friend:
   // your friends are the people who live there (the owner's feedback, 2026-12-18)
   if (typeof street !== "undefined" && street.code && street.friends.length) return;
-  const now = Date.now();
-  if (nextNpcFriendRequest === null) nextNpcFriendRequest = now + RULES.friends.npcRequestSeconds * 1000 * 0.5;
-  if (now < nextNpcFriendRequest) return;
-  nextNpcFriendRequest = now + RULES.friends.npcRequestSeconds * 1000 * (0.5 + Math.random());
-  if (pendingRequests() >= 3) return;                              // don't pile them up
-  const candidates = PLAYERS.filter((p) => activityStatus(p.lastLogin) === "active" && !isMovedOut(p)
-    && !isFriend(p.id) && !requestFrom(p.id) && !requestSentTo(p.id));
+  const now = Date.now(), box = state.friendRequests, wait = RULES.friends.npcRequestHours * 3600000;
+  if (!box.nextBot) { box.nextBot = now + wait / 4; saveState(); }  // saved: opening the game again doesn't bring another one
+  if (now < box.nextBot) return;
+  box.nextBot = now + wait;
+  saveState();
+  if (pendingRequests() > 0) return;                               // one at a time
+  const candidates = streetNeighbors().filter((p) => activityStatus(p.lastLogin) === "active"   // neighbors.js: only your street
+    && !isFriend(p.id) && !requestSentTo(p.id) && !box.no.includes(p.id));
   if (candidates.length) receiveFriendRequest(pickRandom(candidates).id);
 }
 
@@ -158,7 +164,7 @@ function friendRow(player, buttons, note = "") {
         <img class="dm-face" src="${getCharacterPicture("down", "stand", false, player.look, "healthy")}" alt="">
       </button>
       <div class="dm-text">
-        <b>${escapeHtml(player.name)}</b>
+        <b>${escapeHtml(player.name)}${botTag(player)}</b>
         <span class="small"><span class="status-dot ${activityStatus(player.lastLogin)}"></span> ${note || timeAgo(player.lastLogin)}</span>
         <div class="friend-buttons">${buttons}</div>
       </div>
@@ -220,6 +226,11 @@ function setupFriends() {
       if (!messagePlayer(id) || isFriend(id)) delete state.friendRequests[box][id];
     }
   }
+  // Strangers who asked before 2026-12-20 (only neighbors ask now): away with them
+  const box = state.friendRequests;
+  for (const id of Object.keys(box.received)) if (!isStreetNeighbor(id)) delete box.received[id];
+  box.no = (Array.isArray(box.no) ? box.no : []).filter((id) => typeof id === "string" && messagePlayer(id)).slice(0, 50);
+  box.nextBot = Number.isFinite(box.nextBot) ? Math.min(box.nextBot, Date.now() + RULES.friends.npcRequestHours * 3600000) : 0;
   // Requests you sent before closing the game still get an answer
   for (const id of Object.keys(state.friendRequests.sent)) scheduleFriendAnswer(id);
   saveState();

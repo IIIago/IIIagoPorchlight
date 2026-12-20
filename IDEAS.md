@@ -2175,7 +2175,7 @@ Crops were only good for selling, two skills did nothing, and elections made no 
 1. ~~Skills, Market limit, small lots~~ (this one).
 2. ~~Two dishes at once, and furniture made from crops~~ (built 2026-12-19, see Food and Farmhouse furniture). Farm decorations stay
    a picture for now (little space).
-3. **A favorite crop for each player** and a **farm stand** at the gate where friends swap crops for crops (not gold). The server checks it.
+3. ~~A favorite crop for each player and a farm stand~~ (built 2026-12-20, see "Farm stand and favorite crop").
 4. **Careers** (study Medicine to level 3 and work as a doctor, for more gold) and **street votes for the next building**. Design it together first.
 
 Not now: garden phone pings, weekly rankings with prizes (too few neighbors), a mayor.
@@ -2195,6 +2195,29 @@ house**, which has much more room. Version 2026-12-19.7, no SQL.
   on the strawberry rug, bees visit the sunflowers, the pie steams, the pumpkin lamp flickers. None of it with "reduce motion".
 - Files: sprites-furniture-farm.js (art at double detail, `fine: 2`), cozy-life.js (FARM_GUESTS), style.css (farm-...).
 - **The farm's own decorations** (sunflower arch, lanterns, stand, cart...) are only a picture: the owner saw it and it's ok to leave it there for now.
+
+## Farm stand and favorite crop (built 2026-12-20)
+A reason to visit each other's gardens. Version 2026-12-20.1, SQL: `25-farm-stand.sql` (without it, only made-up neighbors swap).
+
+- Opens at level 8, waits in line like everything new. The stand is by the apple trees in the back garden; Ana explains it once.
+- **Favorite crop:** the player chooses one of the 5 crops: 8 from each bed instead of 6. It can change once a week. The list shows
+  who on the street loves which crop, so people pick different ones.
+- **The stand:** 3 crates. You pick what you give and what you want (the 5 crops, apples, eggs, milk; no fertilizer, never gold) and
+  a size. The game sets the amounts: a small crate of anything is worth about 18 gold (`RULES.stand.crate`), so every deal is fair.
+- **Who swaps:** friends and everyone on your street. 5 swaps a day. The crops you get wait at the stand until you collect them.
+- **Few real players today:** made-up neighbors have a stand too (2 new crates a day), and one takes a crate nobody wanted for
+  6 to 20 hours. Friends always have the first hours.
+- **Security:** the server writes one line for each crate, so it can't be swapped twice, or swapped and taken back. The deal must be
+  exactly the one on the owner's stand. Honest limit: crops are in the player's own save, so an edited game could invent some;
+  the fair price and 5 a day keep it small.
+- Files: farm-stand.js (rules, window, drawing), garden-friends.js (snapshot), RULES.stand and RULES.garden.favorite.
+
+## Bots say they are bots (built 2026-12-20)
+- Made-up players have **(bot)** after their name in friend requests, the friends list, messages, search, profiles, the Neighbors tab
+  and the farm stand (`botName`, `botTag` in friends.js). A real person never has it.
+- **Far fewer friend requests from them:** only neighbors from your street, one at a time, at most one every 48 hours (it was every
+  15 minutes, from anyone), and never again after you decline. None at all on a street with real players, as before.
+- Old requests from strangers disappear by themselves.
 
 ## Roadmap (suggested order)
 1. Starter room (done).

@@ -226,6 +226,7 @@ async function refreshStreet() {
     await refreshFriendJobs();                               // friend-helpers.js (needs 19-helpers-street-visits.sql)
     if (await isNewestGame()) await refreshMyHire();         // (an old game must not change the job)
     await refreshGardenHelp();                               // garden-friends.js (needs 24-back-garden.sql)
+    await refreshStand();                                    // farm-stand.js (needs 25-farm-stand.sql)
     await refreshStreetInvites();                            // street-visit.js
     await refreshGuestStreet();
     await refreshRowGames();                                 // four-in-a-row.js (needs 12-four-in-a-row.sql)

@@ -139,6 +139,8 @@ function setupDevPanel() {
         <button data-action="garden-day" title="Apples, and watering for neighbors, again">A new day</button>
         <button data-action="garden-help" title="A neighbor waters 2 of your beds">A friend waters</button>
         <button data-action="garden-reset">Start the garden again</button>
+        <button data-action="stand-go">Farm stand: open it</button>
+        <button data-action="stand-bot">Farm stand: a bot swaps</button>
       </div>
 
       <h3>Traits</h3>
@@ -374,6 +376,8 @@ function setupDevPanel() {
       if (beds.length) sayWhoWatered("Maya", beds.length);
       saveState();
     }
+    else if (data.action === "stand-go") { for (const id of ["garden", "stand"]) if (!state.unlocked.includes(id)) state.unlocked.push(id); goToGarden(); }   // farm-stand.js
+    else if (data.action === "stand-bot" && state.garden) state.garden.stand.crates.forEach((crate) => { crate.at = 0; });
     else if (data.action === "garden-reset" && state.garden) { state.garden = newGarden(); saveState(); }
     else if (data.action === "food-all") { for (const id in RULES.food.dishes) state.food.have[id] = dishCount(id) + 1; saveState(); devLog("Food: +1 of every dish"); }
     else if (data.action === "food-cooked") { addTraitXp("cooking", 250); saveState(); devLog("Cooking: level " + getLevel(state.traits.cooking)); }

@@ -104,3 +104,17 @@ select thing, count(distinct user_id) filter (where step = 'unlock') as opened,
        round(100.0 * count(distinct user_id) filter (where step = 'tried')
          / nullif(count(distinct user_id) filter (where step = 'unlock'), 0)) as looked_pct
 from seen group by thing order by opened desc;
+
+
+-- THE FARM STAND (2026-12-20, after 25-farm-stand.sql): what people give and want, and how fast a crate goes.
+-- "given" much bigger than "wanted" = everybody has too much of it.
+select thing, sum(given) as given, sum(wanted) as wanted from (
+  select give as thing, size as given, 0 as wanted from public.stand_swaps where taker is not null
+  union all
+  select want, 0, size from public.stand_swaps where taker is not null) x
+group by thing order by given desc;
+
+-- Who swaps with whom (real players only)
+select t.snapshot ->> 'name' as taker, o.snapshot ->> 'name' as owner, count(*) as swaps, max(s.at) as last_one
+from public.stand_swaps s join public.profiles t on t.user_id = s.taker join public.profiles o on o.user_id = s.owner
+group by 1, 2 order by swaps desc;

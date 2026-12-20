@@ -124,13 +124,14 @@ SCENES.friendGarden = { ...GARDEN_SCENE,
 };
 const inGarden = () => currentScene === "garden" || currentScene === "friendGarden";
 
-// What the scene shows: { mine, beds, animals: { hens: mood... }, picked: [bool, bool], look }
+// What the scene shows: { mine, beds, animals: { hens: mood... }, picked: [bool, bool], look, stand: [crates] or null }
 function gardenView() {
   if (currentScene === "friendGarden") return friendGardenView();   // garden-friends.js (null = nothing to show)
   if (!state.garden) return null;
   return { mine: true, beds: state.garden.beds, look: myHouseLook(),
     animals: Object.fromEntries(GARDEN_ANIMALS.map((id) => [id, animalMood(id)])),
-    picked: state.garden.trees.map((_, i) => treePicked(i)) };
+    picked: state.garden.trees.map((_, i) => treePicked(i)),
+    stand: standOpen() ? myStand().crates : null };       // farm-stand.js: the crates (null = no stand yet)
 }
 
 // The scene's memory (nothing here is saved)
@@ -314,6 +315,7 @@ function gardenTap(x, y) {
   if (view.animals.ducks && Math.hypot(x - gs.ducks.x, (y - gs.ducks.y + 12) * 1.2) < 24) return tapAnimal(view, "ducks", null);
   if (x > 632 && x < 666 && y > 284 && y < 340) return sitInGarden("gardenPier");
   if (inPond(x, y)) return view.animals.ducks ? tapAnimal(view, "ducks", null) : sitInGarden("gardenPier");
+  if (view.stand && Math.abs(x - STAND_PLACE.x) < 38 && y > STAND_PLACE.y - 70 && y < STAND_PLACE.y + 3) return openStandPopup();   // farm-stand.js
   const tree = APPLE_TREE_X.findIndex((q) => Math.abs(x - q) < 30 && y > 112 && y < 216);
   if (tree >= 0) return tapTree(view, tree);
   if (view.mine && x > 560 && x < 752 && y > 60 && y < 216) return openGardenPopup("animals");                       // the barn
@@ -491,7 +493,7 @@ function showSeedBubble(i) {
   showBedBubble(i, () => {
     const seeds = GARDEN_CROPS.map((crop) => {
       const rule = RULES.garden.crops[crop];
-      return `<button data-seed="${crop}" class="${state.gold < rule.seed ? "poor" : ""}" title="${CROP_NAMES[crop]}" aria-label="${CROP_NAMES[crop]}">${pixelIcon(crop)}<span>${gameHoursText(rule.hours)}</span><span>${pixelIcon("gold")}${rule.seed}</span></button>`;
+      return `<button data-seed="${crop}" class="${state.gold < rule.seed ? "poor" : ""}" title="${CROP_NAMES[crop]}" aria-label="${CROP_NAMES[crop]}">${pixelIcon(crop)}${crop === favoriteCrop() ? `<i class="seed-favorite">${pixelIcon("heart")}</i>` : ""}<span>${gameHoursText(rule.hours)}</span><span>${pixelIcon("gold")}${rule.seed}</span></button>`;
     }).join("");
     const empty = state.garden.beds.filter((bed) => bed.own && !bed.crop).length;
     return `<div class="garden-seeds">${seeds}</div>` + (empty > 1

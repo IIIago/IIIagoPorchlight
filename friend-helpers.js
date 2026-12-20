@@ -54,6 +54,7 @@ function onHelperPing() {
   refreshMyHire();
   refreshFriendJobs();
   refreshGardenHelp();                           // garden-friends.js: they watered for us
+  refreshStand();                                // farm-stand.js: they swapped with us
   refreshStreetInvites();                        // street-visit.js
 }
 
