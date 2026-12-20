@@ -341,7 +341,7 @@ const RULES = {
     // The sections of the Craft app's Room tab, by what you use things for (reviewed 2026-12-12:
     // 100+ furniture, so no section has more than about 10 things: a small phone screen stays easy).
     sections: ["Beds & seats", "Tables & storage", "Kitchen", "Lights", "Wall decor", "Rugs & textiles",
-               "Music & games", "Hobbies", "Sport", "Plants", "Pets"],
+               "Music & games", "Hobbies", "Sport", "Plants", "Pets", "Farmhouse", "Harvest decor"],
     recipes: {
       // Beds & seats
       bed:          { section: "Beds & seats", name: "Bed",      icon: "🛏️", cost: { wood: 60, cloth: 30, gold: 40 },  trait: "carpentry",   level: 2, hours: 4, xp: 200 },
@@ -440,6 +440,32 @@ const RULES = {
       discoBall:    { section: "New Year", event: "newyear", name: "Disco ball",         icon: "🪩", cost: {}, trait: null, level: 0, hours: 0, xp: 0 },
       balloons:     { section: "New Year", event: "newyear", name: "Party balloons",     icon: "🎈", cost: {}, trait: null, level: 0, hours: 0, xp: 0 },
       midnightClock: { section: "New Year", event: "newyear", name: "Midnight clock",    icon: "🕛", cost: {}, trait: null, level: 0, hours: 0, xp: 0 },
+
+      // FARMHOUSE (2026-12-19): made ONLY with your back garden's harvest (no gold, no wood).
+      //   harvest: true -> shows when the back garden is open, never sold in the Market, and nobody
+      //                    asks for it on the "Help wanted" board. Friends can still build one for you.
+      // Urban farming makes them faster, but never cheaper. Sunflowers, pumpkins and apples are
+      // slow to get, so the big ones are a goal for days. Why: crops were only good for selling.
+      wheatWreath: { section: "Harvest decor", harvest: true, name: "Wheat wreath", icon: "🌾", cost: { wheat: 30 }, trait: "farming", level: 1, hours: 1, xp: 50 },
+      sunflowerVase: { section: "Harvest decor", harvest: true, name: "Sunflower vase", icon: "💐", cost: { sunflowers: 18 }, trait: "farming", level: 1, hours: 1, xp: 50 },
+      strawRug: { section: "Harvest decor", harvest: true, name: "Straw rug", icon: "🟨", cost: { wheat: 45 }, trait: "farming", level: 1, hours: 1, xp: 50 },
+      jamJars: { section: "Harvest decor", harvest: true, name: "Jam jars", icon: "🍯", cost: { strawberries: 24 }, trait: "farming", level: 1, hours: 1, xp: 50 },
+      eggBasket: { section: "Harvest decor", harvest: true, name: "Egg basket", icon: "🐣", cost: { eggs: 12, wheat: 10 }, trait: "farming", level: 1, hours: 1, xp: 50 },
+      carrotPlush: { section: "Farmhouse", harvest: true, name: "Carrot plush", icon: "🥕", cost: { carrots: 60 }, trait: "farming", level: 1, hours: 2, xp: 100 },
+      appleBasket: { section: "Harvest decor", harvest: true, name: "Apple basket", icon: "🧺", cost: { apples: 12, wheat: 10 }, trait: "farming", level: 2, hours: 1, xp: 50 },
+      harvestGarland: { section: "Harvest decor", harvest: true, name: "Harvest garland", icon: "🎊", cost: { carrots: 30, wheat: 24, pumpkins: 12 }, trait: "farming", level: 2, hours: 2, xp: 100 },
+      pumpkinPouf: { section: "Farmhouse", harvest: true, name: "Pumpkin pouf", icon: "🧡", cost: { pumpkins: 30 }, trait: "farming", level: 2, hours: 2, xp: 100 },
+      pumpkinLamp: { section: "Farmhouse", harvest: true, name: "Pumpkin lamp", icon: "🔶", cost: { pumpkins: 18, sunflowers: 6 }, trait: "farming", level: 2, hours: 2, xp: 100 },
+      strawberryRug: { section: "Harvest decor", harvest: true, name: "Strawberry rug", icon: "🍓", cost: { strawberries: 60 }, trait: "farming", level: 2, hours: 2, xp: 100 },
+      dryingRack: { section: "Harvest decor", harvest: true, name: "Drying rack", icon: "💛", cost: { wheat: 40, strawberries: 30, sunflowers: 20 }, trait: "farming", level: 3, hours: 2, xp: 100 },
+      sunflowerMirror: { section: "Harvest decor", harvest: true, name: "Sunflower mirror", icon: "🌞", cost: { sunflowers: 75 }, trait: "farming", level: 3, hours: 3, xp: 150 },
+      henNest: { section: "Farmhouse", harvest: true, name: "Hen on her nest", icon: "🐔", cost: { wheat: 80, eggs: 40 }, trait: "farming", level: 3, hours: 3, xp: 150 },
+      haySofa: { section: "Farmhouse", harvest: true, name: "Hay bale sofa", icon: "🚜", cost: { wheat: 240 }, trait: "farming", level: 3, hours: 4, xp: 200 },
+      sunflowerLamp: { section: "Farmhouse", harvest: true, name: "Sunflower lamp", icon: "🌼", cost: { sunflowers: 100 }, trait: "farming", level: 4, hours: 4, xp: 200 },
+      pottedApple: { section: "Farmhouse", harvest: true, name: "Potted apple tree", icon: "🍏", cost: { apples: 30, fertilizer: 6 }, trait: "farming", level: 4, hours: 4, xp: 200 },
+      preserveShelf: { section: "Farmhouse", harvest: true, name: "Preserves shelf", icon: "🥫", cost: { wheat: 60, strawberries: 60, carrots: 60, milk: 14 }, trait: "farming", level: 4, hours: 5, xp: 250 },
+      harvestTable: { section: "Farmhouse", harvest: true, name: "Harvest table", icon: "🥧", cost: { wheat: 150, carrots: 60, pumpkins: 40, apples: 18 }, trait: "farming", level: 5, hours: 6, xp: 300 },
+      farmBed: { section: "Farmhouse", harvest: true, name: "Farmhouse bed", icon: "🛌", cost: { wheat: 180, sunflowers: 100, strawberries: 100 }, trait: "farming", level: 5, hours: 8, xp: 400 },
     },
   },
 
@@ -1091,6 +1117,10 @@ const RULES = {
       jackOLantern: 4, ghostPlush: 3, spookyCandles: 3, goldenPumpkin: 6, xmasTree: 8, giftPile: 4, stocking: 3,
       snowGlobe: 6, discoBall: 5, balloons: 3, midnightClock: 6, scarecrow: 4, snowman: 4, reindeer: 4,
       fireworks: 4, partyLights: 3,
+      // farmhouse (made with crops)
+      wheatWreath: 2, sunflowerVase: 2, strawRug: 3, jamJars: 1, eggBasket: 2, carrotPlush: 3, appleBasket: 2,
+      harvestGarland: 4, pumpkinPouf: 4, pumpkinLamp: 3, strawberryRug: 4, dryingRack: 4, sunflowerMirror: 4, henNest: 5,
+      haySofa: 8, sunflowerLamp: 5, pottedApple: 6, preserveShelf: 7, harvestTable: 9, farmBed: 11,
       wishingWell: 6, flowerCart: 5, streetFlag: 5, neighborSign: 5,   // weekly prizes (weekly-goal.js)
     },
     // What makes what, per game hour: { resource: amount }
@@ -1170,6 +1200,13 @@ const RULES = {
       windowSeat:  { name: "Window seat",      where: "room", needs: { window: 1, floorCushion: 1, hangingPlant: 1 }, comfort: 6, effects: {} },
       // Teen room: the tutorial's first set (Ana's lava lamp), so it shows a real bonus
       teenRoom:    { name: "Teen room",        where: "room", needs: { poster: 1, carpet: 1, lavaLamp: 1 }, comfort: 6, effects: { xp: 0.05 } },
+      // farmhouse: made only with crops (2026-12-19)
+      harvestFeast: { name: "Harvest feast",   where: "room", needs: { harvestTable: 1, appleBasket: 1, jamJars: 1, harvestGarland: 1 }, comfort: 12, effects: { xp: 0.05 } },
+      farmBedroom: { name: "Farmhouse bedroom", where: "room", needs: { farmBed: 1, strawberryRug: 1, carrotPlush: 1 }, comfort: 12, effects: {} },
+      sunnyCorner: { name: "Sunny corner",     where: "room", needs: { sunflowerLamp: 1, sunflowerMirror: 1, sunflowerVase: 1 }, comfort: 10, effects: { gold: 0.05 } },
+      pumpkinNight: { name: "Pumpkin evening", where: "room", needs: { pumpkinPouf: 1, pumpkinLamp: 1, wheatWreath: 1 }, comfort: 8, effects: {} },
+      happyHens:   { name: "Happy hens",       where: "room", needs: { henNest: 1, eggBasket: 1, haySofa: 1 }, comfort: 10, effects: {} },
+      pantry:      { name: "Country pantry",   where: "room", needs: { preserveShelf: 1, dryingRack: 1, pottedApple: 1, strawRug: 1 }, comfort: 12, effects: { craft: 0.05 } },
       // in your yard
       orchard:     { name: "Little orchard",   where: "yard", needs: { appleTree: 1, cherryTree: 1, vegetablePatch: 1 }, comfort: 10, effects: { production: { crops: 0.3 } } },
       campfire:    { name: "Campfire night",   where: "yard", needs: { firePit: 1, hammock: 1, stringLights: 1 }, comfort: 12, effects: {} },
@@ -1688,9 +1725,11 @@ const RULES = {
   },
 
   // FOOD (food.js, 2026-12-12; S6 "simplify": every dish does something DIFFERENT, 2026-12-12).
-  // Cook at home (Craft › Kitchen), then eat ONE dish: it helps for "hours" game hours.
+  // Cook at home (Craft › Kitchen), then eat it: a dish helps for "hours" game hours.
   // It counts for activities you START while it lasts (saved on the activity), and hearts live.
-  // One dish at a time (eating another replaces it). Cooking is quick: no timer, but you must be home.
+  // TWO dishes at a time: one meal and one dessert (course). A new meal only replaces the meal.
+  // No effect is in both courses, so the same help never counts twice (a test checks it).
+  // Cooking is quick: no timer, but you must be home.
   // Cooking a dish gives "xp" Cooking XP (the chef hat, the chef jacket and the Bistro curtains
   // need a Cooking level: no separate "dishes cooked" counter to learn).
   //   cost   -> common materials (never special ones)
@@ -1703,19 +1742,19 @@ const RULES = {
     hours: 8,
     xp: 50,
     dishes: {
-      pancakes: { name: "Lumberjack pancakes",   icon: "🥞", effect: "haul",       value: 0.3,  short: "+30% materials on trips",      cost: { crops: 12, flowers: 4 } },
-      chowder:  { name: "Fisher's chowder",      icon: "🍲", effect: "luck",       value: 1,    short: "2× rare finds & blueprints",    cost: { fish: 6, crops: 8 } },
-      sandwich: { name: "Scrapper's sandwich",   icon: "🥪", effect: "safe",       value: 0.75, short: "-75% chance to get sick or hurt", cost: { crops: 8, fish: 4, herbs: 2 } },
-      salad:    { name: "Garden salad",          icon: "🥗", effect: "craftSpeed", value: 0.3,  short: "Crafting 30% faster",           cost: { herbs: 8, crops: 6 } },
-      pie:      { name: "Harvest pie",           icon: "🥧", effect: "xp",         value: 0.25, short: "+25% XP",                      cost: { crops: 10, wood: 6, flowers: 2 } },
-      tea:      { name: "Bargain tea & cookies", icon: "🍵", effect: "hearts",     value: 0.5,  short: "+50% hearts from your street",  cost: { herbs: 6, crops: 6, flowers: 4 } },
+      pancakes: { name: "Lumberjack pancakes",   icon: "🥞", course: "meal", effect: "haul",       value: 0.3,  short: "+30% materials on trips",      cost: { crops: 12, flowers: 4 } },
+      chowder:  { name: "Fisher's chowder",      icon: "🍲", course: "meal", effect: "luck",       value: 1,    short: "2× rare finds & blueprints",    cost: { fish: 6, crops: 8 } },
+      sandwich: { name: "Scrapper's sandwich",   icon: "🥪", course: "meal", effect: "safe",       value: 0.75, short: "-75% chance to get sick or hurt", cost: { crops: 8, fish: 4, herbs: 2 } },
+      salad:    { name: "Garden salad",          icon: "🥗", course: "meal", effect: "craftSpeed", value: 0.3,  short: "Crafting 30% faster",           cost: { herbs: 8, crops: 6 } },
+      pie:      { name: "Harvest pie",           icon: "🥧", course: "dessert", effect: "xp",         value: 0.25, short: "+25% XP",                      cost: { crops: 10, wood: 6, flowers: 2 } },
+      tea:      { name: "Bargain tea & cookies", icon: "🍵", course: "dessert", effect: "hearts",     value: 0.5,  short: "+50% hearts from your street",  cost: { herbs: 6, crops: 6, flowers: 4 } },
       // From your back garden: new kinds of help, so each one is a real choice too.
       // (New dishes go at the END: Cook Together sends a dish by its place in this list.)
-      breakfast:  { name: "Farmhouse breakfast",  icon: "🥚", effect: "grow",      value: 0.2,  short: "What you plant grows 20% faster", unlock: "garden", cost: { eggs: 3, milk: 1, wheat: 4 } },
-      applePie:   { name: "Apple pie",            icon: "🍎", effect: "gold",      value: 0.25, short: "+25% gold from work",            unlock: "garden", cost: { apples: 6, wheat: 4, eggs: 2 } },
-      cake:       { name: "Strawberry cake",      icon: "🍰", effect: "tripSpeed", value: 0.15, short: "Trips are 15% shorter",          unlock: "garden", cost: { strawberries: 8, wheat: 4, milk: 1 } },
-      sunBread:   { name: "Sunflower bread",      icon: "🍞", effect: "clicks",    value: 1,    short: "Speed up clicks count double",   unlock: "garden", cost: { sunflowers: 5, wheat: 8 } },
-      soup:       { name: "Pumpkin soup",         icon: "🎃", effect: "cure",      value: 1,    short: "Feel better right away",         unlock: "garden", cost: { pumpkins: 3, carrots: 6, milk: 1 } },
+      breakfast:  { name: "Farmhouse breakfast",  icon: "🥚", course: "meal", effect: "grow",      value: 0.2,  short: "What you plant grows 20% faster", unlock: "garden", cost: { eggs: 3, milk: 1, wheat: 4 } },
+      applePie:   { name: "Apple pie",            icon: "🍎", course: "dessert", effect: "gold",      value: 0.25, short: "+25% gold from work",            unlock: "garden", cost: { apples: 6, wheat: 4, eggs: 2 } },
+      cake:       { name: "Strawberry cake",      icon: "🍰", course: "dessert", effect: "tripSpeed", value: 0.15, short: "Trips are 15% shorter",          unlock: "garden", cost: { strawberries: 8, wheat: 4, milk: 1 } },
+      sunBread:   { name: "Sunflower bread",      icon: "🍞", course: "meal", effect: "clicks",    value: 1,    short: "Speed up clicks count double",   unlock: "garden", cost: { sunflowers: 5, wheat: 8 } },
+      soup:       { name: "Pumpkin soup",         icon: "🎃", course: "meal", effect: "cure",      value: 1,    short: "Feel better right away",         unlock: "garden", cost: { pumpkins: 3, carrots: 6, milk: 1 } },
     },
   },
 
@@ -2364,7 +2403,7 @@ function getHelpJob(day, playerId, slot, neighbors) {
   const [min, max] = tier.levels;
   const recipes = Object.keys(RULES.crafting.recipes).filter((id) => {
     const r = RULES.crafting.recipes[id];
-    return r.trait && !r.event && r.level >= min && r.level <= max;
+    return r.trait && !r.event && !r.harvest && r.level >= min && r.level <= max;
   });
   if (!recipes.length) return null;
   const recipeId = recipes[Math.floor(rng() * recipes.length)];
@@ -2466,7 +2505,7 @@ function getShopPrice(cost) {
 
 // Can the Market sell this? Only real furniture / decorations, never blueprint or event ones.
 function isSoldInShop(kind, id) {
-  if (kind === "room") return Object.hasOwn(RULES.crafting.recipes, id) && !blueprintPlace(id) && !RULES.crafting.recipes[id].event;
+  if (kind === "room") return Object.hasOwn(RULES.crafting.recipes, id) && !blueprintPlace(id) && !RULES.crafting.recipes[id].event && !RULES.crafting.recipes[id].harvest;
   if (kind === "yard") return Object.hasOwn(RULES.decorations.items, id) && !RULES.decorations.items[id].event;
   return false;
 }

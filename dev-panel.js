@@ -377,7 +377,7 @@ function setupDevPanel() {
     else if (data.action === "garden-reset" && state.garden) { state.garden = newGarden(); saveState(); }
     else if (data.action === "food-all") { for (const id in RULES.food.dishes) state.food.have[id] = dishCount(id) + 1; saveState(); devLog("Food: +1 of every dish"); }
     else if (data.action === "food-cooked") { addTraitXp("cooking", 250); saveState(); devLog("Cooking: level " + getLevel(state.traits.cooking)); }
-    else if (data.action === "food-clear") { state.food.eaten = null; saveState(); updateFoodChip(); devLog("Food: no bonus"); }
+    else if (data.action === "food-clear") { state.food.eaten = { meal: null, dessert: null }; saveState(); updateFoodChip(); devLog("Food: no bonus"); }
     else if (data.action === "cook-robot") { if (!coopBusy()) coopStart("robot", "robot"); }   // cook-together.js
     else if (data.action === "cook-reset") { coopSaved().foods = 0; saveState(); devLog("Cook Together: today's food is open again"); }
     else if (data.action === "merchant-come") { state.merchant = null; merchantArrives(); }

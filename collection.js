@@ -32,6 +32,7 @@ function catalog() {
     id, name: r.name, section: r.section, picture: () => furnitureThumb(id),
     hint: r.event ? eventItemHint(id, r.event)   // seasons.js: "🎃 Halloween (Oct 17 – Nov 2): Quests › Events"
       : blueprintPlace(id) ? "Blueprint from " + placeName(blueprintPlace(id)) + ", then craft it"   // blueprints.js
+      : r.harvest ? "Craft it with your back garden's harvest"
       : r.trait ? "Craft it: " + getTrait(r.trait).name + " Lv " + r.level : "Craft it (no level needed)",
   }));
   const decor = Object.entries(RULES.decorations.items).map(([id, d]) => ({

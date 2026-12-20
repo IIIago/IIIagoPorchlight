@@ -9,7 +9,8 @@
 function furniturePicture(item, variant = "normal") {
   const sprite = FURNITURE_SPRITES[item.type];
   const key = [item.type, variant, JSON.stringify(item.colors)].join("|");
-  return cachedPicture(key, sprite.w, sprite.h, (p) => sprite.draw(p, item.colors, variant));
+  const fine = sprite.fine || 1;   // 2 = drawn at double detail (sprites-furniture-farm.js)
+  return cachedPicture(key, sprite.w * fine, sprite.h * fine, (p) => sprite.draw(p, item.colors, variant));
 }
 
 // Shows a different variant of a furniture's picture (e.g. the lamp "on").

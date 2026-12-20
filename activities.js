@@ -65,8 +65,8 @@ function startActivity(activity) {
   const now = Date.now();   // milliseconds since 1970: the usual way to store time
   activity.startedAt = now;
   activity.health = state.health.status;   // health.js: the state when you START counts for the reward
-  const eaten = activeDish();                // food.js: the dish you ate helps what you START now
-  if (eaten) activity.food = eaten.dish;
+  const dishes = activeDishIds();            // food.js: the meal and dessert you ate help what you START now
+  if (dishes.length) activity.food = dishes;
   // Faster while you're new; trips are faster with the bus stop upgrade (street.js)
   let seconds = activity.type === "gather" ? tripSeconds(activity.hours) : activitySeconds(activity.hours);
   if (activity.type === "craft") seconds *= 1 - foodEffect(activity, "craftSpeed");   // food.js: a Garden salad

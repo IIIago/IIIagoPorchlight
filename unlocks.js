@@ -268,7 +268,7 @@ function needThings() {
   // Furniture that needs a skill level (crafting.js): open when your level is high enough
   for (const [id, recipe] of Object.entries(RULES.crafting.recipes)) {
     if (recipe.trait && recipe.level > 0) {
-      list.push({ key: "recipe:" + id, open: () => getLevel(state.traits[recipe.trait]) >= recipe.level, name: recipe.name, where: "Craft" });
+      list.push({ key: "recipe:" + id, open: () => getLevel(state.traits[recipe.trait]) >= recipe.level && (!recipe.harvest || isUnlocked("garden")), name: recipe.name, where: "Craft" });
     }
   }
   return list;

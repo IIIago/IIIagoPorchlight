@@ -14,12 +14,14 @@
 //   🥚 Farmhouse breakfast -> what you plant grows faster     🍎 Apple pie -> more gold from work
 //   🍰 Strawberry cake -> shorter trips                        🍞 Sunflower bread -> stronger speed up clicks
 //   🎃 Pumpkin soup -> cures you at once (it doesn't replace the dish you ate)
-// One dish at a time: eating another one replaces it. It counts for activities
+// Two dishes at a time (2026-12-19): one MEAL and one DESSERT (course in the rules). A new meal
+// replaces only the meal, a new dessert only the dessert. They count for activities
 // you START while it lasts (saved on the activity, like your health).
 // Cooking is quick (no timer), but you must be home, and it trains Cooking.
 // Opens at player level 3. The numbers are in game-rules.js (RULES.food).
 //
-// Saved: state.food = { have: { pancakes: 2 }, cooked: 7, eaten: { dish, until } or null }
+// Saved: state.food = { have: { pancakes: 2 }, cooked: 7, 
+//   eaten: { meal: { dish, until } or null, dessert: the same } }
 //
 // SECURITY NOTE: all in the browser for now. Cooking checks the materials again,
 // and the save is cleaned on load. Later the server keeps your food and the bonus.
@@ -40,11 +42,28 @@ function dishCount(id) {
   return getDish(id) && Object.hasOwn(state.food.have, id) ? state.food.have[id] : 0;
 }
 
-// The dish you ate that still helps, or null
-function activeDish() {
-  const eaten = state.food.eaten;
+const FOOD_COURSES = ["meal", "dessert"];
+
+// The meal (or the dessert) you ate that still helps, or null
+function activeDish(course) {
+  const eaten = state.food.eaten[course];
   return eaten && Date.now() < eaten.until ? eaten : null;
 }
+
+// Both of them, without the empty ones: [{ dish, until }, ...]
+function activeDishes() {
+  return FOOD_COURSES.map(activeDish).filter(Boolean);
+}
+
+// Their ids, to save on an activity: ["pancakes", "cake"]
+const activeDishIds = () => activeDishes().map((eaten) => eaten.dish);
+
+// The dishes saved on an activity. (Activities from before 2026-12-19 have only one name: "pancakes".)
+function dishesOf(activity) {
+  return [].concat((activity && activity.food) || []).slice(0, FOOD_COURSES.length).map(getDish).filter(Boolean);   // getDish: a save can be edited
+}
+
+const foodHoursLeft = (eaten) => Math.ceil((eaten.until - Date.now()) / (RULES.secondsPerGameHour * 1000));
 
 // ---------------------------------------------------------
 // Cooking and eating
@@ -90,7 +109,7 @@ function eatDish(id) {
     return showMessage(dish.icon + " Warm and tasty. You feel much better!");
   }
   state.food.have[id]--;
-  state.food.eaten = { dish: id, until: Date.now() + RULES.food.hours * RULES.secondsPerGameHour * 1000 };
+  state.food.eaten[dish.course] = { dish: id, until: Date.now() + RULES.food.hours * RULES.secondsPerGameHour * 1000 };
   saveState();
   playSound("sip");
   showMessage(dish.icon + " Yum! " + dish.short + " for " + RULES.food.hours + " hours.");
@@ -104,14 +123,13 @@ const feelingBad = () => ["sick", "exhausted", "injured"].includes(state.health.
 // The dish is saved on the activity when it starts (activities.js), so eating
 // something else halfway doesn't change a trip that's already going.
 function foodEffect(activity, effect) {
-  const dish = activity ? getDish(activity.food) : null;   // getDish: a save can be edited
-  return dish && dish.effect === effect ? dish.value : 0;
+  const dish = dishesOf(activity).find((d) => d.effect === effect);
+  return dish ? dish.value : 0;
 }
 
-// The same, for the dish you ate right now (hearts come any time, not from an activity)
+// The same, for the dishes that help you right now (hearts come any time, not from an activity)
 function foodNow(effect) {
-  const eaten = activeDish();
-  return eaten ? foodEffect({ food: eaten.dish }, effect) : 0;
+  return foodEffect({ food: activeDishIds() }, effect);
 }
 
 // A trip's materials with the dish it started with (minigame.js: tripHaul uses this)
@@ -125,37 +143,49 @@ function applyTripFood(haul, activity) {
 
 // The trip buttons' preview with the dish you ate now (playtest: "+30% pancakes wasn't in '+32 fish'")
 function previewTripFood(haul) {
-  const eaten = activeDish();
-  return eaten ? applyTripFood(haul, { food: eaten.dish }) : haul;
+  return applyTripFood(haul, { food: activeDishIds() });
 }
 
-// The report's line: what the dish did on this activity ("" if nothing)
+// The report's line: what the dishes did on this activity ("" if nothing)
 function foodReportNote(activity) {
-  const dish = getDish(activity.food);
-  if (!dish) return "";
   const helps = { haul: activity.type === "gather", luck: activity.type === "gather", safe: true,
     craftSpeed: activity.type === "craft", xp: ["study", "gather", "craft"].includes(activity.type), hearts: false,
     gold: activity.type === "work", tripSpeed: activity.type === "gather", grow: false, clicks: false };
-  return helps[dish.effect] ? dish.icon + " " + dish.name + ": " + dish.short + "." : "";
+  return dishesOf(activity).filter((dish) => helps[dish.effect]).map((dish) => dish.icon + " " + dish.name + ": " + dish.short + ".").join(" ");
 }
 
 // ---------------------------------------------------------
 // Craft › Kitchen (phone.js)
 // ---------------------------------------------------------
 function drawKitchenTab() {
-  const eaten = activeDish();
-  const now = eaten ? RULES.food.dishes[eaten.dish] : null;
-  const hoursLeft = eaten ? Math.ceil((eaten.until - Date.now()) / (RULES.secondsPerGameHour * 1000)) : 0;
-  let html = `
-    <p class="small">Cook a dish (+${RULES.food.xp} Cooking XP), then <b>eat it</b>: each one helps in its own way
-      for ${RULES.food.hours} hours. Pick what you need today! One dish at a time.</p>
-    ${now ? `<p class="food-now">${now.icon} <b>${now.name}</b>: ${now.short} · ${hoursLeft}h left</p>` : ""}`;
-  let gardenTitle = false;
+  return `
+    <p class="small">Cook (+${RULES.food.xp} Cooking XP), then <b>eat</b>: a dish helps for ${RULES.food.hours} hours.
+      You can have <b>one meal and one dessert</b> at the same time.</p>
+    <div class="food-slots">${FOOD_COURSES.map(foodSlotHtml).join("")}</div>
+    <h3>Meals</h3>${courseHtml("meal")}
+    <h3>Desserts</h3>${courseHtml("dessert")}`;
+}
+
+// What you ate: one card for the meal, one for the dessert
+function foodSlotHtml(course) {
+  const eaten = activeDish(course);
+  const dish = eaten && getDish(eaten.dish);
+  return `<div class="food-slot ${dish ? "full" : ""}"><b>${course === "meal" ? "Your meal" : "Your dessert"}</b>
+    ${dish ? `<span class="food-slot-dish">${dish.icon} <span>${dish.name}</span></span><span class="small">${dish.short}</span><span class="small">${foodHoursLeft(eaten)}h left</span>`
+           : `<span class="small">Nothing yet</span>`}</div>`;
+}
+
+// The dishes of one course, each with Cook and Eat
+function courseHtml(course) {
+  const eaten = activeDish(course);
+  let html = "";
   for (const [id, dish] of Object.entries(RULES.food.dishes)) {
+    if (dish.course !== course) continue;
     if (dish.unlock && !isUnlocked(dish.unlock) && !dishCount(id)) continue;   // the garden's dishes come with the garden
-    if (dish.unlock && !gardenTitle) { gardenTitle = true; html += `<h3>${pixelIcon("carrots")} From your garden</h3>`; }
     const reason = whyCantCook(id);
     const have = dishCount(id);
+    // Eating this one ends another one? Say it before the tap. (The soup never takes a place.)
+    const replaces = have && eaten && eaten.dish !== id && dish.effect !== "cure" ? getDish(eaten.dish) : null;
     html += `
       <div class="recipe">
         <div class="recipe-top">
@@ -165,26 +195,25 @@ function drawKitchenTab() {
         <div class="small">${costHtml(dish.cost)}</div>
         <div class="dish-buttons">
           <button class="craft-button" data-cook="${id}" ${reason ? "disabled" : ""}>${reason || "Cook"}</button>
-          <button class="craft-button" data-eat="${id}" ${have ? "" : "disabled"} title="${eaten && dish.effect !== "cure" ? "Eating replaces the dish you ate before" : ""}">Eat (${have})</button>
+          <button class="craft-button" data-eat="${id}" ${have ? "" : "disabled"}>Eat (${have})</button>
         </div>
+        ${replaces ? `<div class="small">Takes the place of: <span>${replaces.name}</span></div>` : ""}
       </div>`;
   }
   return html;
 }
 
 // ---------------------------------------------------------
-// The HUD: the dish you ate and the hours left (next to your health)
+// The HUD: the dishes you ate and the hours left (next to your health)
 // ---------------------------------------------------------
 function updateFoodChip() {
   const chip = document.getElementById("food-chip");
-  const eaten = activeDish();
-  chip.hidden = !eaten;
-  if (!eaten) return;
-  const dish = RULES.food.dishes[eaten.dish];
-  const hours = Math.ceil((eaten.until - Date.now()) / (RULES.secondsPerGameHour * 1000));
-  const text = dish.icon + " " + hours + "h";
+  const eaten = activeDishes();
+  chip.hidden = !eaten.length;
+  if (!eaten.length) return;
+  const text = eaten.map((e) => getDish(e.dish).icon + " " + foodHoursLeft(e) + "h").join(" ");   // "🥞 5h 🍰 8h"
   if (chip.textContent !== text) chip.textContent = text;
-  chip.title = dish.name + ": " + dish.short + " (" + hours + " hours left)";
+  chip.title = eaten.map((e) => getDish(e.dish).name + ": " + getDish(e.dish).short + " (" + foodHoursLeft(e) + " hours left)").join("\n");
 }
 
 // ---------------------------------------------------------
@@ -197,13 +226,19 @@ function setupFood() {
     const n = saved.have && saved.have[id];
     if (Number.isInteger(n) && n > 0) have[id] = Math.min(n, 999);
   }
-  const e = saved.eaten;
-  const eatenOk = e && Object.hasOwn(RULES.food.dishes, e.dish) && Number.isFinite(e.until)
-    && e.until <= Date.now() + RULES.food.hours * RULES.secondsPerGameHour * 1000;   // not longer than a real meal
+  // What you ate, one per course. Saves from before 2026-12-19 have one dish ({ dish, until }): it goes to its course.
+  const old = saved.eaten && typeof saved.eaten === "object" ? saved.eaten : {};
+  const eaten = {};
+  for (const course of FOOD_COURSES) {
+    const e = old.dish ? old : old[course];
+    const ok = e && getDish(e.dish) && getDish(e.dish).course === course && Number.isFinite(e.until)
+      && e.until <= Date.now() + RULES.food.hours * RULES.secondsPerGameHour * 1000;   // not longer than a real meal
+    eaten[course] = ok ? { dish: e.dish, until: e.until } : null;
+  }
   state.food = {
     have,
     cooked: Number.isInteger(saved.cooked) && saved.cooked >= 0 ? saved.cooked : 0,
-    eaten: eatenOk ? { dish: e.dish, until: e.until } : null,
+    eaten,
     cookXp: saved.cookXp === true,
   };
   // Older saves: dishes cooked before cooking trained Cooking become Cooking XP, once

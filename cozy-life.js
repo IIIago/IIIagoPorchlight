@@ -24,8 +24,8 @@
 
 // Plants that sway (from the bottom; hanging ones from the top)
 const COZY_SWAY = ["plant", "monstera", "bonsai", "cactus", "tree", "pineTree", "appleTree", "cherryTree",
-  "bush", "flowers", "roses", "sunflowers", "lavender", "vegetablePatch"];
-const COZY_SWAY_FROM_TOP = ["hangingPlant"];
+  "bush", "flowers", "roses", "sunflowers", "lavender", "vegetablePatch", "sunflowerVase", "pottedApple"];
+const COZY_SWAY_FROM_TOP = ["hangingPlant", "wheatWreath", "harvestGarland", "dryingRack"];
 // Trees: the leafy top leans in the breeze (a "skew" from the ground: the trunk stays put)
 const COZY_TREES = ["tree", "appleTree", "cherryTree", "pineTree"];
 const COZY_TWINKLE = ["fairyLights", "stringLights"];
@@ -37,6 +37,17 @@ const COZY_EFFECTS = {
   firePit:   [["fire", 15, 8, 20, 24]],
   mug:       [["steam", 3, -11, 6, 10]],
   teapot:    [["steam", 6, -11, 6, 10], ["steam", 3, -9, 6, 10]],
+  // Farmhouse furniture (2026-12-19): little guests that come and go (their pictures: farmGuest, below)
+  pumpkinLamp:   [["flame", 12, 17, 4, 6]],      // only when it's lit (style.css)
+  harvestTable:  [["steam", 50, 8, 6, 10], ["steam", 56, 6, 6, 10]],
+  eggBasket:     [["farm-peek", 10, 2, 9, 11, "chick"]],      // a chick looks out of the basket
+  haySofa:       [["farm-peek", 46, -7, 11, 10, "mouse"]],    // a mouse looks over the back
+  henNest:       [["farm-blink", 30, 7, 7, 4, "lid"], ["farm-heart", 36, -6, 6, 6, "heart"]],
+  sunflowerVase: [["farm-bee", 2, 2, 6, 5, "bee"]],
+  sunflowerLamp: [["farm-bee far", 6, 4, 6, 5, "bee"]],
+  strawberryRug: [["farm-ladybug", 14, 26, 5, 4, "ladybug"]],
+  sunflowerMirror: [["farm-shine", 14, 14, 20, 20, "shine"]],
+  jamJars:       [["farm-shine small", 2, 6, 24, 12, "shine"]],
   fishbowl:  [["fishbubble", 7, 15, 2, 2], ["fishbubble", 12, 16, 2, 2], ["fishbubble", 15, 14, 2, 2]],
 };
 
@@ -69,7 +80,7 @@ function decorateCozy(el, item) {
   if (item.id === cozyRocking) el.classList.add("cozy-rocking");   // still rocking after a redraw
   if (item.type === "window") windowLayers(el, item);
   const sprite = FURNITURE_SPRITES[item.type];
-  (COZY_EFFECTS[item.type] || []).forEach(([kind, x, y, w, h], i) => {
+  (COZY_EFFECTS[item.type] || []).forEach(([kind, x, y, w, h, guest], i) => {
     const fx = document.createElement("div");
     fx.className = "cozy-fx " + kind;
     fx.style.left = (x / sprite.w) * 100 + "%";
@@ -79,6 +90,7 @@ function decorateCozy(el, item) {
     fx.style.animationDelay = (-(seed + i * 0.37) * 3).toFixed(2) + "s";
     if (kind === "flame" || kind === "fire") fx.style.backgroundImage = "url(" + firePicture(w, h, i) + ")";
     if (kind === "steam") fx.style.backgroundImage = "url(" + steamPicture() + ")";
+    if (guest) fx.style.backgroundImage = "url(" + farmGuest(guest) + ")";
     if (kind === "fishbubble") fx.style.backgroundImage = "url(" + bubblePicture() + ")";
     el.appendChild(fx);
   });
@@ -148,6 +160,25 @@ function steamPicture() {
   return cachedPicture("cozy-steam", 6, 10, (p) => {
     for (const [x, y] of [[2, 9], [3, 8], [3, 7], [2, 6], [2, 5], [3, 4], [4, 3], [4, 2], [3, 1], [3, 0]]) p.px(x, y, "rgba(255,255,255,0.75)");
   });
+}
+// The little guests of the farmhouse furniture, at double detail
+const FARM_GUESTS = {
+  chick: [18, 22, (p) => {
+    p.ellipse(9, 16, 7, 6, "#f7cf4a"); p.ellipse(9, 8, 6, 6, "#fbdc6a"); p.rect(8, 1, 2, 3, "#f7cf4a");
+    p.rect(5, 7, 2, 3, "#2a1c16"); p.rect(11, 7, 2, 3, "#2a1c16"); p.rect(7, 10, 4, 2, "#f2902c"); p.px(4, 11, "#f6a08e"); p.px(13, 11, "#f6a08e"); p.outline(-0.5); }],
+  mouse: [22, 20, (p) => {
+    for (const x of [5, 16]) { p.ellipse(x, 6, 4, 4, "#a99a90"); p.ellipse(x, 6, 2, 2, "#f2b6ae"); }
+    p.ellipse(11, 13, 7, 6, "#b8aaa0"); p.rect(7, 11, 2, 3, "#2a1c16"); p.rect(13, 11, 2, 3, "#2a1c16"); p.rect(10, 15, 2, 2, "#e88a90"); p.outline(-0.5); }],
+  lid: [14, 8, (p) => { p.rect(2, 1, 6, 6, "#f6ead2"); p.rect(2, 4, 5, 1, "#5a3a2a"); }],
+  heart: [12, 12, (p) => { p.ellipse(4, 4, 3, 3, "#f0707c"); p.ellipse(8, 4, 3, 3, "#f0707c"); for (let i = 0; i < 6; i++) p.rect(1 + i, 5 + i, 10 - i * 2, 1, "#f0707c"); p.rect(3, 3, 2, 1, "#ffc4ca"); }],
+  bee: [24, 10, (p) => {                                       // 2 frames: wings up, wings down
+    for (const [x, up] of [[0, 0], [12, 3]]) { p.rect(x + 4, up, 3, 3, "#eef8ff"); p.ellipse(x + 6, 6, 4, 2, "#f2c22e"); p.rect(x + 5, 4, 1, 5, "#3a2a1a"); p.rect(x + 8, 5, 1, 3, "#3a2a1a"); p.rect(x + 10, 5, 1, 2, "#3a2a1a"); } }],
+  ladybug: [10, 8, (p) => { p.ellipse(5, 4, 3, 3, "#8f1522"); p.rect(4, 1, 1, 6, "#2a1216"); p.px(3, 3, "#2a1216"); p.px(6, 4, "#2a1216"); p.rect(7, 3, 2, 3, "#2a1216"); p.outline(-0.6); }],
+  shine: [20, 20, (p) => { for (let i = 0; i < 20; i++) { p.rect(Math.max(0, 14 - i), i, 4, 1, "rgba(255,255,255,.75)"); p.rect(Math.max(0, 19 - i), i, 1, 1, "rgba(255,255,255,.55)"); } }],
+};
+function farmGuest(name) {
+  const [w, h, draw] = FARM_GUESTS[name];
+  return cachedPicture("farm-guest|" + name, w, h, draw);
 }
 // A little bubble
 function bubblePicture() {
