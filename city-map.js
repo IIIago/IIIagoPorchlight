@@ -144,7 +144,7 @@ function drawCityExtras(roomEl) {
     const type = buildingAt(cell);
     const el = type
       ? placeCityCell(roomEl, cell, cityBuildingPicture(type, seasonId), "city-building", RULES.cityBuildings[type].name)
-      : placeCityCell(roomEl, cell, emptyPlotPicture(allCells().indexOf(cell) % 4, seasonId), "city-plot", "Empty plot: the mayor can build here");
+      : placeCityCell(roomEl, cell, emptyPlotPicture(allCells().indexOf(cell) % 4, seasonId), "city-plot", RULES.elections.open ? "Empty plot: the mayor can build here" : "Empty plot: something new will stand here one day");
     if (type) el.dataset.building = type;
     if (type && type === selectedBuilding) el.classList.add("selected");
   }
@@ -284,7 +284,7 @@ function drawCityPanel(panel) {
   const total = Object.keys(RULES.cityBuildings).length;
   let html = `
     <b>${pixelIcon("city")} ${CITY.name}</b>
-    <div class="small">Mayor: ${escapeHtml(CITY.mayor)} · ${cityPopulation()} people</div>
+    <div class="small">${RULES.elections.open ? "Mayor: " + escapeHtml(CITY.mayor) + " · " : ""}${cityPopulation()} people</div>
     <div class="small">Buildings: ${built} / ${total}</div>`;
   if (cityEditing) {
     html += `<div class="small">${selectedBuilding ? "Now click where it goes." : "Pick a building to move."}</div>`;

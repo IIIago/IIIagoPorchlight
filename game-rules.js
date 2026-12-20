@@ -508,8 +508,16 @@ const RULES = {
   // Market: buy and sell materials for gold, in lots of "lot".
   // Buying costs more than selling gives back (the market keeps the difference).
   // Later, players will sell to EACH OTHER here (checked by the server).
+  //   amounts  -> how many you can buy or sell at once ("lot" = the one chosen at first)
+  //   commerce -> each Commerce level (study it): sell for 5% more, buy for 2% less. Selling always pays less than buying costs.
+  //   gardenDay -> your back garden's harvest sells at full price until it made this much gold today; after that,
+  //               × gardenAfter. Why: 12 busy beds made more gold than working. (A quiet garden never notices.)
   market: {
     lot: 10,
+    amounts: [1, 5, 10, 50],
+    commerce: { sell: 0.05, buy: 0.02 },
+    gardenDay: 120,
+    gardenAfter: 0.5,
     sections: {
       "Building materials": ["wood", "metal", "parts", "cloth"],
       "Nature": ["herbs", "flowers"],
@@ -543,7 +551,11 @@ const RULES = {
   //   heartsPerVoteWeight -> made-up voters like helpful players: every N hearts
   //                   make a candidate as likely to be picked as one extra candidate
   // Most votes wins. A tie goes to whoever applied first.
+  //   open         -> false = no elections for now (2026-12-19: too few players for a mayor). The code stays,
+  //                   ready for later. To open them again: true, and put this back in "unlocks", at level 8:
+  //                   { id: "elections", level: 8, icon: "city", name: "Elections", text: "Run for Mayor or Community Leader, and vote." },
   elections: {
+    open: false,
     mandateDays: 14,
     campaignDays: 3,
     messageMax: 256,
@@ -1007,7 +1019,7 @@ const RULES = {
   // (For now buildings only show on the map: building them comes later.)
   //   days -> how long it takes to build (real days, later)
   cityBuildings: {
-    cityHall:    { name: "City Hall",       description: "Where the mayor works. Elections, laws and taxes.", cost: {}, days: 0 },
+    cityHall:    { name: "City Hall",       description: "The heart of the city: its plans and its taxes.", cost: {}, days: 0 },
     police:      { name: "Police Station",  description: "Keeps the city safe. A new job: police officer.", cost: { wood: 400, metal: 500, parts: 200, gold: 3000 }, days: 5 },
     fire:        { name: "Fire Department", description: "Helps the city after disasters. A new job: firefighter.", cost: { wood: 300, metal: 600, parts: 250, gold: 3000 }, days: 5 },
     prison:      { name: "Prison",          description: "Where the police take rule breakers. Needs a police station.", cost: { metal: 900, parts: 150, gold: 2500 }, days: 6 },
@@ -1928,8 +1940,7 @@ const RULES = {
     // late: true = added to the game later: older saves don't have it yet, so it waits in line for them too (unlocks.js)
     // More room for pets (F7): goals after level 10 too (keep this list in level order)
     { id: "garden",    level: 7,  icon: "carrots", late: true, name: "Back garden",    text: "Behind your house: plant, water and harvest, and look after hens. Friends can come and water for you. Go through the gate in your yard!" },
-    { id: "pet2",      level: 7,  icon: "pets",   name: "2nd pet slot",    text: "Your home has room for a 2nd pet. Visit the Adoption Center!" },
-    { id: "elections", level: 8, icon: "city",    name: "Elections",       text: "Run for Mayor or Community Leader, and vote." },
+    { id: "pet2",      level: 8,  icon: "pets",   name: "2nd pet slot",    text: "Your home has room for a 2nd pet. Visit the Adoption Center!" },
     { id: "pet3",      level: 11, icon: "pets",   name: "3rd pet slot",    text: "Room for a 3rd pet!" },
     { id: "pet4",      level: 15, icon: "pets",   name: "4th pet slot",    text: "Room for a 4th pet!" },
     { id: "pet5",      level: 20, icon: "pets",   name: "5th pet slot",    text: "Room for a 5th pet: a full house!" },
@@ -1947,9 +1958,11 @@ const RULES = {
     { id: "fishing",     name: "Fishing",       icon: "🎣", group: "Gathering & Resources" },
     { id: "farming",     name: "Urban farming", icon: "🌾", group: "Gathering & Resources" },
     { id: "thrifting",   name: "Thrifting",     icon: "🛍️", group: "Gathering & Resources" },
-    { id: "trading",     name: "Trading",       icon: "💰", group: "Knowledge & Utility" },
-    { id: "negotiation", name: "Negotiation",   icon: "🤝", group: "Knowledge & Utility" },
-    { id: "leadership",  name: "Leadership",    icon: "👑", group: "Knowledge & Utility" },
+    // "trading" is called Commerce on screen (Negotiation became part of it: market.js mergeNegotiation)
+    { id: "trading",     name: "Commerce",      icon: "💰", group: "Knowledge & Utility",
+      perk: "Better Market prices: every level, sell for 5% more and buy for 2% less." },
+    // resting: not shown until it does something (elections). The XP you have stays yours.
+    { id: "leadership",  name: "Leadership",    icon: "👑", group: "Knowledge & Utility", resting: true },
   ],
 };
 
@@ -1970,6 +1983,25 @@ function getMarketPrice(thing) {
   if (Object.hasOwn(RULES.market.prices, thing)) return RULES.market.prices[thing];
   return Object.hasOwn(RULES.garden.prices, thing) ? RULES.garden.prices[thing] : null;
 }
+
+// What "amount" of a thing costs (buying) or pays (selling), in gold. 0 = too few to be worth a coin.
+//   commerce  -> your Commerce level       soldToday -> gold the garden's harvest made today (before Commerce)
+// Buying rounds up and selling rounds down (small amounts), so nobody wins gold by buying and selling.
+function getMarketTotal(thing, amount, buying, commerce = 0, soldToday = 0) {
+  const price = getMarketPrice(thing), m = RULES.market;
+  if (!price) return 0;
+  const round = (gold) => (amount >= 10 ? Math.round(gold) : buying ? Math.ceil(gold - 1e-9) : Math.floor(gold + 1e-9));
+  if (buying) return round(price[0] * amount * (1 - m.commerce.buy * commerce));
+  let worth = price[1] * amount;
+  if (Object.hasOwn(RULES.garden.prices, thing)) {
+    const full = Math.min(worth, Math.max(0, m.gardenDay - soldToday));   // the part still at full price
+    worth = full + (worth - full) * m.gardenAfter;
+  }
+  return round(worth * (1 + m.commerce.sell * commerce));
+}
+
+// The skills you can see and train (a "resting" one is hidden until it does something)
+const openTraits = () => RULES.traits.filter((trait) => !trait.resting);
 
 // The same crop in other beds: how much faster it grows. 1 = alone (or a mix), 1.25 = 5 more beds or a lot more
 function getSameCropSpeed(others) {

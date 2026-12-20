@@ -118,6 +118,7 @@ function drawStudyApp() {
     <h3>${trait.icon} ${trait.name} · Level ${level}</h3>
     <div class="progress"><div style="width: ${percent}%"></div></div>
     <p class="small">${isMax ? "🏆 Max level: you're a master! (XP still counts for your player level)" : `${xp} / ${levelEnd} XP to level ${level + 1}`}</p>
+    ${trait.perk ? `<p class="small">${trait.perk}</p>` : ""}
     ${beginnerSpeedTag()}
     ${buttons}`;
 }
@@ -143,7 +144,7 @@ function setupComputer() {
       studyTraitId = null;
     }
     if (event.target.closest("[data-computer-back]")) studyTraitId = null;
-    if (trait && getTrait(trait.dataset.trait)) studyTraitId = trait.dataset.trait;   // only real traits
+    if (trait && openTraits().some((t) => t.id === trait.dataset.trait)) studyTraitId = trait.dataset.trait;   // only real traits
     // Starting work or study: activities.js checks the numbers again, then the
     // window closes so you can watch your character walk to the desk.
     if (shift) startWork(Number(shift.dataset.shift));

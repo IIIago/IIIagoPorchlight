@@ -5,6 +5,7 @@
 // =========================================================
 
 loadState();      // state.js:     load the save, or start a new game
+mergeNegotiation(); // market.js:  Negotiation is part of Commerce now
 recordLogin();    // state.js:     write down this login (last login, Profile)
 setupUnlocks();   // unlocks.js:   your player level and what's open (others ask isUnlocked)
 setupSound();     // sound.js:     music and sounds start on the first click

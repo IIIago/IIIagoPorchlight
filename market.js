@@ -1,6 +1,6 @@
 // =========================================================
 // MARKET (phone app), 5 tabs:
-//   Goods     -> buy and sell materials for gold, in lots (e.g. 10 wood at a time)
+//   Goods     -> buy and sell materials for gold, 1, 5, 10 or 50 at a time
 //   Room, Yard -> the SHOP: ready-made furniture and decorations, gold only,
 //                 3× what they're worth (crafting at home is much cheaper).
 //                 Same sections as the Craft app. Blueprint furniture: never sold.
@@ -17,39 +17,64 @@
 // the resource must be on the list, and you must really have the gold.
 // =========================================================
 
-// Says why you can't buy / sell a lot, or "" if you can.
-function whyCantTrade(resource, buying) {
+let marketAmount = RULES.market.lot;   // how many at once: the chips 1, 5, 10, 50 (not saved)
+
+const commerceLevel = () => getLevel(state.traits.trading || 0);   // the Commerce skill (its old id stays)
+
+// The gold your garden's harvest made today (a new day starts at 4:00: quests.js).
+// SECURITY: from the save, so check every value.
+function gardenSoldToday() {
+  const sales = state.gardenSales;
+  return sales && sales.day === questDay() && sales.gold > 0 ? Number(sales.gold) : 0;
+}
+// How much more it can make today at full price
+const gardenGoldLeft = () => Math.max(0, RULES.market.gardenDay - gardenSoldToday());
+
+// What it costs or pays right now, for you
+const marketTotal = (resource, amount, buying) => getMarketTotal(resource, amount, buying, commerceLevel(), gardenSoldToday());
+
+// Says why you can't buy / sell this many, or "" if you can.
+function whyCantTrade(resource, buying, amount = marketAmount) {
   // Object.hasOwn, not just prices[resource]: every object secretly has
   // extra names like "__proto__", and a cheater could send one of those
   // (getMarketPrice in game-rules.js uses Object.hasOwn)
-  const prices = getMarketPrice(resource);
-  if (!prices) return "Not sold here";
-  const lot = RULES.market.lot;
-  if (buying && state.gold < prices[0] * lot) return "Need 🪙 " + prices[0] * lot;
-  if (!buying && amountOwned(resource) < lot) return "Need " + lot;
-  return "";
+  if (!getMarketPrice(resource) || !RULES.market.amounts.includes(amount)) return "Not sold here";
+  const total = marketTotal(resource, amount, buying);
+  if (buying) return state.gold < total ? "Need 🪙 " + total : "";
+  if (amountOwned(resource) < amount) return "Need " + amount;
+  return total > 0 ? "" : "Sell more than 1";   // (one carrot at half price: less than a coin)
 }
 
-// Buys one lot of a resource.
-function buyResource(resource) {
-  if (whyCantTrade(resource, true) !== "") return;          // check again: never trust the click
+// Buys some of a resource.
+function buyResource(resource, amount = marketAmount) {
+  if (whyCantTrade(resource, true, amount) !== "") return;          // check again: never trust the click
   track("market:buy");   // metrics.js
-  const lot = RULES.market.lot;
-  addGold(-getMarketPrice(resource)[0] * lot);
-  addResource(resource, lot);
+  addGold(-marketTotal(resource, amount, true));
+  addResource(resource, amount);
   updateHud();
-  showMessage("Bought " + lot + " " + thingName(resource));
+  showMessage("Bought " + amount + " " + thingName(resource));
 }
 
-// Sells one lot of a resource.
-function sellResource(resource) {
-  if (whyCantTrade(resource, false) !== "") return;
+// Sells some of a resource.
+function sellResource(resource, amount = marketAmount) {
+  if (whyCantTrade(resource, false, amount) !== "") return;
   track("market:sell");   // metrics.js
-  const lot = RULES.market.lot;
-  addResource(resource, -lot);
-  addGold(getMarketPrice(resource)[1] * lot);
+  addGold(marketTotal(resource, amount, false));   // (before we count it: today's price)
+  if (Object.hasOwn(RULES.garden.prices, resource)) {
+    state.gardenSales = { day: questDay(), gold: gardenSoldToday() + getMarketPrice(resource)[1] * amount };
+  }
+  addResource(resource, -amount);
   updateHud();
-  showMessage("Sold " + lot + " " + thingName(resource));
+  showMessage("Sold " + amount + " " + thingName(resource));
+}
+
+// Negotiation is part of Commerce now (2026-12-19): its XP moves there, so nobody loses anything.
+// main.js calls this right after loading the save (an old save keeps the old trait).
+function mergeNegotiation() {
+  const xp = Number(state.traits.negotiation);
+  delete state.traits.negotiation;
+  if (xp > 0) state.traits.trading = (Number(state.traits.trading) || 0) + xp;
+  if (state.activity && state.activity.trait === "negotiation") state.activity.trait = "trading";   // studying it right now
 }
 
 // Where a material comes from: "the lumber yard" (for the material cards)
@@ -68,20 +93,30 @@ function marketSections() {
 function drawMarketApp() {
   const sections = marketSections();
 
+  const level = commerceLevel(), c = RULES.market.commerce;
+  const perk = level ? `<b>Commerce ${level}</b>: you sell for ${Math.round(level * c.sell * 100)}% more and buy for ${Math.round(level * c.buy * 100)}% less.`
+    : "Want better prices? Study Commerce on your computer.";
+
   // 1. No section picked: the list of sections
   if (!appSection || !Object.hasOwn(sections, appSection)) {
-    let html = `<p class="small">Buy and sell in lots of ${RULES.market.lot}.</p>`;
+    let html = `<p class="small">Sell what you have too much of, buy what you're missing. <span>${perk}</span></p>`;
     for (const name in sections) {
       html += sectionButton(name, pixelIcon(sections[name][0]), sections[name].length + " items");
     }
     return html;
   }
 
-  // 2. One section: its resources, with prices and buttons
-  const lot = RULES.market.lot;
-  let html = `<h3>${appSection}</h3>`;
+  // 2. One section: how many at once, then its resources, with prices and buttons
+  const many = marketAmount, left = gardenGoldLeft();
+  let html = `<h3>${appSection}</h3>
+    <div class="look-chips market-amounts"><span class="small">How many:</span>${RULES.market.amounts.map((n) =>
+      `<button class="look-chip ${n === many ? "chosen" : ""}" data-market-amount="${n}">${n}</button>`).join("")}</div>`;
+  if (sections[appSection].some((thing) => Object.hasOwn(RULES.garden.prices, thing))) {
+    html += left > 0
+      ? `<p class="small">Today the Market still buys ${pixelIcon("gold")} <span>${left} of harvest at full price.</span></p>`
+      : `<p class="small">The Market has plenty of harvest today: half price until tomorrow. Dishes, animals and requests need it too!</p>`;
+  }
   for (const resource of sections[appSection]) {
-    const [buy, sell] = getMarketPrice(resource);
     const cantBuy = whyCantTrade(resource, true);
     const cantSell = whyCantTrade(resource, false);
     html += `
@@ -93,9 +128,9 @@ function drawMarketApp() {
         <div class="small">${Object.hasOwn(RULES.garden.prices, resource) ? "Grows in your back garden" : "Gathered at " + whereFrom(resource)}</div>
         <div class="trade-buttons">
           <button class="craft-button" data-buy="${resource}" ${cantBuy ? "disabled" : ""}
-            >${cantBuy || `Buy ${lot} ${pixelIcon("gold")} ${buy * lot}`}</button>
+            >${cantBuy || `Buy ${many} <span class="cost">${pixelIcon("gold")} ${marketTotal(resource, many, true)}</span>`}</button>
           <button class="craft-button" data-sell="${resource}" ${cantSell ? "disabled" : ""}
-            >${cantSell || `Sell ${lot} ${pixelIcon("gold")} ${sell * lot}`}</button>
+            >${cantSell || `Sell ${many} <span class="cost">${pixelIcon("gold")} ${marketTotal(resource, many, false)}</span>`}</button>
         </div>
       </div>`;
   }
@@ -184,6 +219,11 @@ const drawShopYard = () => drawShop("yard");
 
 // Clicks in the Market (phone.js sends every click here)
 function marketClick(event) {
+  const chip = event.target.closest("[data-market-amount]");
+  if (chip && RULES.market.amounts.includes(Number(chip.dataset.marketAmount))) {
+    marketAmount = Number(chip.dataset.marketAmount);
+    return refreshPhone();
+  }
   const button = event.target.closest("[data-shop]");
   if (!button) return;
   buyFromShop(button.dataset.shop, button.dataset.shopId);
