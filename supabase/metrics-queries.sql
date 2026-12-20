@@ -118,3 +118,23 @@ group by thing order by given desc;
 select t.snapshot ->> 'name' as taker, o.snapshot ->> 'name' as owner, count(*) as swaps, max(s.at) as last_one
 from public.stand_swaps s join public.profiles t on t.user_id = s.taker join public.profiles o on o.user_id = s.owner
 group by 1, 2 order by swaps desc;
+
+-- THE CITY (2026-12-21, after 26-city-careers.sql): who builds it, and how much each one gave in all (points)
+select p.snapshot ->> 'name' as player, h.points, h.stage_points as to_the_building_of_now
+from public.city_helpers h join public.profiles p using (user_id)
+order by h.points desc;
+
+-- Votes and gifts day by day: does the city stay alive after the first days?
+select s.day, count(distinct s.user_id) filter (where c.key = 'city:vote') as voters,
+       count(distinct s.user_id) filter (where c.key = 'city:give') as givers,
+       coalesce(sum(c.value::text::int) filter (where c.key = 'city:give'), 0) as things_given
+from public.play_stats s cross join jsonb_each(s.counts) c
+where c.key in ('city:vote', 'city:give')
+group by s.day order by s.day;
+
+-- CAREERS: how many players chose each one, and how often they help someone.
+-- Nobody picks one? Its benefit is too small.
+select replace(c.key, 'career:', '') as career, count(distinct s.user_id) as players, sum(c.value::text::int) as times
+from public.play_stats s cross join jsonb_each(s.counts) c
+where c.key like 'career:%'
+group by c.key order by players desc;

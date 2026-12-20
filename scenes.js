@@ -89,7 +89,7 @@ const SCENES = {
   },
   city: {
     outdoor: true,
-    info: () => "The city of " + CITY.name + ". Click a neighborhood or a building.",
+    info: () => "The city of " + CITY.name + ". Click a street or a building.",
     picture: () => drawCityPicture(currentWeather(), currentSeason()),
     objects: () => [],
     colors: () => ({}),
@@ -168,7 +168,6 @@ function enterScene(name) {
   const away = ["visit", "tour", "friendGarden"].includes(name);
   if (away && !visitedHouse()) return;   // visiting nobody
   if (editingLayout) toggleEditLayout();   // finish editing first (layout.js)
-  if (cityEditing) toggleCityEdit();       // the mayor's edit mode too (city-map.js)
   leaveGuestStreet(name);                  // street-visit.js: going anywhere else = we left our friend's street
   leaveGardenScene();                      // garden-scene.js
   if (!away) visitingId = null;   // the tour is inside the visited house

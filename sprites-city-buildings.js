@@ -67,12 +67,6 @@ function cbParkingLines(p, x0, x1, y, h, step) {
   for (let x = x0; x <= x1; x += step) for (let k = 0; k < h; k++) if (hash(x * 3 + k) > 0.08) p.px(x, y + k, "#ece8dd");
 }
 
-// Bare gravel (prison yard)
-function cbGravel(p, x, y, w, h) {
-  const tones = ["#a8a196", "#b7b0a4", "#c6bfb2"];
-  p.field(x, y, w, h, (px, py) => tones[Math.floor(hash(px * 3.7 + py * 1.9) * 2.2 + valueNoise(px, py, 9, 4) * 0.9)] || tones[2]);
-}
-
 // ---------------------------------------------------------
 // WALLS AND BLOCKS
 // ---------------------------------------------------------
@@ -231,12 +225,6 @@ function bigText(p, text, x, y, color, k = 2) {
   });
 }
 
-// A five-pointed star, 7 × 7
-function cbStar(p, cx, cy, color) {
-  p.grid(["...o...", "...o...", "ooooooo", ".ooooo.", "..ooo..", ".oo.oo.", "oo...oo"], { o: color }, cx - 3, cy - 3);
-  p.px(cx - 1, cy - 1, shade(color, 0.4));
-}
-
 // ---------------------------------------------------------
 // LITTLE THINGS: trees, bushes, lamps, benches, cars, people, pets
 // ---------------------------------------------------------
@@ -381,35 +369,6 @@ const CITY_BUILDING_SPRITES = {
     cbFinish(p, () => { cbLawn(p, s, 1); cbPaving(p, 34, 116, 112, 40, "#ddd3c2", 8, 1); });
   },
 
-  // A stone station with a blue band, a gold star, blue lamps and two patrol cars
-  police(p, s) {
-    p.rect(146, 12, 1, 24, "#55555d"); for (const y of [16, 22]) p.rect(143, y, 7, 1, "#55555d");   // the radio mast
-    p.px(146, 11, "#e63946");
-    cbBlock(p, 16, 34, 148, 78, { wall: "#e8e4dc", roof: "#6c7484", texture: "stone", trim: "#f6f4ef", base: "#6c7484" });
-    p.rect(28, 37, 16, 8, "#b8bec8"); for (let x = 30; x < 43; x += 3) p.rect(x, 39, 1, 5, "#8d95a1");   // a fan box on the roof
-    p.rect(84, 38, 6, 4, "#e63946"); p.rect(90, 38, 6, 4, "#3d7be0"); p.px(85, 38, "#ffb3b8"); p.px(91, 38, "#b3d1ff");
-    p.rect(16, 50, 148, 9, "#2f5fb3"); p.rect(16, 50, 148, 1, "#5b86d6"); p.rect(16, 58, 148, 1, "#1f3f7a");   // the blue band
-    p.ellipse(90, 54, 6, 6, "#1f3f7a"); cbStar(p, 90, 54, "#ffd93d");
-    for (const wx of [26, 42, 58, 112, 128, 144]) for (const wy of [64, 84]) cbWindow(p, wx, wy, 10, 12, { frame: "#f6f4ef", sill: "#c9ced8" });
-    p.rect(72, 80, 36, 4, "#2f5fb3"); p.rect(72, 80, 36, 1, "#5b86d6"); p.rect(72, 84, 36, 2, "rgba(30, 20, 40, 0.25)");   // the door's canopy
-    cbDoor(p, 80, 88, 20, 20, "#c9ced8", { glass: true, double: true, trim: "#9aa3b2" });
-    for (const lx of [73, 104]) { p.rect(lx, 90, 4, 6, "#3d7be0"); p.rect(lx, 90, 4, 1, "#9cc2ff"); p.px(lx + 1, 92, "#d9e8ff"); p.rect(lx + 1, 96, 2, 2, "#2e2e35"); }
-    cbHedge(p, s, 18, 116, 50, 3); cbHedge(p, s, 112, 116, 52, 3);
-    cbFlag(p, 24, 146, 30, "#2f5fb3", "#f4f1ea");
-    cbTree(p, s, 52, 150, 10, 4);
-    for (const cx of [112, 144]) {                                           // the patrol cars
-      cbCar(p, cx, 150, "#f4f5f7");
-      p.rect(cx, 145, 27, 2, "#2f5fb3");
-      p.rect(cx + 9, 135, 4, 2, "#e63946"); p.rect(cx + 13, 135, 4, 2, "#3d7be0");
-    }
-    cbPerson(p, 72, 136, "#2f4f8f", 5, "#1f2b44");
-    cbFinish(p, () => {
-      cbLawn(p, s, 2);
-      cbPaving(p, 76, 112, 28, 44, "#dcd4c4", 7, 2);
-      cbAsphalt(p, 108, 122, 72, 34, 2);
-      cbParkingLines(p, 109, 175, 124, 30, 32);
-    });
-  },
 
   // Red brick with two big doors (one open: the fire truck peeks out), a bell tower and a spotted dog
   fire(p, s) {
@@ -448,43 +407,6 @@ const CITY_BUILDING_SPRITES = {
     });
   },
 
-  // Grey stone, barred windows, a fence with barbed wire, a watchtower and a little yard
-  prison(p, s) {
-    const fence = (x0, x1, top, h) => {
-      for (let x = x0; x <= x1; x++) for (let y = top; y < top + h; y++) if ((x + y) % 4 === 0 || (x - y + 400) % 4 === 0) p.px(x, y, "#9aa0a6");
-      for (let x = x0; x <= x1; x += 14) { p.rect(x, top - 3, 2, h + 3, "#6d7279"); p.px(x, top - 3, "#9aa0a6"); }
-      for (let x = x0; x <= x1; x += 3) { p.px(x, top - 5, "#c9ced4"); p.px(x + 1, top - 4, "#8d939c"); }   // the barbed wire
-      p.rect(x0, top, x1 - x0 + 1, 1, "#7d838d");
-    };
-    fence(4, 176, 20, 12);                                                    // the back fence
-    p.rect(150, 40, 2, 76, "#6d7279"); p.rect(166, 40, 2, 76, "#6d7279");      // the watchtower's legs
-    for (let y = 48; y < 112; y += 16) { for (let i = 0; i < 16; i++) p.px(151 + i, y + i, "#7d838d"); }
-    p.rect(144, 22, 30, 18, "#8d8a84"); p.rect(144, 22, 30, 1, "#aaa7a0");
-    p.rect(147, 27, 24, 6, "#ffe08a"); p.rect(147, 27, 24, 1, "#fff4c8");
-    p.rect(141, 17, 36, 5, "#4f4f55"); p.rect(141, 17, 36, 1, "#6d6d73");
-    cbBlock(p, 24, 36, 112, 76, { wall: "#aaa7a0", roof: "#6d6d73", texture: "stone", trim: "#c3c0b9", base: "#6d6a64" });
-    for (let c = 0; c < 7; c++) for (const wy of [58, 80]) {
-      const wx = 32 + c * 14;
-      if (c === 3 && wy === 80) continue;
-      p.rect(wx - 1, wy - 1, 8, 12, "#7d7a74"); p.rect(wx, wy, 6, 10, "#2f3238");
-      for (let k = 1; k < 6; k += 2) p.rect(wx + k, wy, 1, 10, "#c9ced4");
-      p.rect(wx - 2, wy + 11, 10, 1, "#c3c0b9");
-    }
-    p.rect(73, 86, 16, 26, "#5c6068"); p.rect(73, 86, 16, 1, "#7d838d");     // the steel door
-    for (const [rx, ry] of [[75, 89], [86, 89], [75, 108], [86, 108]]) p.px(rx, ry, "#9aa0a6");
-    p.rect(79, 92, 4, 3, "#2f3238");
-    p.rect(14, 104, 2, 30, "#6d7279"); p.rect(10, 100, 10, 7, "#f4f1ea"); p.rect(13, 103, 4, 3, "#e63946");   // a basketball hoop
-    p.ellipse(15, 108, 3, 1, "#e07a3a"); p.ellipse(26, 130, 2, 2, "#e07a3a");
-    p.rect(120, 132, 22, 14, "#b9b5ad"); p.rect(120, 132, 22, 2, "#6d6d73"); p.rect(124, 136, 14, 5, "#a9d9ee");   // the guard booth
-    fence(4, 104, 144, 10); fence(146, 176, 144, 10);                         // the front fence, with the gate open
-    for (let y = 22; y < 154; y += 2) { p.px(4, y, "#7d838d"); p.px(176, y, "#7d838d"); }
-    cbPerson(p, 112, 140, "#2f4f8f", 7, "#1f2b44");
-    cbFinish(p, () => {
-      cbLawn(p, s, 4, 20);
-      cbGravel(p, 5, 30, 171, 114);
-      cbPaving(p, 104, 112, 42, 44, "#c9c4ba", 8, 4);
-    });
-  },
 
   // Red brick with white trim, a clock tower, a yellow school bus, bikes and a flag
   highSchool(p, s) {

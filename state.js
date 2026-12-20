@@ -209,20 +209,22 @@ function createNewState() {
     // Later the SERVER records logins: a save can be edited.
     loginLog: [],
 
-    // The city (city.js). For now the shared storage is kept here too.
-    //   storage -> what's in the city storage   donated -> what YOU gave
+    // The city (city.js). The city itself is on the server, the same for everybody.
+    //   donated -> what YOU gave to its buildings
     //   taxPaid -> all the taxes you paid       taxDebt -> taxes you still owe
     //   lastTax -> when the last tax period started
     city: {
-      storage: { ...RULES.city.startingStorage },
       donated: {},
       taxPaid: 0,
       taxDebt: 0,
       lastTax: Date.now(),
-      // The buildings on the city map: { type: cell } (city-map.js).
-      // Every city starts with only the City Hall.
+      // What stands in the city, a copy of the server's answer: { type: cell } (city-map.js)
       buildings: { cityHall: "r1c2" },
+      seen: null,   // what you knew about the city last time, to tell you the news
     },
+
+    // Your career (careers.js): { job: "doctor" or null, since, helpDay }
+    career: { job: null, since: 0, helpDay: 0 },
 
     room: createStartingRoom(),
     yard: createStartingYard(),

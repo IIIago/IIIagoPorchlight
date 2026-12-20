@@ -68,6 +68,9 @@ const foodHoursLeft = (eaten) => Math.ceil((eaten.until - Date.now()) / (RULES.s
 // ---------------------------------------------------------
 // Cooking and eating
 // ---------------------------------------------------------
+// What a dish needs when YOU cook it (a Chef needs 25% less: careers.js)
+const dishCost = (dish) => getDishCost(dish, careerEffect("cooking"));
+
 // Why you can't cook it ("" = you can)
 function whyCantCook(id) {
   const dish = getDish(id);
@@ -75,7 +78,7 @@ function whyCantCook(id) {
   if (!isUnlocked("food")) return lockedShort("food");   // unlocks.js
   if (dish.unlock && !isUnlocked(dish.unlock)) return lockedShort(dish.unlock);
   if (state.activity && state.activity.type === "gather") return "You're " + activityLabel(state.activity) + ": cook when you're home";
-  for (const [thing, amount] of Object.entries(dish.cost)) {
+  for (const [thing, amount] of Object.entries(dishCost(dish))) {
     if ((state.resources[thing] || 0) < amount) return "Need " + amount + " " + thingName(thing);
   }
   return "";
@@ -85,7 +88,7 @@ function whyCantCook(id) {
 function cookDish(id) {
   if (whyCantCook(id)) return;
   const dish = getDish(id);
-  for (const [thing, amount] of Object.entries(dish.cost)) addResource(thing, -amount);
+  for (const [thing, amount] of Object.entries(dishCost(dish))) addResource(thing, -amount);
   state.food.have[id] = dishCount(id) + 1;
   state.food.cooked++;
   const levels = addTraitXp("cooking", RULES.food.xp);   // cooking trains Cooking (the chef hat...)
@@ -192,7 +195,7 @@ function courseHtml(course) {
           <span class="dish-icon">${dish.icon}</span>
           <div class="recipe-name"><b>${dish.name}</b><br><span class="small">${dish.short}</span></div>
         </div>
-        <div class="small">${costHtml(dish.cost)}</div>
+        <div class="small">${costHtml(dishCost(dish))}</div>
         <div class="dish-buttons">
           <button class="craft-button" data-cook="${id}" ${reason ? "disabled" : ""}>${reason || "Cook"}</button>
           <button class="craft-button" data-eat="${id}" ${have ? "" : "disabled"}>Eat (${have})</button>

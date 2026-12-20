@@ -2,41 +2,30 @@
 // CITY MAP (the "city" scene)
 // The whole city seen from above, on a grid of cells (sprites-city.js):
 //
-//        c0      c1     c2      c3     c4     c5
-//   r0 [Maple] [plot] [plot]  [plot] [plot] [soon]
-//   r1 [Oak]   [plot] [HALL]  [plot] [plot] [Cedar]
-//   r2 [Pine]  [plot] [plot]  [plot] [plot] [Birch]
-//   r3 [soon]  [plot] [plot]  [plot] [plot] [soon]
-// (top-right is "soon" because the info panel sits over it)
+//        c0       c1       c2      c3      c4       c5
+//   r0 [street] [plot]   [plot]  [plot]  [plot]   [street]
+//   r1 [street] [plot]   [HALL]  [plot]  [plot]   [street]
+//   r2 [street] [plot]   [plot]  [plot]  [plot]   [street]
+//   r3 [street] [street] [plot]  [plot]  [street] [street]
 //
-// - The 5 neighborhoods sit on the sides: click one to see it.
-// - "soon" cells are where new neighborhoods will go when the city grows.
-// - The City Hall stays in the middle. The 15 plots get the other buildings.
-// - The mayor can MOVE buildings between plots: one building per plot,
-//   so they can never overlap.
-//
-// For now buildings are only VISUAL: the dev panel builds them for free.
-// Later the mayor will pay their cost from the city storage, and the
-// SERVER will check everything (who is mayor, the cost, the plot).
+// - 10 places for streets. Every real street has its own place, the same on every screen (the server
+//   gives it: supabase/26-city-careers.sql). Click one to look at it: you're a guest there (street-visit.js).
+//   A few made-up streets (the NEIGHBORHOODS, neighborhood.js) live on the free places, until a real one comes.
+// - The City Hall stays in the middle. The buildings take the 13 plots in the order they were built,
+//   so everybody sees the same city. (It's shared: nobody can move them alone.)
+// - The building of now shows on its plot while we pay and build it (city.js).
 // =========================================================
 
-// What each cell is for
-const CITY_NEIGHBORHOOD_CELLS = { nh0: "r0c0", nh1: "r1c0", nh2: "r2c0", nh3: "r1c5", nh4: "r2c5" };
-const CITY_EXPANSION_CELLS = ["r0c5", "r3c0", "r3c5"];
+// Where the streets go, by their number (0-9). The last one is under the info panel on a computer.
+const CITY_STREET_CELLS = ["r0c0", "r1c0", "r2c0", "r1c5", "r2c5", "r3c0", "r3c5", "r3c1", "r3c4", "r0c5"];
+// The places where the 4 made-up streets live, if no real street has them (the real ones start at 0)
+const NPC_STREET_SLOTS = [5, 6, 7, 8, 9, 4, 3, 2, 1, 0];
 const CITY_HALL_CELL = "r1c2";
-const CITY_PLOTS = ["r0c1", "r0c2", "r0c3", "r0c4", "r1c1", "r1c3", "r1c4",
-  "r2c1", "r2c2", "r2c3", "r2c4", "r3c1", "r3c2", "r3c3", "r3c4"];
+const SHELTER_CELL = "r1c3";   // the Adoption Center, next to the City Hall
+const CITY_PLOTS = ["r1c1", "r0c2", "r2c2", "r1c4", "r2c3", "r0c3", "r2c1", "r0c4", "r3c2", "r2c4", "r0c1", "r3c3"];   // the 1st building, the 2nd...
 
-// What you clicked on the map (a building type), and the mayor's edit mode.
-// Not saved: they reset when the page opens.
+// What you clicked on the map (a building type). Not saved.
 let selectedBuilding = null;
-let cityEditing = false;
-let devMayor = false;   // dev panel: "Be the mayor" (later: the server knows who the mayor is)
-
-// You're the mayor if you won the election (election.js), or with the dev cheat
-function isMayor() {
-  return state.profession === "mayor" || devMayor;
-}
 
 // Which building stands on a cell (its type), or null
 function buildingAt(cell) {
@@ -44,36 +33,48 @@ function buildingAt(cell) {
   return entry ? entry[0] : null;
 }
 
-// How many people live in the city (everyone in the 5 neighborhoods)
-function cityPopulation() {
-  return NEIGHBORHOODS.reduce((sum, n) => sum + housesIn(n.id).length, 0);
+// Saves what stands in the city: { type: cell }. built = the types in order, from the server (city.js).
+function placeCityBuildings(built) {
+  state.city.buildings = { cityHall: CITY_HALL_CELL, shelter: SHELTER_CELL };
+  built.slice(0, CITY_PLOTS.length).forEach((type, i) => { state.city.buildings[type] = CITY_PLOTS[i]; });
+  saveState();
 }
 
-// SECURITY: the save can be edited, so check the buildings when the game
-// opens: known types only, real plots only, one building per plot.
+// SECURITY: the save can be edited: only buildings we know (the server's answer replaces this anyway)
 function cleanCityBuildings() {
-  const clean = { cityHall: CITY_HALL_CELL };
-  const used = new Set([CITY_HALL_CELL]);
-  for (const [type, cell] of Object.entries(state.city.buildings || {})) {
-    if (!Object.hasOwn(RULES.cityBuildings, type) || type === "cityHall") continue;
-    if (!CITY_PLOTS.includes(cell) || used.has(cell)) continue;
-    clean[type] = cell;
-    used.add(cell);
-  }
-  state.city.buildings = clean;
-  addStarterBuildings();
+  const saved = isObject(state.city.buildings) ? Object.entries(state.city.buildings) : [];
+  placeCityBuildings(saved.filter(([type, cell]) => RULES.cityProject.order.includes(type) && CITY_PLOTS.includes(cell))
+    .sort((a, b) => CITY_PLOTS.indexOf(a[1]) - CITY_PLOTS.indexOf(b[1])).map(([type]) => type));
 }
 
-// "Starter" buildings (game-rules.js) are in every city from the start,
-// like the Adoption Center. Put them back if they're missing.
-const STARTER_CELLS = { shelter: "r1c3" };   // where they go first (next to the City Hall)
-function addStarterBuildings() {
-  for (const [type, info] of Object.entries(RULES.cityBuildings)) {
-    if (!info.starter || Object.hasOwn(state.city.buildings, type)) continue;
-    const wanted = STARTER_CELLS[type];
-    const cell = wanted && !buildingAt(wanted) ? wanted : CITY_PLOTS.find((c) => !buildingAt(c));
-    if (cell) state.city.buildings[type] = cell;
+// What's on each street place: { cell, real (a street from city.info) or nh (a NEIGHBORHOODS id), mine }.
+// Nothing = a free field, where a new street can go.
+function cityStreetsOnMap() {
+  const real = city.info ? city.info.streets : [];
+  const places = real.map((s) => ({ slot: s.slot, real: s, mine: s.mine }));
+  const free = (slot) => !places.some((p) => p.slot === slot);
+  // No real street yet (or no answer)? Your own street is on the first free place.
+  if (!real.some((s) => s.mine)) {
+    const slot = CITY_STREET_CELLS.findIndex((cell, i) => free(i));
+    if (slot >= 0) places.push({ slot, nh: MY_NEIGHBORHOOD, mine: true });
   }
+  for (const nh of NEIGHBORHOODS.slice(1)) {
+    const slot = NPC_STREET_SLOTS.find(free);
+    if (slot !== undefined) places.push({ slot, nh: nh.id, mine: false });
+  }
+  return places.map((p) => ({ ...p, cell: CITY_STREET_CELLS[p.slot] }));
+}
+
+// How many people live in the city
+function cityPopulation() {
+  return cityStreetsOnMap().reduce((sum, p) => sum + cityStreetHouses(p).length, 0);
+}
+const cityStreetHouses = (place) => (place.mine ? housesIn(MY_NEIGHBORHOOD) : place.real ? place.real.houses : housesIn(place.nh));
+// Its name. A real street with no name yet: "Maya's street"
+function cityStreetName(place) {
+  if (place.mine) return neighborhoodName(MY_NEIGHBORHOOD);
+  if (place.nh) return neighborhoodName(place.nh);
+  return place.real.name || (place.real.host ? place.real.host + "'s street" : "A street");
 }
 
 // ---------------------------------------------------------
@@ -125,28 +126,39 @@ function addStreetMedal(label) {
 
 // scenes.js calls this when the city is drawn
 function drawCityExtras(roomEl) {
+  loadCity();                         // city.js: look again (it redraws the map if something changed)
   const seasonId = currentSeason();   // seasons.js: trees, flowers and fields follow the season
-  // The neighborhoods
-  for (const [nhId, cell] of Object.entries(CITY_NEIGHBORHOOD_CELLS)) {
-    const houses = housesIn(nhId);
-    const el = placeCityCell(roomEl, cell, cityNeighborhoodPicture(houses, seasonId), "city-neighborhood",
-      neighborhoodName(nhId) + " · " + houses.length + " houses");
-    if (nhId === MY_NEIGHBORHOOD) el.classList.add("mine");
-    const label = placeCityLabel(roomEl, cell, neighborhoodName(nhId));
-    if (nhId === MY_NEIGHBORHOOD) addStreetMedal(label);
+  // The streets
+  const places = cityStreetsOnMap();
+  for (const place of places) {
+    const houses = cityStreetHouses(place), name = cityStreetName(place);
+    const el = placeCityCell(roomEl, place.cell, cityNeighborhoodPicture(houses, seasonId), "city-neighborhood", name + " · " + houses.length + " houses");
+    el.dataset.slot = place.slot;
+    if (place.mine) el.classList.add("mine");
+    if (place.real) el.classList.add("real");
+    const label = placeCityLabel(roomEl, place.cell, (place.real && place.real.friends ? "💛 " : "") + name);
+    // A name a player wrote is never translated ("Sunny Lane" became "Ensolarado Lane")
+    if (place.mine ? myCustomStreetName() : place.real && place.real.name) { label.dataset.noTranslate = el.dataset.noTranslate = ""; }
+    if (place.mine) addStreetMedal(label);
   }
-  // Space to grow
-  for (const cell of CITY_EXPANSION_CELLS) {
-    placeCityCell(roomEl, cell, expansionPicture(seasonId), "city-expansion", "Future neighborhood: the city grows with investments");
+  // Space for a new street
+  for (const cell of CITY_STREET_CELLS.filter((c) => !places.some((p) => p.cell === c))) {
+    placeCityCell(roomEl, cell, expansionPicture(seasonId), "city-expansion", "A free field: a new street can start here");
   }
-  // The City Hall and the plots
-  for (const cell of [CITY_HALL_CELL, ...CITY_PLOTS]) {
-    const type = buildingAt(cell);
+  // The City Hall, the Adoption Center and the plots
+  const project = city.info && city.info.project;
+  const nextPlot = project ? CITY_PLOTS[city.info.built.length] : null;
+  for (const cell of [CITY_HALL_CELL, SHELTER_CELL, ...CITY_PLOTS]) {
+    const type = buildingAt(cell) || (cell === nextPlot ? project : null);
     const el = type
       ? placeCityCell(roomEl, cell, cityBuildingPicture(type, seasonId), "city-building", RULES.cityBuildings[type].name)
-      : placeCityCell(roomEl, cell, emptyPlotPicture(allCells().indexOf(cell) % 4, seasonId), "city-plot", RULES.elections.open ? "Empty plot: the mayor can build here" : "Empty plot: something new will stand here one day");
+      : placeCityCell(roomEl, cell, emptyPlotPicture(allCells().indexOf(cell) % 4, seasonId), "city-plot", "Empty plot: we vote for the next building");
     if (type) el.dataset.building = type;
     if (type && type === selectedBuilding) el.classList.add("selected");
+    if (cell === nextPlot) {          // not open yet: a pale plan, then (with the builders) almost real
+      el.classList.add(city.info.build ? "city-building-now" : "city-plan");
+      placeCityLabel(roomEl, cell, (city.info.build ? "🏗️ " : "📦 ") + cityPercent() + "%");
+    }
   }
 
   drawCityCars(roomEl);
@@ -190,72 +202,20 @@ function cityMapClick(event) {
   if (currentScene !== "city") return;
   const el = event.target.closest(".city-cell");
   if (!el) return;
-  const cell = el.dataset.cell;
 
-  // A neighborhood: go and see it
-  const nhId = Object.keys(CITY_NEIGHBORHOOD_CELLS).find((id) => CITY_NEIGHBORHOOD_CELLS[id] === cell);
-  if (nhId && !cityEditing) return showNeighborhood(nhId);
-
-  const type = buildingAt(cell);
-  if (cityEditing) return editClick(cell, type);
-
+  // A street: go and see it
+  const place = cityStreetsOnMap().find((p) => p.cell === el.dataset.cell);
+  if (place) {
+    if (place.mine) return showNeighborhood(MY_NEIGHBORHOOD);
+    return place.real ? visitCityStreet(place.real.visitId) : showNeighborhood(place.nh);   // street-visit.js
+  }
+  const type = el.dataset.building;
   // The City Hall: the quest board (quests.js)
   if (type === "cityHall") return openQuestBoard();
-
   // The Adoption Center: go inside (pets.js)
   if (type === "shelter") return enterScene("shelter");
-
   // A building: show its info in the panel (click again to close)
-  selectedBuilding = type && type !== selectedBuilding ? type : null;
-  refreshCity();
-}
-
-// In edit mode: pick a building, then click where it goes.
-//   empty plot     -> it moves there
-//   other building -> they swap places
-// The City Hall never moves.
-function editClick(cell, type) {
-  if (!selectedBuilding) {
-    if (!type) return showMessage("Pick a building first, then click where it goes.");
-    if (type === "cityHall") return showMessage("The City Hall stays in the middle.");
-    selectedBuilding = type;
-    return refreshCity();
-  }
-  if (type === selectedBuilding) {   // clicked it again: let go
-    selectedBuilding = null;
-    return refreshCity();
-  }
-  moveBuilding(selectedBuilding, cell);
-}
-
-// Moves a building to a plot (or swaps with what's there).
-// SECURITY: "never trust the click": check everything again here.
-// (Later the server will do these same checks.)
-function moveBuilding(type, cell) {
-  if (!isMayor()) return showMessage("Only the mayor can move buildings.");
-  if (!Object.hasOwn(state.city.buildings, type) || type === "cityHall") return;
-  if (!CITY_PLOTS.includes(cell)) return showMessage("Buildings only go on plots.");
-
-  const other = buildingAt(cell);
-  if (other === "cityHall") return showMessage("The City Hall stays in the middle.");
-  if (other) state.city.buildings[other] = state.city.buildings[type];   // swap
-  state.city.buildings[type] = cell;
-  selectedBuilding = null;
-  saveState();
-  refreshCity();
-  devLog("City: moved " + type + " to " + cell + (other ? " (swapped with " + other + ")" : ""));
-}
-
-// The Edit button in the city (layout.js sends it here)
-function toggleCityEdit() {
-  if (!cityEditing && !isMayor()) return showMessage("Only the mayor can change the city.");
-  cityEditing = !cityEditing;
-  selectedBuilding = null;
-  document.getElementById("room").classList.toggle("city-editing", cityEditing);
-  document.getElementById("edit-button").innerHTML = pixelIcon(cityEditing ? "check" : "pencil");
-  showMessage(cityEditing
-    ? "Click a building, then an empty plot to move it (or another building to swap)."
-    : "City saved!");
+  selectedBuilding = cityBuilding(type) && type !== selectedBuilding ? type : null;
   refreshCity();
 }
 
@@ -263,86 +223,64 @@ function toggleCityEdit() {
 // The panel under the HUD (neighborhood.js calls these)
 // ---------------------------------------------------------
 function drawCityPanel(panel) {
-  const built = Object.keys(state.city.buildings).length;
-  const signature = ["city", selectedBuilding, cityEditing, built, isMayor()].join("|");
+  const info = city.info, built = Object.keys(state.city.buildings).length;
+  const status = !info ? "" : info.project ? info.project + cityPercent() + !!info.build : "vote" + !!info.vote;
+  const signature = ["city", selectedBuilding, built, status, cityPopulation()].join("|");
   panel.hidden = false;
   if (panel.dataset.signature === signature) return;
   panel.dataset.signature = signature;
 
-  if (selectedBuilding && !cityEditing) {
-    const info = RULES.cityBuildings[selectedBuilding];
-    const cost = Object.keys(info.cost).length ? costHtml(info.cost) : "Free";
+  if (selectedBuilding) {
+    const b = cityBuilding(selectedBuilding), open = cityHas(selectedBuilding);   // city.js
     panel.innerHTML = `
-      <b>${pixelIcon("city")} ${info.name}</b>
-      <div class="small">${info.description}</div>
-      <div class="small">Cost (from the city storage): ${cost}</div>
-      <div class="small">Build time: ${info.days} days</div>
-      <button class="craft-button" data-city-close>Close</button>`;
+      <b>${pixelIcon("city")} <span>${b.name}</span></b>
+      <div class="small">${b.description}</div>
+      <div class="small">✨ <span>${cityBuildingPerk(selectedBuilding)}</span></div>
+      ${open ? (b.career && isUnlocked("career") ? `<button class="craft-button" data-city-career>💻 See this career</button>` : "")
+             : `<button class="craft-button" data-city-help>🏗️ Help to build it</button>`}
+      <button class="craft-button soft" data-city-close>Close</button>`;
     return;
   }
-
-  const total = Object.keys(RULES.cityBuildings).length;
-  let html = `
+  const doing = !info ? "" : info.build ? "🏗️ <span>The builders are at work.</span>" : info.project ? "📦 <span>We need materials!</span>" : info.vote ? "🗳️ <span>We vote for the next building.</span>" : "";
+  panel.innerHTML = `
     <b>${pixelIcon("city")} ${CITY.name}</b>
-    <div class="small">${RULES.elections.open ? "Mayor: " + escapeHtml(CITY.mayor) + " · " : ""}${cityPopulation()} people</div>
-    <div class="small">Buildings: ${built} / ${total}</div>`;
-  if (cityEditing) {
-    html += `<div class="small">${selectedBuilding ? "Now click where it goes." : "Pick a building to move."}</div>`;
-  } else {
-    html += `<div class="small">Click a neighborhood to visit it. The City Hall has the quest board, the Adoption Center has pets.</div>`;
-  }
-  if (isMayor()) {
-    html += `<button class="craft-button" data-city-edit>${cityEditing ? "Done" : "Move buildings"}</button>`;
-  }
-  panel.innerHTML = html;
+    <div class="small">${cityPopulation()} people · ${built} of ${Object.keys(RULES.cityBuildings).length} buildings</div>
+    <div class="small">Click a street to visit it.</div>
+    ${doing ? `<div class="small">${doing}</div><button class="craft-button" data-city-help>🏗️ The city's plans</button>` : ""}`;
 }
 
 function cityPanelClick(event) {
   if (currentScene !== "city") return;
+  if (event.target.closest("[data-city-help]")) openAppTab("city", "city");
+  if (event.target.closest("[data-city-career]")) openCareer(cityBuilding(selectedBuilding).career);   // careers.js
   if (event.target.closest("[data-city-close]")) {
     selectedBuilding = null;
     refreshCity();
   }
-  if (event.target.closest("[data-city-edit]")) toggleCityEdit();
 }
 
 // ---------------------------------------------------------
 // Dev cheats (dev-panel.js)
 // ---------------------------------------------------------
 
-// Builds a building on the first free plot, for free
+// Opens a building for free, only on your screen (online, the next answer from the server puts the real city back)
 function devBuild(type) {
-  if (!Object.hasOwn(RULES.cityBuildings, type) || Object.hasOwn(state.city.buildings, type)) {
-    return showMessage("Already built (or unknown).");
-  }
-  const plot = CITY_PLOTS.find((cell) => !buildingAt(cell));
-  if (!plot) return showMessage("No free plots left.");
-  state.city.buildings[type] = plot;
-  saveState();
+  if (!RULES.cityProject.order.includes(type) || cityHas(type)) return showMessage("Already built (or unknown).");
+  const built = Object.entries(state.city.buildings).filter(([id]) => RULES.cityProject.order.includes(id)).map(([id]) => id);
+  placeCityBuildings([...built, type]);
   refreshCity();
-  devLog("City: built " + type + " on " + plot);
+  devLog("City: built " + type);
 }
 
 function devBuildAll() {
-  for (const type of Object.keys(RULES.cityBuildings)) {
-    if (!Object.hasOwn(state.city.buildings, type)) devBuild(type);
-  }
+  RULES.cityProject.order.filter((type) => !cityHas(type)).forEach(devBuild);
 }
 
 function devRemoveBuildings() {
-  state.city.buildings = { cityHall: CITY_HALL_CELL };
-  addStarterBuildings();   // the Adoption Center stays
+  placeCityBuildings([]);
   selectedBuilding = null;
-  saveState();
   refreshCity();
   devLog("City: removed all buildings");
-}
-
-function devToggleMayor() {
-  devMayor = !devMayor;
-  if (!devMayor && cityEditing) toggleCityEdit();
-  showMessage(devMayor ? "You are the mayor now (dev)." : "You are not the mayor anymore.");
-  if (currentScene === "city") drawScenePanel();
 }
 
 // ---------------------------------------------------------

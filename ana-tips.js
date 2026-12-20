@@ -117,7 +117,7 @@ const ANA_CHAPTERS = {
     steps: [
       { id: "intro", next: "Thank you, Ana!",
         enter: () => {
-          addGold(getMedicinePrice(medicineForMe(), cityHasPharmacy()));   // market.js
+          addGold(getMedicinePrice(medicineForMe(), medicineOff()));   // market.js
           updateHud();
         },
         text: () => "Oh no, you don't look so good! Don't worry, it goes away by itself in a few hours. But there's a faster way: the <b>Market</b> sells medicine. Here's the gold for your first one 🎁" },
@@ -244,7 +244,17 @@ const ANA_CHAPTERS = {
     "Remember the junk lot? This is how we bring the street back to life: first a <b>park</b>, then whatever the street votes for. Give materials, help build, and your name goes on the plaque 🏆"),
   city: unlockTip("city", "city", "city",
     "The <b>City</b> opened! Open <b>Street</b> › <b>City</b>.",
-    "The city map, the city storage and taxes. This is where our whole town comes together."),
+    "Every street lives in one city, and we build it together 💛 Vote for the next building and give what you can. And on the map, tap any street to visit it!"),
+  // Careers (2026-12-21): the computer's Career tab (careers.js)
+  career: {
+    when: () => openedFor("career"),
+    steps: [{ id: "explain", next: "Good to know!",
+      text: () => "Have you thought about a <b>career</b>? 🎓 When the city opens a new place, like a hospital or a school, you can study to work there. Look in your computer, in <b>Career</b>!",
+      target: () => {   // the desk, when you're at home
+        const desk = currentScene === "room" && homeRoom().objects.find((item) => item.type === "desk");
+        return desk ? "#" + desk.id : null;
+      } }],
+  },
   // Level 6: your first new room (house.js). The ring: My Home, then its House tab
   house: {
     when: () => openedFor("house"),

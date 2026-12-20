@@ -487,11 +487,14 @@ function hitHouse(houseId, type) {
   redrawIfShowing(houseId);
 }
 
+// What a repair costs you: nothing for a Firefighter (careers.js)
+const repairCost = (type) => (careerEffect("repair") ? {} : RULES.disasters[type].repair);
+
 // Says why you can't repair a house, or "" if you can.
 function whyCantRepair(houseId) {
   const type = damageOf(houseId);
   if (!type) return "Nothing to repair";
-  const cost = RULES.disasters[type].repair;
+  const cost = repairCost(type);
   for (const thing in cost) {
     const missing = cost[thing] - amountOwned(thing);   // crafting.js
     if (missing > 0) return "Needs " + missing + " more " + thing;
@@ -505,7 +508,7 @@ function repairHouse(houseId) {
   if (!house || whyCantRepair(houseId) !== "") return;   // check again: never trust the click
   track("repair");   // metrics.js
 
-  const cost = RULES.disasters[house.damage].repair;
+  const cost = repairCost(house.damage);
   for (const thing in cost) {
     if (thing === "gold") addGold(-cost[thing]);
     else addResource(thing, -cost[thing]);
@@ -623,7 +626,7 @@ function fillScenePanel(panel) {
     box.className = "repair-box";
     box.innerHTML = `
       <div>${pixelIcon(house.damage)} <b>${RULES.disasters[house.damage].name} damage!</b></div>
-      <div class="small">Repair: ${costHtml(RULES.disasters[house.damage].repair)}</div>
+      <div class="small">${careerEffect("repair") ? "🚒 You're a Firefighter: free!" : `Repair: ${costHtml(repairCost(house.damage))}`}</div>
       <button class="craft-button" data-repair="${house.id}" ${reason ? "disabled" : ""}>${reason || "Repair"}</button>`;
     panel.appendChild(box);
   }

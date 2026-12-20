@@ -495,7 +495,7 @@ button { font-family: inherit; }
   text-align: left;
 }
 .trait-row { text-transform: capitalize; }   /* "woodcraft" shows as "Woodcraft" */
-.trait-row.section-row { text-transform: none; }   /* "Camas e assentos", not "Camas E Assentos" */
+.trait-row.section-row, .trait-row.career-row { text-transform: none; }   /* "Camas e assentos", not "Camas E Assentos" */
 .trait-row.section-row { justify-content: flex-start; gap: 6px; text-align: left; }
 .section-info { display: flex; flex-direction: column; min-width: 0; }   /* the name, and under it "8 items" */
 .section-info > span { white-space: nowrap; }   /* always one line */
@@ -1076,9 +1076,9 @@ button { font-family: inherit; }
 .city-cell.selected { outline: 3px dashed #ffd35a; outline-offset: 2px; filter: brightness(1.12); }
 .city-label { transform: translate(-50%, 0); font-size: clamp(8px, 1vw, 13px); }
 
-/* The mayor's edit mode: plots glow so you see where buildings can go */
-#room.city-editing .city-plot { filter: drop-shadow(0 0 3px #ffd35a); }
-#room.city-editing .city-building { cursor: grab; }
+.city-neighborhood.real:not(.mine) { outline: 2px solid #8fe0c0; outline-offset: 1px; }   /* a street of real players (mint, like their names) */
+.city-plan { opacity: 0.45; filter: grayscale(0.7); }        /* the next building: only a plan yet */
+.city-building-now { opacity: 0.8; filter: sepia(0.5); }     /* the builders are at work */
 
 /* Tiny cars on the city roads */
 .city-car {
@@ -2600,6 +2600,7 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 /* Your street's map: over the SECOND road (on the first it hid a top-row name on some screens), and on the
    LEFT, so it never covers the activity card's minimize arrow on the right (art pass 4, 2026-12-18) */
 #scene-panel.on-map { top: 75.5%; right: auto; left: max(2vw, 10px); }
+#scene-panel.on-map:has([data-guest-city]) { top: 64%; }   /* two buttons: higher, so the bottom bar never hides "Back to the city" */
 
 /* App tabs stay at the top of the phone while you scroll (playtest: "the My Home tabs scroll out of view") */
 #phone-screen .app-tabs { position: sticky; top: -2px; z-index: 3; background: #fff8e7; padding-bottom: 2px; }
@@ -3684,3 +3685,13 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 .seed-favorite { position: absolute; right: 1px; top: 1px; }
 .seed-favorite .px-icon { width: 15px; height: 15px; margin: 0; }
 .bot-tag { font-weight: 400; opacity: 0.75; }
+
+/* ---------------------------------------------------------
+   CAREERS (careers.js): the computer's Career tab
+   --------------------------------------------------------- */
+.career-card { padding: 8px 10px; margin-bottom: 8px; background: #fff4dc; border: 2px solid #e0a94a; border-radius: 6px; color: #4a2c17; text-align: left; }
+.career-card .look-chips { margin-top: 6px; }
+.career-row.closed { opacity: 0.75; }
+.career-mine { font-weight: bold; color: #2f7d4f; }
+.career-facts { list-style: none; margin: 6px 0; padding: 0; text-align: left; }
+.career-facts li { margin: 3px 0; }
