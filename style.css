@@ -495,6 +495,10 @@ button { font-family: inherit; }
   text-align: left;
 }
 .trait-row { text-transform: capitalize; }   /* "woodcraft" shows as "Woodcraft" */
+/* Portuguese doesn't write "Tábuas De Carvalho": only the first letter is big */
+html[lang="pt-BR"] :is(.trait-row, .cap, .bag-item .bag-name, .color-row span) { text-transform: none; }
+html[lang="pt-BR"] .cap { display: inline-block; }
+html[lang="pt-BR"] :is(.cap, .bag-item .bag-name, .color-row span, .trait-row small)::first-letter { text-transform: uppercase; }
 .trait-row.section-row, .trait-row.career-row { text-transform: none; }   /* "Camas e assentos", not "Camas E Assentos" */
 .trait-row.section-row { justify-content: flex-start; gap: 6px; text-align: left; }
 .section-info { display: flex; flex-direction: column; min-width: 0; }   /* the name, and under it "8 items" */
@@ -685,6 +689,7 @@ button { font-family: inherit; }
 .look-preview.zoom-head  { transform: translateY(-1px) scale(2.2); }
 .look-preview.zoom-eyes  { transform: translateY(-42px) scale(3.4); }
 .look-preview.zoom-mouth { transform: translateY(-76px) scale(3.4); }
+.look-preview.zoom-feet  { transform: translateY(-152px) scale(2.3); }
 /* The gallery: every style of the part, on you (appearance.js drawLookGallery) */
 .look-gallery-title { margin: 8px 0 4px; }
 .look-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
@@ -694,6 +699,11 @@ button { font-family: inherit; }
 .look-option.locked .look-crop { filter: grayscale(0.7) opacity(0.55); }
 .look-crop { display: block; width: 100%; aspect-ratio: 1; background-repeat: no-repeat; image-rendering: pixelated; }
 .look-option.tall .look-crop { aspect-ratio: 2 / 3; }
+/* The outfits: bigger tiles, each with its name */
+.look-gallery.outfits { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+.outfit-name { display: block; margin-top: 2px; font-size: 11px; line-height: 1.15; font-weight: bold; }
+.look-option.outfit .look-lock { bottom: auto; top: 2px; }
+.look-needs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-top: 6px; padding: 6px 8px; background: #fbefd0; border: 2px solid #d4b077; border-radius: 6px; }
 .look-lock { position: absolute; right: 3px; bottom: 2px; font-size: 13px; }
 .look-option .new-dot { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; background: #2fa37a; border-radius: 50%; }
 .look-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
@@ -721,10 +731,11 @@ button { font-family: inherit; }
 /* =========================================================
    EDIT COLORS (layout.js)
    ========================================================= */
-/* The color bar shown at the top while editing */
+/* The color bar while editing: at the BOTTOM, over the floor (friends' feedback: "it's right in front of
+   the wall I'm painting"). .at-top: only while a new piece is hidden under it (mobile.js moveColorBar) */
 #edit-colors {
   position: fixed;
-  top: 76px;
+  bottom: 96px;
   left: 50%;
   transform: translateX(-50%);
   padding: 0 4px;
@@ -734,6 +745,9 @@ button { font-family: inherit; }
   z-index: 45;
 }
 #edit-colors[hidden] { display: none; }
+#edit-colors.at-top { bottom: auto; top: 76px; }
+/* Dragging something: the bar turns see-through, so you can drop things behind it */
+#edit-colors.see-through { opacity: 0.2; pointer-events: none; }
 .color-row { display: flex; align-items: center; gap: 4px; margin: 2px 0; }
 .color-row span { width: 44px; text-align: left; font-size: 12px; text-transform: capitalize; }
 /* Room styles (room-styles.js): chips with names; 🔒 = locked (the tooltip says what it needs) */
@@ -1398,6 +1412,11 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .rarity-dot { position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; }
 .rarity-chip { display: inline-block; padding: 0 4px; color: #fff; font-size: 10px; line-height: 15px; vertical-align: middle; }
 .adopt-button { margin-top: 6px; }
+/* Dog, cat, fish...: change the kind of pet without closing the window */
+.pet-kinds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 8px; }
+.pet-kind { color: #4a2c17; background: #fbefd0; border: 2px solid #d4b077; cursor: pointer; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-height: 58px; padding: 4px 2px; font-size: 12px; }
+.pet-kind.chosen { background: #ffd35a; border-color: #c98b4f; }
+.pet-kind img { height: 30px; max-width: 100%; object-fit: contain; image-rendering: pixelated; }
 .warn { color: #b0412e; }
 .craft-button.danger { filter: hue-rotate(-28deg) saturate(1.6); }
 .small-button { font-size: 12px; width: auto; }
@@ -1894,7 +1913,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 #tutorial {
   position: fixed;
   right: max(2vw, 10px);
-  bottom: 84px;   /* above the chat box (tutorial.js moves her higher if the chat is taller) */
+  bottom: 96px;   /* above the chat box (tutorial.js moves her higher if the chat is taller) */
   width: min(340px, 92vw);
   display: flex;
   gap: 8px;
@@ -3032,6 +3051,29 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
   animation: emote-pop 2.5s ease-out forwards;
   z-index: 2;
 }
+/* What someone said in the local chat, over their head (chat.js) */
+.say-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 118%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 170px;
+  padding: 4px 7px;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: #4a2c17;
+  background: #fff8e7;
+  border: 2px solid #4a2c17;
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 3;
+}
+.chat-tabs button.news::after { content: "●"; margin-left: 3px; font-size: 9px; color: #c0392b; }   /* someone spoke here */
+#chat-button.news { position: relative; }
+#chat-button.news::after { content: ""; position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; background: #e63946; border: 2px solid #fff8e7; border-radius: 50%; }
 @keyframes emote-pop {
   0%   { opacity: 0; translate: 0 6px; scale: 0.6; }
   12%  { opacity: 1; translate: 0 0; scale: 1.1; }
@@ -3053,7 +3095,7 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
   border: 3px solid #4a2c17;
   border-radius: 6px;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
-  z-index: 900;
+  z-index: 45;                         /* under the chat (46): what you read and write comes first */
 }
 .emote-bar[hidden] { display: none; }
 .emote-bubble img, .emote-bar img { width: 22px; height: 22px; vertical-align: middle; }   /* the emoji drawn as pixel icons (ui-polish.js) */

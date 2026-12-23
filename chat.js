@@ -1,6 +1,6 @@
 // =========================================================
 // CHAT: talk with other players, in 4 channels
-//   Local        -> people in the same house (yours, or the one you visit)
+//   Local        -> people in the same place: a house and its yard and garden, or a street's park
 //   Neighborhood -> your street
 //   City         -> everyone in your city
 //   Global       -> every city
@@ -11,7 +11,7 @@
 //
 // Signed in (playtest 2, 2026-12-12): the Neighborhood (your street) and
 // Global channels are REAL players, through the server (supabase/07-social.sql,
-// "Real chat" at the bottom of this file). Local and City stay made up:
+// "Real chat" at the bottom of this file). Local too since 2026-12-23 (27-same-street.sql). City stays made up:
 // the made-up players say random things from the lists below, and
 // sometimes answer you.
 //
@@ -68,8 +68,9 @@ const nextNpcChat = {};             // channel -> when a made-up player talks ne
 let lastChatPlace = null;           // to notice when you walk into another house
 let lastPhoneChatCount = -1;        // to scroll the phone chat down only when there's something new
 
-// The house you're in, for local chat ("house:me", "house:n3"), or null on the maps
+// The place you're in, for local chat ("place:<id>" with real players, "house:me", "house:n3"), or null on the city map
 function chatPlace() {
+  if (localArea()) return "place:" + localArea();
   if (["room", "yard", "garden"].includes(currentScene)) return "house:me";
   if ((currentScene === "visit" || currentScene === "friendGarden") && visitingId) return "house:" + visitingId;
   return null;
@@ -85,7 +86,7 @@ function chatMessages(channel) {
 //   who = { name, id } (id: a player id to open their profile, or null)
 function addChat(channel, who, text, place = null) {
   const list = chatLog[channel];
-  list.push({ name: who.name, id: who.id, text: text, place: place, at: Date.now() });
+  list.push({ name: who.name, id: who.id, text: text, place: place, at: Date.now(), real: isRealChat(channel) });
   if (list.length > RULES.chat.keep) list.shift();          // forget the oldest
   drawChatBox();
 }
@@ -119,17 +120,17 @@ function chatText(line, from) {
 // A reply that answers what you SAID (playtest: "I asked about trading metal and got 'Haha, true!'").
 // Simple word matching: a material, trading, a question, a hello or a thanks. Otherwise a friendly line.
 function chatReplyFor(text) {
-  const t = text.toLowerCase();
-  const thing = Object.keys(state.resources).find((r) => t.includes(r) || t.includes(thingName(r).toLowerCase()));
+  const t = plainText(text);   // ana-chat.js: small letters, no accents. (Portuguese words too: 2026-12-23)
+  const thing = Object.keys(state.resources).find((r) => t.includes(r) || t.includes(thingName(r).toLowerCase()) || t.includes(plainText(tr(thingName(r)))));
   const place = thing && Object.keys(SPECIALTY_GOODS).find((p) => SPECIALTY_GOODS[p] === thing && RULES.gathering.places[p]);   // npcs.js
-  if (thing && /trade|swap|sell|buy|need|want|have/.test(t)) {
+  if (thing && /trade|swap|sell|buy|need|want|have|troc|vend|compr|precis|quero|tenho/.test(t)) {
     return "I could use some " + thingName(thing) + " too! Post it with \"Ask the street\" in Quests › Neighbors and a neighbor brings it.";
   }
   if (thing && place) return thingName(thing) + "? " + RULES.gathering.places[place].icon + " " + getTrait(place).name + " trips bring lots of it!";
-  if (/trade|swap|sell|buy/.test(t)) return "Check Quests › Neighbors: \"Ask the street\" is how we trade here. The merchant has deals too!";
-  if (/\?|how|where|what|help/.test(t)) return "Good question! Ask Ana in Messages, she knows every corner of this town.";
-  if (/thank|thx|ty\b/.test(t)) return "Anytime, {me}!";
-  if (/^(hi|hey|hello|yo|oi|ol[aá])\b/.test(t)) return GREETINGS[partOfDay()] + ", {me}!";
+  if (/trade|swap|sell|buy|troc|vend|compr/.test(t)) return "Check Quests › Neighbors: \"Ask the street\" is how we trade here. The merchant has deals too!";
+  if (/\?|how|where|what|help|como|onde|ajuda/.test(t)) return "Good question! Ask Ana in Messages, she knows every corner of this town.";
+  if (/thank|thx|ty\b|obrigad|valeu/.test(t)) return "Anytime, {me}!";
+  if (/^(hi|hey|hello|yo|oi|ola|e ai|bom dia|boa tarde|boa noite)\b/.test(t)) return GREETINGS[partOfDay()] + ", {me}!";
   return pickRandom(CHAT_REPLIES);
 }
 
@@ -144,7 +145,7 @@ function cleanChatText(text, max) {
 function whyCantChat(channel, text) {
   if (!Object.hasOwn(CHAT_CHANNELS, channel)) return "Unknown channel";
   if (!text) return "Write something first";
-  if (channel === "local" && !chatPlace()) return "Local chat works inside a house";
+  if (channel === "local" && !chatPlace()) return "Go to a house or a park to use the local chat";
   if (Date.now() - lastChatSent < RULES.chat.cooldownSeconds * 1000) return "Slow down a little!";
   return "";
 }
@@ -166,7 +167,7 @@ function sendChat(channel, rawText) {
 // Sometimes somebody answers you (always the host, in their own house)
 function maybeChatReply(channel, said = "") {
   const place = chatPlace();
-  const host = channel === "local" && currentScene === "visit" ? visitedHouse() : null;
+  const host = channel === "local" && currentScene === "visit" ? botHost() : null;
   if (channel === "local" && !host) return;                  // nobody else in your house
   const answer = chatReplyFor(said);
   if (!host && answer === null) return;
@@ -196,6 +197,12 @@ function pickChatter(channel) {
   return { name: p.name, id: p.id };
 }
 
+// The made-up neighbor we're visiting. (Never a real player: we don't put words in their mouth.)
+function botHost() {
+  const house = visitedHouse();
+  return house && !isRealId(house.id) ? house : null;
+}
+
 // main.js calls this every second
 function chatTick() {
   const now = Date.now();
@@ -206,6 +213,7 @@ function chatTick() {
     drawChatBox();
   }
   pollRealChat();                                            // real players (bottom of this file)
+  pollLocalChat();
   for (const channel of Object.keys(CHAT_CHANNELS)) {
     if (isRealChat(channel)) continue;                       // real players here: no made-up lines
     if (nextNpcChat[channel] === undefined) nextNpcChat[channel] = now + Math.random() * 6000;   // first lines come fast
@@ -214,7 +222,7 @@ function chatTick() {
 
     if (channel === "local") {
       // Only the host talks, when you visit an active player's house
-      const host = currentScene === "visit" ? visitedHouse() : null;
+      const host = currentScene === "visit" ? botHost() : null;
       if (host && activityStatus(host.lastLogin) === "active") {
         addChat("local", { name: host.name, id: host.id }, chatText(freshLine("local", CHAT_LINES.local)), chatPlace());
       }
@@ -233,6 +241,7 @@ function chatTick() {
 function chatLine(message) {
   const line = document.createElement("div");
   line.className = "chat-line" + (message.id === "me" ? " mine" : "");
+  if (message.real) line.dataset.noTranslate = "";           // a real player's words stay as they wrote them (i18n.js)
   const name = document.createElement(message.id ? "button" : "b");
   name.className = "chat-name";
   name.textContent = message.name;
@@ -247,14 +256,18 @@ function drawChatBox() {
   if (!box) return;
   box.classList.toggle("open", chatOpen);
   box.querySelector(".chat-title").textContent = CHAT_CHANNELS[chatChannel].name;
-  box.querySelectorAll("[data-chat-tab]").forEach((tab) => tab.classList.toggle("chosen", tab.dataset.chatTab === chatChannel));
+  if (chatOpen && chatChannel === "local") localNews = false;
+  box.querySelectorAll("[data-chat-tab]").forEach((tab) => {
+    tab.classList.toggle("chosen", tab.dataset.chatTab === chatChannel);
+    tab.classList.toggle("news", tab.dataset.chatTab === "local" && localNews);
+  });
 
   const log = box.querySelector(".chat-log");
   const messages = chatMessages(chatChannel);
   const shown = chatOpen ? messages : messages.slice(-RULES.chat.collapsedLines);
   log.replaceChildren(...shown.map(chatLine));
   if (!shown.length) log.textContent = chatChannel === "local" && !chatPlace()
-    ? "Local chat works inside a house." : "No messages yet. Say hi!";
+    ? "Go to a house or a park to use the local chat." : "No messages yet. Say hi!";
   log.scrollTop = log.scrollHeight;                         // newest at the bottom
   if (openAppId === "messages") refreshPhone();   // the Chat tab is in the Messages app
 }
@@ -315,7 +328,7 @@ function drawChatApp() {
   const messages = chatMessages(chatChannel);
   // escapeHtml: player names and messages must never become HTML
   const lines = messages.map((m) => `
-    <div class="chat-line ${m.id === "me" ? "mine" : ""}">
+    <div class="chat-line ${m.id === "me" ? "mine" : ""}" ${m.real ? "data-no-translate" : ""}>
       ${m.id ? `<button class="chat-name" data-profile-chat="${escapeHtml(m.id)}">${escapeHtml(m.name)}</button>` : `<b class="chat-name">${escapeHtml(m.name)}</b>`}:
       ${escapeHtml(m.text)}
     </div>`).join("");
@@ -365,11 +378,13 @@ const realChat = { ready: false, lastId: 0, lastPoll: 0, polling: false, userId:
 
 // Does this channel show real players right now?
 function isRealChat(channel) {
+  if (channel === "local") return localArea() !== null;
   if (!realChat.ready || !online.user || !Object.hasOwn(REAL_CHAT, channel)) return false;
   return channel === "global" || !!street.code;              // no street: the made-up one
 }
 
 async function sendRealChat(channel, text) {
+  if (channel === "local") return sendLocalChat(text);
   try {
     await online.backend.sendChat(REAL_CHAT[channel], text);
     realChat.lastPoll = 0;                                    // show it right away
@@ -411,4 +426,93 @@ async function pollRealChat() {
   } finally {
     realChat.polling = false;
   }
+}
+
+// ---------------------------------------------------------
+// Local chat (2026-12-23): everybody in the same place reads you, whatever street they live on.
+// Friends' feedback: "I was standing close to other players and their message didn't appear for me".
+// Before this, a local message never left your own browser.
+//
+// The words go through the SERVER (supabase/27-same-street.sql), which checks that you may be there
+// and writes your name itself: nobody can speak as somebody else. A live ping ("say", live.js) only
+// tells the others to ask the server now. No live connection? They still ask every few seconds.
+// ---------------------------------------------------------
+const LOCAL_ALONE_SECONDS = 20;     // nobody else here (that we know of): ask less often
+const SAY_PING_MS = 400;            // a ping could come a thousand times: not more often than this
+const localChat = { area: null, lastId: 0, lastPoll: 0, polling: false, again: false, notReady: false };
+let localNews = false;              // someone spoke here while you were looking at another channel
+
+// The place we share with real players: the id of a house's owner or of a park (live.js myPlace), or null
+function localArea() {
+  if (!online.user || !realChat.ready || localChat.notReady) return null;
+  const id = myPlace().split(":")[1];
+  return /^[0-9a-f-]{36}$/.test(id) ? id : null;
+}
+
+// Real players in our place: in any room, the yard or the garden of this house
+const localCompany = (area) => Object.values(live.others).some((other) => other.place.split(":")[1] === area);
+
+async function sendLocalChat(text) {
+  const area = localArea();
+  try {
+    await online.backend.sendLocalChat(area, text);
+    for (const channel of liveChannels()) channel.send("say", { from: myUserId(), area });
+    await pollLocalChat(true);                                // show it right away
+  } catch (error) {
+    if (missingInDatabase(error)) { localChat.notReady = true; return addChat("local", { name: state.name, id: "me" }, text, chatPlace()); }   // 27 not run: like before
+    showMessage(String(error.message || error));
+  }
+}
+
+// Someone in our place wrote (live.js). SECURITY: we only ask the server a little earlier.
+function onSayPing(payload) {
+  if (payload.area !== localArea()) return;
+  if (Date.now() - localChat.lastPoll > SAY_PING_MS) pollLocalChat(true);
+  else localChat.again = true;                                // (the next tick asks)
+}
+
+async function pollLocalChat(now = false) {
+  const area = localArea();
+  if (area !== localChat.area) Object.assign(localChat, { area, lastId: 0, lastPoll: 0, polling: false });
+  if (!area || document.hidden) return;
+  if (localChat.polling) { if (now) localChat.again = true; return; }
+  const every = (localCompany(area) ? CHAT_POLL_SECONDS : LOCAL_ALONE_SECONDS) * 1000;
+  if (!now && !localChat.again && Date.now() - localChat.lastPoll < every) return;
+  Object.assign(localChat, { polling: true, again: false, lastPoll: Date.now() });
+  const known = new Set(chatLog.local.map((m) => m.serverId));
+  try {
+    const rows = await online.backend.recentLocalChat(area, localChat.lastId);
+    for (const row of Array.isArray(rows) ? rows : []) {
+      if (localChat.area !== area) return;                    // we went somewhere else meanwhile
+      if (!(Number(row.id) > localChat.lastId)) continue;
+      localChat.lastId = Number(row.id);
+      if (known.has(localChat.lastId)) continue;              // (we were here a moment ago)
+      await showLocalMessage(row, area);
+    }
+  } catch (error) {
+    if (missingInDatabase(error)) localChat.notReady = true;  // my-street.js: 27 wasn't run yet
+  } finally {
+    if (localChat.area === area) localChat.polling = false;
+  }
+}
+
+async function showLocalMessage(row, area) {
+  const mine = row.from_user === myUserId();
+  if (!mine && !livePerson(row.from_user)) await meetParkPeople([{ id: row.from_user }]);   // live.js: who is this?
+  const person = mine ? null : livePerson(row.from_user);
+  if (localChat.area !== area) return;
+  // Player text: cleaned here, and shown with textContent everywhere
+  const text = cleanChatText(row.body, RULES.chat.maxLength);
+  const name = mine ? state.name : cleanChatText(row.name, 20) || "Player";
+  if (!mine && chatChannel !== "local") {
+    if (chatOpen) localNews = true;                           // reading another channel: a dot on the Local tab
+    else chatChannel = "local";
+  }
+  if (!mine && isMobile() && !chatOpen) localNews = true;     // (on a phone the closed chat is only a button)
+  addChat("local", { name, id: mine ? "me" : person ? person.id : null }, text, "place:" + area);
+  chatLog.local[chatLog.local.length - 1].serverId = Number(row.id);
+  // A speech bubble over whoever said it, if it was just now
+  const ghost = live.ghosts[row.from_user];
+  const el = mine ? character.el : ghost && ghost.el;
+  if (el && Date.now() + online.clockOffset - Date.parse(row.sent_at) < 15000) showSpeech(el, text);   // live.js
 }

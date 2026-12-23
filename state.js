@@ -65,6 +65,7 @@ function createNewState() {
         hairStyle: "short", beard: "none", top: "tshirt", bottom: "pants",
         face: "round", eyes: "normal", nose: "dot", mouth: "smile", accessory: "none", hat: "none",
         skin: "#f1c27d", hair: "#4a2c1a", shirt: "#e9c46a", pants: "#3d5a80",
+        shoes: "leather", back: "none", eyeColor: "#5b3a24",   // new in 2026-12-23 (an old save gets these: checkLook)
       },
     },
 

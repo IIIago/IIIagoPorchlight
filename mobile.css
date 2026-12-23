@@ -328,8 +328,8 @@ body.mobile #scene-panel.on-map { top: 75.5%; right: auto; left: calc(var(--side
 body.mobile #scene-panel.on-map:has([data-guest-city]) { top: 66%; }
 /* While you are busy, the activity card and its "Help out" button need that space on a phone: the street box waits */
 body.mobile:is(.activity-big, .activity-mini) #scene-panel.on-map { display: none; }
-body.mobile #edit-colors { top: calc(var(--top) + 6px); width: min(94vw, 560px); max-height: 38dvh; overflow-y: auto; box-sizing: border-box; overscroll-behavior: contain; }
-body.mobile #edit-colors.at-bottom { top: auto; bottom: calc(var(--bar) + 8px); }   /* the new piece is up there (mobile.js) */
+body.mobile #edit-colors { bottom: calc(var(--bar) + 8px); width: min(94vw, 560px); max-height: 38dvh; overflow-y: auto; box-sizing: border-box; overscroll-behavior: contain; }
+body.mobile #edit-colors.at-top { bottom: auto; top: calc(var(--top) + 6px); }   /* the new piece is down there (mobile.js) */
 body.mobile:has(#tutorial:not([hidden])) #edit-colors { display: none; }            /* Ana says the same, and it covered the new poster */
 body.mobile #edit-colors .edit-top .style-chip { flex: 1; justify-content: center; min-height: 36px; }
 body.mobile #edit-colors { max-height: 46dvh; }
@@ -338,6 +338,10 @@ body.mobile .edit-tab { min-height: 40px; font-size: 15px; }
 /* Ana: as wide as the screen, at the bottom or at the top (tutorial.js placeTutorialBox) */
 body.mobile #tutorial { left: 2vw !important; right: auto; width: 96vw; max-width: 520px; box-sizing: border-box; border-width: 12px; border-image-width: 12px; bottom: calc(var(--bar) + 6px); }
 body.mobile #tutorial.at-top { bottom: auto !important; top: calc(var(--top) + 6px); }
+/* Ana's clothes step (tutorial.js makeRoomForAna): no title, no app tabs, a smaller mirror: the outfits fit above her box */
+body.mobile #phone-screen.dressing :is(.app-bar, .app-tabs, .look-gallery-title) { display: none; }
+body.mobile #phone-screen.dressing .look-preview-box { height: 94px; }
+body.mobile #phone-screen.dressing .look-preview { zoom: 0.72; }
 body.mobile #tutorial.at-top.over-phone { top: calc(env(safe-area-inset-top, 0px) + 6px); }
 body.mobile .tutorial-skip { padding: 10px 4px; font-size: 13px; }
 

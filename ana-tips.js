@@ -166,7 +166,7 @@ const ANA_CHAPTERS = {
         allow: ["#shelter-popup", '.hotspot[data-hotspot^="Adopt:"]'],   // look, close, try another pen
         text: () => (document.getElementById("shelter-popup").hidden
           ? "Take your time: click any <b>pen</b> to meet that kind."
-          : "Its coat and eyes are a surprise, and a rare coat makes your home cozier. Want another kind? Close and pick another pen. Ready? Click <b>Adopt</b>: this one's free!"),
+          : "Its coat and eyes are a surprise, and a rare coat makes your home cozier. Changed your mind? Tap <b>another pet</b> at the top. Ready? Click <b>Adopt</b>: this one's free!"),
         target: () => (document.getElementById("shelter-popup").hidden ? penTarget() : "[data-adopt]"),
         // pets.js: the "Meet your pet!" screen (or the window was closed during the shuffle)
         done: () => state.pets.length > 0 && (justAdopted !== null || document.getElementById("shelter-popup").hidden) },

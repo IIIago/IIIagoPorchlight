@@ -5,8 +5,8 @@
 // appear on your map. Click one to visit their yard, knock for a
 // house tour of their real rooms.
 //
-// How a friend gets a house: each friend takes the lot of a made-up
-// neighbor (the least active ones first). That neighbor "moves out"
+// How a friend gets a house: the server gives every player a LOT (supabase/27-same-street.sql), so
+// "I live in front of Ana" is true on everybody's map. The made-up neighbor who was there "moves out"
 // (isMovedOut in neighborhood.js), so the made-up neighbor systems
 // (chat, requests, birthdays) never put fake words in a friend's mouth.
 // Ana stays: she's the guide.
@@ -25,6 +25,20 @@
 // Who gives their lot to a friend, in order: the least active first. Never Ana (n0).
 // Iris (n8) is the last one to leave: her finished house shows new players what a home can become.
 const REPLACE_ORDER = ["n7", "n6", "n4", "n2", "n5", "n1", "n3", "n8"];
+// The lots in the order players get them: the free one in the middle, then those neighbors' lots.
+// (The same order is in 27-same-street.sql: public.free_lot)
+const LOT_ORDER = [MY_LOT, ...REPLACE_ORDER.map((id) => PLAYERS.find((p) => p.id === id).lot)];
+
+// Who lives where: { user id: lot }. rows = the street's people, the first to move in first.
+// The server tells the lots; before 27 is run there are none, and the order of moving in decides.
+function lotsOf(rows) {
+  const lots = {}, taken = new Set();
+  const people = rows.filter((row) => isObject(row) && typeof row.user_id === "string");
+  const give = (row, lot) => { if (lot !== undefined) { lots[row.user_id] = lot; taken.add(lot); } };
+  for (const row of people) if (LOT_ORDER.includes(row.lot) && !taken.has(row.lot)) give(row, row.lot);
+  for (const row of people) if (lots[row.user_id] === undefined) give(row, LOT_ORDER.find((lot) => !taken.has(lot)));
+  return lots;
+}
 const STREET_REFRESH_SECONDS = 60;    // look for friends' changes this often (technical, not a game rule)
 const PROFILE_REFRESH_MINUTES = 5;    // publish at least this often, so "last seen" stays true
 
@@ -139,14 +153,14 @@ function cleanLook(raw) {
 }
 
 // One row from the database -> a player, like the made-up ones (neighborhood.js makePlayer)
-//   slot = which made-up neighbor's lot they take (0 = REPLACE_ORDER[0])
-function cleanFriend(row, slot) {
+//   lot = where their house is on the map (lotsOf)
+function cleanFriend(row, lot) {
   if (!isObject(row) || typeof row.user_id !== "string" || !/^[0-9a-f-]{36}$/.test(row.user_id)) return null;
   const s = isObject(row.snapshot) ? row.snapshot : {};
-  const replaces = REPLACE_ORDER[slot];
-  const npc = PLAYERS.find((p) => p.id === replaces);
+  if (!LOT_ORDER.includes(lot)) lot = LOT_ORDER[1];          // (never Ana's)
+  const npc = PLAYERS.find((p) => p.neighborhood === MY_NEIGHBORHOOD && p.lot === lot);
   const house = isObject(s.house) ? s.house : {};
-  const prefix = "fr" + slot + "-";
+  const prefix = "fr" + lot + "-";
   const level = clampNumber(house.level, 1, 5, 1);
 
   const rooms = {};
@@ -165,11 +179,11 @@ function cleanFriend(row, slot) {
   return {
     id: "u-" + row.user_id,
     real: true,                                             // a real player (neighbor systems skip them)
-    replaces,
+    replaces: npc ? npc.id : null,                          // the made-up neighbor who moved out for them
     playerId: clampNumber(s.playerId, 0, 99999999, 0),
     name: typeof s.name === "string" && checkName(s.name) === "" ? s.name : "Neighbor",
     neighborhood: MY_NEIGHBORHOOD,
-    lot: npc.lot,
+    lot,
     lastLogin: Date.parse(row.updated_at) - online.clockOffset || Date.now(),   // in this device's clock
     look: cleanLook(s.look),
     bio: typeof s.bio === "string" ? s.bio.slice(0, RULES.bio.maxLength) : "",
@@ -189,9 +203,10 @@ function cleanFriend(row, slot) {
   };
 }
 
-// Is this made-up neighbor's lot taken by a friend? (neighborhood.js isMovedOut)
+// Is this made-up neighbor's lot taken by a player, a friend or you? (neighborhood.js isMovedOut)
 function isReplacedByFriend(player) {
-  return street.friends.some((f) => f.replaces === player.id);
+  if (player.neighborhood !== MY_NEIGHBORHOOD) return false;
+  return player.lot === myLot() || street.friends.some((f) => f.lot === player.lot);
 }
 
 // A real friend: on your street, or a friend from anywhere (real-friends.js)
@@ -214,12 +229,15 @@ async function refreshStreet() {
     }) : null;
     street.info = info && info.host ? { host: String(info.host), name: cleanStreetName(info.name),
       visitId: /^[0-9a-f-]{36}$/.test(info.visit_id) ? info.visit_id : null,   // the park's live channel (street-visit.js)
+      born: typeof info.born === "string" ? info.born : null,   // when the street started (npcs.js: how far the bots' houses are)
       removed: (Array.isArray(info.removed) ? info.removed : [])
       .map((p) => ({ id: String(p.id), name: String(p.name || "Player").slice(0, 20) })) } : null;
     noticeStreetChange();                                    // my-street.js: did the host remove you?
     const rows = street.code ? await online.backend.loadStreet(street.code) : [];
     const others = rows.filter((row) => row.user_id !== online.user.id).slice(0, REPLACE_ORDER.length);
-    setFriends(others.map(cleanFriend).filter(Boolean));
+    const lots = lotsOf(rows);
+    state.neighborhood.myLot = lots[online.user.id] ?? MY_LOT;   // our own house: where everybody sees it
+    setFriends(others.map((row) => cleanFriend(row, lots[row.user_id])).filter(Boolean));
     await refreshRealFriends().catch(() => {});              // real-friends.js (needs 07-social.sql). Early: nothing below may keep friends' houses away
     await loadSharedStreet(true);                            // shared-street.js: the street's projects (needs 20-shared-street.sql)
     if (pendingInvite()) useInvite();                        // live.js: came from a friend's invite link
@@ -241,7 +259,7 @@ async function refreshStreet() {
 // Puts the friends on the street and redraws what's on screen, only if something changed
 function setFriends(friends) {
   street.friends = friends;
-  const signature = street.code + "|" + myStreetName() + "|" + friends.map((f) => f.id + f.lastLogin + f.houseLevel + f.name).join(",");
+  const signature = street.code + "|" + myStreetName() + "|" + myLot() + "|" + friends.map((f) => f.id + f.lot + f.lastLogin + f.houseLevel + f.name).join(",");
   if (signature === street.signature) return;
   street.signature = signature;
   // Visiting a friend who left the street? Back home.

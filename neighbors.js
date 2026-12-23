@@ -476,7 +476,7 @@ function drawVisitor(roomEl) {
 // Their yard: the owner is home if they played recently
 function drawYardOwner(roomEl) {
   const house = visitedHouse();   // neighborhood.js
-  if (!house || !isStreetNeighbor(house.id) || activityStatus(house.lastLogin) !== "active") return;
+  if (!house || house.bot || !isStreetNeighbor(house.id) || activityStatus(house.lastLogin) !== "active") return;
   const player = PLAYERS.find((p) => p.id === house.id);
   const el = drawNeighborStanding(roomEl, house.id, 260, 256);
   startChore(el, player, yardChore(player), 260, 256);   // street-life.js: waves, then waters, rakes, grills...

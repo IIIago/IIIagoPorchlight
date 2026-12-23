@@ -144,13 +144,14 @@ const SCENES = {
 // SECURITY: like the Appearance app, only these values are accepted.
 const SCENE_COLOR_CHOICES = {
   room: {
-    wall: ["#9fc5c8", "#f2d0a9", "#cdb4db", "#b5d99c", "#f4f1ea", "#8e9aaf"],
-    floor: ["#b07a4f", "#8d5a35", "#d4a373", "#6b705c", "#a5a58d"],
+    wall: ["#9fc5c8", "#f2d0a9", "#cdb4db", "#b5d99c", "#f4f1ea", "#8e9aaf",
+      "#463f58", "#5b2a3c", "#2f4a47", "#f7c8d8", "#c5e8dc"],     // darker ones, and fairy tale ones (2026-12-23)
+    floor: ["#b07a4f", "#8d5a35", "#d4a373", "#6b705c", "#a5a58d", "#3f3542", "#5a3040", "#e8c6d0", "#efe4d2"],
   },
   yard: {
-    walls: ["#f4e1c1", "#f7f3e9", "#a8dadc", "#f4a6a6", "#c8d5b9", "#ffd6a5"],
-    roof: ["#b5523b", "#5d6d7e", "#3d405b", "#6b4f3a", "#2a9d8f"],
-    door: ["#9c3d3d", "#3d5a80", "#2b2d42", "#6b8f71", "#e9c46a"],
+    walls: ["#f4e1c1", "#f7f3e9", "#a8dadc", "#f4a6a6", "#c8d5b9", "#ffd6a5", "#4a4458", "#5b3344", "#f7c8d8", "#d9c7f0"],
+    roof: ["#b5523b", "#5d6d7e", "#3d405b", "#6b4f3a", "#2a9d8f", "#2b2735", "#6b2437", "#e58fb0", "#8f7ac8"],
+    door: ["#9c3d3d", "#3d5a80", "#2b2d42", "#6b8f71", "#e9c46a", "#8c2333", "#5b3a86", "#f2a0b8", "#7fc4c9"],
   },
 };
 
@@ -203,6 +204,7 @@ function enterScene(name) {
   // (inside, with 2 rooms or more: the plan of the house, house-plan.js)
   closeHousePlan();
   drawPlanButton();
+  updateNewDots();                         // unlocks.js: the dot is about THIS place
   if (name !== "room" && scene.info()) showMessage(scene.info());   // a short hint about the place (not for your own room)
   devLog("Scene: " + name);
 }

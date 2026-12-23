@@ -230,7 +230,7 @@ function drawCollectionCategory(categoryId) {
       const have = owned.includes(e.id);
       const rarity = e.rarity ? `rarity-${e.rarity}` : "";
       // Stories: the text is the "name", so a found story shows its first words
-      const name = have ? (categoryId === "stories" ? e.name.split(" ").slice(0, 6).join(" ") + "..." : e.name) : "???";
+      const name = have ? (categoryId === "stories" ? tr(e.name).split(" ").slice(0, 6).join(" ") + "..." : e.name) : "???";
       // Furniture and yard things: tap to see it where it's made (Craft, or the event)
       const go = categoryId === "furniture" || categoryId === "decor" ? `data-collection-go="${categoryId}:${e.id}"` : "";
       return `

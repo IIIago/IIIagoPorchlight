@@ -108,13 +108,15 @@ function cleanCity(raw) {
 function cleanCityStreet(raw) {
   const slot = clampNumber(raw.slot, -1, 99, -1);
   if (slot < 0 || slot >= RULES.cityStreets || !/^[0-9a-f-]{36}$/.test(raw.visit_id)) return null;
-  const lots = [MY_LOT, ...Array.from({ length: RULES.neighborhood.houses }, (_, i) => i).filter((i) => i !== MY_LOT)];
+  // The houses have no names here: the same rules as lotsOf (real-neighbors.js), with their place in the list as id
+  const list = (Array.isArray(raw.houses) ? raw.houses : []).slice(0, 9).map((h) => (isObject(h) ? h : {}));
+  const lots = lotsOf(list.map((h, i) => ({ user_id: String(i), lot: h.lot })));
+  const houses = list.map((h, i) => ({ lot: lots[i], houseLevel: clampNumber(h.level, 1, 5, 1), colors: cleanColors(h.colors, createStartingYard().colors) }));
   return {
     slot, visitId: raw.visit_id, name: cleanStreetName(raw.name), mine: raw.mine === true,
     host: typeof raw.host === "string" && checkName(raw.host) === "" ? raw.host : null,
     friends: clampNumber(raw.friends, 0, 9, 0),
-    houses: (Array.isArray(raw.houses) ? raw.houses : []).slice(0, 9).map((h, i) => ({ lot: lots[i],
-      houseLevel: clampNumber(isObject(h) ? h.level : 1, 1, 5, 1), colors: cleanColors(isObject(h) ? h.colors : null, createStartingYard().colors) })),
+    houses: [...houses, ...streetBots(Object.values(lots), raw.born, null)],   // neighborhood.js: the made-up neighbors, like on their map
   };
 }
 

@@ -23,21 +23,21 @@
 
 const GUEST_STREET = "guest";     // its id on the map, next to the NEIGHBORHOODS (neighborhood.js)
 
-let guestStreet = null;           // { host, visitId, name, merry, projects, houses, city } or null (city: we came from the city map)
+let guestStreet = null;           // { host, visitId, name, merry, projects, houses, bots, city } or null (city: we came from the city map)
 let goingToGuestPark = false;     // the park scene is for both: this says "theirs"
 let streetInvites = [];           // friends who invited us: { from (id), name, street } (not saved)
 
 // The street's name, or a friendly one (it goes into HTML: cleanStreetName keeps only safe letters)
 const guestStreetName = () => (guestStreet && guestStreet.name) || (guestStreet && guestStreet.city ? "A street in the city" : "Your friend's street");
 
-// A house on the street we're visiting
-const guestHouse = (id) => (guestStreet && guestStreet.houses.find((house) => house.id === id)) || null;
+// A house on the street we're visiting (a player's, or a made-up neighbor's)
+const guestHouse = (id) => (guestStreet && [...guestStreet.houses, ...guestStreet.bots].find((house) => house.id === id)) || null;
 // ...whose owner isn't our friend (nor our neighbor): look from outside only
 const isGuestNeighbor = (id) => !!guestHouse(id) && !findFriend(id);
 
 // The houses on their map. A friend's house is the full one we already know.
 function guestHouses() {
-  return guestStreet.houses.map((house) => {
+  return [...guestStreet.houses, ...guestStreet.bots].map((house) => {
     const friend = findFriend(house.id);
     return friend ? { ...withHouseInfo(friend), lot: house.lot } : guestHouseInfo(house);
   });
@@ -61,20 +61,22 @@ function parkPlaceId() {
 function cleanGuestStreet(raw, host) {
   if (!isObject(raw) || !/^[0-9a-f-]{36}$/.test(raw.visit_id)) return null;
   const rows = (Array.isArray(raw.houses) ? raw.houses : []).filter(isObject).slice(0, RULES.neighborhood.houses - 1);
-  const houses = rows.map((row) => cleanFriend(row, 0)).filter(Boolean);   // real-neighbors.js
-  houses.sort((a, b) => (b.id === host) - (a.id === host));                // our friend first: in the middle of the street
-  const lots = [MY_LOT, ...Array.from({ length: RULES.neighborhood.houses }, (_, i) => i).filter((i) => i !== MY_LOT)];
-  houses.forEach((house, i) => Object.assign(house, { lot: lots[i], replaces: null, neighborhood: GUEST_STREET }));
+  // Everybody in the same place as on their own map, and the same made-up neighbors in the other lots
+  const lots = lotsOf(rows);                                               // real-neighbors.js
+  const houses = rows.map((row) => cleanFriend(row, lots[row.user_id])).filter(Boolean);
+  houses.forEach((house) => Object.assign(house, { replaces: null, neighborhood: GUEST_STREET }));
+  const bots = streetBots(houses.map((house) => house.lot), raw.born, GUEST_STREET);   // neighborhood.js
   for (const row of rows) meetPerson(cleanPerson(row.user_id, row.snapshot, row.updated_at));   // real-friends.js: their profiles open
-  // What's built in their park: our friend's, as they see it at home (it's in their snapshot)
+  // What's built in their park, as THEY see it: the server tells it (raw.progress). Before 27 was run it
+  // only did that for the city map: then our friend's copy, from their snapshot.
+  // Bug fix (friends, 2026-12-23): "nothing built yet" was read as "we don't know, show a finished park".
   const mine = rows.find((row) => row.user_id === userIdOf(host));
-  // (from the city map, the server tells it itself: raw.progress)
   const seen = isObject(raw.progress) ? raw.progress : mine && isObject(mine.snapshot) && isObject(mine.snapshot.projects) ? mine.snapshot.projects : {};
   const projects = {};
   for (const [id, project] of Object.entries(RULES.streetProjects.projects)) {
-    projects[id] = clampNumber(seen[id], 0, project.stages.length, id === "park" ? project.stages.length : 0);
+    projects[id] = clampNumber(seen[id], 0, project.stages.length, 0);
   }
-  return { host, visitId: raw.visit_id, name: cleanStreetName(raw.name), merry: raw.merry === true, projects, houses };
+  return { host, visitId: raw.visit_id, name: cleanStreetName(raw.name), merry: raw.merry === true, projects, houses, bots };
 }
 
 // What to say when the server says no
@@ -226,7 +228,7 @@ function friendStreetButton(houseId) {
 
 // The wooden sign: on their map...
 function drawGuestMapPanel(panel) {
-  const count = guestStreet.houses.length;
+  const count = guestStreet.houses.length + guestStreet.bots.length;
   const signature = ["guestmap", guestStreet.visitId, guestStreet.name, count].join("|");
   if (panel.dataset.signature === signature) return;
   panel.dataset.signature = signature;
@@ -249,7 +251,7 @@ function drawGuestParkPanel(panel) {
 // ...and in a yard: the way back to their street (and "Add friend" for someone new)
 function guestYardHtml(houseId) {
   return (guestStreet ? `<button class="craft-button soft" data-guest-map>🏘️ Back to the street</button>` : friendStreetButton(houseId))
-    + (isGuestNeighbor(houseId) ? realFriendButton(houseId) : "");   // real-friends.js
+    + (isGuestNeighbor(houseId) && isRealId(houseId) ? realFriendButton(houseId) : "");   // real-friends.js
 }
 
 function streetVisitClick(event) {

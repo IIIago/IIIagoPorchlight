@@ -153,6 +153,50 @@ function drawSiding(p, x, y, w, h, color, siding) {
       p.rect(px, y, 6, h, shade(color, 0.12));
       p.rect(px + 5, y, 1, h, shade(color, -0.15));
     }
+  } else if (siding === "blackwood") {                                   // dark standing boards, like an old mansion
+    for (let bx = x; bx < x + w; bx += 10) {
+      p.rect(bx, y, Math.min(10, x + w - bx), h, shade(color, (hash(bx * 1.7) - 0.5) * 0.12 - 0.12));
+      p.rect(bx, y, 2, h, shade(color, -0.42)); p.rect(bx + 2, y, 1, h, shade(color, 0.14));
+    }
+    for (let bx = x + 6; bx < x + w - 6; bx += 20) {                     // a row of pointed arches at the top
+      for (let k = 0; k < 6; k++) { p.rect(bx - k, y + 10 + k * 2, 1, 2, shade(color, -0.55)); p.rect(bx + k, y + 10 + k * 2, 1, 2, shade(color, -0.55)); }
+    }
+  } else if (siding === "timber") {                                      // a storybook house: dark beams on plaster
+    const beam = "#6b4423", lit = "#8a5c34";
+    for (let i = 0; i < (w * h) / 40; i++) p.px(x + Math.floor(hash(i * 1.3 + x) * w), y + Math.floor(hash(i * 2.1 + y) * h), shade(color, (hash(i) - 0.5) * 0.1));
+    const plank = (bx, by, bw, bh) => { p.rect(bx, by, bw, bh, beam); p.rect(bx, by, bw > bh ? bw : 1, bw > bh ? 1 : bh, lit); };
+    const mid = y + Math.round(h * 0.42);
+    for (let bx = x, k = 0; bx < x + w - 6; bx += 44, k++) {
+      const right = Math.min(x + w, bx + 44), wide = right - bx;
+      plank(bx, y, 5, h);
+      for (let i = 0; i < wide - 5; i++) {                                // a slanted beam in each lower part, turning
+        const t = i / Math.max(1, wide - 5), by = Math.round(mid + 4 + (k % 2 ? t : 1 - t) * (y + h - mid - 10));
+        p.rect(bx + 5 + i, by, 1, 5, beam); p.px(bx + 5 + i, by, lit);
+      }
+    }
+    plank(x + w - 5, y, 5, h); plank(x, mid, w, 5); plank(x, y, w, 4); plank(x, y + h - 5, w, 5);
+  } else if (siding === "gingerbread") {                                 // cookie walls, icing and candy
+    const cookie = mixColor("#b9743a", color, 0.18);
+    p.rect(x, y, w, h, cookie);
+    for (let i = 0; i < (w * h) / 26; i++) p.px(x + Math.floor(hash(i * 1.3 + x) * w), y + Math.floor(hash(i * 2.1 + y) * h), shade(cookie, (hash(i) - 0.5) * 0.3));
+    for (let bx = x; bx < x + w; bx++) p.rect(bx, y, 1, 6 + Math.round(4 * Math.abs(Math.sin(bx / 5))), "#fffaf2");           // icing dripping
+    for (let bx = x + 9, k = 0; bx < x + w - 6; bx += 18, k++) {
+      const by = y + 22 + (k % 2) * 6, candy = ["#ef476f", "#7fc8f8", "#ffd166", "#8fd694"][k % 4];
+      p.rect(bx - 1, by - 2, 5, 7, candy); p.rect(bx - 2, by - 1, 7, 5, candy); p.rect(bx, by - 1, 2, 1, "#ffffff");
+    }
+    for (let bx = x; bx < x + w; bx += 2) p.px(bx, y + h - 22 + ((bx / 2) % 2), "#fffaf2");
+    for (let bx = x + 4; bx < x + w - 4; bx += 14) { p.rect(bx, y + h - 16, 5, 5, "#fffaf2"); p.rect(bx + 1, y + h - 15, 3, 3, "#ef476f"); }
+  } else if (siding === "castle") {                                      // big old blocks, with battlements on top
+    for (let row = 0; y + row * 9 < y + h; row++) {
+      for (let bx = x - (row % 2) * 11; bx < x + w; bx += 22) {
+        const left = Math.max(x, bx), right = Math.min(x + w, bx + 21), by = y + row * 9, bh = Math.min(8, y + h - by);
+        if (right <= left) continue;
+        const block = shade(color, (hash(row * 7.1 + bx * 0.3) - 0.5) * 0.18 - 0.06);
+        p.rect(left, by, right - left, bh, block); p.rect(left, by, right - left, 1, shade(block, 0.16)); p.rect(left, by + bh - 1, right - left, 1, shade(block, -0.18));
+      }
+    }
+    for (let bx = x + 4; bx < x + w - 6; bx += 18) { p.rect(bx, y + 4, 10, 10, shade(color, -0.3)); p.rect(bx, y + 4, 10, 1, shade(color, 0.2)); }
+    if (h > 60) for (const bx of [x + 12, x + w - 16]) { p.rect(bx, y + 30, 3, 14, "#2b2735"); p.rect(bx - 1, y + 36, 5, 2, "#2b2735"); }   // arrow slits
   } else {                                                               // boards: wood siding
     for (let by = y + 4; by < y + h; by += 6) {
       p.rect(x, by, w, 1, shade(color, -0.09));
@@ -161,10 +205,17 @@ function drawSiding(p, x, y, w, h, color, siding) {
   }
 }
 
+// Roofs that change the color you picked (copper turns green, straw is always golden)
+const ROOF_BASE = {
+  copper: () => "#4f9a83",
+  slate: (color) => shade(color, -0.25),
+  thatch: (color) => mixColor("#d2a650", color, 0.15),
+};
+
 // A gable roof in a style: shingles (drawRoof, sprites-yard.js), clay tiles, slate or copper
 function drawStyledRoof(p, centerX, top, bottom, topHalf, bottomHalf, color, style) {
   if (style === "shingles" || !style) return drawRoof(p, centerX, top, bottom, topHalf, bottomHalf, color);
-  const base = style === "copper" ? "#4f9a83" : style === "slate" ? shade(color, -0.25) : color;   // copper: green patina
+  const base = ROOF_BASE[style] ? ROOF_BASE[style](color) : color;
   for (let y = top; y < bottom; y++) {
     const t = (y - top) / (bottom - top);
     const half = Math.round(topHalf + t * (bottomHalf - topHalf));
@@ -185,13 +236,48 @@ function drawStyledRoof(p, centerX, top, bottom, topHalf, bottomHalf, color, sty
       for (let x = centerX - 1; x < centerX + half; x += 9) p.px(x, y, shade(base, 0.25));
       for (let x = centerX - 10; x > left; x -= 9) p.px(x, y, shade(base, 0.25));
       if (hash(y * 3.7) > 0.8) p.px(left + Math.floor(hash(y) * half * 2), y, shade(base, -0.2));
+    } else if (style === "spikes") {                                     // thin dark slates, pointed
+      const row = Math.floor((y - top) / 9), r = (y - top) % 9;
+      for (let x = left + (row % 2) * 5; x < centerX + half; x += 10) {
+        p.px(x, y, shade(base, -0.4));
+        if (r > 5) { p.rect(Math.max(left, x - (r - 5)), y, 1, 1, shade(base, -0.45)); p.rect(Math.min(centerX + half - 1, x + (r - 5)), y, 1, 1, shade(base, -0.45)); }
+        if (r < 2 && x + 3 < centerX + half) p.rect(x + 2, y, 3, 1, shade(base, 0.2));
+      }
+    } else if (style === "scallops") {                                   // round scales, like a fairy's (or a fish's)
+      const row = Math.floor((y - top) / 8), r = (y - top) % 8;
+      for (let x = left - 12 + (row % 2) * 6; x < centerX + half; x += 12) {
+        const tone = shade(base, [0.1, -0.06, 0.22][Math.abs(Math.round((x - centerX) / 12) + row) % 3]), w = r < 4 ? 12 : 12 - (r - 3) * 2;
+        const a = Math.max(left, x + (12 - w) / 2), b = Math.min(centerX + half, x + (12 + w) / 2);
+        if (b > a) { p.rect(a, y, b - a, 1, tone); p.px(a, y, shade(base, -0.28)); if (b - 1 > a) p.px(b - 1, y, shade(base, -0.28)); }
+      }
+    } else if (style === "thatch") {                                     // bundles of straw
+      for (let x = left; x < centerX + half; x += 2) p.px(x + (y % 2), y, shade(base, (hash(x * 0.7 + Math.floor(y / 5) * 13) - 0.5) * 0.4));
+      const wave = (y - top) % 22;
+      if (wave > 18) for (let x = left; x < centerX + half; x++) if ((x + wave) % 6 < 4) p.px(x, y, shade(base, -0.3));
+    } else if (style === "mushroom") {                                   // a toadstool: soft light on top, white spots
+      p.rect(left, y, half * 2, 1, shade(base, 0.12 - t * 0.24));
+      for (let k = 0; k < 40; k++) {
+        const sy = top + 8 + Math.floor(hash(k * 5.3) * (bottom - top - 14)), size = 3 + Math.floor(hash(k * 2.7) * 4), sx = centerX + Math.round((hash(k * 9.1 + centerX) - 0.5) * 2 * (topHalf + ((sy - top) / (bottom - top)) * (bottomHalf - topHalf) - 10));
+        const dy = y - sy; if (k % Math.max(1, Math.round(260 / bottomHalf)) || Math.abs(dy) > size * 0.7) continue;
+        const wide = Math.round(size * Math.sqrt(1 - (dy / (size * 0.75)) ** 2)) * 2;
+        p.rect(sx - wide / 2, y, wide, 1, dy > size * 0.3 ? "#e9dccf" : "#fff8ee");
+      }
     }
     p.rect(left, y, 2, 1, shade(base, -0.45));                           // edges
     p.rect(centerX + half - 2, y, 2, 1, shade(base, -0.45));
   }
   p.rect(centerX - topHalf, top - 2, topHalf * 2, 3, shade(base, -0.3));   // ridge cap
   p.rect(centerX - bottomHalf, bottom, bottomHalf * 2, 3, shade(base, -0.45));
-  p.rect(centerX - bottomHalf + 4, bottom + 3, bottomHalf * 2 - 8, 2, style === "copper" ? "#d4a017" : "#f4f1ea");   // trim
+  p.rect(centerX - bottomHalf + 4, bottom + 3, bottomHalf * 2 - 8, 2, style === "copper" ? "#d4a017" : style === "spikes" ? "#2b2735" : style === "mushroom" ? "#ffe9d2" : "#f4f1ea");   // trim
+  if (style === "spikes") {                                              // an iron fence along the ridge
+    const iron = "#26222f";
+    p.rect(centerX - topHalf, top - 5, topHalf * 2, 1, iron);
+    for (let x = centerX - topHalf + 1; x < centerX + topHalf; x += 6) { p.rect(x, top - 9, 1, 8, iron); p.rect(x - 1, top - 8, 3, 1, iron); p.px(x, top - 10, iron); }
+  } else if (style === "scallops") {                                     // a lace edge under the eave
+    for (let x = centerX - bottomHalf + 5; x < centerX + bottomHalf - 6; x += 7) { p.rect(x, bottom + 5, 5, 2, "#f4f1ea"); p.rect(x + 1, bottom + 7, 3, 1, "#e6d6dd"); }
+  } else if (style === "thatch") {                                       // straw hanging over the edge
+    for (let x = centerX - bottomHalf; x < centerX + bottomHalf; x += 2) p.rect(x, bottom, 2, 3 + Math.floor(hash(x * 1.9) * 5), shade(base, (hash(x) - 0.6) * 0.35));
+  }
 }
 
 // =========================================================
@@ -228,10 +314,12 @@ function drawYardHouse(p, look, snow, seasonId = "summer") {
   const m = parts.main;
   drawSiding(p, m.x, m.y, m.w, m.h, look.walls, look.siding);
   wallLight(p, m.x, m.y, m.w, m.h);                              // light and shadow on the wall (art pass)
-  p.rect(m.x, m.y, 6, m.h, "#f4f1ea");                          // corner trims
-  p.rect(m.x + 5, m.y, 1, m.h, "#d9d2c3");
-  p.rect(m.x + m.w - 6, m.y, 6, m.h, "#e3ddd0");
-  p.rect(m.x + m.w - 6, m.y, 1, m.h, "#f4f1ea");
+  if (!["blackwood", "timber", "castle"].includes(look.siding)) {   // corner trims (these three have their own corners)
+    p.rect(m.x, m.y, 6, m.h, "#f4f1ea");
+    p.rect(m.x + 5, m.y, 1, m.h, "#d9d2c3");
+    p.rect(m.x + m.w - 6, m.y, 6, m.h, "#e3ddd0");
+    p.rect(m.x + m.w - 6, m.y, 1, m.h, "#f4f1ea");
+  }
   drawFoundation(p, m.x, m.w, look.walls);
 
   // Chimney with bricks (drawn before the roof, so the roof covers its bottom)
@@ -594,8 +682,12 @@ function drawMiniHouseBody(p, look) {
     else if (look.siding === "stone") for (let i = 0; i < (w * h) / 10; i++) p.px(x + Math.floor(hash(i + x) * w), y + Math.floor(hash(i * 2 + y) * h), shade(look.walls, -0.15));
     else if (look.siding === "grand") for (let xx = x + 3; xx < x + w; xx += 12) p.rect(xx, y, 2, h, shade(look.walls, 0.12));
     else if (look.siding === "boards") for (let yy = y + 3; yy < y + h; yy += 4) p.rect(x, yy, w, 1, shade(look.walls, -0.1));
+    else if (look.siding === "blackwood") { for (let xx = x; xx < x + w; xx += 4) p.rect(xx, y, 1, h, shade(look.walls, -0.4)); }
+    else if (look.siding === "timber") { for (let xx = x; xx < x + w; xx += 12) p.rect(xx, y, 2, h, "#6b4423"); p.rect(x, y + Math.round(h * 0.45), w, 2, "#6b4423"); p.rect(x + w - 2, y, 2, h, "#6b4423"); }
+    else if (look.siding === "gingerbread") { p.rect(x, y, w, h, mixColor("#b9743a", look.walls, 0.18)); for (let xx = x; xx < x + w; xx++) p.rect(xx, y, 1, 2 + (xx % 4 < 2 ? 1 : 0), "#fffaf2"); for (let xx = x + 3; xx < x + w - 2; xx += 7) p.rect(xx, y + 6, 2, 2, ["#ef476f", "#7fc8f8", "#ffd166"][(xx >> 1) % 3]); }
+    else if (look.siding === "castle") { for (let yy = y + 3; yy < y + h; yy += 4) { p.rect(x, yy, w, 1, shade(look.walls, -0.2)); for (let xx = x + (yy % 8 < 4 ? 3 : 7); xx < x + w; xx += 8) p.rect(xx, yy - 3, 1, 3, shade(look.walls, -0.2)); } }
   };
-  const roofColor = look.roofStyle === "copper" ? "#4f9a83" : look.roof;
+  const roofColor = ROOF_BASE[look.roofStyle] ? ROOF_BASE[look.roofStyle](look.roof) : look.roof;
   // Wings behind the main house: the living room's gable, the kitchen's low roof
   const up = look.secondFloor ? 14 : 0;   // a second floor: a taller right wing
   if (level >= 2) {
@@ -621,6 +713,9 @@ function drawMiniHouseBody(p, look) {
   if (look.roofStyle === "tiles" || look.roofStyle === "slate") {
     for (let y = 12; y < 34; y += 4) p.rect(o + 44 - Math.round(12 + ((y - 8) / 26) * 30), y, Math.round(12 + ((y - 8) / 26) * 30) * 2, 1, shade(roofColor, -0.3));
   }
+  if (look.roofStyle === "spikes") for (let x = o + 33; x < o + 56; x += 3) { p.rect(x, 3, 1, 4, "#26222f"); p.px(x, 2, "#26222f"); }
+  if (look.roofStyle === "mushroom") for (const [x, y, s] of [[30, 16, 3], [44, 12, 4], [58, 18, 3], [22, 27, 4], [38, 24, 3], [52, 27, 4], [68, 28, 3]]) { p.rect(o + x, y, s + 1, s, "#fff8ee"); }
+  if (look.roofStyle === "scallops") for (let y = 12; y < 33; y += 4) for (let x = -Math.round(12 + ((y - 8) / 26) * 30) + 3 + (y % 8 ? 2 : 0); x < 12 + ((y - 8) / 26) * 30 - 3; x += 5) p.rect(o + 44 + x, y, 3, 1, shade(roofColor, 0.3));
   // Walls, corner trims, foundation
   wall(o + 6, 37, 76, 36);
   p.rect(o + 6, 37, 2, 36, "#f4f1ea");

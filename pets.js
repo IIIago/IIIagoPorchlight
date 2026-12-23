@@ -273,7 +273,13 @@ function drawShelterPopup() {
   const free = firstPetFree();
   const problem = whyCantAdopt(species, free);
   const left = RULES.pets.pityAfter - state.petLuck.sinceRare;
+  // The other kinds, one tap away (friends' feedback 2026-12-23: "I couldn't change my choice")
+  const kinds = Object.keys(RULES.pets.species).map((id) => `
+    <button class="pet-kind ${id === species ? "chosen" : ""}" data-shelter-kind="${id}" aria-pressed="${id === species}">
+      <img src="${petPicture(id, getPetCoats(id)[0])}" alt=""><span>${RULES.pets.species[id].name}</span></button>`).join("");
   content.innerHTML = `
+    <p class="small"><span>Which one feels right? Tap to change:</span></p>
+    <div class="pet-kinds">${kinds}</div>
     <p class="small">The shelter picks the pet for you: its colors and eyes are a surprise!</p>
     <p class="small home-line">${petJobHtml(species)}. Every ${info.name.toLowerCase()} does this job, whatever its coat.</p>
     <p class="small home-line"><span>The rarer the coat, the cozier your home:</span> ${Object.keys(RULES.pets.rarities).map((r) => `<span class="cost">${rarityChip(r)} +${getPetComfort(r)}</span>`).join(" ")}</p>
@@ -334,6 +340,8 @@ function adoptFromShelter() {
 
 function shelterClick(event) {
   if (event.target.closest("[data-adopt]")) return adoptFromShelter();
+  const kind = event.target.closest("[data-shelter-kind]");
+  if (kind) return openShelter(kind.dataset.shelterKind);   // another kind, without closing the window
   if (event.target.closest("[data-shelter-again]")) {
     justAdopted = null;
     return drawShelterPopup();
