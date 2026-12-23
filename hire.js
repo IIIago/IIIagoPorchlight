@@ -348,7 +348,7 @@ function drawHireStatus() {
         <div class="small">Waiting for a ${getTrait(recipe.trait).name} ${recipe.level}${hire.invite ? " (you invited " + escapeHtml(helperPerson(hire.invite).name) + ")" : ""}... Tip: ${pixelIcon("gold")} ${hire.tip}</div>
         ${hire.serverId ? `<div class="small">💛 Your friends can see it now.</div>` : ""}
         <div class="small">The post stays up for ${formatTime(left)}.</div>
-        <button class="link-button" data-hire-cancel>Cancel (get everything back)</button>
+        <button class="link-button" data-hire-cancel>Take this job down (everything comes back)</button>
       </div>`;
   }
   return `

@@ -30,9 +30,9 @@ const MINIGAME_GAMES = {
             verb: "Reel!", perfect: "What a catch!", start: () => startTimingGame() },
   chop:   { title: "Timber!", tip: "Click the <b>left or right</b> side of the trunk (or <b>← →</b>) to chop from that side. Dodge the branches!",
             touchTip: "Tap the <b>left or right</b> side of the trunk to chop from that side. Dodge the branches!", start: () => startChopGame() },
-  catch:  { title: "Catch it!", tip: "Move the mouse over the picture (or <b>← →</b>) to catch the good parts. Not the grey rocks!",
-            touchTip: "Slide your finger over the picture to catch the good parts. Not the grey rocks!", start: () => startCatchGame() },
-  match:  { title: "Sort the harvest", tip: "Click a tile, then a tile next to it, to swap them. Line up <b>3 or more</b> of the same!", start: () => startMatchGame() },
+  catch:  { title: "Catch it!", tip: "Move the mouse over the picture (or <b>← →</b>) to catch the good parts. Never the bombs!",
+            touchTip: "Slide your finger over the picture to catch the good parts. Never the bombs!", start: () => startCatchGame() },
+  match:  { title: "Sort the harvest", tip: "Click a tile, then a tile next to it, to swap them. Line up <b>3 or more</b> of the same. <b>4 or 5</b> leave a glowing tile: move it and it explodes!", start: () => startMatchGame() },
   whack:  { title: "Shoo the pests!", tip: "Bugs pop up in the flower beds: click them before they hide. <b>Not the bees</b>, they help the flowers!", start: () => startWhackGame() },
   memory: { title: "Bargain pairs", tip: "Flip two cards at a time. Find all <b>the matching pairs</b> before the time runs out!", start: () => startMemoryGame() },
 };

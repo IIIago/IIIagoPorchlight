@@ -124,12 +124,23 @@ function receiveFriendRequest(id) {
   refreshPhone();
 }
 
+// Someone who asked and then moved out (a real person has their house now): their request goes too
+function dropOldRequests() {
+  const box = state.friendRequests, gone = Object.keys(box.received).filter((id) => !isStreetNeighbor(id));   // neighbors.js
+  if (!gone.length) return;
+  gone.forEach((id) => { delete box.received[id]; });
+  saveState();
+  updateMessageBadges();
+}
+
 // main.js calls this every second
 function friendsTick() {
   if (tutorialActive()) return;   // tutorial.js: Ana's request comes first, strangers wait
   // On a street with REAL players (real-neighbors.js), made-up people don't ask to be your friend:
   // your friends are the people who live there (the owner's feedback, 2026-12-18)
-  if (typeof street !== "undefined" && street.code && street.friends.length) return;
+  if (street.code && street.friends.length) return;
+  if (online.user && !street.loaded) return;   // still asking the server who lives here: wait, they may be real people
+  dropOldRequests();
   const now = Date.now(), box = state.friendRequests, wait = RULES.friends.npcRequestHours * 3600000;
   if (!box.nextBot) { box.nextBot = now + wait / 4; saveState(); }  // saved: opening the game again doesn't bring another one
   if (now < box.nextBot) return;

@@ -137,6 +137,7 @@ const SOUNDS = {
   good:    (t) => { tone(784, t, 0.1, { type: "triangle", volume: 0.08 }); tone(1047, t + 0.06, 0.18, { volume: 0.07 }); },
   perfect: (t) => { arpeggio([84, 88, 91], t, 0.05, { type: "triangle", volume: 0.07, dur: 0.3 }); tone(noteHz(96), t + 0.15, 0.5, { volume: 0.03 }); },
   locked:  (t) => tone(247, t, 0.16, { type: "triangle", volume: 0.09, slideTo: 196 }),
+  boom:    (t) => { noiseHit(t, 0.28, { freq: 500, volume: 0.22 }); tone(130, t, 0.3, { volume: 0.2, slideTo: 45 }); tone(noteHz(88), t + 0.12, 0.3, { type: "triangle", volume: 0.04 }); },   // a glowing tile (minigame-games.js)
   knock:   (t) => { noiseHit(t, 0.05, { freq: 1800, volume: 0.18 }); tone(160, t, 0.08, { volume: 0.15, slideTo: 90 }); },
   rustle:  (t) => { noiseHit(t, 0.16, { filter: "highpass", freq: 2500, volume: 0.06 }); noiseHit(t + 0.07, 0.14, { filter: "highpass", freq: 3200, volume: 0.04 }); },
   whoosh:  (t) => noiseHit(t, 0.5, { filter: "bandpass", freq: 350, sweepTo: 2200, volume: 0.12 }),

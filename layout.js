@@ -200,7 +200,9 @@ function startDrag(event) {
     el.insertAdjacentHTML("beforeend", pieceButtons(item));   // furniture-storage.js
   }
   const point = toWorld(event);
-  drag = { item, el, grabX: point.x - item.x, grabY: point.y - item.y };
+  // What stands on this table moves with it (crafting.js tableUnder)
+  const onTop = FURNITURE_SPRITES[item.type].surface ? sceneObjects().filter((small) => tableUnder(small) === item) : [];
+  drag = { item, el, grabX: point.x - item.x, grabY: point.y - item.y, onTop };
 
   // "Capture": keep getting the move events even if the pointer
   // goes faster than the furniture and leaves it
@@ -215,9 +217,17 @@ function moveDrag(event) {
   const point = toWorld(event);
   const place = keepInPlace(drag.item, point.x - drag.grabX, point.y - drag.grabY);
 
+  const dx = place.x - drag.item.x, dy = place.y - drag.item.y;
   drag.item.x = place.x;
   drag.item.y = place.y;
+  if (currentScene === "room") putOnTable(drag.item);   // crafting.js: a small thing hops onto the desk
   positionFurniture(drag.el, drag.item);   // room.js: moves it and fixes its depth
+  for (const small of drag.onTop) {
+    small.x += dx;
+    small.y += dy;
+    const el = document.getElementById(small.id);
+    if (el) positionFurniture(el, small);
+  }
 }
 
 // The pointer goes UP: drop it there and save.

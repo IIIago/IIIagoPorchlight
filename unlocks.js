@@ -19,6 +19,7 @@
 // when you've looked at the last one and had some minutes to enjoy it
 // (RULES.unlockPace). Nothing to save for the line itself: it's simply
 // "earned by level, but not in state.unlocked yet".
+// A fast player can't outrun the line: what is "maxLevelsLate" levels late opens right away (isOverdue).
 //
 // SECURITY NOTE: the save can be edited, so a cheater can open
 // everything. That's harmless here: unlocks only HIDE things.
@@ -36,11 +37,13 @@ function isUnlocked(id) {
   if (!unlock) return true;
   if (DEV_MODE && state.devUnlockAll) return true;            // dev panel: "Unlock everything"
   if (id === "pets" && state.pets.length > 0) return true;    // a trip story gave you a pet early
-  return state.unlocked.includes(id) || (!!unlock.atOnce && isEarned(unlock));   // the others wait in line (below)
+  return state.unlocked.includes(id) || (!!unlock.atOnce && isEarned(unlock)) || isOverdue(unlock);   // the others wait in line (below)
 }
 
 // Is your level high enough? (It may still be waiting in line)
 const isEarned = (unlock) => playerLevel() >= unlock.level;
+// It waited long enough: your level is well past it, so it's open whatever else is going on
+const isOverdue = (unlock) => playerLevel() >= Math.max(RULES.unlockPace.lateFrom, unlock.level + RULES.unlockPace.maxLevelsLate);
 // Earned, and opening soon
 const isWaiting = (id) => !isUnlocked(id) && isEarned(getUnlock(id));
 
@@ -148,8 +151,10 @@ function readyForNext() {
 
 // Every second: the first in line opens, quietly (a small toast; tap it to go there). Ana tells the rest.
 function openNextInLine() {
-  const next = RULES.unlocks.find((unlock) => unlock.level <= state.levelSeen && !state.unlocked.includes(unlock.id));
-  if (!next || !readyForNext() || editingLayout || tutorialActive() || state.tutorial.tip) return;   // never while Ana talks
+  const line = RULES.unlocks.filter((unlock) => unlock.level <= state.levelSeen && !state.unlocked.includes(unlock.id));
+  const next = line.find((unlock) => unlock.atOnce) || line[0];   // (atOnce: a save where it was still waiting)
+  if (!next || editingLayout || tutorialActive()) return;
+  if (!next.atOnce && !isOverdue(next) && (!readyForNext() || state.tutorial.tip)) return;   // not while Ana talks (but what's late doesn't wait for her)
   openUnlock(next);
   saveState();
   applyUnlocks();
@@ -224,6 +229,9 @@ function setupUnlocks() {
   } else {
     state.lastUnlock = { id: getUnlock(last.id) ? last.id : null, at: Math.min(last.at, Date.now()) };
   }
+  // You already have a back garden? Then its gate is open. (An older game, still open on another device, didn't
+  // know the garden and could save the game without it: the farm vanished, for you and for your friends)
+  if (isObject(state.garden) && isEarned(getUnlock("garden")) && !state.unlocked.includes("garden")) state.unlocked.push("garden");   // isObject: real-neighbors.js
   if (typeof state.devUnlockAll !== "boolean") state.devUnlockAll = false;
   saveState();
 }

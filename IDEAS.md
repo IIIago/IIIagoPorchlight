@@ -29,7 +29,8 @@ Inspired by what makes idle games (like AFK Arena) fun, but cozy and social:
 - **Sets** (the "team composition" puzzle): all the pieces of a set in your room or yard give a bonus,
   e.g. Home office (desk + chair + clock) = +10% work pay. One piece can count for several sets.
 - **Pets have jobs by species** (dog digs up scrap, cat brings yarn, parrot finds gold, bird drops seeds,
-  fish calm the house). Rarity is only looks: a Legendary cat works like any cat.
+  fish calm the house). Every coat does the same job; a rarer coat gives more
+  comfort (5, 10, 20, 40; since 2026-12-23).
 - No energy bars, no punishment for being away, no paying to speed up.
 
 ### Why go out? Three kinds of play, three jobs (decided 2026-12-11)
@@ -143,7 +144,7 @@ A quick log of every feature in the code, so nothing gets lost. Newest last.
   buttons), Direct Messages with an Inbox (friends) and a quiet Requests folder (non-friends: no red number,
   no pop-up). The red number now only shows when something is really unread.
 - Adoption Center in the city (5 pens: dog, cat, fish, parrot, bird), random coats (10 per species) and eyes,
-  wish (+25%), pity, pets walking in your room (click to pet), Pets app (put up for adoption = gone for good).
+  pity, pets walking in your room (click to pet), Pets app (put up for adoption = gone for good).
 - Core loop: home production into a storage crate in the yard (12h, upgradable), comfort score (HUD chip),
   15 sets (10 room, 5 yard) with bonuses, pets' jobs, My Home app (Home / Sets / Comfort tabs),
   comfort and set info on Craft and Garden cards, "welcome back" message after time away.
@@ -478,10 +479,10 @@ they hate feeling pushed to pay to finish a set.
 - You choose the **species** (the pen). Everything else is a surprise: the **coat** (10 per species: plain,
   belly, points, stripes, spots, patches or sparkle, in different colors), the **eyes** (6 styles × 5 colors)
   and a name. So your pet is very unlikely to look exactly like a friend's.
-- **Rarity comes from the coat**, never power. Each species: 4 Common (17% each), 3 Uncommon (8%),
+- **Rarity comes from the coat.** It never changes the pet's job, only its comfort (5, 10, 20, 40; since 2026-12-23). Each species: 4 Common (17% each), 3 Uncommon (8%),
   2 Rare (3.5%), 1 Legendary (1%). The odds are shown in the shelter.
-- **Wish**: tap a coat to wish for it: its chance × 1.25 (+25% of its own chance: 17% -> ~20%, 1% -> ~1.25%).
-  Helps a bit, never guarantees. Decided 2026-12-11; tune `wishBonus` in game-rules.js.
+- **No more wish** (it made one coat 25% more likely; removed 2026-12-23): rarity gives comfort now, so everybody would
+  wish for the legendary one. Pure luck, plus the guarantee.
 - **Pity**: a Rare or Legendary coat is guaranteed within 15 adoptions.
 - **Pet slots (decided 2026-12-11, F7):** you start with **1 pet**. More slots open with your level:
   2nd at level 7, 3rd at 11, 4th at 15, 5th at 20 (max 5). Each new pet costs more:
@@ -1002,7 +1003,7 @@ everyone votes and gives. The lines here are the old plan, kept for the day a ma
   her conversation, where you can ask her anything (see "Chat and messages").
 - **Ana's tips (2026-12-12): Ana keeps helping after day one.** When something opens, she shows the way in the
   same bubble, with the ring, in a few cozy words: Quests, Study, Collection, Kitchen, Yard, Events, Market,
-  Pets (she walks you to the Adoption Center, a pen, and explains wishes), the merchant, Street projects, City,
+  Pets (she walks you to the Adoption Center, and a pen), the merchant, Street projects, City,
   a new pet slot, Elections. Each tip shows once, never locks anything, "Skip tip" any time.
   **Your first request:** Ana gives you a **Lava lamp**, which completes your first set (Teen room: the
   tutorial's poster + the room's carpet + the lamp; the set now gives +5% XP), she leads you to My Home › Sets
@@ -1084,10 +1085,10 @@ everyone votes and gives. The lines here are the old plan, kept for the day a ma
   - 🏗️ **The lumber yard: Timber!** A trunk with branches. Click left / right (or ← →) to chop from that side;
     the trunk slides down. A branch on your side bonks you: -2 logs and a short pause (no game over). Never two
     branches on opposite sides in a row, so there's always a safe way. 20 seconds, 1 point per 4 logs.
-  - 🚛 **The scrapyard: Catch it!** Move a basket (mouse, finger or ← →) to catch the good parts; grey rocks make
+  - 🚛 **The scrapyard: Catch it!** Move a basket (mouse, finger or ← →) to catch the good parts; bombs make
     you drop one. 24 seconds, 1 point per 2 caught.
-  - 🚜 **The farm: Sort the harvest** (match 3). A 6×6 board (crops first); swap tiles side by side, 3+ in a row
-    clear, tiles fall, combos chain. 12 moves; a swap with no line is free. 1 point per 6 tiles.
+  - 🚜 **The farm: Sort the harvest** (match 3; 4 or 5 leave a glowing tile that explodes). A 6×6 board (crops first); swap tiles side by side, 3+ in a row
+    clear, tiles fall, combos chain. 12 moves; a swap with no line is free. 1 point per 7 tiles.
   - 🌳 **The park: Shoo the pests!** (whack-a-mole) 9 flower beds; bugs and snails pop up: click them before
     they hide (faster near the end). Bees help the flowers: clicking one costs a point. 20 seconds, 1 point per 2.
   - 🏪 **The thrift market: Bargain pairs** (memory). 16 price tags, 8 pairs of materials: flip two at a time.
@@ -1101,7 +1102,7 @@ everyone votes and gives. The lines here are the old plan, kept for the day a ma
 
 ## The wandering merchant (built 2026-12-12)
 - Idea from the user (a neighbor in the chat asked to trade herbs for wood): a **trading post that comes to you**.
-- **Marlo, the wandering merchant**, stops at your door now and then (6% each game hour, about 1-2 times a day;
+- **Marlo, the wandering merchant**, stops at your door now and then (10% each game hour since 2026-12-23, about 1.6 times a day; it was 6%, about 1.1;
   hours you were away count, so you may find Marlo when you come back) and stays **6 game hours**.
   Opens at player level 5 (after the Market, 2026-12-12). Not during the tutorial.
 - When Marlo comes: a knock, a message and a notification. While he waits and you're not in the yard, a **small 🧳 on the house
@@ -1545,7 +1546,7 @@ Feedback from the first live run of 2b, and the new ending:
   (`levelUp: 4` = only the XP still missing). Then she shows the new **🏡 Visit** button (Quests ›
   Neighbors › a neighbor): straight to their yard, no map. The "Reach level 4" goal became level 5.
 - **Level 4 = your first pet:** Ana's first tip after the tour. "Look at you, level 4! Let me take you to
-  the Adoption Center": you pick the pen and the wish, the **first adoption is free** (`RULES.pets.firstFree`,
+  the Adoption Center": you pick the pen, the **first adoption is free** (`RULES.pets.firstFree`,
   counted with petLuck.adoptions: giving it back and adopting again costs the normal price). She
   comments on your pet (its kind, a rare coat), explains that every pet is unique (coat, rarity, eyes,
   name) and its job, and walks you home to see it.
@@ -1874,7 +1875,7 @@ The owner works with data: this is to decide with numbers (do they go on trips? 
 - Close-ups: the Meet screen and the Pets app show a zoomed EYES and COAT card (style, color,
   pattern, color swatches), so you can tell exactly how your pet is unique.
 - The shelter (the odds screen): every coat with its chance, plus the eyes: all 6 styles as
-  close-ups with their chance, and the 5 colors with theirs. A wish is only for the coat.
+  close-ups with their chance, and the 5 colors with theirs.
 - Life: pets breathe while standing, blink now and then, wag their tail (or flap, or swish a fin);
   petting one makes it wag. At home a bit bigger (1.75x) with a soft shadow.
 - Pets meeting: in the park (yours and your friends' pets, who were already visible to everyone
@@ -2151,7 +2152,10 @@ A friend said: "too many screens I don't understand". Ana's tour ends at level 4
 collection all opened in the first minutes. Version 2026-12-19.4, no SQL.
 
 - **A level earns a thing, then it waits in line.** Things open one by one, with a small toast (a tap takes you there), a NEW tag
-  and Ana's tip. The next one comes when you looked at the last one AND 10 real minutes went by; never looked at it? After an hour.
+  and Ana's tip. The next one comes when you looked at the last one AND 10 real minutes went by; never looked at it? After 10 minutes (3 minutes
+  if you looked at it). It was an hour and 10 minutes until 2026-12-23.
+- **Street and City don't wait** (2026-12-23, two friends missed them): friends find each other there.
+- **The promise (2026-12-23):** from level 5 on, nothing opens later than 1 level after its own (`maxLevelsLate`), even while Ana talks.
 - **No waiting for Quests, Study and Pets** (`atOnce`): Ana's first day needs them. Then: kitchen, yard, market, events, collection...
 - **The order** is the order of RULES.unlocks; the pace is RULES.unlockPace. Code: unlocks.js (openNextInLine, readyForNext).
 - **Players from before keep everything.** Saved: `state.lastUnlock`. The minutes also count while the game is closed, so coming
@@ -2289,6 +2293,32 @@ The owner: "in 3 days we can almost buy anything with gold". Version 2026-12-21.
   hungry or have a gift call first, so the sound tells you who needs you. They also answer when you touch, feed or collect.
 - **The scarecrow waves** now and then, because tapping him explains the garden. After you asked him once, only about once a minute.
 
+## Friends' feedback (built 2026-12-23)
+Fourteen things from friends who play. Version 2026-12-23.1, no SQL.
+- **Craft and Market cards** say first what a piece MAKES every hour, or that it makes nothing. Then its comfort, then each set with
+  its bonus. In My Home > Sets, a tap on a piece opens it in Craft.
+- **Street app and city button missing at level 9:** the "one new thing at a time" line was too slow for a fast player, and it stood
+  still while Ana talked. Now both open with their level, the others wait
+  3 to 10 minutes, and nothing opens later than 1 level after its own.
+- **The farm that disappeared:** a garden never closes again. Loading a save opens it (an older game on another device could save without
+  it), a friend's garden we already saw stays, and the gate appears by itself. Also: one broken step in the game loop no longer stops
+  the others (main.js `safely`).
+- **Sort the harvest:** 4 or 5 in one go leave a glowing tile where you put the last one. Move it and it explodes (3x3, or 5x5 for 5).
+  Tiles slide, fall and breathe. One point = 7 tiles (was 6): a simulation gives 70 tiles to a casual player (64 before), 104 to a careful one.
+- **Catch it!:** the thing to avoid is a black bomb in a red ring, shown above the picture before you start.
+- **Pets:** a coat's comfort is 5 / 10 / 20 / 40 by rarity. 100 for a legendary was the first idea: 5 of them would give +250% production,
+  so nothing else at home would matter. 5 legendary pets now give +100%. The Pets app always has a button to the Adoption Center.
+  The wish went away (everybody would wish for the legendary one).
+- **Blueprints:** +2% chance for every level of the place's skill. The chance is on every trip button.
+- **Trips:** "Level bonus, risks and blueprints" sits right under your level, above the pets.
+- **Small furniture** hops onto the table it's dropped on, moves with the table, and pieces stuck behind a desk come out by themselves.
+- **"Stop?" questions** have buttons that say what they do ("Continue the trip" / "End the trip"); the one that ends something is red.
+- **Made-up friend requests:** about one every 5 days, only from neighbors on your street, none when a real friend lives there.
+- **Marlo** comes more often: 10% each hour (was 6%).
+- **"With friends"** leaves the Board when today's missions are done.
+- To measure: `minigame:played:match` before and after, `unlock:street` by day, `pet:adopt` against `pet:release`
+  (many releases = players adopt and give back until they get a rare one).
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -2312,7 +2342,7 @@ The owner: "in 3 days we can almost buy anything with gold". Version 2026-12-21.
    Then: appearance makeover: many more face, hair and clothes styles, arrows, face zoom (done).
    Then: appearance one part at a time, chat (4 channels), Messages app and friends (done).
    Then: friend requests + Friends app, Direct Messages Inbox/Requests folders, real unread red dot (done).
-   Then: pet adoption center (5 species, random coats and eyes, wish, pity, Pets app) (done).
+   Then: pet adoption center (5 species, random coats and eyes, pity, Pets app) (done).
    Then: the core loop: home production + storage crate, comfort, sets, pets' jobs (done).
    Then: special materials + blueprints from trips (done). Then: the quest board (done).
    Then: trip events with choices + pet walks with bond levels (done).
@@ -2444,6 +2474,7 @@ The owner: "in 3 days we can almost buy anything with gold". Version 2026-12-21.
    Quests in order, create account with a second password box (2026-12-19): done (see "Quests in order, safer sign-up").
    The back garden (2026-12-19): done (see "The back garden").
    One new thing at a time for new players (2026-12-19): done (see "One new thing at a time").
+   Friends' feedback (2026-12-23): done (see "Friends' feedback").
    NEXT: talk about the roadmap with the owner. Ideas on the table: a phone ping when the garden is ready, decorating the garden,
        selling between players (needs server rules first).
    Later (after the fun pass): new places unlocked by level.

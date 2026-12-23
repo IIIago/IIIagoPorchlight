@@ -492,7 +492,7 @@ function coopChooseHtml() {
 function coopAskHtml() {
   return `<div class="coop-wait">${coopFace(coop.ask.to)}<p>Waiting for ${escapeHtml(coopName(coop.ask.to))}...</p>
     <p class="small"><span class="coop-seconds"></span></p></div>
-    <button class="craft-button" data-coop-cancel>Cancel</button>`;
+    <button class="craft-button" data-coop-cancel>Cancel the invitation</button>`;
 }
 
 function coopInviteHtml() {

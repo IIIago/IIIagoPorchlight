@@ -116,7 +116,7 @@ function drawOutsideMenu() {
         <b>${specialOnTrip(trait.id, activity.hours)}</b> ${thingName(RULES.special.materials[trait.id].id)}
         and <b>${Math.round(applyHealth(getGatherXp(activity.hours), "xp") * getBeginnerXp(playerLevel()))} XP</b>. Maybe a blueprint too!</p>
       ${activity.pet && petById(activity.pet) ? `<p class="small">🐾 ${escapeHtml(petById(activity.pet).name)} is with you.</p>` : ""}
-      ${tutorialActive() ? "" : `<button class="link-button" data-stop-activity>⏹ Come back now (you keep what you gathered so far)</button>`}`;
+      ${tutorialActive() ? "" : `<button class="link-button" data-stop-activity>⏹ End the trip now (you keep what you gathered so far)</button>`}`;
   }
   if (activity) return drawBusy();   // working or studying: can't go out
 
@@ -140,7 +140,8 @@ function drawOutsideMenu() {
 
   // 3. A place is picked. UX (2026-12-12, "progressive disclosure"): the trips are the
   // main action, so they come first and stand out. The details (level bonus, risks,
-  // blueprints...) wait behind "ⓘ" (one tap, never deeper).
+  // blueprints...) wait behind "ⓘ" (one tap, never deeper). It sits right under your level, above the pets
+  // (2026-12-23: at the very bottom nobody found it, and it decides which trip you want).
   const trait = getTrait(gatherTraitId);
   const place = RULES.gathering.places[trait.id];
   const level = getLevel(state.traits[trait.id]);
@@ -163,20 +164,20 @@ function drawOutsideMenu() {
     trips += `
       <button class="shift" data-trip="${trip.hours}">
         <b>${durationText(realSeconds)}</b>
-        <span>+${haulText(previewTripFood(getHealthyHaul(trait.id, trip.hours)))} + ${specialOnTrip(trait.id, trip.hours)} · ${Math.round(applyHealth(getGatherXp(trip.hours), "xp") * getBeginnerXp(playerLevel()))} XP</span>
+        <span>+${haulText(previewTripFood(getHealthyHaul(trait.id, trip.hours)))} + ${specialOnTrip(trait.id, trip.hours)} · ${Math.round(applyHealth(getGatherXp(trip.hours), "xp") * getBeginnerXp(playerLevel()))} XP <span class="trip-blueprint" title="Chance to find a blueprint">· ${pixelIcon("blueprint")}${blueprintPercent(trait.id, trip.hours)}</span></span>
       </button>`;
   }
 
   return `
     ${header}
-    ${petPickerHtml()}
-    ${trips}
-    ${beginnerSpeedTag()}
     <details class="trip-info" ${tripInfoOpen ? "open" : ""}>
       <summary>ⓘ Level bonus, risks and blueprints</summary>
       <p class="small">Your level ${level}: ×${getLevelBonus(level).toFixed(2)} materials${level < maxTraitLevel() ? ` (level ${level + 1}: ×${getLevelBonus(level + 1).toFixed(2)})` : " (the max level!)"}.
         Short trips give a bit more per hour.</p>
       ${tripRiskHtml(trait.id, level)}
       ${placeFindsHtml(trait.id)}
-    </details>`;
+    </details>
+    ${petPickerHtml()}
+    ${trips}
+    ${beginnerSpeedTag()}`;
 }

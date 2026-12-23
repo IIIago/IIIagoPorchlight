@@ -263,7 +263,7 @@ function drawNpcBoardSection() {
   if (ask) {
     askHtml = `<div class="quest-card"><b>📌 You asked: ${ask.amount} ${thingName(ask.thing)}</b>
       <div class="small">${ask.friendTook ? "A friend is bringing it!" : ask.serverId ? "Your friends see it first. If nobody brings it soon, a neighbor will." : "Waiting for a neighbor..."} (${ask.price} gold held)</div>
-      <button class="link-button" data-ask-cancel>Cancel (gold back)</button></div>`;
+      <button class="link-button" data-ask-cancel>Take this request down (your gold comes back)</button></div>`;
   } else {
     const things = askableThings().map((t) => `<button class="look-chip ${t === askThing ? "chosen" : ""}" data-ask-thing="${t}" title="${thingName(t)}${isRare(t) ? " (rare: a specialist neighbor finds it)" : ""}">${isRare(t) ? "💎" : ""}${pixelIcon(t)}</button>`).join("");
     if (!askAmounts(askThing).includes(askAmount)) askAmount = askAmounts(askThing)[0];   // rare: 1 or 2

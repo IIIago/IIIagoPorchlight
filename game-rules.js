@@ -272,6 +272,8 @@ const RULES = {
   //                 craft it. Each place hides the blueprints in its list.
   //                 chance per trip = base + perHour × hours (max "max"):
   //                 2h = 25%, 4h = 35%, 8h = 55%, 12h = 60% (short trips win per hour)
+  //                 + perLevel for each level of the place's skill (2026-12-23: studying helps you find them too):
+  //                 a 2h trip is 25% at level 0 and 45% at level 10, a 12h trip 60% and 80%
   //   pityTrips  -> a blueprint is guaranteed on the Nth trip to a place without one
   special: {
     materials: {
@@ -291,7 +293,7 @@ const RULES = {
       farming:     ["beanbag", "rug", "hangingChair", "sheepskin"],
       thrifting:   ["sofa", "recordPlayer", "sewingMachine", "typewriter"],
     },
-    chance: { base: 0.15, perHour: 0.05, max: 0.6 },
+    chance: { base: 0.15, perHour: 0.05, max: 0.6, perLevel: 0.02 },
     pityTrips: 4,
     // RARE MATERIALS (S1, 2026-12-12): what makes a SPECIALIST special. Only a trip by someone
     // with trait level "minLevel" (5 = about a week of focus) or more at that place can find them.
@@ -636,7 +638,7 @@ const RULES = {
     max: 100,
     maxPendingSent: 20,
     answerSeconds: [5, 15],
-    npcRequestHours: 48,      // 2026-12-20, the owner: far fewer bots asking (was every 15 minutes)
+    npcRequestHours: 120,     // 2026-12-23: about one every 5 days (was 48 hours, and every 15 minutes before that)
   },
 
   // MEDICINE (Market › Meds). Always sold there (players' feedback 2026-12-15: before, the city
@@ -1150,7 +1152,10 @@ const RULES = {
     comfortCopies: [1, 0.5],   // the 1st copy counts 100%, the 2nd 50%, the rest 0
     maxCopies: 3,              // up to 3 of each kind produce (F7: was 5, too much gold)
     comfortPerPoint: 0.005,    // each comfort point = +0.5% production (F7: was +1%, too much gold)
-    petComfort: 5,
+    // A pet's comfort by the rarity of its coat (2026-12-23, players: "a rare pet should give something").
+    // The best furniture gives 14 and a whole set about 15. 5 legendary pets = 200 comfort = the home makes
+    // twice as much. (100 each was the first idea: +250% with 5, and nothing else at home would matter.)
+    petComfort: { common: 5, uncommon: 10, rare: 20, legendary: 40 },
     collectionComfort: 5,      // S6: every Collection reward you claim adds comfort (the Collection feeds "my home")
     storage: [
       { hours: 12 },
@@ -1216,7 +1221,7 @@ const RULES = {
       vegetablePatch: { crops: 0.6 },
       lavender:       { flowers: 0.3, herbs: 0.2 },
     },
-    // Pets have JOBS by species (rarity is only looks: it never gives more)
+    // Pets have JOBS by species: every coat makes the same materials (a rarer coat gives more comfort: petComfort)
     petProduction: {
       dog:    { metal: 0.4, parts: 0.2 },      // digs up scrap
       cat:    { cloth: 0.5 },                  // brings home yarn
@@ -1290,7 +1295,8 @@ const RULES = {
   // Each SPECIES has a job at home instead (RULES.home.petProduction).
   //   cost        -> gold for one adoption
   //   max         -> pets you can have at home at once
-  //   wishBonus   -> wishing for a coat multiplies its chance: 1.25 = +25% of its chance
+  //   (Until 2026-12-23 you could WISH for a coat. Rarity gives comfort now, so everyone would wish for the
+  //    legendary one: not a choice any more, so it went away. The luck and pityAfter stay.)
   //                  (a 17% coat becomes about 20%, a 1% coat about 1.25%: helps, never guarantees)
   //   pityAfter   -> a Rare or Legendary coat is guaranteed within this many adoptions
   //   rarities    -> weight = chance in % of EACH coat of that rarity (4+3+2+1 coats = 100%)
@@ -1304,7 +1310,6 @@ const RULES = {
     costs: [100, 500, 1200, 2500, 5000],
     firstFree: true,   // playtest 2c: your very FIRST adoption is free (Ana's pets tip). The next ones cost "costs".
     max: 5,
-    wishBonus: 1.25,
     pityAfter: 15,
     rarities: {
       common:    { name: "Common",    weight: 17,  color: "#8d99ae" },
@@ -1680,7 +1685,9 @@ const RULES = {
     catch: { seconds: 24, every: 0.8, junkChance: 0.25, perPoint: 2 },
     //   match  -> swap two tiles side by side to line up 3+ of the same.
     //             moves = swaps you get, tilesPerPoint = cleared tiles for 1 point
-    match: { size: 6, kinds: 5, moves: 12, tilesPerPoint: 6 },
+    //             4 or more in one go leave a GLOWING tile (2026-12-23, "the game is a bit boring"). Swap it with any
+    //             tile, or clear it in a line, and it explodes: blast = how far (1 = 3×3 tiles, 2 = 5×5, from 5 in one go)
+    match: { size: 6, kinds: 5, moves: 12, tilesPerPoint: 7, blast: { 4: 1, 5: 2 } },
     //   whack  -> pests pop up in the flower beds: click them before they hide. Not the bees!
     //             every = seconds between pests, stay = how long one stays (shorter near the end)
     whack: { seconds: 20, every: 0.6, stay: 1.2, beeChance: 0.2, perPoint: 2 },
@@ -1962,7 +1969,7 @@ const RULES = {
   //   blueprint         -> chance that a deal is a blueprint copy, and its gold price
   //   weights           -> how often each kind of deal shows up (the 1st one is always a swap)
   merchant: {
-    chancePerGameHour: 0.06,
+    chancePerGameHour: 0.1,   // 2026-12-23 (was 0.06): about 1.6 visits a day, because he can't come while he's here. 0.14 = 2 a day
     stayGameHours: 6,
     deals: 3,
     dealValue: [40, 100],
@@ -2052,7 +2059,11 @@ const RULES = {
   //   atOnce    -> doesn't wait: it opens with the level (Ana's first day needs these)
   //   unlockPace.restMinutes -> real minutes between two new things, once you've looked at the last one
   //   unlockPace.waitMinutes -> never looked at it? The next one comes after this long anyway
-  unlockPace: { restMinutes: 10, waitMinutes: 60 },
+  //   unlockPace.maxLevelsLate -> the promise (2026-12-23, a friend was level 9 without the Street app or the
+  //     city; then a second one): a thing never opens later than this many levels after its own.
+  //     lateFrom = only from this player level on (the first day ends at 4: no pile of new screens there)
+  // The Street app and the city don't wait at all (atOnce): that's where friends find each other.
+  unlockPace: { restMinutes: 3, waitMinutes: 10, maxLevelsLate: 1, lateFrom: 5 },
   unlocks: [
     { id: "quests",    level: 2, atOnce: true, icon: "quests",  name: "Quests",          text: "Neighbors post 3 requests every day. Deliver them for gold and hearts." },
     { id: "study",     level: 2, atOnce: true, icon: "study",   name: "Study",           text: "Study on your computer to level up a trait without going out." },
@@ -2063,8 +2074,8 @@ const RULES = {
     { id: "events",    level: 4, icon: "events",  name: "Events",          text: "Quests › Events: seasons and holidays! During Halloween, Christmas and New Year, collect tokens for limited items." },
     { id: "collection", level: 5, icon: "collection", name: "Collection",  text: "Everything you can collect: furniture, yard things, pets and rare finds. Fill it for rewards!" },
     { id: "merchant",  level: 5, icon: "market",  name: "Wandering merchant", text: "Now and then a merchant stops at your door with deals: trade what you have too much of!" },
-    { id: "street",    level: 5, icon: "street",  name: "Street projects", text: "Build a park with your neighbors, stage by stage. Watch it grow on the map!" },
-    { id: "city",      level: 6, icon: "city",    name: "City",            text: "The city map: see every street, and vote for the next building." },
+    { id: "street",    level: 5, atOnce: true, icon: "street",  name: "Street projects", text: "Build a park with your neighbors, stage by stage. Watch it grow on the map!" },
+    { id: "city",      level: 6, atOnce: true, icon: "city",    name: "City",            text: "The city map: see every street, and vote for the next building." },
     { id: "house",     level: 6, icon: "house",   name: "Bigger house",    text: "My Home › House: build a Living room! Your house grows outside too, for everyone to see." },
     // late: true = added to the game later: older saves don't have it yet, so it waits in line for them too (unlocks.js)
     // More room for pets (F7): goals after level 10 too (keep this list in level order)
@@ -2109,7 +2120,7 @@ const RULES = {
 if (new URLSearchParams(location.search).has("fast") && new URLSearchParams(location.search).has("dev")
     && (location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
   RULES.secondsPerGameHour = 10;
-  RULES.unlockPace = { restMinutes: 0.5, waitMinutes: 2 };
+  RULES.unlockPace = { ...RULES.unlockPace, restMinutes: 0.5, waitMinutes: 2 };
 }
 
 // ---------------------------------------------------------
@@ -2341,12 +2352,11 @@ function getPetCoats(species) {
 }
 
 // The chance of every coat, in %: [{ coat, chance }]
-//   wish -> a coat id: its weight is multiplied by wishBonus (1.25 = +25% of its chance)
 //   pity -> true: only Rare and Legendary coats can come out
-// Example (cats, no wish): Ginger tabby 17%, Calico 8%, Lilac 3.5%, Galaxy 1%...
-function getAdoptionOdds(species, wish, pity) {
+// Example (cats): Ginger tabby 17%, Calico 8%, Lilac 3.5%, Galaxy 1%...
+function getAdoptionOdds(species, pity) {
   const coats = getPetCoats(species).filter((c) => !pity || c.rarity === "rare" || c.rarity === "legendary");
-  const weights = coats.map((c) => RULES.pets.rarities[c.rarity].weight * (c.id === wish ? RULES.pets.wishBonus : 1));
+  const weights = coats.map((c) => RULES.pets.rarities[c.rarity].weight);
   const total = weights.reduce((sum, w) => sum + w, 0);
   return coats.map((coat, i) => ({ coat, chance: (weights[i] / total) * 100 }));
 }
@@ -2383,8 +2393,10 @@ function countTypes(types) {
 //   sets       -> the ids of the COMPLETE sets
 //   effects    -> { gold, xp, resources, craft } extra from sets (0.1 = +10%)
 //   perHour    -> what the home makes per game hour, AFTER comfort and set bonuses
+// (a pet = { species, bond, rarity }, or just its species)
 // extraRooms = how many rooms you built (house.js): each one adds comfort
 // collectionRewards = how many Collection rewards you claimed (collection.js): each one adds comfort
+const getPetComfort = (rarity) => RULES.home.petComfort[rarity] || RULES.home.petComfort.common;
 function getHomeReport(roomTypes, yardTypes, pets, extraRooms = 0, collectionRewards = 0) {
   const h = RULES.home;
   const room = countTypes(roomTypes);
@@ -2399,7 +2411,7 @@ function getHomeReport(roomTypes, yardTypes, pets, extraRooms = 0, collectionRew
     }
     return total;
   };
-  const parts = { room: comfortOf(room), yard: comfortOf(yard), pets: pets.length * h.petComfort, sets: 0, rooms: extraRooms * RULES.house.comfortPerRoom,
+  const parts = { room: comfortOf(room), yard: comfortOf(yard), pets: pets.reduce((sum, pet) => sum + getPetComfort(pet.rarity), 0), sets: 0, rooms: extraRooms * RULES.house.comfortPerRoom,
     collection: collectionRewards * h.collectionComfort };
 
   // 2. Complete sets: every piece is there (in the right place)
@@ -2486,10 +2498,10 @@ function getSpecialAmount(level, hours, roll) {
   return Math.floor(expected) + (roll < expected % 1 ? 1 : 0);
 }
 
-// The chance to find a blueprint on a trip of this length (0 to 1)
-function getBlueprintChance(hours) {
+// The chance to find a blueprint on a trip of this length, with this level of the place's skill (0 to 1)
+function getBlueprintChance(hours, level) {
   const c = RULES.special.chance;
-  return Math.min(c.max, c.base + c.perHour * hours);
+  return Math.min(1, Math.min(c.max, c.base + c.perHour * hours) + c.perLevel * level);
 }
 
 // Which place hides a recipe's blueprint (a gathering trait id), or null if it needs none

@@ -269,6 +269,7 @@ function showInCraft(categoryId, id) {
   playSound("click");
   if (item.event === "street") return openAppTab("quests", "weekly");   // weekly-goal.js: a weekly prize
   if (item.event) return openAppTab("quests", "events");   // phone.js (it says if Events is still locked)
+  if (item.harvest && !isUnlocked("garden")) return showLocked("garden");   // unlocks.js: Farmhouse furniture needs the back garden
   if (room) craftFilter = "all";                          // phone.js: a filter could hide it
   openAppTab("craft", room ? "room" : "yard", item.section);
   // Scroll to it and make it glow for a moment

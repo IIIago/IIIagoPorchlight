@@ -105,9 +105,9 @@ function rollTripFinds(placeId, hours, extraChance = 0, luck = 1) {
   if (all.length) {
     const pity = tripsWithout(placeId) >= RULES.special.pityTrips - 1;
     const roll = Math.random();
-    const found = pity || roll < getBlueprintChance(hours) * luck + extraChance;
+    const found = pity || roll < getBlueprintChance(hours, level) * luck + extraChance;
     devLog("Trip finds at " + placeId + ": " + material.id + " roll " + amountRoll.toFixed(2) + " -> " + amount +
-      ", blueprint roll " + roll.toFixed(2) + " vs " + Math.round(getBlueprintChance(hours) * 100) + "%" + (pity ? " (pity!)" : "") +
+      ", blueprint roll " + roll.toFixed(2) + " vs " + Math.round(getBlueprintChance(hours, level) * 100) + "%" + (pity ? " (pity!)" : "") +
       (found ? " -> FOUND" : ""));
     if (found) {
       const pickNew = left.length && Math.random() < RULES.special.newBlueprintChance;
@@ -140,6 +140,9 @@ function blueprintLine(recipeId) {
     : `<div class="small blueprint-line">${pixelIcon("lock")} Needs a blueprint: find one on trips to ${thePlace(place)}</div>`;
 }
 
+// "25%": a trip's blueprint chance at your level (on the trip buttons, outside.js)
+const blueprintPercent = (placeId, hours) => Math.round(getBlueprintChance(hours, getLevel(state.traits[placeId])) * 100) + "%";
+
 // On a place's page in the trip menu: its special material and blueprints
 function placeFindsHtml(placeId) {
   const material = RULES.special.materials[placeId];
@@ -157,8 +160,8 @@ function placeFindsHtml(placeId) {
       ${rareLineHtml(placeId)}
       <div class="small">${pixelIcon("blueprint")} Blueprints here: ${list.length - left.length} / ${list.length} found</div>
       <div class="set-pieces">${pieces}</div>
-      <div class="small">Chance per trip: ${RULES.gathering.trips.map((t) => t.hours + "h " + Math.round(getBlueprintChance(t.hours) * 100) + "%").join(" · ")}.
-        One is guaranteed within ${pityLeft} trip${pityLeft === 1 ? "" : "s"}. Each blueprint is used up when you craft.</div>
+      <div class="small">The chance is on each trip below. One is guaranteed within ${pityLeft} trip${pityLeft === 1 ? "" : "s"}. Each blueprint is used up when you craft.</div>
+      <div class="small">Every ${getTrait(placeId).name} level: +${Math.round(RULES.special.chance.perLevel * 100)}% chance. Trips and studying raise it.</div>
     </div>`;
 }
 

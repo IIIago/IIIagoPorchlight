@@ -233,7 +233,7 @@ async function rowStop(tooLate) {
   const g = rowGame(fourRow.openId);
   if (!g || g.result !== "playing" || fourRow.sending) return;
   // Always a real end (the first test: a "cancelled" game confused everyone). One game with each friend, until it ends.
-  if (!tooLate && !(await askPlayer("Give up? " + g.person.name + " wins this game.", { yes: "Give up", no: "Keep playing" }))) return;
+  if (!tooLate && !(await askPlayer("Give up? " + g.person.name + " wins this game.", { yes: "Give up", no: "Keep playing", danger: true }))) return;
   if (!rowGame(g.id) || g.result !== "playing") return;          // (it ended while you were reading)
   fourRow.sending = true;
   try { await online.backend.stopRowGame(g.id, tooLate); } catch (error) { showMessage(rowError(error)); }

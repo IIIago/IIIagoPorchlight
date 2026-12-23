@@ -242,7 +242,7 @@ function drawQuestsApp() {
   return `
     ${ready ? `<h3>🎁 Ready for you</h3>${ready}` : ""}
     ${dailyDone ? "" : drawDailySection()}
-    ${drawFriendsOnBoard()}
+    ${dailyDone ? "" : drawFriendsOnBoard()}
     <h3>🏘️ Neighbors' requests</h3>
     ${q.bonus ? "" : `<p class="small">Today's requests from your neighbors. A new board in <b>${timeToNextBoard()}</b> (at 4:00 on the game clock). Ready requests are delivered for you if the day ends first.</p>`}
     ${waiting}
@@ -264,7 +264,8 @@ function questsTabWaiting() {
   return eventsWaiting() ? "events" : null;   // seasons.js
 }
 
-// Real players on the Board: what your friends need, or a nudge to visit them
+// Real players on the Board: what your friends need, or a nudge to visit them.
+// Not when today's missions are all done: it looked like one you forgot (the Porch app still shows what friends need).
 function drawFriendsOnBoard() {
   if (!online.backend) return "";   // the offline game
   const n = onFriendStreet() ? fillableRequests() : 0;   // street-requests.js

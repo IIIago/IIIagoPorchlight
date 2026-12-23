@@ -3,7 +3,7 @@
 // - The ADOPTION CENTER (a building in the city, the "shelter" scene):
 //   5 pens (dog, cat, fish, parrot, bird). Click one to adopt from it.
 //   You choose the SPECIES; the coat and the eyes are a surprise.
-//   A WISH makes one coat a bit more likely (never guaranteed).
+//   After 14 adoptions without a Rare or Legendary coat, the next one is.
 // - Your pets live in your ROOM: they walk around, the fish in a bowl.
 //   Click a pet to pet it (the only interaction for now).
 // - The PETS app: see your pets, or put one up for adoption (gone for good).
@@ -15,8 +15,6 @@
 
 // The pen you're adopting from (null = shelter popup closed)
 let shelterSpecies = null;
-// Your wish for each species, e.g. { cat: "calico" } (not saved: wish again next time)
-const petWishes = {};
 // The pet you just adopted (the "Meet your pet!" screen), and the shuffle animation
 let justAdopted = null;
 let shuffleTimer = null;
@@ -86,10 +84,12 @@ function petTraitsHtml(pet, size = 44) {
 // A species' job at home (RULES.home.petProduction), e.g. "Job: [metal]0.4/h [parts]0.2/h"
 const PET_JOBS = { dog: "digs up scrap", cat: "brings home yarn", fish: "calms the house (comfort)",
   parrot: "finds shiny gold", bird: "drops seeds" };
-function petJobHtml(species) {
+// rarity (a pet you have): + the comfort its coat gives (RULES.home.petComfort)
+const petRarity = (pet) => (Object.hasOwn(RULES.pets.coats, pet.species) && coatOfPet(pet) || {}).rarity;   // (a broken save: common)
+function petJobHtml(species, rarity = null) {
   const makes = Object.entries(RULES.home.petProduction[species] || {})
     .map(([res, n]) => `${pixelIcon(res)}${n}/h`).join(" ");
-  return `Job: ${PET_JOBS[species]} ${makes} · +${RULES.home.petComfort} comfort`;
+  return `Job: ${PET_JOBS[species]} ${makes}${rarity ? ` · <span>+${getPetComfort(rarity)} comfort (+${shortNumber(getPetComfort(rarity) * RULES.home.comfortPerPoint * 100)}% of your home's base production)</span>` : ""}`;   // home.js
 }
 
 // Is the NEXT adoption guaranteed Rare or better? (the pity rule)
@@ -151,10 +151,9 @@ function adoptPet(species, free = false) {
     return null;
   }
 
-  // 1. Roll the coat (with your wish and the pity rule)
-  const wish = petWishes[species];
+  // 1. Roll the coat (with the pity rule)
   const pity = pityActive();
-  const odds = getAdoptionOdds(species, wish, pity);
+  const odds = getAdoptionOdds(species, pity);
   const roll = Math.random();
   const coat = pickPetCoat(odds, roll);
 
@@ -182,7 +181,7 @@ function adoptPet(species, free = false) {
   saveState();
   updateHud();
   notify("🐾 You adopted " + pet.name + "! (" + coat.name + ", " + RULES.pets.rarities[coat.rarity].name + ")");   // notifications.js
-  devLog("Adopt " + species + ": roll " + roll.toFixed(3) + (wish ? " (wish " + wish + ")" : "") +
+  devLog("Adopt " + species + ": roll " + roll.toFixed(3) +
     (pity ? " (pity!)" : "") + " -> " + coat.name + " (" + coat.rarity + "), " + pet.eyes + " eyes");
   return pet;
 }
@@ -192,6 +191,7 @@ function releasePet(id) {
   const pet = state.pets.find((p) => p.id === id);
   if (!pet) return;
   state.pets = state.pets.filter((p) => p.id !== id);
+  track("pet:release");   // metrics.js: do players adopt and give back until they get a rare one?
   delete petSpots[id];
   saveState();
   if (currentScene === "room") drawRoom();
@@ -241,7 +241,7 @@ function drawShelterPopup() {
         <h3>Meet ${pet.name}!</h3>
         <div>${coat.name} · ${info.name} ${rarityChip(coat.rarity)}</div>
         ${petTraitsHtml(pet)}
-        <div class="small home-line">${petJobHtml(pet.species)}</div>
+        <div class="small home-line">${petJobHtml(pet.species, coat.rarity)}</div>
         <p class="small">${pet.name} is waiting for you at home.</p>
       </div>
       <div class="friend-buttons" ${anaTalks ? "hidden" : ""}>
@@ -252,42 +252,40 @@ function drawShelterPopup() {
     return;
   }
 
-  // Choosing: every coat with its chance. Click one to wish for it.
-  const wish = petWishes[species];
+  // Choosing: every coat with its chance. 
   const pity = pityActive();
-  const normal = getAdoptionOdds(species, null, false);
+  const normal = getAdoptionOdds(species, false);
   const chances = {};
-  for (const { coat, chance } of getAdoptionOdds(species, wish, pity)) chances[coat.id] = chance;
+  for (const { coat, chance } of getAdoptionOdds(species, pity)) chances[coat.id] = chance;
 
   const cards = normal.map(({ coat, chance }) => {
     const now = chances[coat.id] || 0;
     const changed = Math.abs(now - chance) > 0.01;
     return `
-      <button class="coat-card ${coat.id === wish ? "wished" : ""}" data-wish="${coat.id}" title="Wish for ${coat.name}">
+      <div class="coat-card">
         <img src="${petPicture(species, coat)}" alt="">
         <b>${coat.name}</b>
         <span class="rarity-dot" style="background:${RULES.pets.rarities[coat.rarity].color}"></span>
         <small>${changed ? `<s>${formatChance(chance)}</s> ` : ""}${formatChance(now)}</small>
-      </button>`;
+      </div>`;
   }).join("");
 
   const free = firstPetFree();
   const problem = whyCantAdopt(species, free);
   const left = RULES.pets.pityAfter - state.petLuck.sinceRare;
   content.innerHTML = `
-    <p class="small">The shelter picks the pet for you: its colors and eyes are a surprise!
-      Tap a coat to <b>wish</b> for it: its chance goes up by ${Math.round((RULES.pets.wishBonus - 1) * 100)}%. A wish never guarantees it.</p>
+    <p class="small">The shelter picks the pet for you: its colors and eyes are a surprise!</p>
     <p class="small home-line">${petJobHtml(species)}. Every ${info.name.toLowerCase()} does this job, whatever its coat.</p>
+    <p class="small home-line"><span>The rarer the coat, the cozier your home:</span> ${Object.keys(RULES.pets.rarities).map((r) => `<span class="cost">${rarityChip(r)} +${getPetComfort(r)}</span>`).join(" ")}</p>
     <div class="coat-grid">${cards}</div>
     ${eyeOddsHtml(species)}
-    <p class="small">${wish ? "🌠 Wishing for: <b>" + getPetCoats(species).find((c) => c.id === wish).name + "</b>" : "No wish yet."}</p>
     <p class="small">${pity ? "✨ This adoption is guaranteed <b>Rare or better</b>!" : "Rare or better guaranteed within <b>" + left + "</b> adoptions."}</p>
     <p class="small">Pets at home: ${state.pets.length} / ${petSlots()}${nextPetSlotLevel() ? " (another slot at level " + nextPetSlotLevel() + ")" : ""}</p>
     <button class="craft-button adopt-button" data-adopt ${problem ? "disabled" : ""}>${free ? "Adopt for free 🎁" : `Adopt for ${pixelIcon("gold")} ${petCost()}`}</button>
     ${problem ? `<p class="small warn">${problem}</p>` : ""}`;
 }
 
-// The eyes in the shelter: every style and every color, with its chance (a wish is only for the coat)
+// The eyes in the shelter: every style and every color, with its chance
 function eyeOddsHtml(species) {
   const { styles, colors } = RULES.pets.eyes;
   const sample = getPetCoats(species)[0];
@@ -296,7 +294,7 @@ function eyeOddsHtml(species) {
       <b>${EYE_STYLE_NAMES[style]}</b><small>${formatChance(100 / styles.length)}</small></div>`).join("");
   const dots = colors.map((c) => `<span class="swatches"><i style="background:${c}"></i><span>${eyeColorName(c)}</span> <small>${formatChance(100 / colors.length)}</small></span>`).join("");
   return `
-    <p class="small"><b>Eyes:</b> every pet also gets an eye style and an eye color, all equally likely. A wish is only for the coat.</p>
+    <p class="small"><b>Eyes:</b> every pet also gets an eye style and an eye color, all equally likely.</p>
     <div class="eye-grid">${cards}</div>
     <div class="eye-colors">${dots}</div>`;
 }
@@ -335,14 +333,6 @@ function adoptFromShelter() {
 }
 
 function shelterClick(event) {
-  const wishButton = event.target.closest("[data-wish]");
-  if (wishButton) {
-    const id = wishButton.dataset.wish;
-    // SECURITY: only real coats of this species can be wished for
-    if (!getPetCoats(shelterSpecies).some((c) => c.id === id)) return;
-    petWishes[shelterSpecies] = petWishes[shelterSpecies] === id ? null : id;   // tap again = no wish
-    return drawShelterPopup();
-  }
   if (event.target.closest("[data-adopt]")) return adoptFromShelter();
   if (event.target.closest("[data-shelter-again]")) {
     justAdopted = null;
@@ -668,7 +658,7 @@ function drawPetsApp() {
   if (!state.pets.length) {
     return `
       <p>No pets yet.</p>
-      <p class="small">Visit the <b>Adoption Center</b> in the city: pick a pen, make a wish, and a pet chooses you!</p>
+      <p class="small">Visit the <b>Adoption Center</b> in the city: pick a pen, and a pet chooses you!</p>
       ${firstPetFree() ? `<p class="small">🎁 Your first pet is <b>free</b>!</p>` : ""}
       <button class="craft-button" data-pet-go>Go to the Adoption Center</button>`;
   }
@@ -684,7 +674,7 @@ function drawPetsApp() {
           <div class="small">${coat.name} · ${species} ${rarityChip(coat.rarity)}</div>
           ${petTraitsHtml(pet, 34)}
           <div class="small"><span>Adoption day:</span> ${new Date(pet.adoptedAt).toLocaleDateString()}</div>
-          <div class="small home-line">${petJobHtml(pet.species)}</div>
+          <div class="small home-line">${petJobHtml(pet.species, coat.rarity)}</div>
           <div class="small">${bondText(pet)}${isOnWalk(pet) ? " · out on a walk with you" : ""}</div>
           <button class="craft-button small-button" data-pet-release="${pet.id}">Put up for adoption</button>
         </div>
@@ -695,7 +685,8 @@ function drawPetsApp() {
     <p class="small">Your pets live in your room. Click one there to pet it! (${state.pets.length} / ${petSlots()})</p>
     ${state.pets.length < petSlots()
       ? `<button class="craft-button" data-pet-go>Adopt another at the Adoption Center (${pixelIcon("gold")} ${petCost()})</button>`
-      : `<p class="small">${nextPetSlotLevel() ? "Another pet slot opens at player level " + nextPetSlotLevel() + " (the next pet costs " + petCost() + " gold: each pet costs more)." : "Your home is full of pets!"}</p>`}
+      : `<button class="craft-button" data-pet-go>Visit the Adoption Center</button>
+        <p class="small">${nextPetSlotLevel() ? "Another pet slot opens at player level " + nextPetSlotLevel() + " (the next pet costs " + petCost() + " gold: each pet costs more)." : "Your home is full of pets!"}</p>`}
     ${rows}`;
 }
 

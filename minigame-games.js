@@ -67,6 +67,8 @@ function drawMgBackground(ctx) {
 // Click a tile, then one next to it: they swap. 3 or more of the same in a row
 // (across or down) are cleared, the tiles above fall, new ones drop in, and that can
 // clear more (a "combo"). A swap that clears nothing swaps back and costs no move.
+// 4 or 5 in one go leave a GLOWING tile where you put the last one: move it (or clear it) and it explodes.
+//   minigame.board -> the kind of each tile       minigame.glow -> how far each one explodes (0 = a normal tile)
 // Points: cleared tiles / tilesPerPoint (max 10).
 // =========================================================
 function startMatchGame() {
@@ -86,6 +88,8 @@ function startMatchGame() {
     const tile = event.target.closest("[data-mg-tile]");
     if (tile) clickMatchTile(Number(tile.dataset.mgTile));
   });
+  document.querySelector("#minigame-content .mg-match").innerHTML = minigame.board.map((kind, i) =>
+    `<button class="mg-tile" data-mg-tile="${i}" style="--bob:${-(i * 7 % 24) / 10}s"></button>`).join("");   // each one moves at its own time
   drawMatchBoard();
 }
 
@@ -101,6 +105,7 @@ function newMatchBoard() {
       minigame.board.push(kind);
     }
   } while (!matchMoveExists());
+  minigame.glow = minigame.board.map(() => 0);
 }
 
 // Would this kind at tile i make 3 in a row with the 2 tiles to its left or above?
@@ -129,12 +134,13 @@ function findMatchLines() {
 
 // Swaps two tiles on the board
 function swapTiles(a, b) {
-  [minigame.board[a], minigame.board[b]] = [minigame.board[b], minigame.board[a]];
+  for (const list of [minigame.board, minigame.glow]) if (list) [list[a], list[b]] = [list[b], list[a]];
 }
 
 // Is there any swap that makes a line? (if not, the board is shuffled)
 function matchMoveExists() {
   const size = RULES.minigame.match.size;
+  if (minigame.glow && minigame.glow.some(Boolean)) return true;   // a glowing tile can always be moved
   for (let i = 0; i < size * size; i++) {
     for (const j of [i + 1, i + size]) {
       if (j >= size * size || (j === i + 1 && j % size === 0)) continue;   // off the board / next row
@@ -162,21 +168,63 @@ function clickMatchTile(i) {
     return drawMatchBoard();
   }
   minigame.selected = null;
+  minigame.busy = true;
   swapTiles(first, i);
-  if (!findMatchLines().size) {
+  const glowing = [first, i].filter((t) => minigame.glow[t]);   // you moved a glowing tile: it explodes, line or not
+  const works = glowing.length > 0 || findMatchLines().size > 0;
+  drawMatchBoard({ slide: [first, i] });                         // you see the two tiles change places
+  matchLater(MATCH_MS.slide, () => {
+    if (works) { minigame.moves--; return clearMatchLines(1, [i, first], glowing); }
     swapTiles(first, i);   // no line: swap back, no move used
+    minigame.busy = false;
     matchFeedback("No line there. Try another swap!", "mg-miss");
     playSound("locked");
-    return drawMatchBoard();
+    drawMatchBoard({ slide: [first, i] });
+  });
+}
+
+const MATCH_MS = { slide: 160, clear: 300, boom: 420, fall: 280 };   // the animations (the same times are in style.css)
+// Runs "next" a moment later, if this game is still open
+function matchLater(ms, next) {
+  const game = minigame;
+  setTimeout(() => minigame === game && minigame.game === "match" && next(), ms);
+}
+
+// The lines as groups of touching tiles of one kind: a row of 4, an L of 5... -> [[tile, tile...]]
+function matchGroups(lines) {
+  const left = new Set(lines), groups = [];
+  for (const start of lines) {
+    if (!left.delete(start)) continue;
+    const group = [start];
+    for (const t of group) for (const other of [...left]) {
+      if (tilesTouch(t, other) && minigame.board[other] === minigame.board[t]) { left.delete(other); group.push(other); }
+    }
+    groups.push(group);
   }
-  minigame.moves--;
-  clearMatchLines(1);
+  return groups;
+}
+
+// Every tile the explosions reach. One glowing tile sets off the next.
+function matchBlasts(start) {
+  const size = RULES.minigame.match.size, hit = new Set(), queue = [...start];
+  for (const t of queue) {
+    const far = minigame.glow[t], row = Math.floor(t / size), col = t % size;
+    for (let r = Math.max(0, row - far); r <= Math.min(size - 1, row + far); r++) {
+      for (let c = Math.max(0, col - far); c <= Math.min(size - 1, col + far); c++) {
+        const other = r * size + c;
+        hit.add(other);
+        if (minigame.glow[other] && !queue.includes(other)) queue.push(other);
+      }
+    }
+  }
+  return hit;
 }
 
 // Clears the lines, drops the tiles, then looks for combos (step by step, so you can see it)
-function clearMatchLines(combo) {
-  const lines = findMatchLines();
-  if (!lines.size) {
+//   moved = the two tiles you swapped (a new glowing tile appears there), glowing = the ones that explode now
+function clearMatchLines(combo, moved = [], glowing = []) {
+  const rules = RULES.minigame.match, lines = findMatchLines();
+  if (!lines.size && !glowing.length) {
     minigame.busy = false;
     if (!matchMoveExists()) { newMatchBoard(); matchFeedback("No moves left: new tiles!", "mg-good"); }
     drawMatchBoard();
@@ -187,32 +235,45 @@ function clearMatchLines(combo) {
     return;
   }
   minigame.busy = true;
-  minigame.cleared += lines.size;
-  saveMinigamePoints(minigame.cleared / RULES.minigame.match.tilesPerPoint);
-  matchFeedback(combo > 1 ? "Combo ×" + combo + "!" : lines.size > 3 ? "Great line!" : "Nice!", combo > 1 ? "mg-perfect" : "mg-good");
-  playSound(combo > 1 ? "perfect" : "good");
-  drawMatchBoard(lines);   // the cleared tiles flash
-  setTimeout(() => {
-    if (!minigame || minigame.game !== "match") return;
-    dropMatchTiles(lines);
-    drawMatchBoard(null, true);
-    setTimeout(() => minigame && minigame.game === "match" && clearMatchLines(combo + 1), 250);
-  }, 300);
+  const blast = matchBlasts([...glowing, ...[...lines].filter((t) => minigame.glow[t])]);
+  const gone = new Set([...lines, ...blast]);
+  minigame.cleared += gone.size;
+  saveMinigamePoints(minigame.cleared / rules.tilesPerPoint);
+  // 4 or more in one go: a glowing tile stays, where you put the last one (in a combo: in the middle)
+  const born = new Map();   // tile -> how far it will explode
+  for (const group of matchGroups(lines)) {
+    if (group.length >= 4) born.set(moved.find((t) => group.includes(t)) ?? group[Math.floor(group.length / 2)], rules.blast[Math.min(5, group.length)]);
+  }
+  born.forEach((far, t) => gone.delete(t));
+  if (blast.size) matchFeedback("BOOM!", "mg-perfect");
+  else if (born.size) matchFeedback("A glowing tile! Now move it.", "mg-perfect");
+  else matchFeedback(combo > 1 ? "Combo ×" + combo + "!" : "Nice!", combo > 1 ? "mg-perfect" : "mg-good");
+  playSound(blast.size ? "boom" : combo > 1 || born.size ? "perfect" : "good");
+  drawMatchBoard({ flash: gone, blast });   // the cleared tiles shrink, or burst
+  matchLater(blast.size ? MATCH_MS.boom : MATCH_MS.clear, () => {
+    gone.forEach((t) => { minigame.glow[t] = 0; });
+    born.forEach((far, t) => { minigame.glow[t] = far; });
+    drawMatchBoard({ fall: dropMatchTiles(gone) });
+    matchLater(MATCH_MS.fall, () => clearMatchLines(combo + 1));
+  });
 }
 
-// Cleared tiles disappear: the tiles above fall down, new ones fill the top
-function dropMatchTiles(lines) {
-  const size = RULES.minigame.match.size;
-  minigame.fresh = new Set();
+// Cleared tiles disappear: the tiles above fall down, new ones fill the top.
+// Returns how many rows each tile fell (for the animation)
+function dropMatchTiles(gone) {
+  const size = RULES.minigame.match.size, fell = [];
   for (let c = 0; c < size; c++) {
     const column = [];
-    for (let r = size - 1; r >= 0; r--) if (!lines.has(r * size + c)) column.push(minigame.board[r * size + c]);
+    for (let r = size - 1; r >= 0; r--) if (!gone.has(r * size + c)) column.push({ kind: minigame.board[r * size + c], glow: minigame.glow[r * size + c], row: r });
     for (let r = size - 1, k = 0; r >= 0; r--, k++) {
       const i = r * size + c;
-      if (k < column.length) minigame.board[i] = column[k];
-      else { minigame.board[i] = Math.floor(Math.random() * minigame.kinds.length); minigame.fresh.add(i); }
+      const tile = column[k] || { kind: Math.floor(Math.random() * minigame.kinds.length), glow: 0, row: r - (size - column.length) };   // new: from above the board
+      minigame.board[i] = tile.kind;
+      minigame.glow[i] = tile.glow;
+      fell[i] = r - tile.row;
     }
   }
+  return fell;
 }
 
 function matchFeedback(text, cls) {
@@ -222,15 +283,29 @@ function matchFeedback(text, cls) {
   void el.offsetWidth;   // restart the pop animation
 }
 
-// Draws the board (flash = tiles being cleared, dropped = new tiles pop in)
-function drawMatchBoard(flash = null, dropped = false) {
+// Draws the board. The 36 buttons stay, only what changed is touched (so the little movements never jump).
+//   flash = tiles being cleared, blast = the ones that explode, fall = rows each tile fell, slide = the 2 swapped tiles
+function drawMatchBoard({ flash = null, blast = null, fall = null, slide = null } = {}) {
   const grid = document.querySelector("#minigame-content .mg-match");
   if (!grid) return;
-  grid.innerHTML = minigame.board.map((kind, i) => {
-    const cls = ["mg-tile", i === minigame.selected ? "selected" : "", flash && flash.has(i) ? "flash" : "",
-      dropped && minigame.fresh && minigame.fresh.has(i) ? "fresh" : ""].join(" ");
-    return `<button class="${cls}" data-mg-tile="${i}">${pixelIcon(minigame.kinds[kind])}</button>`;
-  }).join("");
+  const size = RULES.minigame.match.size;
+  minigame.board.forEach((kind, i) => {
+    const el = grid.children[i], glow = minigame.glow[i];
+    if (el.lastKind !== kind) { el.lastKind = kind; el.innerHTML = pixelIcon(minigame.kinds[kind]); }
+    el.className = "mg-tile";
+    if (i === minigame.selected) el.classList.add("selected");
+    if (glow) el.classList.add("glow", "glow" + glow);
+    if (flash && flash.has(i)) el.classList.add(blast.has(i) ? "boom" : "flash");
+    // It starts where it was, and moves to its place (--from-x, --from-y: how many tiles away it was)
+    const other = slide && slide.includes(i) ? slide[0] + slide[1] - i : i;
+    const x = (other % size) - (i % size), y = fall ? -fall[i] : Math.floor(other / size) - Math.floor(i / size);
+    if (!x && !y) return;
+    el.style.setProperty("--from-x", x * 100 + "%");
+    el.style.setProperty("--from-y", y * 100 + "%");
+    void el.offsetWidth;   // so the same animation can play twice in a row
+    el.classList.add(fall ? "fall" : "slide");
+  });
+  grid.classList.toggle("shake", !!blast && blast.size > 0);
   document.querySelector("#minigame-content .mg-moves").textContent = "Moves: " + minigame.moves;
   document.querySelector("#minigame-content .mg-count").textContent = "Cleared: " + minigame.cleared + " (+" + Math.round(getMinigameBonus(minigame.points) * 100) + "%)";
 }
@@ -238,7 +313,7 @@ function drawMatchBoard(flash = null, dropped = false) {
 // =========================================================
 // THE SCRAPYARD: Catch it! (a basket at the bottom)
 // Materials fall from the sky. Move the basket with the mouse, a finger or ← →.
-// Catching junk (a grey rock) makes you drop one. Things fall faster near the end.
+// Catching a bomb makes you drop one. Things fall faster near the end.
 // Points: caught / perPoint (max 10).
 // =========================================================
 function startCatchGame() {
@@ -247,6 +322,13 @@ function startCatchGame() {
     key: (e) => { if (e.key === "ArrowLeft") minigame.left = true; if (e.key === "ArrowRight") minigame.right = true; },
     keyUp: (e) => { if (e.key === "ArrowLeft") minigame.left = false; if (e.key === "ArrowRight") minigame.right = false; } });
   document.getElementById("minigame-content").innerHTML = actionGameHtml(gameTip("catch"));
+  // Under the tip, before anything falls: what to catch, and what not
+  document.querySelector("#minigame-content .mg-canvas").insertAdjacentHTML("beforebegin", `
+    <div class="mg-legend"><span class="good">✓ ${placeMaterials(minigame.place).map((thing) => pixelIcon(thing)).join("")}</span>
+      <span class="bad">✗ <canvas width="40" height="40"></canvas></span></div>`);
+  const legend = document.querySelector("#minigame-content .mg-legend canvas").getContext("2d");
+  legend.scale(2, 2);
+  drawBomb(legend, 10, 11, 0);
   const canvas = document.querySelector("#minigame-content .mg-canvas");
   // The mouse (or a finger) moves the basket. The canvas is shown twice as big: scale back.
   canvas.addEventListener("pointermove", (event) => {
@@ -278,6 +360,7 @@ function catchFrame(seconds) {
     if (!thing.done && thing.y >= CATCH.basketY - 4 && thing.y <= CATCH.basketY + 6 && Math.abs(thing.x - g.basket) < CATCH.basketW / 2 + 3) {
       thing.done = true;
       g.caught = thing.junk ? Math.max(0, g.caught - 1) : g.caught + 1;
+      if (thing.junk) g.oops = g.time;   // drawCatch: a red flash and "-1"
       saveMinigamePoints(g.caught / rules.perPoint);
       playSound(thing.junk ? "locked" : "good");
     }
@@ -295,11 +378,8 @@ function drawCatch() {
   drawMgBackground(ctx);
   for (const thing of minigame.things) {
     const x = Math.round(thing.x), y = Math.round(thing.y);
-    if (thing.junk) {   // a brown lumpy rock with a crack (not grey: it looked like the new metal icon)
-      ctx.fillStyle = "#4a3a2e"; ctx.fillRect(x - 6, y - 3, 12, 8); ctx.fillRect(x - 4, y - 5, 8, 2);   // dark edge
-      ctx.fillStyle = "#7a6656"; ctx.fillRect(x - 5, y - 3, 10, 7); ctx.fillRect(x - 3, y - 4, 6, 1);
-      ctx.fillStyle = "#9a8573"; ctx.fillRect(x - 4, y - 3, 4, 2);                                   // light on top
-      ctx.fillStyle = "#4a3a2e"; ctx.fillRect(x, y - 1, 1, 2); ctx.fillRect(x + 1, y + 1, 2, 1);       // the crack
+    if (thing.junk) {
+      drawBomb(ctx, x, y, minigame.time);
     } else {
       ctx.drawImage(mgIcon(thing.material), x - 7, y - 7, 14, 14);
     }
@@ -309,6 +389,31 @@ function drawCatch() {
   ctx.fillStyle = "#b07a45"; ctx.fillRect(bx, by, CATCH.basketW, 8);
   ctx.fillStyle = "#8a5a33"; ctx.fillRect(bx, by, CATCH.basketW, 2); ctx.fillRect(bx + 2, by + 4, CATCH.basketW - 4, 1);
   ctx.fillStyle = "#6b3f1f"; ctx.fillRect(bx + 4, by - 5, 2, 5); ctx.fillRect(bx + CATCH.basketW - 6, by - 5, 2, 5); ctx.fillRect(bx + 4, by - 6, CATCH.basketW - 8, 2);
+  // Caught a bomb: a red blink and "-1"
+  const ago = minigame.time - (minigame.oops ?? -9);
+  if (ago < 0.6) {
+    ctx.fillStyle = "rgba(220, 40, 40, " + (0.35 * (1 - ago / 0.6)).toFixed(2) + ")"; ctx.fillRect(0, 0, MG_W, MG_H);
+    ctx.font = "bold 12px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#c1121f";
+    ctx.fillText("-1", minigame.basket, by - 10 - ago * 14);
+  }
+}
+
+// What NOT to catch: a black bomb in a red ring, with a burning fuse. (It was a brown rock until 2026-12-23,
+// and players took it for a material: nothing else here is black, round or has a red ring.)
+function drawBomb(ctx, x, y, time) {
+  const blink = Math.floor(time * 6) % 2 === 0;
+  const disc = (cx, cy, r, color) => {
+    ctx.fillStyle = color;
+    for (let dy = -r; dy <= r; dy += 0.5) { const w = Math.round(Math.sqrt(r * r - dy * dy) * 2) / 2; ctx.fillRect(cx - w, cy + dy, w * 2, 0.5); }
+  };
+  disc(x, y, 9, blink ? "#e63946" : "#c1121f");            // the red ring
+  disc(x, y, 7.5, "#ffe3dc");
+  disc(x, y + 1, 5.5, "#1d1d26");                           // the bomb
+  disc(x - 2, y - 1, 1.5, "#8d8da3");                       // its shine
+  ctx.fillStyle = "#1d1d26"; ctx.fillRect(x + 1.5, y - 6, 3, 2.5);
+  ctx.fillStyle = "#a06a3a"; ctx.fillRect(x + 3.5, y - 8, 1, 2.5); ctx.fillRect(x + 4.5, y - 9, 1.5, 1);
+  disc(x + 6.5, y - 9, blink ? 2 : 1.5, "#ff9f1c");         // the spark
+  disc(x + 6.5, y - 9, 0.5, "#fff3b0");
 }
 
 // =========================================================
