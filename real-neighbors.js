@@ -185,7 +185,7 @@ function cleanFriend(row, slot) {
     colors: cleanColors(house.colors, createStartingYard().colors),
     decorations: cleanPieces(s.yard, 60, prefix + "yard-"),
     rooms,
-    garden: cleanGarden(s.garden),                          // garden-friends.js (null = not open yet)
+    garden: keepGarden(row.user_id, cleanGarden(s.garden)),   // garden-friends.js (null = not open yet)
   };
 }
 
@@ -220,10 +220,10 @@ async function refreshStreet() {
     const rows = street.code ? await online.backend.loadStreet(street.code) : [];
     const others = rows.filter((row) => row.user_id !== online.user.id).slice(0, REPLACE_ORDER.length);
     setFriends(others.map(cleanFriend).filter(Boolean));
+    await refreshRealFriends().catch(() => {});              // real-friends.js (needs 07-social.sql). Early: nothing below may keep friends' houses away
     await loadSharedStreet(true);                            // shared-street.js: the street's projects (needs 20-shared-street.sql)
     if (pendingInvite()) useInvite();                        // live.js: came from a friend's invite link
     await refreshSocial();                                   // street-social.js: likes and your mailbox
-    await refreshRealFriends().catch(() => {});              // real-friends.js (needs 07-social.sql)
     await refreshFriendJobs();                               // friend-helpers.js (needs 19-helpers-street-visits.sql)
     if (await isNewestGame()) await refreshMyHire();         // (an old game must not change the job)
     await refreshGardenHelp();                               // garden-friends.js (needs 24-back-garden.sql)

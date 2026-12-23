@@ -511,7 +511,7 @@ function toggleActivityMini() {
   if (typeof updateMinigameButton === "function") updateMinigameButton();
 }
 // The stop button says what it does (the old red ✖ in the corner looked like "close / minimize")
-const STOP_LABELS = { gather: "Come back home" };
+const STOP_LABELS = { gather: "End trip" };
 
 // main.js calls this every second
 function updateActivityCard() {

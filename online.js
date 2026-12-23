@@ -1426,7 +1426,7 @@ async function changePassword(form) {
 // ---------------------------------------------------------
 async function deleteMyAccount(form) {
   const password = form.password.value;
-  const sure = await askPlayer("Delete your account and your whole game forever? This can't be undone.", { yes: "Delete forever", no: "Keep it" });
+  const sure = await askPlayer("Delete your account and your whole game forever? This can't be undone.", { yes: "Delete forever", no: "Keep my account", danger: true });
   if (!sure) return;
   const button = form.querySelector("[type=submit]");
   button.disabled = true;

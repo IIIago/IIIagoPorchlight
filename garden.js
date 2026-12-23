@@ -346,6 +346,7 @@ function gardenTick() {
     if (!waiting && currentScene !== "garden") notify("🥕 Your " + fresh[0].crop + (fresh[0].crop === "wheat" ? " is" : " are") + " ready to harvest in the back garden!");
     saveState();
   }
+  if (currentScene === "yard" && !document.querySelector(".garden-gate")) drawMyGardenGate(document.getElementById("room"));   // it opened while you stood there
   drawGardenBadge();
   refreshGardenPopup();
 }

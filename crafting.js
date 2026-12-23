@@ -383,18 +383,33 @@ function findTableSpot(sprite) {
   return null;
 }
 
-// Is a small thing standing on a desk or table? Returns that table, or null.
+// Is a small thing on a desk or table? Returns that table, or null.
 // (room.js uses it so the thing is drawn ON the table, not behind it)
-function tableUnder(item) {
+// Anywhere over the table's picture counts (2026-12-23): only the narrow table top did before, so a lantern
+// dropped a little too high or too low on the desk was drawn behind it. putOnTable() then moves its feet.
+function tableUnder(item, objects = sceneObjects()) {
   const sprite = FURNITURE_SPRITES[item.type];
   if (!sprite.small) return null;
   const feetX = item.x + sprite.w / 2;
   const feetY = item.y + sprite.h;
-  return sceneObjects().find((table) => {
-    const t = FURNITURE_SPRITES[table.type];
-    return t.surface && feetX > table.x && feetX < table.x + t.w &&
-      feetY >= table.y + t.surface.y1 && feetY <= table.y + t.surface.y2 + 2;
-  }) || null;
+  const bottom = (table) => table.y + FURNITURE_SPRITES[table.type].h;
+  return objects.filter((table) => FURNITURE_SPRITES[table.type].surface
+    && feetX > table.x && feetX < table.x + FURNITURE_SPRITES[table.type].w && feetY > table.y && feetY < bottom(table) - 2)
+    .sort((a, b) => bottom(b) - bottom(a))[0] || null;   // two tables there: the one in front
+}
+
+// Puts a small thing's feet on the top of the table it's over (nothing changes when there's no table).
+// layout.js: while you drag it. setupTables: pieces that were already stuck behind a desk.
+function putOnTable(item, objects) {
+  const table = tableUnder(item, objects);
+  if (!table) return;
+  const { surface } = FURNITURE_SPRITES[table.type], h = FURNITURE_SPRITES[item.type].h;
+  item.y = Math.max(table.y + surface.y1 + 2, Math.min(table.y + surface.y2, item.y + h)) - h;
+}
+
+// main.js calls this once, when the rooms are ready
+function setupTables() {
+  for (const { objects } of [state.room, ...Object.values(state.extraRooms)]) objects.forEach((item) => putOnTable(item, objects));
 }
 
 // Removes all crafted furniture (dev panel, for testing). The starting furniture stays.

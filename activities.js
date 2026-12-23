@@ -104,9 +104,16 @@ function checkActivity() {
 // STOP the current activity (the ✖ on the activity card). Playtest 2: people clicked a long
 // trip by accident and were stuck. Work, study and trips pay the share already done;
 // crafting gives everything back; helping or building for the street gives nothing.
-const STOP_QUESTIONS = { work: "Stop working?", study: "Stop studying?", gather: "Come back home now?",
-  craft: "Stop crafting?", help: "Stop helping?", street: "Stop building?" };
-const STOP_YES = { work: "Stop", study: "Stop", gather: "Come back", craft: "Stop", help: "Stop", street: "Stop" };
+// Both buttons say what they DO (2026-12-23: with "Come back" / "Keep going", people tapped "back" to close
+// the question, and the trip was cancelled). type: [question, stop it, don't stop]
+const STOP_TEXTS = {
+  work:   ["Stop working?",      "Stop working",  "Continue working"],
+  study:  ["Stop studying?",     "Stop studying", "Continue studying"],
+  gather: ["End this trip now?", "End the trip",  "Continue the trip"],
+  craft:  ["Stop crafting?",     "Stop crafting", "Continue crafting"],
+  help:   ["Stop helping?",      "Stop helping",  "Continue helping"],
+  street: ["Stop building?",     "Stop building", "Continue building"],
+};
 const STOP_DONE = { craft: "You stopped crafting: everything you paid is back.", help: "You stopped helping.", street: "You stopped building." };
 async function stopActivity() {
   const activity = state.activity;
@@ -119,7 +126,8 @@ async function stopActivity() {
   const what = rules.paysShare.includes(activity.type) ? "You'll get " + percent + "% of the reward (the part you did)."
     : rules.refunds.includes(activity.type) ? "You'll get back everything you paid. Nothing is built."
     : "You won't get anything for it.";
-  if (!(await askPlayer(STOP_QUESTIONS[activity.type] + " " + what, { yes: STOP_YES[activity.type], no: "Keep going" }))) return;
+  const [question, yes, no] = STOP_TEXTS[activity.type];
+  if (!(await askPlayer(question + " " + what, { yes, no, danger: true }))) return;
   if (state.activity !== activity) return;   // (it ended by itself while you were reading)
 
   if (rules.paysShare.includes(activity.type)) {

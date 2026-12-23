@@ -55,6 +55,14 @@ function cleanGarden(raw) {
     fav: GARDEN_CROPS.includes(raw.fav) ? raw.fav : null, stand: cleanFriendStand(raw.stand) };   // farm-stand.js
 }
 
+// A garden never closes again. If a copy of a friend's house comes without it (an old game open on their
+// other device, a short answer from the server), keep the one we saw before.
+const seenGardens = {};
+function keepGarden(userId, garden) {
+  if (garden) seenGardens[userId] = garden;
+  return garden || (Object.hasOwn(seenGardens, userId) ? seenGardens[userId] : null);
+}
+
 // ---------------------------------------------------------
 // A MADE-UP neighbor's garden: worked out from their number and the clock, different for everyone
 // ---------------------------------------------------------
@@ -141,6 +149,8 @@ async function loadFriendGarden() {
 
 // main.js: every second
 function friendGardenTick() {
+  // In their front yard: their garden can arrive a moment after you (then the gate appears)
+  if (currentScene === "visit" && !document.querySelector(".garden-gate")) drawFriendGate(document.getElementById("room"));
   if (currentScene !== "friendGarden" || !friendGarden.id) return;
   if (isRealId(friendGarden.id)) { if (Date.now() - friendGarden.loadedAt > FRIEND_GARDEN_REFRESH_MS && !gs.now) { loadFriendGarden(); loadFriendStand(friendGarden.id); } }
   else {

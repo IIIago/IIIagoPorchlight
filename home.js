@@ -28,7 +28,7 @@ function homeReport() {
   return getHomeReport(
     allRoomObjects().map((item) => item.type),   // house.js: the furniture of ALL your rooms
     state.yard.objects.map((item) => item.type),
-    state.pets.map((pet) => ({ species: pet.species, bond: getPetBond(pet.walks || 0) })),   // walks make jobs better
+    state.pets.map((pet) => ({ species: pet.species, bond: getPetBond(pet.walks || 0), rarity: petRarity(pet) })),   // walks make jobs better
     builtRooms().length - 1,                     // the rooms you built (each adds comfort)
     state.collection ? state.collection.claimed.length : 0,   // Collection rewards claimed (collection.js)
   );
@@ -263,18 +263,20 @@ function setEffectsText(set) {
 // "1.5" for per-hour amounts, without long decimals
 const shortNumber = (n) => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
 
-// What one furniture / decoration gives your home (shown in the Craft app's tabs):
-// "+8 comfort · makes 1 gold/h · Sets: Home office"
+// What one furniture / decoration gives your home (Craft and Market, BEFORE you pay):
+//   1. what it MAKES, big and first (friends' feedback 2026-12-23: "what does the clock produce? I don't know").
+//      Most pieces make nothing: it says so too, so you never have to guess
+//   2. its comfort   3. the sets it belongs to, each with its bonus
 function homeInfoLine(type) {
-  const parts = [];
-  const comfort = RULES.home.comfort[type];
-  if (comfort) parts.push(`+${comfort} comfort`);
-  const makes = RULES.home.production[type];
-  if (makes) parts.push("makes " + Object.entries(makes).map(([res, n]) => `${pixelIcon(res)}${n}/h`).join(" "));
-  const sets = Object.values(RULES.home.sets).filter((s) => Object.hasOwn(s.needs, type)).map((s) => s.name);
-  if (sets.length) parts.push("Sets: " + sets.join(", "));
-  return parts.length ? `<div class="small home-line">${parts.join(" · ")}</div>` : "";
+  const comfort = RULES.home.comfort[type], makes = RULES.home.production[type];
+  const making = makes
+    ? `<div class="makes-line"><b>Makes every hour:</b> ${Object.entries(makes).map(([res, n]) => `<span class="cost">${pixelIcon(res)}${n} <span>${thingName(res)}</span></span>`).join(" ")}</div>`
+    : `<div class="makes-line nothing">Makes no materials. It's for comfort${setsWith(type).length ? " and sets" : ""}.</div>`;
+  const sets = setsWith(type).map((set) =>
+    `<div class="small home-line">🧩 <span>${set.name}</span> <span>(set)</span>: <span>+${set.comfort} comfort</span>${setEffectsText(set) ? `, <span>${setEffectsText(set)}</span>` : ""}</div>`).join("");
+  return `${making}${comfort ? `<div class="small home-line">🛋️ <span>+${comfort} comfort</span></div>` : ""}${sets}`;
 }
+const setsWith = (type) => Object.values(RULES.home.sets).filter((set) => Object.hasOwn(set.needs, type));
 
 // ---------------------------------------------------------
 // The My Home app
@@ -346,10 +348,11 @@ function drawSetsTab(report) {
     const thumbs = pieces.map(([type, n]) => {
       const owned = (have[type] || 0) >= n;
       const name = (RULES.crafting.recipes[type] || RULES.decorations.items[type]).name;
-      return `<span class="set-piece ${owned ? "owned" : ""}" title="${name}${n > 1 ? " × " + n : ""}">
-        ${furnitureThumb(type)}${n > 1 ? `<small>×${n}</small>` : ""}</span>`;
+      // A tap opens it in Craft (collection.js showInCraft), so you can make the one you miss right away
+      return `<button class="set-piece ${owned ? "owned" : ""}" data-collection-go="${set.where === "yard" ? "decor" : "furniture"}:${type}" title="${name}${n > 1 ? " × " + n : ""}">
+        ${furnitureThumb(type)}${n > 1 ? `<small>×${n}</small>` : ""}</button>`;
     }).join("");
-    const bonus = ["+" + set.comfort + " comfort", setEffectsText(set)].filter(Boolean).join(", ");
+    const bonus = ["+" + set.comfort + " comfort", setEffectsText(set)].filter(Boolean).map((text) => `<span>${text}</span>`).join(", ");
     return `
       <div class="set-card ${complete ? "complete" : ""}">
         <div><b>${complete ? "✅ " : ""}${set.name}</b>
@@ -359,7 +362,7 @@ function drawSetsTab(report) {
       </div>`;
   }).join("");
   return `<p class="small">Put all the pieces of a set in your room (or yard) for a bonus.
-    One piece can count for several sets. Complete: <b>${report.sets.length} / ${list.length}</b></p>${cards}`;
+    One piece can count for several sets. <span>Tap a piece to see it in Craft.</span> <span>Complete:</span> <b>${report.sets.length} / ${list.length}</b></p>${cards}`;
 }
 
 function drawComfortTab(report) {
@@ -386,7 +389,7 @@ function drawComfortTab(report) {
       <span>📖 Collection <b>${p.collection}</b></span>
     </div>
     <p class="small">Variety wins: the 1st copy of each thing counts 100%, the 2nd 50%, more copies nothing.
-      Each pet adds ${RULES.home.petComfort}, each extra room ${RULES.house.comfortPerRoom},
+      Each pet adds ${RULES.home.petComfort.common} to ${RULES.home.petComfort.legendary} (rarer coats more), each extra room ${RULES.house.comfortPerRoom},
       each Collection reward you claim ${RULES.home.collectionComfort}.</p>
     <h3>Best new things for comfort</h3>
     ${ideas || "<p class='small'>You have one of everything. Wow!</p>"}`;

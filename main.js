@@ -11,6 +11,7 @@ setupUnlocks();   // unlocks.js:   your player level and what's open (others ask
 setupSound();     // sound.js:     music and sounds start on the first click
 setupHousePlan(); // house-plan.js: the house cut open, to change rooms
 setupHouse();     // house.js:     your rooms (before the room is drawn)
+setupTables();    // crafting.js:  small things that were stuck behind a desk go on top of it
 setupRoomStyles(); // room-styles.js: each room's wallpaper, floor and windows
 setupHouseLook();  // house-look.js:  your house's walls and roof style (outside)
 setupPixelUi();   // ui-pixel.js:  draw the pixel-art frames and icons
@@ -87,55 +88,65 @@ setupStreetVisits();    // street-visit.js: seeing a friend's street as a guest
 setupStreetSocial();    // street-social.js: likes and gifts with friends   // real-neighbors.js: friends' houses on your street (checks for changes now and then)
 
 // The game "tick": runs every second (1000 milliseconds).
+// Each step runs on its own: if one breaks, the others go on. (Before 2026-12-23 an error in the weather
+// also stopped the garden, the friends and everything below it, until you refreshed the page.)
+const brokenSteps = new Set();
+function safely(step) {
+  try { step(); } catch (error) {
+    if (brokenSteps.has(step.name)) return;       // say it once, not every second
+    brokenSteps.add(step.name);
+    setTimeout(() => { throw error; });           // still a real error in the browser's console
+  }
+}
 function gameTick() {
-  checkActivity();  // activities.js: is a timer done? (also right after loading,
+  safely(checkActivity);  // activities.js: is a timer done? (also right after loading,
                     //                 for timers that ended while the page was closed)
-  checkNewLooks();    // unlocks.js:  a hat or a room style just opened? tag it NEW
-  showWaitingReport(); // notifications.js: a report that waited while you were editing
-  checkPlayerLevel(); // unlocks.js:  a new level? celebrate it, open new things
-  refreshPhone();   // phone.js:      keep the open app's numbers up to date
-  refreshOutside(); // outside.js:    same for the window menu
-  refreshComputer(); // computer.js:  same for the computer (the timers)
-  updateActivityCard(); // trip-scenes.js: what you're doing + time left
-  updateMinigameButton(); // minigame.js: "Help out!" while you're on a trip
-  drawSpeedPopup(); // speedup.js:    the Speed up window's time left
-  checkHealth();    // health.js:     has the health state run out?
-  parkTick();       // park-together.js: time together in the park (daily hearts)
-  cozyTick();       // cozy-life.js: the rocking chair rocks while you sit in it
-  updateHealthChip(); // hud.js:      count down the time left
-  updateClockChip();  // game-clock.js: "☀️ Day 3 · 14:00"
-  checkNewDay();      // game-clock.js: a new day? a banner says what's new
-  updateLighting();   // game-clock.js: day and night (the tint, a new sky at dawn and dusk)
-  updateFoodChip();   // food.js:     the dish you ate (hours left)
-  checkWelcomeWeek(); // welcome-week.js: a new day = a gift (the first 7 days)
-  updateNextGoal();   // purpose.js: the "Next" button
-  checkFirstSteps();  // first-steps.js:  a goal done? Say so (once)
-  hireTick();         // hire.js:         someone takes your job, the work goes on
-  streetTick();       // street.js:       the neighbors' share, a neighbor's build, the vote
-  checkHoliday();     // holiday-project.js: the neighbors gave the rest? the street lights up
-  npcsTick();         // npcs.js:         new requests, deliveries, levels and gifts
-  checkWeather();   // weather.js:    new weather? (maybe a storm)
-  seasonsTick();    // seasons.js:    a new season or holiday? (redraws, the Quests app's badge)
-  soundTick();      // sound.js:      rain and wind sounds follow the weather
-  tickLeaves();     // leaves.js:     leaves fall in the yards
-  checkTaxes();     // city.js:       time to pay city taxes?
-  checkElections(); // election.js:   a new mandate? count the votes
-  chatTick();       // chat.js:       made-up players talk
-  placeTick();      // crafting.js:   a new piece to place? edit mode opens
-  friendsTick();    // friends.js:    now and then someone sends you a friend request
-  gardenTick();     // garden.js:     the rain waters, something is ready
-  friendGardenTick(); // garden-friends.js: the garden you're visiting
-  standTick();      // farm-stand.js: a made-up neighbor takes an old crate
-  petsTick();       // pets.js:       your pets walk around the room
-  homeTick();       // home.js:       your home fills the storage crate
-  neighborsTick();  // neighbors.js:  sometimes a neighbor drops by
-  merchantTick();   // merchant.js:   sometimes a wandering merchant stops at your door
-  houseTick();      // house.js:      is a new room built?
-  drawPlanButton(); // house-plan.js: the house button
-  refreshHousePlan(); // house-plan.js: the rooms (who is there, a countdown while building)
-  collectionTick(); // collection.js: anything new for your collection?
-  drawScenePanel(); // neighborhood.js: keep the repair button up to date
-  mobileTick();     // mobile.js:     the chat button, room for the activity card
+  safely(checkNewLooks);    // unlocks.js:  a hat or a room style just opened? tag it NEW
+  safely(showWaitingReport); // notifications.js: a report that waited while you were editing
+  safely(checkPlayerLevel); // unlocks.js:  a new level? celebrate it, open new things
+  safely(refreshPhone);   // phone.js:      keep the open app's numbers up to date
+  safely(refreshOutside); // outside.js:    same for the window menu
+  safely(refreshComputer); // computer.js:  same for the computer (the timers)
+  safely(updateActivityCard); // trip-scenes.js: what you're doing + time left
+  safely(updateMinigameButton); // minigame.js: "Help out!" while you're on a trip
+  safely(drawSpeedPopup); // speedup.js:    the Speed up window's time left
+  safely(checkHealth);    // health.js:     has the health state run out?
+  safely(parkTick);       // park-together.js: time together in the park (daily hearts)
+  safely(cozyTick);       // cozy-life.js: the rocking chair rocks while you sit in it
+  safely(updateHealthChip); // hud.js:      count down the time left
+  safely(updateClockChip);  // game-clock.js: "☀️ Day 3 · 14:00"
+  safely(checkNewDay);      // game-clock.js: a new day? a banner says what's new
+  safely(updateLighting);   // game-clock.js: day and night (the tint, a new sky at dawn and dusk)
+  safely(updateFoodChip);   // food.js:     the dish you ate (hours left)
+  safely(checkWelcomeWeek); // welcome-week.js: a new day = a gift (the first 7 days)
+  safely(updateNextGoal);   // purpose.js: the "Next" button
+  safely(checkFirstSteps);  // first-steps.js:  a goal done? Say so (once)
+  safely(hireTick);         // hire.js:         someone takes your job, the work goes on
+  safely(streetTick);       // street.js:       the neighbors' share, a neighbor's build, the vote
+  safely(checkHoliday);     // holiday-project.js: the neighbors gave the rest? the street lights up
+  safely(npcsTick);         // npcs.js:         new requests, deliveries, levels and gifts
+  safely(checkWeather);   // weather.js:    new weather? (maybe a storm)
+  safely(seasonsTick);    // seasons.js:    a new season or holiday? (redraws, the Quests app's badge)
+  safely(soundTick);      // sound.js:      rain and wind sounds follow the weather
+  safely(tickLeaves);     // leaves.js:     leaves fall in the yards
+  safely(checkTaxes);     // city.js:       time to pay city taxes?
+  safely(checkElections); // election.js:   a new mandate? count the votes
+  safely(chatTick);       // chat.js:       made-up players talk
+  safely(placeTick);      // crafting.js:   a new piece to place? edit mode opens
+  safely(friendsTick);    // friends.js:    now and then someone sends you a friend request
+  safely(gardenTick);     // garden.js:     the rain waters, something is ready
+  safely(friendGardenTick); // garden-friends.js: the garden you're visiting
+  safely(standTick);      // farm-stand.js: a made-up neighbor takes an old crate
+  safely(petsTick);       // pets.js:       your pets walk around the room
+  safely(homeTick);       // home.js:       your home fills the storage crate
+  safely(neighborsTick);  // neighbors.js:  sometimes a neighbor drops by
+  safely(merchantTick);   // merchant.js:   sometimes a wandering merchant stops at your door
+  safely(houseTick);      // house.js:      is a new room built?
+  safely(drawPlanButton); // house-plan.js: the house button
+  safely(refreshHousePlan); // house-plan.js: the rooms (who is there, a countdown while building)
+  safely(collectionTick); // collection.js: anything new for your collection?
+  safely(drawScenePanel); // neighborhood.js: keep the repair button up to date
+  safely(mobileTick);     // mobile.js:     the chat button, room for the activity card
 }
 gameTick();                     // once right now
 setInterval(gameTick, 1000);    // then every second

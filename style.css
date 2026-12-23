@@ -1378,7 +1378,7 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 #shelter-popup[hidden] { display: none; }
 #shelter-popup h3 { margin: 6px 0 2px; font-size: 16px; color: #9a6233; }
 
-/* The 10 coats of a pen, 5 per row. Tap one to wish for it. */
+/* The 10 coats of a pen, 5 per row, with their chances */
 .coat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .coat-card {
   position: relative;
@@ -1390,10 +1390,7 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
   border: 2px solid #d4b077;
   font-family: inherit;
   color: inherit;
-  cursor: pointer;
 }
-.coat-card:hover { background: #fff6dd; }
-.coat-card.wished { border-color: #e6a700; background: #fff1b8; box-shadow: 0 0 0 2px #ffd35a; }
 .coat-card img { height: 34px; max-width: 100%; object-fit: contain; image-rendering: pixelated; }
 .coat-card b { font-size: 11px; line-height: 1.1; min-height: 22px; display: flex; align-items: center; text-align: center; }
 .coat-card small { font-size: 11px; }
@@ -1532,11 +1529,16 @@ b.chat-name { cursor: default; color: #6b4f9e; }      /* players from other citi
 .progress.full div { background: #e76f51; }
 .crate-stuff { margin: 4px 0; }
 .home-line { color: #6b5a2f; margin: 2px 0; }
+/* What a piece makes per hour: the first thing you read on its card, before you pay */
+.makes-line { margin: 4px 0; padding: 3px 8px; font-size: 14px; background: #e6f6d8; border: 2px solid #8cc06a; border-radius: 6px; }
+.makes-line.nothing { background: #f4ead2; border-color: #dcc79a; color: #6b5a4a; font-size: 13px; }
 .home-line .px-icon { width: 12px; height: 12px; }
 .set-card { padding: 5px 6px; margin-bottom: 5px; background: #fbefd0; border: 2px solid #d4b077; }
 .set-card.complete { background: #e6f6d8; border-color: #6fae4a; }
 .set-pieces { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0; }
 .set-piece { position: relative; opacity: 0.35; filter: grayscale(1); }
+button.set-piece { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; opacity: 0.55; }
+button.set-piece:hover { opacity: 0.9; }
 .set-piece.owned { opacity: 1; filter: none; }
 .set-piece small { position: absolute; right: -2px; bottom: -2px; font-size: 10px; font-weight: 600; }
 .comfort-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 6px 0; font-size: 13px; }
@@ -2039,10 +2041,35 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .mg-tile .px-icon { width: 32px; height: 32px; }
 .mg-tile:hover { background: #ffeab0; }
 .mg-tile.selected { border-color: #e76f51; background: #ffd9a0; translate: 0 -2px; }
+/* The figures breathe a little, each at its own time (--bob, minigame-games.js) */
+.mg-tile .px-icon { animation: mg-bob 2.4s ease-in-out var(--bob, 0s) infinite; }
+.mg-tile.selected .px-icon { animation: mg-wiggle 0.5s ease-in-out infinite; }
 .mg-tile.flash { animation: mg-tile-clear 0.3s forwards; }
-.mg-tile.fresh { animation: mg-tile-drop 0.25s ease-out; }
-@keyframes mg-tile-clear { to { scale: 0.2; opacity: 0; } }
-@keyframes mg-tile-drop { from { translate: 0 -12px; opacity: 0; } }
+.mg-tile.boom { z-index: 1; animation: mg-tile-boom 0.42s forwards; }
+.mg-tile.slide { animation: mg-tile-move 0.16s ease-out; }
+.mg-tile.fall { animation: mg-tile-move 0.28s cubic-bezier(0.4, 0, 0.7, 1.25); }
+.mg-match { overflow: hidden; }          /* the new tiles come from behind the top edge */
+.mg-match.shake { animation: mg-shake 0.35s; }
+/* 4 or 5 in one go: a glowing tile (5 = red, a bigger explosion) */
+.mg-tile.glow { background: radial-gradient(circle, #fffbe0 25%, #ffc93c); border-color: #f08a00; box-shadow: inset 0 0 0 2px #fff6c2; }
+.mg-tile.glow2 { background: radial-gradient(circle, #fff0e0 20%, #ff7b54); border-color: #c1121f; }
+.mg-tile.glow .px-icon { animation: mg-glow 0.8s ease-in-out infinite; }
+@keyframes mg-bob { 0%, 100% { translate: 0 1px; } 50% { translate: 0 -2px; } }
+@keyframes mg-wiggle { 0%, 100% { rotate: -8deg; } 50% { rotate: 8deg; } }
+@keyframes mg-glow { 0%, 100% { scale: 1; } 50% { scale: 1.2; } }
+@keyframes mg-tile-clear { 30% { scale: 1.12; } to { scale: 0.2; opacity: 0; } }
+@keyframes mg-tile-boom { 25% { scale: 1.3; background: #fff; } 50% { background: #ff9f1c; opacity: 1; } to { scale: 1.5; background: #e63946; opacity: 0; } }
+@keyframes mg-tile-move { from { translate: var(--from-x, 0) var(--from-y, 0); } }
+@keyframes mg-shake { 20% { translate: -3px 2px; } 40% { translate: 3px -2px; } 60% { translate: -2px -1px; } 80% { translate: 2px 1px; } }
+@media (prefers-reduced-motion: reduce) { .mg-tile .px-icon, .mg-tile.selected .px-icon, .mg-tile.glow .px-icon, .mg-match.shake { animation: none; } }
+
+/* Catch it!: what to catch, and what not */
+.mg-legend { display: flex; justify-content: center; gap: 10px; margin: 4px 0; font-weight: 800; }
+.mg-legend span { display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; }
+.mg-legend .good { background: #e6f6d8; border: 2px solid #6fae4a; color: #3f7a22; }
+.mg-legend .bad { background: #ffe3dc; border: 2px solid #c1121f; color: #c1121f; }
+.mg-legend .px-icon { width: 24px; height: 24px; margin: 0; }
+.mg-legend canvas { width: 30px; height: 30px; }
 
 /* Shoo the pests (whack): 9 flower beds */
 .mg-beds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 270px; margin: 6px auto; }
@@ -2189,6 +2216,7 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 .ask-text { margin: 4px 2px 12px; font-size: 16px; line-height: 1.35; text-align: center; }
 .ask-buttons { display: flex; gap: 8px; }
 .ask-buttons .craft-button { flex: 1; width: auto; min-height: 44px; }
+#ask-yes.danger { filter: none; border-radius: 6px; border: 2px solid #7d1d14; border-image: none; background: #c23b2c; color: #fff; }   /* it ends or deletes something: red, easy to read */
 
 /* ---------------------------------------------------------
    Four in a Row (four-in-a-row.js)
@@ -2534,8 +2562,11 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 }
 
 /* The trip screen (outside.js): details behind "ⓘ", a short risk chip, the tutorial's one trip */
-.trip-info { margin-top: 8px; }
-.trip-info summary { cursor: pointer; font-size: 12px; color: #6b5a4a; padding: 4px 0; }
+.trip-info { margin: 4px 0 8px; padding: 2px 8px; background: #e8f1fb; border: 2px solid #9fc0e6; border-radius: 6px; }
+.trip-info summary { cursor: pointer; font-size: 14px; font-weight: 700; color: #2c5a8c; padding: 5px 0; }
+.trip-info .place-finds { padding: 0; border: 0; background: none; }
+.trip-blueprint { white-space: nowrap; }
+.trip-blueprint .px-icon { width: 14px; height: 14px; margin: 0 1px 0 0; }
 .risk-chip { font-size: 12px; font-weight: normal; background: #fff3d6; border: 1px solid #e0b25a; border-radius: 4px; padding: 0 4px; white-space: nowrap; }
 .place-row small { display: block; color: #6b5a4a; }
 .shift.first-trip { width: 100%; }

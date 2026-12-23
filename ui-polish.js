@@ -169,16 +169,17 @@ function setupEmojiIcons() {
 // ---------------------------------------------------------
 let askDone = null;
 let askOnYes = null;
-function askPlayer(text, { yes = "Yes", no = "Not now", onYes = null } = {}) {
+function askPlayer(text, { yes = "Yes", no = "Not now", onYes = null, danger = false } = {}) {
   if (askDone) askDone(false);                                   // an older question: no
   const popup = document.getElementById("ask-popup");
   popup.querySelector(".ask-text").textContent = text;
   document.getElementById("ask-yes").textContent = yes;
+  document.getElementById("ask-yes").classList.toggle("danger", danger);   // red: this one ends or deletes something
   document.getElementById("ask-no").textContent = no;
   popup.hidden = false;
   playSound("open");
   askOnYes = onYes;
-  document.getElementById("ask-yes").focus();
+  document.getElementById(danger ? "ask-no" : "ask-yes").focus();   // Enter never ends something by accident
   return new Promise((resolve) => {
     askDone = (answer) => { askDone = null; askOnYes = null; popup.hidden = true; resolve(answer); };
   });

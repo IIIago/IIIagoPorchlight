@@ -69,7 +69,7 @@ const SCENES = {
     exitSpot: { x: 596, y: 344 },    // the bus stop
     doorSpot: { x: 320, y: 234 },    // going back inside (busy at home)
     // the storage crate (home.js), a visiting neighbor (neighbors.js), the wandering merchant (merchant.js)
-    extras: (roomEl) => { drawVisitor(roomEl); drawMerchantInYard(roomEl); drawStreetInYard(roomEl); drawMyGardenGate(roomEl); },   // + street.js: bus stop, lamp
+    extras: (roomEl) => { drawMyGardenGate(roomEl); drawVisitor(roomEl); drawMerchantInYard(roomEl); drawStreetInYard(roomEl); },   // + street.js: bus stop, lamp
   },
   neighborhood: {
     outdoor: true,
