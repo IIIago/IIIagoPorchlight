@@ -212,7 +212,8 @@ function randomLook() {
   if (Math.random() < 0.6) look.beard = "none";   // beards are less common
   if (Math.random() < 0.5) look.accessory = "none";   // decorations too
   if (Math.random() < 0.7) look.hat = "none";         // and hats
-  return look;
+  if (Math.random() < 0.92) look.back = "none";       // wings are rare!
+  return Math.random() < 0.5 ? { ...look, ...pickRandom(Object.values(OUTFITS)).look } : look;   // or a whole outfit (appearance.js)
 }
 
 // Starts (or stops) people walking by. scenes.js calls this.

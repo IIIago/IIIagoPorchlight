@@ -2319,6 +2319,30 @@ Fourteen things from friends who play. Version 2026-12-23.1, no SQL.
 - To measure: `minigame:played:match` before and after, `unlock:street` by day, `pet:adopt` against `pet:release`
   (many releases = players adopt and give back until they get a rare one).
 
+## Friends' feedback 2: be yourself, one shared street, all in Portuguese (built 2026-12-23)
+
+- **Clothes and faces redrawn** (64 × 96, sprites-character.js, sprites-hair.js, sprites-clothes.js): every piece has its
+  own shape, not just another color. New: shoes, things on the back (wings, cape, backpack), eye colors, 19 hairstyles.
+- **Outfits**: 21 whole sets in one tap (goth, punk, fairy tale, sporty, royal...). Rule: goth AND fairy tale always have
+  free pieces. The showy part is locked and is something to play for. You can see it and what it needs.
+- **The 9 street neighbors have designed looks** that fit their job and personality. The rest of the city stays random.
+- **House styles**: dark (Dark mansion, Gothic arches, Black lace...) and fairy tale (Storybook, Clouds, Hearts...).
+- **Edit mode**: the colors are at the bottom, so you see the wall while you change it.
+- **One neighborhood for everybody** (supabase/27-same-street.sql): each house has a fixed place, the bots are the same
+  for all, and a visitor sees the street's REAL park. (The bug: a park with no data was drawn as finished.)
+- **Local chat is real**: everybody in the same yard, house or park reads it, also visitors from other streets. The chat
+  is always above the emoji bar.
+- **Tutorial**: clothes right after your name; Ana closes open windows before she points, and a new tip waits while you
+  are busy; her leaves count is the goal's (3); one tap changes the kind of pet in the adoption window.
+- **Portuguese**: about 200 missing texts added, and two engine bugs fixed (a plural "{0}" took the rest of the sentence;
+  names in small letters stopped a sentence). `i18n-scan.js` (tests folder) lists texts with no translation.
+- **Portuguese, reviewed by playing it**: about 200 phrases that were English, wrong or strange got fixed (requests, gifts,
+  storms, trip stories, collection). Words with a new meaning: Villa = Palacete, Woodworking = Corte de madeira (Carpentry stays
+  Marcenaria), guest = visitante, crate = caixote, trip = viagem. No "um(a)/o(a)": sentences are written so no gender is needed.
+  **Ana and the neighbors understand Portuguese messages** (`pt:` words in ana-chat.js). Decimals use a comma, and only the
+  first letter of a name is big.
+- To measure: how many players change their look in the "dressUp" step, and which locked outfits they wear later.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -2475,6 +2499,7 @@ Fourteen things from friends who play. Version 2026-12-23.1, no SQL.
    The back garden (2026-12-19): done (see "The back garden").
    One new thing at a time for new players (2026-12-19): done (see "One new thing at a time").
    Friends' feedback (2026-12-23): done (see "Friends' feedback").
+   Friends' feedback 2 (2026-12-23): looks, one shared street, real local chat, Portuguese. Done (see "Friends' feedback 2").
    NEXT: talk about the roadmap with the owner. Ideas on the table: a phone ping when the garden is ready, decorating the garden,
        selling between players (needs server rules first).
    Later (after the fun pass): new places unlocked by level.

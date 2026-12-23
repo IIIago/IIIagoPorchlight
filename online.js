@@ -161,7 +161,10 @@ function makeSupabaseBackend(config) {
     },
     // The database only answers with profiles on OUR street (Row Level Security)
     async loadStreet(code) {
-      return check(await client.from("profiles").select("user_id, snapshot, updated_at, joined_at").eq("street", code).order("joined_at"));
+      const read = (columns) => client.from("profiles").select(columns).eq("street", code).order("joined_at");
+      const rows = await read("user_id, snapshot, updated_at, joined_at, lot");
+      // "42703" = the column doesn't exist yet (27-same-street.sql wasn't run): ask without it
+      return check(rows.error && rows.error.code === "42703" ? await read("user_id, snapshot, updated_at, joined_at") : rows);
     },
     async createStreet() { return check(await client.rpc("create_street")); },
     async joinStreet(code) { return check(await client.rpc("join_street", { street_code: code })); },
@@ -251,6 +254,9 @@ function makeSupabaseBackend(config) {
     async myFriends() { return check(await client.rpc("my_friends")); },
     async sendChat(channel, body) { check(await client.rpc("send_chat", { chat_channel: channel, chat_body: body })); },
     async recentChat(afterId) { return check(await client.rpc("recent_chat", { after_id: afterId })); },
+    // Local chat (27-same-street.sql): place = the id of the house's owner, or of the park
+    async sendLocalChat(place, body) { check(await client.rpc("send_local_chat", { place, chat_body: body })); },
+    async recentLocalChat(place, afterId) { return check(await client.rpc("recent_local_chat", { place, after_id: afterId })); },
     // Rankings (08-rankings.sql)
     async submitScores(scores) { check(await client.rpc("submit_scores", { new_scores: scores })); },
     async topScores(board) { return check(await client.rpc("top_scores", { which_board: board })); },
@@ -493,7 +499,7 @@ function fakeCity(fake, me) {
         people: Object.entries(fake.profiles).filter(([, p]) => p.street === code).sort((a, b) => a[1].joined_at.localeCompare(b[1].joined_at)) }))
         .filter((s) => s.people.length).map(({ code, slot, people }) => ({ slot, visit_id: fake.visitIdOf(code), name: fake.streetNames[code] || null, mine: fake.profiles[me()]?.street === code,
           host: (fake.profiles[fake.streets[code]]?.street === code ? fake.profiles[fake.streets[code]] : people[0][1]).snapshot?.name || null,
-          friends: people.filter(([id]) => fake.isFriendOf(id)).length, houses: people.map(([, p]) => p.snapshot?.house || {}) }));
+          friends: people.filter(([id]) => fake.isFriendOf(id)).length, born: people[0][1].joined_at, houses: people.map(([id, p]) => ({ ...(p.snapshot?.house || {}), lot: fake.lotsOn(code)[id] })) }));
       return JSON.parse(JSON.stringify({ built: c.built, project: c.project, given: c.given, npc_share: c.share, stage_started: iso(c.started),
         build: c.build && { started: iso(c.build.started), ends: iso(c.build.ends) },
         vote: c.vote && { ends: iso(c.vote), options: options(), mine: c.votes[me()] || null, votes },
@@ -548,6 +554,32 @@ function makeFakeBackend() {
   const fakeVisitId = (code) => (fake.visitIds[code] ||= "99999999-0000-4000-8000-" + String(Object.keys(fake.visitIds).length + 1).padStart(12, "0"));
   const isStreetGuest = (code) => Object.hasOwn(fake.streets, code) && !fake.removed.some((r) => r.street === code && r.id === me());   // 26: everybody in the city
   fake.visitIdOf = fakeVisitId;
+  // Everybody's lot on a street: { user id: lot }, given once, like the trigger in 27-same-street.sql
+  const fakeLots = (code) => {
+    const people = Object.entries(fake.profiles).filter(([, p]) => p.street === code).sort((a, b) => a[1].joined_at.localeCompare(b[1].joined_at));
+    const lots = {};
+    for (const [id, p] of people) if (p.lotOn === code && !Object.values(lots).includes(p.lot)) lots[id] = p.lot;
+    for (const [id, p] of people) if (lots[id] === undefined) { lots[id] = p.lot = LOT_ORDER.find((lot) => !Object.values(lots).includes(lot)); p.lotOn = code; }
+    return lots;
+  };
+  fake.lotsOn = fakeLots;
+  // What a guest sees of a street (27-same-street.sql: public.street_seen)
+  const streetSeen = (code) => {
+    const people = Object.entries(fake.profiles).filter(([, p]) => p.street === code).sort((a, b) => a[1].joined_at.localeCompare(b[1].joined_at));
+    return { visit_id: fakeVisitId(code), name: fake.streetNames[code] || null, born: people[0] && people[0][1].joined_at,
+      merry: !!fake.park[code]?.merry?.done, progress: { ...(fake.projects[code]?.progress || {}) },
+      host: people.some(([id]) => id === fake.streets[code]) ? fake.streets[code] : people[0] && people[0][0],
+      houses: people.map(([id, p]) => {
+        const { rooms, bio, garden, ...outside } = JSON.parse(JSON.stringify(p.snapshot || {}));   // from outside only
+        return { user_id: id, lot: fakeLots(code)[id], snapshot: outside, updated_at: p.updated_at };
+      }) };
+  };
+  // May I be in this place: a house (its owner's id) or a park (its visit id)?
+  const canBeIn = (place) => {
+    const code = Object.keys(fake.visitIds).find((c) => fake.visitIds[c] === place);
+    if (code) return fake.profiles[me()]?.street === code || isStreetGuest(code);
+    return place === me() || sameStreet(place) || isStreetGuest(fake.profiles[place]?.street);
+  };
   fake.isFriendOf = isFriend;
   // The first free place in the city (26-city-careers.sql). Empty streets give theirs back.
   const freeSlot = () => {
@@ -656,7 +688,7 @@ function makeFakeBackend() {
       if (!mine || mine.street !== code) return [];                       // like the read rule
       return Object.entries(fake.profiles).filter(([, p]) => p.street === code)
         .sort((a, b) => a[1].joined_at.localeCompare(b[1].joined_at))
-        .map(([user_id, p]) => ({ user_id, snapshot: p.snapshot || {}, updated_at: p.updated_at, joined_at: p.joined_at }));
+        .map(([user_id, p]) => ({ user_id, snapshot: p.snapshot || {}, updated_at: p.updated_at, joined_at: p.joined_at, lot: fakeLots(code)[user_id] }));
     },
     async createStreet() {
       const id = me();
@@ -900,11 +932,7 @@ function makeFakeBackend() {
       if (!code) throw new Error("Your friend doesn't live on a street yet");
       if (code === fake.profiles[me()]?.street) throw new Error("You live on the same street");
       if (!isStreetGuest(code)) throw new Error("You can't visit this street");
-      return { visit_id: fakeVisitId(code), name: fake.streetNames[code] || null, merry: !!fake.park[code]?.merry?.done,
-        houses: Object.entries(fake.profiles).filter(([, p]) => p.street === code).map(([id, p]) => {
-          const { rooms, bio, ...outside } = JSON.parse(JSON.stringify(p.snapshot || {}));   // from outside only
-          return { user_id: id, snapshot: outside, updated_at: p.updated_at };
-        }) };
+      return streetSeen(code);
     },
     // The shared city and careers: the same rules as supabase/26-city-careers.sql
     ...fakeCity(fake, me),
@@ -913,13 +941,7 @@ function makeFakeBackend() {
       if (!code) throw new Error("Couldn't find that street. Try again later.");
       if (code === fake.profiles[me()]?.street) throw new Error("You live on the same street");
       if (!isStreetGuest(code)) throw new Error("You can't visit this street");
-      const people = Object.entries(fake.profiles).filter(([, p]) => p.street === code).sort((a, b) => a[1].joined_at.localeCompare(b[1].joined_at));
-      return { visit_id: visit, name: fake.streetNames[code] || null, merry: !!fake.park[code]?.merry?.done, progress: { ...(fake.projects[code]?.progress || {}) },
-        host: people.some(([id]) => id === fake.streets[code]) ? fake.streets[code] : people[0] && people[0][0],
-        houses: people.map(([id, p]) => {
-          const { rooms, bio, garden, ...outside } = JSON.parse(JSON.stringify(p.snapshot || {}));   // from outside only
-          return { user_id: id, snapshot: outside, updated_at: p.updated_at };
-        }) };
+      return streetSeen(code);
     },
     async careerHelp(target, career) {
       if (target === me() || !sameStreet(target)) throw new Error("You can only help friends and neighbors");
@@ -1124,6 +1146,19 @@ function makeFakeBackend() {
       const id = me(), code = fake.profiles[id] && fake.profiles[id].street;
       return fake.chat.filter((m) => m.id > (afterId || 0) && (m.where === "global" || m.where === "street:" + code)).slice(-40)
         .map((m) => ({ id: m.id, channel: m.where === "global" ? "global" : "street", from_user: m.from_user, name: m.name, body: m.body, sent_at: m.sent_at }));
+    },
+    async sendLocalChat(place, body) {
+      const id = me(), text = String(body).trim();
+      if (!text || text.length > 200) throw new Error("Too long");
+      if (!canBeIn(place)) throw new Error("You can't talk there");
+      const last = fake.chat.filter((m) => m.from_user === id).pop();
+      if (last && Date.now() - last.at < 2000) throw new Error("Slow down a little");
+      fake.chat.push({ id: fake.chat.length + 1, where: "local:" + place, from_user: id, name: fake.profiles[id]?.snapshot?.name || "Player", body: text, at: Date.now(), sent_at: now() });
+    },
+    async recentLocalChat(place, afterId) {
+      if (!canBeIn(place)) return [];
+      return fake.chat.filter((m) => m.where === "local:" + place && m.id > (afterId || 0) && (afterId || Date.now() - m.at < 120000)).slice(-40)
+        .map((m) => ({ id: m.id, from_user: m.from_user, name: m.name, body: m.body, sent_at: m.sent_at }));
     },
   };
 }

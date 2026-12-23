@@ -25,7 +25,10 @@ const NEIGHBORHOODS = [
   { id: "nh4", name: "Birch Way" },
 ];
 const MY_NEIGHBORHOOD = "nh0";
-const MY_LOT = 2;   // which lot is yours (0-4 = top row, 5-9 = bottom row)
+const MY_LOT = 2;   // the first lot of a street (0-4 = top row, 5-9 = bottom row): yours when you play alone
+// Your lot: on a real street the server gives everybody one, the same on every map (real-neighbors.js).
+// It's in the save, so your house doesn't jump around while the street loads.
+const myLot = () => (LOT_ORDER.includes(state.neighborhood.myLot) ? state.neighborhood.myLot : MY_LOT);
 
 // The neighborhood shown on the map right now, and the house being visited
 let currentNeighborhood = MY_NEIGHBORHOOD;
@@ -54,19 +57,60 @@ const OTHER_NAMES = ["Lucas", "Sofia", "Mateus", "Julia", "Rafael", "Bia", "Theo
   "Nina", "Leo", "Clara", "Davi", "Lia", "Enzo", "Maya", "Caio", "Alice", "Noah", "Vitoria", "Omar",
   "Yuki", "Priya", "Kofi", "Zara", "Mei", "Sam", "Ivy", "Max", "Luna", "Kai", "Tomas", "Ines", "Ravi"];
 
-// A look for a made-up player, the same every time (hash instead of random)
+// A look for a made-up player, the same every time (hash instead of random).
+// Their FACE only uses the first styles of each list (how many there were before 2026-12-23), so
+// neighbors you already know keep their face when we add new ones.
+const FIRST_LOOKS = { face: 10, eyes: 10, nose: 5, mouth: 5, hairStyle: 10, beard: 6, accessory: 11, skin: 6, hair: 6 };
 function lookFromSeed(seed) {
-  const look = {};
+  let look = {};
   let k = 0;
   for (const field in LOOK_OPTIONS) {
     const options = LOOK_OPTIONS[field];
-    const list = Array.isArray(options) ? options : Object.keys(options);
+    const list = (Array.isArray(options) ? options : Object.keys(options)).slice(0, FIRST_LOOKS[field]);
     look[field] = list[Math.floor(hash(seed * 3.3 + k++) * list.length)];
   }
   if (hash(seed + 0.77) < 0.6) look.beard = "none";
   if (hash(seed + 0.41) < 0.5) look.accessory = "none";   // decorations are less common
+  if (hash(seed + 0.19) < 0.7) look.hat = "none";
+  if (hash(seed + 0.29) < 0.9) look.back = "none";
+  // Half of them have a STYLE: a whole outfit (appearance.js). Goth, fairy tale, sporty...
+  const sets = Object.values(OUTFITS);
+  if (hash(seed + 0.63) < 0.5) look = { ...look, ...sets[Math.floor(hash(seed * 1.7 + 0.5) * sets.length)].look };
   return look;
 }
+
+// The 9 neighbors of your street have looks we CHOSE (2026-12-23): they are the first people everybody
+// meets, and the random mix gave Ana a mustache and angry eyes. Each fits their job and personality.
+// Same order as MY_STREET. What isn't here (nothing now) would come from lookFromSeed.
+const STREET_LOOKS = [
+  // Ana, cheerful gardener, your guide
+  { skin: "#5c3a21", face: "round", eyes: "happy", nose: "button", mouth: "smile", hairStyle: "afro", hair: "#2b1d14", beard: "none", accessory: "hoops", hat: "flowerCrown",
+    top: "sundress", shirt: "#e9c46a", bottom: "skirt", pants: "#e9c46a", shoes: "sandals", back: "none", eyeColor: "#5b3a24" },
+  // Bruno, grumpy carpenter with a big heart
+  { skin: "#c68642", face: "square", eyes: "angry", nose: "wide", mouth: "flat", hairStyle: "short", hair: "#4a2c1a", beard: "full", accessory: "none", hat: "beanie",
+    top: "shirt", shirt: "#e76f51", bottom: "jeans", pants: "#3d5a80", shoes: "boots", back: "none", eyeColor: "#8a5a2b" },
+  // Carla, artsy, hunts treasures at the thrift market
+  { skin: "#ffdbac", face: "heart", eyes: "lashes", nose: "dot", mouth: "lips", hairStyle: "wavy", hair: "#d64545", beard: "none", accessory: "freckles", hat: "beret",
+    top: "cardigan", shirt: "#2a9d8f", bottom: "longSkirt", pants: "#8a5a3b", shoes: "leather", back: "none", eyeColor: "#4f8a4a" },
+  // Diego, sporty, up early to fish
+  { skin: "#8d5524", face: "oval", eyes: "normal", nose: "long", mouth: "grin", hairStyle: "buzz", hair: "#2b1d14", beard: "stubble", accessory: "none", hat: "cap",
+    top: "jersey", shirt: "#3d5a80", bottom: "shorts", pants: "#264653", shoes: "sneakers", back: "none", eyeColor: "#5b3a24" },
+  // Elena, nerdy engineer with the big house
+  { skin: "#5c3a21", face: "oval", eyes: "big", nose: "button", mouth: "smirk", hairStyle: "locs", hair: "#2b1d14", beard: "none", accessory: "roundGlasses", hat: "none",
+    top: "sweater", shirt: "#9b5de5", bottom: "cargo", pants: "#8a5a3b", shoes: "boots", back: "none", eyeColor: "#5b3a24" },
+  // Felipe, shy cook
+  { skin: "#e0ac69", face: "long", eyes: "sleepy", nose: "pointy", mouth: "smile", hairStyle: "curly", hair: "#2b1d14", beard: "mustache", accessory: "none", hat: "none",
+    top: "chefJacket", shirt: "#e76f51", bottom: "pants", pants: "#264653", shoes: "leather", back: "none", eyeColor: "#8a5a2b" },
+  // Gabi, artsy: the street's goth, and the sweetest person on it
+  { skin: "#fbe6d4", face: "round", eyes: "smoky", nose: "dot", mouth: "smile", hairStyle: "spaceBuns", hair: "#8a5bd1", beard: "none", accessory: "choker", hat: "none",
+    top: "corset", shirt: "#9b5de5", bottom: "laceSkirt", pants: "#9b5de5", shoes: "platforms", back: "none", eyeColor: "#8a5bd1" },
+  // Hugo, grumpy old fisherman
+  { skin: "#c68642", face: "wide", eyes: "small", nose: "wide", mouth: "flat", hairStyle: "bald", hair: "#8e9aaf", beard: "braided", accessory: "none", hat: "bucketHat",
+    top: "puffer", shirt: "#3f6b45", bottom: "overalls", pants: "#3d5a80", shoes: "rain", back: "none", eyeColor: "#7b8794" },
+  // Iris, sporty farmer in the mansion
+  { skin: "#c68642", face: "diamond", eyes: "sparkly", nose: "button", mouth: "grin", hairStyle: "braids", hair: "#e0762f", beard: "none", accessory: "none", hat: "strawHat",
+    top: "crop", shirt: "#ef476f", bottom: "overalls", pants: "#3d5a80", shoes: "rain", back: "none", eyeColor: "#4f8a4a" },
+];
 
 // Made-up "About me" texts, so every player has their own personality
 const PLAYER_BIOS = [
@@ -120,7 +164,7 @@ function makePlayer(i, id, name, neighborhood, lot, hoursAway) {
     neighborhood: neighborhood,
     lot: lot,
     lastLogin: PAGE_OPENED - hoursAway * 3600000,
-    look: lookFromSeed(i),
+    look: street ? { ...STREET_LOOKS[i] } : lookFromSeed(i),
     bio: PLAYER_BIOS[Math.floor(hash(i * 3.3 + 7) * PLAYER_BIOS.length)],
     // Their best trait and their level in it (hire.js). Your street: fixed; the rest of the city: random.
     // (13 = how many skills there were at first: so nobody's specialty changes. The last 3 are all Commerce now)
@@ -163,9 +207,19 @@ NEIGHBORHOODS.slice(1).forEach((nh, k) => {
 // ---------------------------------------------------------
 
 // Has this player been away so long that their house left the map?
-// (Or a real friend took their lot: real-neighbors.js. Then they're gone too.)
+// (Or a real player took their lot, a friend or you: real-neighbors.js. Then they're gone too.)
+const stoppedPlaying = (player) => (Date.now() - player.lastLogin) / 86400000 >= RULES.activity.freeLotDays;
 function isMovedOut(player) {
-  return (Date.now() - player.lastLogin) / 86400000 >= RULES.activity.freeLotDays || isReplacedByFriend(player);
+  return stoppedPlaying(player) || isReplacedByFriend(player);
+}
+
+// The made-up neighbors of ANY real street, as everybody sees them (street-visit.js, city.js):
+// the ones whose lot no player took. born = when the street started: their houses grow with its age.
+function streetBots(takenLots, born, neighborhood) {
+  return PLAYERS.filter((p) => p.neighborhood === MY_NEIGHBORHOOD && !stoppedPlaying(p) && !takenLots.includes(p.lot)).map((p) => {
+    const bot = { ...p, neighborhood, bot: true, houseLevel: npcHouseLevel(p, bornDay(born)) };   // npcs.js
+    return { ...bot, houseStyle: npcHouseStyle(bot), secondFloor: bot.houseLevel >= 5 && hash(p.playerId * 1.7) > 0.5 };
+  });
 }
 
 // YOU, in the same shape as the made-up players
@@ -175,7 +229,7 @@ function myPlayer() {
     playerId: state.playerId,
     name: state.name,
     neighborhood: MY_NEIGHBORHOOD,
-    lot: MY_LOT,
+    lot: myLot(),
     lastLogin: state.loginLog[0] || Date.now(),
     look: state.character.look,
     bio: state.bio,
@@ -589,7 +643,7 @@ function fillScenePanel(panel) {
   // main.js calls this every second: only rebuild when something changed,
   // so a click on a button never gets lost
   const signature = ["yard", house.id, house.leaves > 0, house.damage, whyCantRepair(house.id), house.liked, house.likes,
-    house.mine ? "" : friendJobSignature(house.id), house.real ? guestYardHtml(house.id) : ""].join("|");
+    house.mine ? "" : friendJobSignature(house.id), house.real || house.bot ? guestYardHtml(house.id) : ""].join("|");
   if (panel.dataset.signature === signature) return;
   panel.dataset.signature = signature;
 
@@ -619,6 +673,7 @@ function fillScenePanel(panel) {
     hint.textContent = house.leaves ? "Click the leaves to help clean up!" : "The yard is clean.";
     if (!guestNeighbor) panel.appendChild(hint);
     if (house.real) panel.insertAdjacentHTML("beforeend", friendJobBoxHtml(house.id) + guestYardHtml(house.id));   // friend-helpers.js, street-visit.js
+    else if (house.bot) panel.insertAdjacentHTML("beforeend", guestYardHtml(house.id));   // a bot on the street we visit: the way back
   }
   if (house.damage) {
     const reason = whyCantRepair(house.id);

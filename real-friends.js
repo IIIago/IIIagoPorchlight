@@ -43,13 +43,16 @@ function cleanPerson(userId, raw, lastSeen) {
     playerId: clampNumber(Number(s.playerId), 0, 99999999, 0),
     look: cleanLook(s.look),                                   // real-neighbors.js
     lastLogin: Date.parse(lastSeen) - online.clockOffset || Date.now(),
+    onlyName: !isObject(s.look),                               // from the chat: we don't know their clothes yet (live.js asks)
   };
 }
 
 // Remembers a person, so a click on their name can open their profile
 function meetPerson(person) {
-  if (person) realFriends.people[person.id] = person;
-  return person;
+  if (!person) return person;
+  const known = realFriends.people[person.id];
+  if (known && person.onlyName && !known.onlyName) return known;   // we already know more than this
+  return (realFriends.people[person.id] = person);
 }
 
 // Someone real we know about: a friend (full) or just a person (short)
@@ -69,7 +72,7 @@ async function refreshRealFriends() {
   const friends = [], sent = [], received = [];
   (Array.isArray(rows) ? rows : []).slice(0, 200).forEach((row, i) => {
     if (row.status === "friend") {
-      const friend = cleanFriend(row, 0);                      // real-neighbors.js: their whole house, cleaned
+      const friend = cleanFriend(row);                         // real-neighbors.js: their whole house, cleaned
       if (friend) friends.push({ ...friend, replaces: null, far: true });   // far: not a lot on your map
     } else {
       const person = meetPerson(cleanPerson(row.user_id, row.snapshot, row.updated_at));

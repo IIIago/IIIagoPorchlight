@@ -29,8 +29,16 @@ const SPECIALTY_GOODS = {
 
 // A neighbor's house level today (1-5): they build a room every RULES.npcs.houseUpDays days.
 // Players who are away don't build (their house stays as it was when they left).
-function npcHouseLevel(player) {
-  const days = typeof state !== "undefined" && state && state.npcs ? Math.max(0, questDay() - state.npcs.firstDay) : 0;
+// firstDay: when their street started. On a real street that's the same for all who live there,
+// so everybody sees the same houses. (Playing alone: the day you started.)
+const bornDay = (born) => (Number.isFinite(Date.parse(born)) ? getQuestDay(Date.parse(born)) : questDay());
+function streetFirstDay() {
+  if (street.code && street.info && street.info.born) return bornDay(street.info.born);   // real-neighbors.js
+  return state.npcs ? state.npcs.firstDay : questDay();
+}
+function npcHouseLevel(player, firstDay) {
+  const ready = typeof state !== "undefined" && state;
+  const days = ready ? Math.max(0, questDay() - (firstDay ?? streetFirstDay())) : 0;
   const away = (Date.now() - player.lastLogin) / 86400000 >= RULES.activity.awayDays;
   return Math.min(RULES.house.levels.length - 1, player.baseHouse + (away ? 0 : Math.floor(days / RULES.npcs.houseUpDays)));
 }

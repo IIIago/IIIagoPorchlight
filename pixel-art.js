@@ -48,13 +48,17 @@ function shade(hex, amount) {
 //   p.grid(rows, colors, x, y)   a picture from text (see below)
 //   p.outline()                  a soft outline around everything drawn
 // Returns the picture as an image address (a "data URL").
-function makePicture(w, h, draw, smooth = 0) {
+// The tools for one canvas (the character uses several, one per layer: sprites-character.js)
+function newCanvas(w, h) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext("2d");
-
-  const p = {
+  return canvas;
+}
+function makePainter(canvas) {
+  const w = canvas.width, h = canvas.height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  return {
     px(x, y, color) {
       ctx.fillStyle = color;
       ctx.fillRect(x, y, 1, 1);
@@ -146,8 +150,12 @@ function makePicture(w, h, draw, smooth = 0) {
       ctx.putImageData(new ImageData(result, w, h), 0, 0);
     },
   };
+}
 
-  draw(p);
+function makePicture(w, h, draw, smooth = 0) {
+  const canvas = newCanvas(w, h);
+  const ctx = canvas.getContext("2d");
+  draw(makePainter(canvas));
   if (!smooth) return canvas.toDataURL();
   // SHARPER PIXELS (art pass 2, 2026-12-18): the picture is doubled with "Scale2x", a classic
   // pixel-art upscaler: each pixel becomes 4, and where two same-color pixels touch only at a

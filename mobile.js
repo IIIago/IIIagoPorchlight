@@ -228,24 +228,25 @@ function setupChatButton() {
   button.addEventListener("click", () => { chatOpen = !chatOpen; drawChatBox(); });   // chat.js
 }
 
-// Editing: the colors bar is at the top, where new wall pieces appear (a poster hid under it).
-// Then it goes to the bottom, until that piece is placed somewhere else.
+// Editing: the colors bar is at the bottom, so you see the wall you're painting. A new piece may be
+// hidden under it: then the bar goes to the top, until that piece is placed somewhere else.
 function moveColorBar() {
   const bar = document.getElementById("edit-colors");
   if (bar.hidden || drag) return;                              // layout.js: not while something moves
   const selector = newestPieceTarget();                        // tutorial.js
   const piece = selector && document.querySelector(selector);
-  bar.classList.remove("at-bottom");
-  bar.classList.toggle("at-bottom", !!piece && overlapsBox(piece.getBoundingClientRect(), bar.getBoundingClientRect()));
+  bar.classList.remove("at-top");
+  bar.classList.toggle("at-top", !!piece && overlapsBox(piece.getBoundingClientRect(), bar.getBoundingClientRect()));
 }
 
 // Every second (main.js): buttons that follow something else
 function mobileTick() {
+  moveColorBar();                                              // (on a computer too)
   if (!isMobile()) return;
   document.getElementById("admin-button").hidden = !online.isAdmin;
   document.getElementById("chat-button").hidden = document.getElementById("chat").hidden;   // chat locked: no button
   document.getElementById("chat-button").classList.toggle("chosen", chatOpen);
-  moveColorBar();
+  document.getElementById("chat-button").classList.toggle("news", localNews);   // someone spoke here (chat.js)
   document.body.classList.toggle("busy", !document.getElementById("activity-card").hidden);
 }
 

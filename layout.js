@@ -5,7 +5,7 @@
 //   - room: wall things (window, TV) only move on the wall,
 //           everything else only on the floor
 //   - yard: decorations only go on the grass
-// A color bar also appears, to repaint the room or the house.
+// A color bar also appears at the bottom, to repaint the room or the house.
 //
 // Dragging uses "pointer events": they work for the mouse AND
 // for fingers on a touch screen.
@@ -86,7 +86,7 @@ const editLookTab = { room: "wall", yard: "walls" };   // the open tab (not save
 
 function drawColorBar() {
   const fold = placingBannerHtml() +   // crafting.js: "New: Band poster. Drag it..."
-    `<div class="edit-top"><button class="style-chip colors-toggle" data-colors-toggle>${colorBarFolded ? "🎨 Colors and styles ▾" : "Hide ▴"}</button>` + storageButton() + `</div>`;   // furniture-storage.js
+    `<div class="edit-top"><button class="style-chip colors-toggle" data-colors-toggle>${colorBarFolded ? "🎨 Colors and styles ▴" : "Hide ▾"}</button>` + storageButton() + `</div>`;   // furniture-storage.js
   const tabs = EDIT_LOOK_TABS[currentScene];
   if (colorBarFolded || !tabs) return void (document.getElementById("edit-colors").innerHTML = fold);
   const tab = tabs.find((t) => t.id === editLookTab[currentScene]) || tabs[0];
@@ -141,7 +141,7 @@ function toggleEditLayout() {
   updateNewDots();
   if (!editingLayout) showMessage("Layout saved!");
   else if (editHelpOn()) {
-    showMessage("Drag things to move them, ↔ turns them around, 📦 puts them away. Pick colors at the top. Click the check button when you're done.");
+    showMessage("Drag things to move them, ↔ turns them around, 📦 puts them away. Pick colors at the bottom. Click the check button when you're done.");
     if (state.tutorial.step === "done") state.tutorial.editHelp = (Number(state.tutorial.editHelp) || 0) + 1;
   }
 
@@ -208,6 +208,7 @@ function startDrag(event) {
   // goes faster than the furniture and leaves it
   el.setPointerCapture(event.pointerId);
   el.classList.add("dragging");
+  document.getElementById("edit-colors").classList.add("see-through");   // drop things behind the bar too (style.css)
   event.preventDefault();   // don't select text or scroll while dragging
 }
 
@@ -234,6 +235,7 @@ function moveDrag(event) {
 function endDrag() {
   if (!drag) return;
   drag.el.classList.remove("dragging");
+  document.getElementById("edit-colors").classList.remove("see-through");
   if (state.toPlace.includes(drag.item.id)) placeDragged = true;   // crafting.js: you moved a new piece
   saveState();
   noteDaily("decorate");   // daily.js

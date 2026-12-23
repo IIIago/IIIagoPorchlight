@@ -670,6 +670,53 @@ const WALLPAPERS = {
       p.rect(x + 22, 52, 4, 4, gold);                                     // a little rosette
     }
   },
+  // ---- New (2026-12-23): dark ones, and fairy tale ones
+  // Gothic arches: tall pointed panels, like an old church
+  arches(p, wall) {
+    const line = shade(wall, -0.35), light = shade(wall, 0.16), inside = shade(wall, -0.12);
+    for (let x = 0; x < 640; x += 40) {
+      for (let y = 18; y < 104; y++) {
+        const t = Math.max(0, (44 - y) / 26), half = Math.round(15 * (1 - Math.pow(t, 1.7)));
+        if (half < 1) continue;
+        p.rect(x + 20 - half, y, half * 2, 1, inside);
+        p.rect(x + 20 - half, y, 2, 1, line); p.rect(x + 19 + half - 1, y, 2, 1, light);
+      }
+      p.rect(x + 19, 34, 2, 70, line);                                    // the middle bar, and a rose window
+      p.rect(x + 17, 48, 6, 2, line);
+      p.ellipse(x + 20, 34, 4, 4, line); p.ellipse(x + 20, 34, 2, 2, light);
+      p.rect(x - 1, 12, 3, 5, line); p.rect(x - 3, 14, 7, 1, line);        // a small cross between two arches
+    }
+  },
+  // Clouds: soft ones, a rainbow here and there
+  clouds(p, wall) {
+    const cloud = shade(wall, 0.62), low = shade(wall, 0.34);
+    for (let k = 0; k < 9; k++) {
+      const x = 36 + k * 72, y = 34 + (k % 3) * 20;
+      if (k % 3 === 0) ["#f7a8b8", "#ffdf9e", "#b9e6c9", "#b8d4f5"].forEach((color, i) => { for (let a = 0; a <= 40; a++) { const w = Math.PI * (a / 40), r = 26 - i * 3; p.rect(Math.round(x + r * Math.cos(w)), Math.round(y + 4 - r * 0.8 * Math.sin(w)), 3, 3, color); } });
+      for (const [dx, dy, r] of [[-13, 3, 8], [0, 0, 11], [13, 3, 8]]) p.ellipse(x + dx, y + dy + 2, r, Math.round(r * 0.7), low);
+      for (const [dx, dy, r] of [[-13, 2, 8], [0, -1, 11], [13, 2, 8]]) p.ellipse(x + dx, y + dy, r - 1, Math.round(r * 0.6), cloud);
+      for (const [dx, dy] of [[30, -12], [34, 16]]) { p.rect(x + dx - 1, y + dy, 3, 1, cloud); p.rect(x + dx, y + dy - 1, 1, 3, cloud); }   // sparkles
+    }
+  },
+  // Black lace over the wall's color
+  lace(p, wall) {
+    const ink = mixColor(wall, "#17131f", 0.72);
+    for (let x = 0; x < 640; x += 32) {
+      for (let y = 10; y < 116; y++) { const w = 4 + Math.round(2 * Math.abs(Math.sin(y / 5))); p.rect(x + 16 - w, y, w * 2, 1, ink); if (y % 8 < 4) p.rect(x + 14, y, 4, 1, wall); }
+      p.rect(x, 10, 1, 106, shade(wall, -0.15));
+    }
+    for (let x = 0; x < 640; x++) p.rect(x, 10, 1, 7 + Math.round(5 * Math.abs(Math.sin((x * Math.PI) / 16))), ink);
+    for (let x = 8; x < 640; x += 16) p.rect(x - 1, 14, 3, 3, wall);
+  },
+  // A magic forest: trees far away, toadstools and fireflies
+  forest(p, wall) {
+    const far = shade(wall, -0.12), near = shade(wall, -0.26);
+    for (let k = 0; k < 22; k++) { const x = k * 30 + Math.floor(hash(k) * 14); p.rect(x, 24, 5, 92, far); p.ellipse(x + 2, 22 + Math.floor(hash(k * 3) * 14), 16, 11, far); }
+    for (let k = 0; k < 12; k++) { const x = 14 + k * 55 + Math.floor(hash(k * 7) * 16); p.rect(x, 30, 8, 86, near); p.ellipse(x + 4, 24 + Math.floor(hash(k * 5) * 10), 23, 13, near); p.rect(x - 8, 62, 8, 3, near); }
+    for (let x = 0; x < 640; x += 3) p.rect(x, 96 - Math.floor(hash(x * 1.7) * 9), 2, 22, shade("#5e9444", (hash(x) - 0.6) * 0.4));
+    for (let k = 0; k < 11; k++) { const x = 24 + k * 58, s = 5 + (k % 3); p.rect(x - 1, 90, 4, 10, "#fff3e0"); p.ellipse(x + 1, 89, s, 4, "#d64545"); p.rect(x - 2, 87, 2, 2, "#ffffff"); p.rect(x + 2, 88, 2, 1, "#ffffff"); }
+    for (let k = 0; k < 34; k++) { const x = Math.floor(hash(k * 3.3) * 636), y = 22 + Math.floor(hash(k * 6.1) * 76); p.rect(x, y, 2, 2, "#ffe98a"); p.px(x + 2, y, "#fff8d0"); }
+  },
 };
 
 const FLOORS = {
@@ -822,6 +869,42 @@ const FLOORS = {
         }
       }
     }
+  },
+  // ---- New (2026-12-23)
+  // Black checkers: your color and black, polished
+  blackTiles(p, floor) {
+    for (let row = 0; row < 9; row++) for (let col = 0; col < 20; col++) {
+      const x = col * 32, y = 128 + row * 32, color = (row + col) % 2 ? floor : "#2b2735";
+      p.rect(x, y, 32, 32, color); p.rect(x, y, 32, 1, shade(color, 0.2)); p.rect(x, y + 31, 32, 1, shade(color, -0.3));
+      for (let i = 0; i < 6; i++) p.px(x + 5 + i, y + 10 - i, shade(color, 0.28));       // a shine
+    }
+  },
+  // Heart tiles
+  hearts(p, floor) {
+    const light = shade(floor, 0.5);
+    for (let row = 0; row < 9; row++) for (let col = 0; col < 20; col++) {
+      const x = col * 32, y = 128 + row * 32, a = (row + col) % 2, back = a ? shade(floor, 0.16) : light, heart = a ? light : shade(floor, 0.02);
+      p.rect(x, y, 32, 32, back); p.rect(x, y + 31, 32, 1, shade(back, -0.14)); p.rect(x + 31, y, 1, 32, shade(back, -0.14));
+      ["..xx.xx..", ".xxxxxxx.", ".xxxxxxx.", "..xxxxx..", "...xxx...", "....x...."].forEach((line, j) => { for (let i = 0; i < 9; i++) if (line[i] === "x") p.rect(x + 7 + i * 2, y + 10 + j * 2, 2, 2, heart); });
+    }
+  },
+  // Castle stone: big dark blocks
+  castle(p, floor) {
+    const base = mixColor("#5a5766", floor, 0.25);
+    p.rect(0, 128, 640, 272, shade(base, -0.45));
+    for (let row = 0; row < 8; row++) for (let k = -1; k < 10; k++) {
+      const x = k * 72 + (row % 2) * 36, y = 128 + row * 35, stone = shade(base, (hash(row * 13 + k * 5) - 0.5) * 0.2);
+      p.rect(x + 1, y + 1, 70, 33, stone); p.rect(x + 1, y + 1, 70, 1, shade(stone, 0.2)); p.rect(x + 1, y + 33, 70, 1, shade(stone, -0.25));
+      for (let i = 0; i < 26; i++) p.px(x + 3 + Math.floor(hash(i * 1.7 + k + row * 9) * 66), y + 3 + Math.floor(hash(i * 2.9 + k * 3 + row) * 29), shade(stone, hash(i) > 0.5 ? 0.12 : -0.15));
+      if (hash(row * 3 + k * 11) > 0.8) for (let i = 0; i < 9; i++) p.rect(x + 1 + i, y + 30 - Math.floor(hash(i + k) * 3), 1, 4, "#5f7f4a");   // moss
+    }
+  },
+  // A meadow indoors: grass, clover and little flowers
+  meadow(p, floor) {
+    const grass = mixColor("#86b85c", floor, 0.12);
+    p.field(0, 128, 640, 272, (x, y) => shade(grass, Math.round((valueNoise(x, y * 1.6, 34, 5) - 0.5) * 6) / 6 * 0.22));
+    for (let i = 0; i < 1500; i++) { const x = Math.floor(hash(i * 1.9) * 638), y = 130 + Math.floor(hash(i * 2.9) * 266); p.rect(x, y, 1, 3, shade(grass, hash(i * 4.1) > 0.5 ? 0.18 : -0.2)); }
+    for (let i = 0; i < 90; i++) { const x = 4 + Math.floor(hash(i * 3.7) * 630), y = 134 + Math.floor(hash(i * 5.9) * 258), color = ["#ffffff", "#f7a8c4", "#ffe07a", "#c9a7eb"][i % 4]; p.rect(x - 1, y, 5, 3, color); p.rect(x, y - 1, 3, 5, color); p.rect(x + 1, y + 1, 1, 1, "#e0a52c"); }
   },
 };
 

@@ -1,7 +1,7 @@
 // =========================================================
 // TUTORIAL: your first 5 minutes (fun pass F2, 2026-12-11; shorter since 2026-12-18)
 // Your next-door neighbor shows you around, one small step at a time:
-//   hello (housewarming gifts: you place the plant) -> go out (door, bus stop) -> first trip (30 s)
+//   hello (your name) -> dressUp (your clothes, 2026-12-23) -> housewarming gifts (you place one) -> go out (door, bus stop) -> first trip (30 s)
 //   -> first craft (a poster) -> study Tailoring at the computer (level 1!)
 //   -> My Home (the crate) -> Quests: claim the "tour" goal (an armchair)
 //   -> sweep Ana's leaves (another goal: level 4!) -> bye (+50 gold, and her friend request).
@@ -152,6 +152,10 @@ function guideHouseTarget() {
 }
 
 const guideLeavesLeft = () => leafPlace(tutorialGuide().id).leaves.length;   // leaves.js
+// How many she asks for: what the goal still needs (her yard may have more leaves than that:
+// friends' feedback 2026-12-23, "she says 4 and the goal says 3")
+const leavesGoal = () => RULES.firstSteps.goals.find((g) => g.id === "leaves").target;
+const guideLeavesToGo = () => Math.max(0, Math.min(guideLeavesLeft(), leavesGoal() - state.firstSteps.leaves));
 
 // The Adoption Center: Ana points at the pen under your mouse (any pen works, not only the dogs)
 let hoveredPen = null;   // its data-hotspot, e.g. "Adopt: Cats"
@@ -234,8 +238,21 @@ const TUTORIAL_STEPS = [
     // The story goes on from the arrival (arrival.js): how did I get here? (the rest comes in "welcome" and "bye")
     text: () => `Welcome home! 🏮 This house has been dark for years, I'm so happy you're here! I'm ${tutorialGuide().name}, from next door. How should I call you?`,
     done: () => state.tutorial.named === true },   // the box is focused: just type (no ring over the text)
+  // Your look comes right after your name (friends' feedback 2026-12-23): it's the first thing that makes
+  // this character YOU. The Looks page opens by itself; closing the phone also goes on.
+  { id: "dressUp", next: "I feel at home! 🏠", allow: ["#phone-screen"], overPhone: true,
+    enter: () => {
+      state.tutorial.dressed = JSON.stringify(state.character.look);   // to notice your first change
+      lookTab = "Clothes";                     // appearance.js: whole outfits first (one tap = a new you)
+      lookPart.Clothes = "outfit";
+      openAppTab("looks", "looks");            // phone.js
+    },
+    // (short after the first change: on a phone screen you want to see the clothes, not her words)
+    text: () => state.tutorial.dressed !== JSON.stringify(state.character.look) ? "That's so <b>you</b>! Try everything 💛" : `Nice to meet you, <b>${escapeHtml(state.name)}</b>! That was a long trip 🧳 Want to change into something that feels like <b>you</b>? Pick an outfit, or mix your own.`,
+    done: () => document.getElementById("phone").hidden || openAppId !== "looks" },
   { id: "welcome", next: "Thank you! 🎁",
     enter: () => {
+      closePhoneIfOpen();                      // help-jobs.js: see your room, and the gifts in it
       const gift = RULES.tutorial.houseGift;   // piece #1: placed in your room right away
       placeFurniture(gift, true);              // crafting.js: true = YOU choose its spot (the next step)
       const piece = homeRoom().objects[homeRoom().objects.length - 1];
@@ -249,7 +266,7 @@ const TUTORIAL_STEPS = [
       const names = [gift, ...RULES.tutorial.houseGifts].map((type) => RULES.crafting.recipes[type].name);
       notify("🎁 " + tutorialGuide().name + " gave you: " + names.join(", ") + ".");
     },
-    text: () => `Nice to meet you, <b>${escapeHtml(state.name)}</b>! This street used to be full of life, before people moved away. And now <b>your light is on</b> 💛 I brought you some gifts! Just follow my <b>red arrow</b>.` },
+    text: () => `Look at you, <b>right at home</b>! You can change again any time: <b>Me</b>, on your phone. This street used to be full of life, before people moved away. And now <b>your light is on</b> 💛 I brought you some gifts! Just follow my <b>red arrow</b>.` },
   // The ONLY time Ana teaches moving things: new furniture opens EDIT MODE, ✓ saves
   placeStep("placeGifts", "This <b>easel</b> sells paintings: it makes <b>gold every hour</b>, even when you're away!"),
   { id: "door",
@@ -261,7 +278,7 @@ const TUTORIAL_STEPS = [
   { id: "trip",
     text: () => gatherTraitId
       ? `Your first trip takes just <b>${formatTime(RULES.tutorial.firstTrip.seconds)}</b>. Click <b>First trip</b>!`
-      : "The <b>Thrift market</b> has cloth, perfect for your first decoration. Pick it!",
+      : "The <b>Thrift market</b> has cloth, perfect for your first decoration. Choose it!",
     target: tripTarget,
     done: () => state.activity && state.activity.type === "gather" },
   { id: "away",
@@ -322,11 +339,12 @@ const TUTORIAL_STEPS = [
   // furniture gift. Then Ana's yard: sweep her leaves (another goal: the XP that brings you to
   // level 4, where pets open), and that's it.
   { id: "quests", skipIf: () => !isUnlocked("quests"),
+    enter: () => closePhoneIfOpen(),   // it was on My Home: start from the phone's button, not from another app
     text: () => "Last stop: open <b>Quests</b>. Your <b>goals</b> live here, and neighbors post requests on the <b>Board</b>.",
     target: () => appTarget("quests"),
     done: () => openAppId === "quests" },
   { id: "tourClaim", skipIf: () => !isUnlocked("quests"),
-    text: () => "See your first goal? <i>Finish Ana's tour</i>... that's you! Click <b>Claim</b> for my gift 🎁",
+    text: () => "See your first goal? <i>Finish Ana's tour</i> is ready. Click <b>Claim</b> for my gift 🎁",
     target: () => goalTarget("tour"),
     done: () => state.firstSteps.claimed.includes("tour") && reportsClosed() },
   { id: "leavesMap",
@@ -339,10 +357,10 @@ const TUTORIAL_STEPS = [
     target: guideHouseTarget,
     done: () => currentScene === "visit" && visitingId === tutorialGuide().id },
   { id: "sweep", allow: [".leaf"],
-    text: () => `Click the leaves to sweep them up (${guideLeavesLeft()} left). Helping a neighbor gives gold, materials and <b>hearts</b> 💛`,
+    text: () => `Click the leaves to sweep them up (${guideLeavesToGo()} left). Helping a neighbor gives gold, materials and <b>hearts</b> 💛`,
     target: () => (currentScene === "visit" ? clickableLeafTarget() : guideHouseTarget()),
     // (or enough leaves for the goal: one hiding somewhere can never block the tour)
-    done: () => guideLeavesLeft() === 0 || state.firstSteps.leaves >= RULES.firstSteps.goals.find((g) => g.id === "leaves").target },
+    done: () => guideLeavesToGo() === 0 },
   { id: "leavesClaim",
     text: () => "Thank you!! 💛 That was a goal too: open <b>Quests</b> and claim it.",
     target: () => goalTarget("leaves"),
@@ -428,11 +446,22 @@ function placeTutorialBox(box, selector) {
   if (inTheWay()) box.classList.remove("tutorial-left");   // in the way on both sides? the right is better known
 }
 
+// A step where you use the whole phone page while she talks (dressUp): the page gets some empty space
+// at its end, as tall as her box, so you can always scroll the last thing out from under it.
+function makeRoomForAna(box) {
+  const step = tutorialStep();
+  const room = isMobile() && step && step.overPhone ? box.offsetHeight + 24 + "px" : "";
+  const page = document.getElementById("phone-screen");
+  page.classList.toggle("dressing", !!room);   // mobile.css: only the clothes, more of them on screen
+  if (page.style.paddingBottom !== room) page.style.paddingBottom = room;
+}
+
 // On a phone screen Ana is as wide as the screen: at the bottom, above the toolbar.
 // If she covers the thing to tap there, she goes to the top.
 function placeTutorialBoxOnPhone(box, selector) {
   const phoneOpen = !document.getElementById("phone").hidden;
   box.classList.remove("tutorial-left", "by-phone", "at-top");
+  makeRoomForAna(box);
   box.classList.toggle("over-phone", phoneOpen);   // the game's phone covers the top bar: she can use that space
   box.style.left = box.style.bottom = "";          // mobile.css decides
   const target = selector ? document.querySelector(selector) : null;
@@ -458,6 +487,7 @@ function nextTutorialStep() {
   saveState();
   devLog("Tutorial: " + steps[i].id);
   if (steps[i].enter) steps[i].enter();
+  clearTheWay(steps[i]);
   playVoice(tutorialGuide());   // neighbors.js: your neighbor "talks" in her own voice
   drawTutorial();
 }
@@ -479,11 +509,57 @@ function endTutorial(finished) {
   drawTutorial();
 }
 
+// ---------------------------------------------------------
+// A CLEAN SCREEN (friends' feedback 2026-12-23): "Ana showed me something while another app was open,
+// and pointed at a different screen". Now she closes what's in the way before she points:
+//   - a tip starts: every window closes (and she waits while you are busy, see busyForTips)
+//   - a step starts: the windows that DON'T have the thing she points at close
+// ---------------------------------------------------------
+let anaIsClosing = false;   // our own clicks on the ✕ buttons go through the lock
+
+// Closes every open window (and the phone), except the one with "keep" (an element) inside.
+// Left alone: a question, the trip's game, and games with a friend (you are in the middle of them).
+function closeWindowsExcept(keep) {
+  const leave = ["ask-popup", "minigame-popup", "cook-popup", "row-popup"];
+  const isKept = (el) => !!keep && el.contains(keep);
+  anaIsClosing = true;
+  for (const [id, button] of BACK_CLOSES) {   // mobile.js: [window, its ✕]
+    const el = document.getElementById(id);
+    if (!leave.includes(id) && el && !el.hidden && !isKept(el)) document.getElementById(button).click();
+  }
+  for (const id of ["bag-panel", "sound-panel", "gift-panel"]) {
+    const el = document.getElementById(id);
+    if (el && !isKept(el)) el.hidden = true;
+  }
+  if (!isKept(document.getElementById("phone"))) closePhoneIfOpen();
+  if (isMobile() && chatOpen) { chatOpen = false; drawChatBox(); }   // chat.js: on a phone the chat covers the game
+  anaIsClosing = false;
+}
+
+// A step starts: is the thing to click on another screen than the open one? Then close that one.
+// (Steps with nothing to click keep the windows: Ana may be talking about what you see.)
+function clearTheWay(step) {
+  const selector = step.target ? step.target() : null;
+  const target = selector ? document.querySelector(selector) : null;
+  if (target) closeWindowsExcept(target);
+}
+
+// Not a good moment for a NEW tip: you're writing, moving furniture, playing, answering a question,
+// or you tapped something in an open window a moment ago. The tip comes when you pause.
+let lastTapAt = 0;
+function busyForTips() {
+  if (editingLayout) return true;
+  if (["ask-popup", "minigame-popup", "cook-popup", "row-popup"].some((id) => !document.getElementById(id).hidden)) return true;
+  if (document.activeElement && document.activeElement.matches("input, textarea, select")) return true;
+  return anyWindowOpen() && Date.now() - lastTapAt < RULES.tutorial.quietSeconds * 1000;   // crafting.js
+}
+
 // A tip starts (its first step that applies)
 function startTip(chapter) {
   const steps = ANA_CHAPTERS[chapter].steps;
   const first = steps.find((step) => !(step.skipIf && step.skipIf()));
   if (!first) return;
+  closeWindowsExcept(null);   // a new lesson starts from a clean screen
   state.tutorial.tip = { chapter, step: first.id };
   saveState();
   devLog("Ana's tip: " + chapter);
@@ -506,6 +582,7 @@ function endTip() {
 function checkTips() {
   if (state.tutorial.step !== "done" || state.tutorial.tip || !state.tutorial.tips) return;
   if (Date.now() < state.tutorial.nextTipAt) return;   // a short break between two tips
+  if (busyForTips()) return;
   if (DEV_MODE && state.devUnlockAll) return;   // "Unlock everything" would start them all
   const id = Object.keys(ANA_CHAPTERS).find((chapter) => !state.tutorial.seen.includes(chapter) && ANA_CHAPTERS[chapter].when());
   if (id) startTip(id);
@@ -688,7 +765,9 @@ function nudgeTutorial() {
 
 function setupTutorialLock() {
   // "capture" on window: we see the click BEFORE anything else in the game does
+  window.addEventListener("pointerdown", () => { lastTapAt = Date.now(); }, { capture: true });   // see busyForTips
   const block = (event) => {
+    if (anaIsClosing) return;
     if (!state.tutorial || !tutorialLocked() || clickAllowed(event.target)) return;
     // A finger on the phone's list may scroll it (taps are still blocked: pointerdown and click)
     if (event.type === "touchstart" && event.target instanceof Element && event.target.closest("#phone-screen, #computer-popup, #shelter-popup, #popup, #stage")) return;

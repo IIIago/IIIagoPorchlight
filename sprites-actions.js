@@ -23,8 +23,9 @@
 
 // The colors of an arm: the sleeve near the shoulder, skin (or sleeve) below
 function armColors(b) {
-  const c = b.c, sleeves = b.top.sleeves;
-  return { upper: sleeves ? c.shirt : c.skin, lower: sleeves === "long" ? c.shirt : c.skin };
+  const { c, top } = b, long = ["long", "bell", "lantern"].includes(top.sleeves);
+  const cloth = (top.sleeveTone ? top.sleeveTone(c) : top.tone ? top.tone(c) : c.S).m;   // (sprites-clothes.js: some sleeves have their own color)
+  return { upper: top.sleeves ? cloth : c.skin, lower: long ? cloth : c.skin };
 }
 
 // A straight piece of arm from (x1, y1) to (x2, y2), "thick" pixels wide.
@@ -461,7 +462,7 @@ const ACTION_POSES = {
 // The legs for "kick": one leg on the ground, one forward toward the ball
 function drawKickLegs(p, b) {
   const c = b.c;
-  const leg = b.skirt ? c.skin : c.pants;
+  const leg = b.skirt ? c.skin : b.bottom.tone ? b.bottom.tone(c, 70, 86).m : c.pants;
   p.rect(11, 32, 10, 2, leg);                                       // the hips
   p.rect(12, 33, 5, 10, shade(leg, -0.2));                          // the standing leg (behind)
   roundRect(p, 12, 43, 7, 4, c.shoes);

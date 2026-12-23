@@ -1506,12 +1506,21 @@ const RULES = {
       stone:  { name: "Fieldstone",   need: { house: 3 } },
       stucco: { name: "Stucco",       need: { house: 4 } },
       grand:  { name: "Grand stone",  need: { house: 5 } },
+      // (2026-12-23) Friends asked for darker houses, and the opposite: fairy tale ones. Both have free styles.
+      blackwood:   { name: "Dark mansion" },
+      timber:      { name: "Storybook" },
+      gingerbread: { name: "Gingerbread", need: { level: 6 } },
+      castle:      { name: "Castle",      need: { house: 3 } },
     },
     roof: {
       shingles: { name: "Shingles" },
       tiles:    { name: "Clay tiles", need: { house: 2 } },
       slate:    { name: "Slate",      need: { house: 4 } },
       copper:   { name: "Copper",     need: { house: 5 } },
+      spikes:   { name: "Iron spikes" },
+      scallops: { name: "Fairy scales" },
+      thatch:   { name: "Straw",      need: { level: 5 } },
+      mushroom: { name: "Mushroom",   need: { level: 7 } },
     },
   },
 
@@ -1719,6 +1728,10 @@ const RULES = {
       stars:   { name: "Starry night", need: { level: 9 } },
       damask:  { name: "Damask",       need: { house: 4 } },
       gilded:  { name: "Gilded panels", need: { house: 5 } },
+      arches:  { name: "Gothic arches" },
+      clouds:  { name: "Clouds" },
+      lace:    { name: "Black lace", need: { level: 4 } },
+      forest:  { name: "Magic forest", need: { level: 6 } },
     },
     floorType: {
       planks:  { name: "Wood planks" },
@@ -1729,6 +1742,10 @@ const RULES = {
       marble:  { name: "Marble", need: { level: 12 } },
       herringbone: { name: "Herringbone", need: { house: 2 } },
       grandTiles:  { name: "Grand tiles", need: { house: 5 } },
+      blackTiles:  { name: "Black checkers" },
+      hearts:      { name: "Heart tiles" },
+      castle:      { name: "Castle stone", need: { level: 5 } },
+      meadow:      { name: "Meadow", need: { level: 8 } },
     },
     window: {
       classic: { name: "Classic" },
@@ -1746,6 +1763,10 @@ const RULES = {
       chef:   { name: "Bistro", frame: "#264653", curtain: "#f1faee", need: { cooking: 2 } },
       manor:  { name: "Manor",  frame: "#f4f1ea", curtain: "#2d6a4f", need: { house: 3 } },
       velvet: { name: "Velvet", frame: "#d4a017", curtain: "#9d0208", need: { house: 5 } },
+      midnight: { name: "Midnight", frame: "#2b2735", curtain: "#4b2e6b" },
+      fairy:    { name: "Fairy",    frame: "#fdf3f6", curtain: "#f7a8c4" },
+      vampire:  { name: "Vampire",  frame: "#17131f", curtain: "#8c2333", need: { level: 5 } },
+      lilac:    { name: "Lilac",    frame: "#f4eefb", curtain: "#b79ae0", need: { level: 5 } },
     },
   },
 
@@ -1791,8 +1812,17 @@ const RULES = {
     hat: {
       strawHat: { level: 3 }, headphones: { level: 6 }, flowerCrown: { collection: 20 },
       chefHat: { cooking: 2 }, crown: { collection: 60 }, partyHat: { welcome: 7 },
+      bunnyEars: { level: 4 }, witchHat: { level: 5 }, tiara: { collection: 30 }, topHat: { level: 9 },
     },
-    top: { cardigan: { level: 4 }, trenchCoat: { level: 7 }, chefJacket: { cooking: 3 } },
+    // (2026-12-23) Goth AND fairy tale always have free pieces, so everyone can be themselves from the
+    // first minute (tests check it). What's locked is the showy part: something to play for.
+    top: {
+      cardigan: { level: 4 }, trenchCoat: { level: 7 }, chefJacket: { cooking: 3 },
+      skeleton: { level: 3 }, leather: { level: 5 }, kimono: { level: 6 }, gown: { level: 8 }, prince: { level: 8 }, robe: { level: 10 },
+    },
+    bottom: { tutu: { level: 3 }, leatherPants: { level: 4 }, breeches: { level: 6 } },
+    shoes: { bunny: { level: 3 }, platforms: { level: 4 }, elf: { level: 6 }, glass: { level: 8 } },
+    back: { fairyWings: { level: 3 }, batWings: { level: 3 }, cape: { level: 7 }, butterfly: { collection: 30 }, angel: { collection: 45 } },
   },
 
   // FOOD (food.js, 2026-12-12; S6 "simplify": every dish does something DIFFERENT, 2026-12-12).
@@ -2028,7 +2058,9 @@ const RULES = {
               reward: { gold: 50 }, questGift: "lavaLamp",
               // Playtest 2c: Ana's yard is full of leaves (you sweep them: a goal), her yard tip
               // brings what a flower bed costs, and the pets tip ends the first day at level 4.
-              guideLeaves: 4, yardGift: "flowers", questSet: "teenRoom", blueprintGift: "rug",
+              guideLeaves: 3, yardGift: "flowers", questSet: "teenRoom", blueprintGift: "rug",
+              // quietSeconds: a new tip waits until you didn't tap in an open window for this long
+              quietSeconds: 4,
               // Ana's tips: a few seconds between two tips (playtest 2b: Ana talks about EVERY new
               // feature right when it opens; the 💡 button at the top turns her tips off).
               tipGapSeconds: 4,

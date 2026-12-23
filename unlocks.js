@@ -309,10 +309,16 @@ function checkNewLooks() {
   if (DEV_MODE && state.devUnlockAll) return;   // "Unlock everything" would tag it all
   const opened = needThings().filter((thing) => !state.openedLooks.includes(thing.key) && thing.open());
   if (!opened.length) return;
+  // Many looks or styles at once (an update brings new ones, a big level up): one message for all
+  const isLook = (thing) => thing.where === "Appearance", isRecipe = (thing) => thing.key.startsWith("recipe:");
+  const looks = opened.filter(isLook), styles = opened.filter((thing) => !isLook(thing) && !isRecipe(thing));
+  if (looks.length > 2) notify("✨ " + looks.length + " new looks to wear! Find them in the Me app, in Looks.");
+  if (styles.length > 2) notify("✨ " + styles.length + " new styles for your home! Tap Edit layout ✏️ to see them.");
+  const together = [looks, styles].filter((group) => group.length > 2).flat();
   for (const thing of opened) {
     state.openedLooks.push(thing.key);
     state.newLooks.push(thing.key);
-    if (!thing.key.startsWith("recipe:")) notify("✨ New: " + thing.name + "! Find it in " + thing.where + ".");
+    if (!isRecipe(thing) && !together.includes(thing)) notify("✨ New: " + thing.name + "! Find it in " + thing.where + ".");
   }
   // New furniture comes in groups (a skill level opens several): one message for all
   const recipes = opened.filter((thing) => thing.key.startsWith("recipe:"));
@@ -332,7 +338,9 @@ function updateNewDots() {
     dot.textContent = "NEW";
     button.appendChild(dot);
   }
-  dot.hidden = !hasNewLook("style:") && !hasNewLook("house:") && !hasNewLook("paint:");
+  // Only what THIS edit mode can show: room styles inside, walls, roof and paint in the yard
+  // (before 2026-12-23 the dot stayed lit in the room for a new roof, and you found nothing new there)
+  dot.hidden = currentScene === "yard" ? !hasNewLook("house:") && !hasNewLook("paint:") : !hasNewLook("style:");
 }
 
 // Setup (main.js, after setupUnlocks). SECURITY: only real keys, once each.

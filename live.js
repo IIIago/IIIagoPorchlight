@@ -12,6 +12,7 @@
 //   - COOK: the messages of the Cook Together game (cook-together.js checks them)
 //   - ROW: "our Four in a Row game changed, ask the server" (four-in-a-row.js)
 //   - NEWS: "something new for you, ask the server" (friend-helpers.js, street-visit.js)
+//   - SAY: "I wrote in the local chat, ask the server" (chat.js: the text itself never travels here)
 //   - PARK: the merry-go-round was pushed / built (park-together.js). In the park, your pet
 //     comes along in your moves, so friends see it play.
 //
@@ -42,7 +43,7 @@
 // nothing here ever gives gold or items. (Cook Together's food has a small limit per day.)
 // =========================================================
 
-const LIVE_EVENTS = ["move", "emote", "look", "cook", "row", "park", "news"];        // the broadcast messages we listen to (online.js)
+const LIVE_EVENTS = ["move", "emote", "look", "cook", "row", "park", "news", "say"];        // the broadcast messages we listen to (online.js)
 const LIVE_TICK_MS = 100;                     // how often we check (and draw friends)
 const GHOST_SPEED = 90;                       // friends' characters walk this fast to catch up (pixels/second)
 const PLACE_PATTERN = /^((yard|garden):[0-9a-f-]{36}|room:[0-9a-f-]{36}:[a-zA-Z]{1,20}|(park|street):[A-Za-z0-9-]{4,36}|away)$/;
@@ -305,7 +306,7 @@ function onLivePresence(list, from = "street") {
 const askedPeople = new Set();
 async function meetParkPeople(list) {
   const ids = list.map((e) => e && e.id).filter((id) => typeof id === "string" && /^[0-9a-f-]{36}$/.test(id)
-    && id !== myUserId() && !livePerson(id) && !askedPeople.has(id)).slice(0, 20);
+    && id !== myUserId() && (!livePerson(id) || livePerson(id).onlyName) && !askedPeople.has(id)).slice(0, 20);
   if (!ids.length) return;
   ids.forEach((id) => askedPeople.add(id));
   try {
@@ -366,6 +367,7 @@ function onLiveMessage(event, payload) {
   if (event === "row" && friendly) onRowPing(payload);               // four-in-a-row.js
   if (event === "news" && friendly) onHelperPing();                  // friend-helpers.js
   if (event === "park") onParkMessage(payload);          // park-together.js
+  if (event === "say") onSayPing(payload);               // chat.js: they wrote in the local chat
   if (event === "emote") {
     const emote = RULES.online.emotes[payload.e];      // an index into OUR list: never their text
     const ghost = live.ghosts[payload.from];
@@ -514,6 +516,19 @@ function showEmote(characterEl, emote) {
   bubble.textContent = emote;
   characterEl.appendChild(bubble);
   setTimeout(() => bubble.remove(), 2500);
+}
+
+// What someone just said in the local chat (chat.js), over their head. Player text: textContent only.
+const SPEECH_LETTERS = 80;   // longer? The rest is in the chat
+function showSpeech(characterEl, text) {
+  const old = characterEl.querySelector(".say-bubble");
+  if (old) old.remove();
+  const bubble = document.createElement("div");
+  bubble.className = "say-bubble";
+  bubble.dataset.noTranslate = "";
+  bubble.textContent = text.length > SPEECH_LETTERS ? text.slice(0, SPEECH_LETTERS - 1) + "…" : text;
+  characterEl.appendChild(bubble);
+  setTimeout(() => bubble.remove(), 4000 + Math.min(text.length, SPEECH_LETTERS) * 50);
 }
 
 // Tells friends online about our new look right away (they redraw us), see setLook in appearance.js
