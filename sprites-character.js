@@ -649,7 +649,8 @@ function drawCharacterPicture(dir, pose, closed, health, ids, top, bottom, actio
   const H = { dir, c, b, side: b.side, front: dir === "down", rear: dir === "up" };
 
   if (back.behind && dir !== "up") layer((L) => back.behind(L, dir, c, b));        // wings, a cape: behind you
-  if (hair.back && dir !== "up") layer((L) => hair.back(L, H, c.H));               // long hair, behind the body
+  const tuck = (L) => { if (hat.covers) tuckHair(L, hat.covers); };                // sprites-clothes.js: hair goes under a hat
+  if (hair.back && dir !== "up") layer((L) => { hair.back(L, H, c.H); tuck(L); });             // long hair, behind the body
   if (hat.behind) layer((L) => hat.behind(L, dir, c));
   if (b.pose === "kick") layer((L) => L.coarse((p) => drawKickLegs(p, b)));        // sprites-actions.js
   else drawLegs(null, b, layer);
@@ -664,7 +665,7 @@ function drawCharacterPicture(dir, pose, closed, health, ids, top, bottom, actio
   if (back.straps && dir !== "up") layer((L) => back.straps(L, dir, c, b));
   drawHead(null, b, closed, layer);
   if (dir !== "up" && BEARDS[ids.beard].draw) layer((L) => BEARDS[ids.beard].draw(L, b));
-  if (hair.draw) layer((L) => hair.draw(L, H, c.H));                               // sprites-hair.js
+  if (hair.draw) layer((L) => { hair.draw(L, H, c.H); tuck(L); });                              // sprites-hair.js
   if (top.collar) layer((L) => top.collar(L, dir, c, b));                          // a high collar, over the hair
   if (accessory.draw) layer((L) => accessory.draw(L, dir, c, b), false);
   if (hat.draw) layer((L) => hat.draw(L, dir, c, b));                              // a hat goes on top of the hair

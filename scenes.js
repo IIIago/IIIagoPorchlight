@@ -50,7 +50,7 @@ const SCENES = {
     entrySpot: { x: 424, y: 148 },   // just inside the door
     exitSpot: { x: 424, y: 140 },    // the doormat
     doorSpot: { x: 424, y: 140 },
-    extras: (roomEl) => { drawHomeCrate(roomEl); drawPetsAtHome(roomEl); drawHireInRoom(roomEl); drawGuideInRoom(roomEl); },   // + the crate (home.js)   // your pets (pets.js), a helper at work (hire.js), Ana on your first day (arrival.js)
+    extras: (roomEl) => { drawHomeCrate(roomEl); drawPetsAtHome(roomEl); drawBuildJob(roomEl); drawGuideInRoom(roomEl); },   // + the crate (home.js)   // your pets (pets.js), a helper at work (builders.js), Ana on your first day (arrival.js)
   },
   yard: {
     editable: true,

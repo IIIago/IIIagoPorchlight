@@ -219,6 +219,7 @@ function makeSupabaseBackend(config) {
     async visitCityStreet(visit) { return check(await client.rpc("visit_city_street", { visit })); },
     async cityState() { return check(await client.rpc("city_state")); },
     async cityGive(for_building, item, amount) { return check(await client.rpc("city_give", { for_building, item, amount })); },
+    async cityVaultGive(item, amount) { return check(await client.rpc("city_vault_give", { item, amount })); },   // 28-city-week.sql
     async cityVote(for_building) { check(await client.rpc("city_vote", { for_building })); },
     async cityThanks() { return check(await client.rpc("city_thanks")); },
     async careerHelp(userId, career) { check(await client.rpc("career_help", { target: userId, my_career: career })); },
@@ -456,36 +457,47 @@ function fakeStreetProjects(fake, me) {
   };
 }
 
-// The fake backend's shared city: the same rules as supabase/26-city-careers.sql.
-//   fake.city = { built: [types], project, given, share, started, build: { started, ends }, vote: ends, votes, helpers, thanks }
+// The fake backend's shared city: the same rules as supabase/26-city-careers.sql and 28-city-week.sql.
+//   fake.city = { built: [types], project, given, vault, share, started, fundEnds, voteFrom, build: { started, ends }, vote: ends, votes, helpers, thanks }
 function fakeCity(fake, me) {
   const R = RULES.cityProject, HOUR = 3600000;
   const now = () => Date.now() + fake.clockOffset, iso = (t) => new Date(t).toISOString();
-  const c = (fake.city ||= { built: [], project: null, given: {}, share: 0, started: 0, build: null, vote: null, votes: {}, helpers: {}, thanks: [] });
+  const c = (fake.city ||= { built: [], project: null, given: {}, vault: {}, share: 0, started: 0, fundEnds: 0, voteFrom: 0, build: null, vote: null, votes: {}, helpers: {}, thanks: [] });
   const options = () => R.order.filter((id) => id !== c.project && !c.built.some((b) => b.type === id)).slice(0, R.choices);
   const needs = () => getCityNeeds(c.project, c.built.length);
-  const npcGave = (need) => Math.floor(need * c.share * Math.min(1, Math.max(0, (now() - c.started) / HOUR / R.npcFillHours)));
+  const npcGave = (need, upto = now()) => Math.floor(need * c.share * Math.min(1, Math.max(0, (upto - c.started) / HOUR / R.npcFillHours)));
+  const isWeekend = () => now() >= getCityWeek(now()).weekend;
+  const addPoints = (item, n) => { const h = (c.helpers[me()] ||= { points: 0, stage: 0 }); h.points += n * R.values[item]; h.stage += n * R.values[item]; };
   function advance() {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 8; i++) {
+      const week = getCityWeek(now());
       if (!c.project) {
-        if (!options().length) return;
-        if (!c.vote) { c.vote = now() + R.voteHours * HOUR; return; }
-        if (now() < c.vote || !Object.keys(c.votes).length) return;
+        if (!options().length || now() < c.voteFrom) { c.vote = null; return; }
+        if (isWeekend()) { c.vote = week.monday; return; }
+        if (!Object.keys(c.votes).length) { c.vote = week.monday - 7 * 24 * HOUR; return; }   // the first vote decides
         const votes = (id) => Object.values(c.votes).filter((v) => v === id).length;
         const project = options().reduce((best, id) => (votes(id) > votes(best) ? id : best));
         const players = Object.values(fake.profiles).filter((p) => now() - Date.parse(p.updated_at) < 7 * 24 * HOUR).length;
-        Object.assign(c, { project, given: {}, started: now(), vote: null, votes: {}, share: Math.max(R.npcShareLeast, R.npcShare - R.npcShareLess * Math.max(0, players - 1)) });
+        Object.assign(c, { project, given: {}, started: now(), fundEnds: week.weekend, voteFrom: 0, vote: null, votes: {}, share: Math.max(R.npcShareLeast, R.npcShare - R.npcShareLess * Math.max(0, players - 1)) });
+        for (const [thing, need] of Object.entries(needs())) {                                // the vault pays what it can
+          const pay = Math.min(need, c.vault[thing] || 0);
+          if (pay) { c.given[thing] = pay; c.vault[thing] -= pay; }
+        }
       } else if (c.build) {
-        if (now() < c.build.ends) return;
+        if (now() < c.build.ends) { c.vote = isWeekend() && options().length ? week.monday : null; return; }
         for (const [user, h] of Object.entries(c.helpers)) if (h.stage) { c.thanks.push({ user, building: c.project, points: h.stage }); h.stage = 0; }
         c.built.push({ type: c.project, at: iso(c.build.ends) });
-        Object.assign(c, { project: null, build: null });
+        Object.assign(c, { project: null, given: {}, voteFrom: getCityWeek(c.build.started).weekend, build: null });
       } else {
-        if (Object.entries(needs()).some(([thing, n]) => (c.given[thing] || 0) + npcGave(n) < n)) return;
-        const days = R.days[Math.min(c.built.length, R.days.length - 1)];
-        c.build = { started: now(), ends: now() + days * 24 * HOUR };
-        c.vote = c.build.ends;
-        return;
+        const upto = Math.min(now(), c.fundEnds), have = (thing, need) => Math.min(need, (c.given[thing] || 0) + npcGave(need, upto));
+        if (Object.entries(needs()).every(([thing, need]) => have(thing, need) >= need)) {
+          const days = R.days[Math.min(c.built.length, R.days.length - 1)];
+          c.build = { started: upto, ends: Math.min(getCityWeek(upto).monday, upto + days * 24 * HOUR) };
+        } else if (now() < c.fundEnds) { c.vote = null; return; }
+        else {                                                                                // the week is over: into the vault
+          for (const [thing, need] of Object.entries(needs())) c.vault[thing] = (c.vault[thing] || 0) + have(thing, need);
+          Object.assign(c, { project: null, given: {}, voteFrom: c.fundEnds });
+        }
       }
     }
   }
@@ -501,6 +513,7 @@ function fakeCity(fake, me) {
           host: (fake.profiles[fake.streets[code]]?.street === code ? fake.profiles[fake.streets[code]] : people[0][1]).snapshot?.name || null,
           friends: people.filter(([id]) => fake.isFriendOf(id)).length, born: people[0][1].joined_at, houses: people.map(([id, p]) => ({ ...(p.snapshot?.house || {}), lot: fake.lotsOn(code)[id] })) }));
       return JSON.parse(JSON.stringify({ built: c.built, project: c.project, given: c.given, npc_share: c.share, stage_started: iso(c.started),
+        vault: c.vault, fund_ends: c.project && !c.build ? iso(c.fundEnds) : null, vote_from: c.voteFrom > now() ? iso(c.voteFrom) : null,
         build: c.build && { started: iso(c.build.started), ends: iso(c.build.ends) },
         vote: c.vote && { ends: iso(c.vote), options: options(), mine: c.votes[me()] || null, votes },
         mine: { points: mine.points, stage_points: mine.stage }, thanks: c.thanks.filter((t) => t.user === me()).length, streets,
@@ -515,10 +528,18 @@ function fakeCity(fake, me) {
       const take = Math.max(0, Math.min(amount, need - (c.given[item] || 0) - npcGave(need)));
       if (!take) return 0;
       c.given[item] = (c.given[item] || 0) + take;
-      const h = (c.helpers[me()] ||= { points: 0, stage: 0 });
-      h.points += take * R.values[item]; h.stage += take * R.values[item];
+      addPoints(item, take);
       advance();
       return take;
+    },
+    async cityVaultGive(item, amount) {
+      open();
+      if (!(amount >= 1 && amount <= 100)) throw new Error("Bad amount");
+      if (!Object.hasOwn(R.values, item)) throw new Error("Not needed");
+      if ((c.project && !c.build) || isWeekend() || !options().length) return 0;
+      c.vault[item] = (c.vault[item] || 0) + amount;
+      addPoints(item, amount);
+      return amount;
     },
     async cityVote(building) {
       open();

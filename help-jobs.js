@@ -195,6 +195,7 @@ function drawJobExtras(roomEl) {
   const player = helpingAt();
   if (!player) return;
   drawJobBuild(roomEl);
+  drawBuildJob(roomEl);                               // builders.js: the timer
   drawNeighborStanding(roomEl, player.id, 470, 210);   // neighbors.js: click to talk
 }
 

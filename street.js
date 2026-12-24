@@ -411,8 +411,8 @@ function drawParkExtras(roomEl) {
   const npcBuild = state.street.npcBuild;
   if (npcBuild) {
     // (a real neighbor: live.js draws them, always hammering. Two pictures of one person was a bug.)
-    const el = isRealId(npcBuild.by) ? null : drawNeighborStanding(roomEl, npcBuild.by, PARK_BUILD_SPOT.x - 40, PARK_BUILD_SPOT.y - 48);
-    if (el) { el.classList.add("hire-helper"); el.querySelector(".neighbor-bubble").textContent = "🔨"; }
+    const builder = isRealId(npcBuild.by) ? null : PLAYERS.find((p) => p.id === npcBuild.by);
+    if (builder) drawWorker(roomEl, builder, PARK_BUILD_SPOT.x - 24, PARK_BUILD_SPOT.y);   // builders.js
   }
 }
 

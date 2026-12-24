@@ -333,18 +333,30 @@ const SHOES = {
 // =========================================================
 // HATS: over the hair.   draw(L, dir, c, b)     behind(L, dir, c): behind the head
 // (the head is columns 14-49 facing us, 13-48 from the side; the hair starts at row 5)
+// covers: [row, left, right] -> a hat that sits over the whole head. The hair goes UNDER it: nothing above that
+//   row, and just below it no wider than the hat (tuckHair). Without it a bun or an afro came out through the hat.
+//   No covers = the hair stays free (a crown, ears, a bow, headphones...).
 // =========================================================
 const dome = (L, T, top, bottom, rx = 19, cx = 32) => L.form(top, bottom, (y) => { const w = Math.round(rx * Math.pow(1 - Math.pow((bottom + 4 - y) / (bottom + 5 - top), 2.6), 1 / 2.6)); return [cx - w, cx + w]; }, T, 4, 6);
 const brim = (L, T, y, rx, ry, cx = 32) => { L.ellipse(cx, y + 1, rx, ry, T.d2); L.ellipse(cx, y, rx, ry, T.m); L.ellipse(cx - 3, y - 1, rx - 6, Math.max(1, ry - 2), T.l); };
+function tuckHair(L, [row, left, right]) {
+  const g = L.canvas.getContext("2d");
+  g.clearRect(0, 0, CHAR_W, row);
+  for (let y = row; y < row + 12; y++) {                   // big hair opens out again little by little
+    const more = Math.round((y - row) * 1.6);
+    g.clearRect(0, y, Math.max(0, left - more), 1);
+    g.clearRect(right + more, y, CHAR_W, 1);
+  }
+}
 const HATS = {
   none: { name: "None" },
-  beanie: { name: "Beanie", draw(L) {
+  beanie: { name: "Beanie", covers: [14, 11, 53], draw(L) {
     const T = ramp("#d64545");
     dome(L, T, 3, 15, 20); for (let x = 16; x < 50; x += 4) L.atop(() => L.line(32 + (x - 32) * 0.7, 3, x, 12, T.d));
     L.rect(11, 12, 42, 6, T.l); for (let x = 13; x < 53; x += 3) L.rect(x, 13, 1, 4, T.d); L.rect(47, 12, 6, 6, T.d);
     L.ellipse(32, 3, 5, 3, CREAM); L.rect(29, 1, 3, 2, "#ffffff");
   } },
-  cap: { name: "Cap", draw(L, dir) {
+  cap: { name: "Cap", covers: [13, 12, 52], draw(L, dir) {
     const T = ramp("#3d6fb5");
     dome(L, T, 3, 14, 20); L.atop(() => { L.line(32, 3, 32, 14, T.d); L.line(24, 4, 19, 14, T.d); L.line(40, 4, 45, 14, T.d); });
     L.rect(30, 2, 4, 2, T.l2);
@@ -352,7 +364,7 @@ const HATS = {
     else if (dir === "down") { L.ellipse(32, 16, 17, 3, T.d); L.rect(17, 14, 30, 1, T.l); L.ellipse(32, 9, 4, 3, CREAM); L.rect(31, 7, 2, 4, T.d); }
     else L.rect(25, 11, 14, 4, T.d2);
   } },
-  strawHat: { name: "Straw hat", draw(L) {
+  strawHat: { name: "Straw hat", covers: [13, 4, 60], draw(L) {
     const T = ramp("#ecc763");
     brim(L, T, 14, 30, 4); dome(L, T, 1, 13, 16); L.rect(16, 9, 32, 4, "#c0392b"); L.rect(16, 9, 32, 1, "#e06a5c");
     L.atop(() => { for (let x = 3; x < 62; x += 4) { L.px(x, 14, T.d); L.px(x + 2, 16, T.d); } for (let x = 18; x < 46; x += 4) { L.px(x, 4, T.d); L.px(x + 2, 6, T.d); } });
@@ -367,7 +379,7 @@ const HATS = {
     for (let x = 11; x < 53; x++) L.rect(x, 12 - Math.round(4 * Math.cos(((x - 32) / 21) * 1.5)), 1, 3, x % 3 ? "#6a994e" : "#8fc46a");
     [[13, 11, "#ef476f"], [20, 8, "#ffffff"], [27, 7, "#c77dff"], [34, 6, "#ffb3c6"], [41, 8, "#ffd166"], [48, 10, "#ef476f"]].forEach(([x, y, color]) => { L.ellipse(x, y, 4, 3, shade(color, -0.15)); L.ellipse(x, y - 1, 3, 2, color); L.rect(x - 1, y - 1, 2, 2, color === "#ffd166" ? "#e76f51" : GOLD); });
   } },
-  chefHat: { name: "Chef hat", draw(L) {
+  chefHat: { name: "Chef hat", covers: [14, 14, 50], draw(L) {
     const T = ramp("#fbfbf8");
     for (const [x, y, r] of [[19, 6, 8], [45, 6, 8], [32, 4, 10]]) { L.ellipse(x, y, r, 5, T.d); L.ellipse(x - 1, y - 1, r - 1, 4, T.m); }
     L.rect(15, 8, 34, 8, T.m); L.rect(15, 13, 34, 4, T.d); L.rect(15, 13, 34, 1, "#c9c3b5"); for (let x = 19; x < 48; x += 6) L.rect(x, 6, 1, 7, T.d);
@@ -394,9 +406,9 @@ const HATS = {
     if (dir === "side") ear(25); else { ear(20); ear(36, true); }
   } },
   bow: { name: "Big bow", draw(L, dir) { const x = dir === "side" ? 24 : 32; ribbon(L, x, 7, ramp("#ef476f"), 8); L.rect(x - 2, 4, 5, 6, "#ff8fab"); L.rect(x - 6, 5, 2, 1, "#ffc2d1"); } },
-  beret: { name: "Beret", draw(L) { const T = ramp("#b3303f"); L.ellipse(28, 8, 22, 7, T.d); L.ellipse(27, 7, 21, 6, T.m); L.ellipse(21, 4, 10, 2, T.l); L.rect(13, 13, 37, 3, T.d2); L.rect(26, 0, 3, 3, T.d); } },
-  bucketHat: { name: "Bucket hat", draw(L) { const T = ramp("#8fbf7a"); L.poly([[18, 2], [46, 2], [50, 13], [14, 13]], T.m); L.rect(18, 2, 28, 1, T.l2); L.poly([[13, 12], [51, 12], [58, 19], [6, 19]], T.d); L.poly([[13, 12], [40, 12], [42, 17], [8, 17]], T.m); L.rect(14, 12, 36, 1, T.d2); for (const x of [21, 38]) flower(L, x, 7, "#ffffff"); } },
-  witchHat: { name: "Witch hat", draw(L) {
+  beret: { name: "Beret", covers: [13, 9, 52], draw(L) { const T = ramp("#b3303f"); L.ellipse(28, 8, 22, 7, T.d); L.ellipse(27, 7, 21, 6, T.m); L.ellipse(21, 4, 10, 2, T.l); L.rect(13, 13, 37, 3, T.d2); L.rect(26, 0, 3, 3, T.d); } },
+  bucketHat: { name: "Bucket hat", covers: [15, 7, 57], draw(L) { const T = ramp("#8fbf7a"); L.poly([[18, 2], [46, 2], [50, 13], [14, 13]], T.m); L.rect(18, 2, 28, 1, T.l2); L.poly([[13, 12], [51, 12], [58, 19], [6, 19]], T.d); L.poly([[13, 12], [40, 12], [42, 17], [8, 17]], T.m); L.rect(14, 12, 36, 1, T.d2); for (const x of [21, 38]) flower(L, x, 7, "#ffffff"); } },
+  witchHat: { name: "Witch hat", covers: [13, 4, 60], draw(L) {
     const T = ramp("#3a2f52");
     brim(L, T, 14, 29, 4); L.poly([[17, 14], [27, 3], [40, 0], [49, 3], [41, 5], [47, 14]], T.m); L.poly([[17, 14], [27, 3], [33, 1], [25, 14]], T.l); L.poly([[41, 5], [47, 14], [41, 14], [37, 5]], T.d);
     L.poly([[18, 12], [21, 9], [44, 9], [47, 13], [17, 13]], "#9b5de5"); L.rect(29, 8, 7, 6, GOLD); L.rect(31, 10, 3, 2, "#9b5de5"); L.rect(48, 3, 2, 3, GOLD);
@@ -406,7 +418,7 @@ const HATS = {
     const horn = (x) => { L.poly([[x, 12], [x - 3, 5], [x - 1, 0], [x + 3, 6], [x + 8, 9]], T.m); L.line(x - 2, 4, x + 1, 11, T.l2); L.line(x + 1, 6, x + 6, 9, T.d); };
     if (dir === "side") horn(29); else L.mirror(() => horn(18));
   } },
-  topHat: { name: "Top hat", draw(L) { const T = ramp(INK); L.rect(18, 0, 28, 13, T.m); L.rect(20, 0, 4, 13, T.l2); L.rect(40, 0, 6, 13, T.d2); L.rect(18, 8, 28, 5, "#8c2333"); L.ellipse(32, 14, 24, 3, T.d2); L.ellipse(32, 13, 24, 2, T.l); L.rect(18, 8, 28, 4, "#8c2333"); L.ellipse(41, 8, 4, 3, "#d1243d"); L.px(40, 7, "#ff9aa2"); } },
+  topHat: { name: "Top hat", covers: [13, 8, 56], draw(L) { const T = ramp(INK); L.rect(18, 0, 28, 13, T.m); L.rect(20, 0, 4, 13, T.l2); L.rect(40, 0, 6, 13, T.d2); L.rect(18, 8, 28, 5, "#8c2333"); L.ellipse(32, 14, 24, 3, T.d2); L.ellipse(32, 13, 24, 2, T.l); L.rect(18, 8, 28, 4, "#8c2333"); L.ellipse(41, 8, 4, 3, "#d1243d"); L.px(40, 7, "#ff9aa2"); } },
   tiara: { name: "Tiara", draw(L, dir) {
     if (dir === "up") { L.rect(14, 12, 36, 2, METAL); return; }
     for (let x = 14; x < 50; x++) L.rect(x, 13 - Math.round(4 * Math.cos(((x - 32) / 19) * 1.5)), 1, 2, x < 32 ? "#ffffff" : METAL);

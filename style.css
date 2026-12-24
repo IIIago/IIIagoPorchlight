@@ -2548,8 +2548,14 @@ body:is(.cooking-together, .playing-row) #emote-bar { display: none; }
 .help-need img { max-height: 32px; image-rendering: pixelated; }
 .job-build, .hire-build { position: absolute; background-size: 100% 100%; image-rendering: pixelated; pointer-events: none; transition: opacity 1s; }
 
-/* Hire a helper (hire.js) */
-.hire-helper { animation: bob 0.6s steps(2) infinite; }
+/* Someone building in a room (builders.js): the timer at their feet. The hammer: .craft-tools */
+.hire-helper.can-talk { pointer-events: auto; cursor: pointer; }
+.hire-helper[hidden] { display: none; }
+.build-timer {
+  position: absolute; translate: -50% 0; z-index: 650; white-space: nowrap; pointer-events: none;
+  padding: 1px 6px; font-size: 12px; line-height: 16px; font-weight: 800; font-variant-numeric: tabular-nums;
+  color: #4a2c17; background: #fff6dc; border: 2px solid #a37b45; border-radius: 4px;
+}
 
 /* The park (park.js) */
 .park-area { position: absolute; background: none; border: 0; padding: 0; cursor: pointer; z-index: 500; }
@@ -3618,9 +3624,6 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 .friend-job-box { padding: 6px; border: 2px dashed #c98b4f; border-radius: 6px; }
 .friend-job-box .craft-button { width: 100%; margin-top: 4px; }
 .look-chip.real-friend { border-color: #e0a83a; }
-/* The picture of a friend who builds for you while they're somewhere else in the game */
-.real-helper { background-size: 100% 100%; image-rendering: pixelated; }
-.real-helper[hidden] { display: none; }
 /* ("display: flex" above would win over the hidden attribute) The door to the first screen: guests only */
 #exit-button[hidden] { display: none !important; }
 
@@ -3777,3 +3780,11 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 
 /* The price of a new patch, under its button (garden-scene.js showClearBubble) */
 .garden-clear-cost { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 6px; margin-top: 4px; font-size: 13px; }
+
+/* ---- The city's week and vault (city.js, 2026-12-24) ---- */
+.city-week { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+.city-week > div { padding: 6px; text-align: center; border: 2px solid #c9a36a; border-radius: 6px; opacity: 0.6; }
+.city-week > div.today { opacity: 1; background: #ffe9a8; border-color: #8a5a1a; }
+.city-week .small { display: block; }
+.city-vault { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 6px 8px; margin: 4px 0 8px; background: #fff6dc; border: 2px solid #a37b45; border-radius: 6px; }
+.city-vault .px-icon { width: 18px; height: 18px; vertical-align: -4px; }

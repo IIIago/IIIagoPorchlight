@@ -313,11 +313,12 @@ function drawMatchBoard({ flash = null, blast = null, fall = null, slide = null 
 // =========================================================
 // THE SCRAPYARD: Catch it! (a basket at the bottom)
 // Materials fall from the sky. Move the basket with the mouse, a finger or ← →.
-// Catching a bomb makes you drop one. Things fall faster near the end.
+// Catching a bomb makes you drop one. Things fall faster near the end, each at its own speed.
+// What falls is decided at the start (game-rules.js getCatchDrops): there's always enough for a perfect game.
 // Points: caught / perPoint (max 10).
 // =========================================================
 function startCatchGame() {
-  Object.assign(minigame, { time: 0, nextDrop: 0.5, basket: MG_W / 2, things: [], caught: 0, left: false, right: false,
+  Object.assign(minigame, { time: 0, drops: getCatchDrops(), basket: MG_W / 2, things: [], caught: 0, left: false, right: false,
     frame: catchFrame,
     key: (e) => { if (e.key === "ArrowLeft") minigame.left = true; if (e.key === "ArrowRight") minigame.right = true; },
     keyUp: (e) => { if (e.key === "ArrowLeft") minigame.left = false; if (e.key === "ArrowRight") minigame.right = false; } });
@@ -345,11 +346,12 @@ function catchFrame(seconds) {
   const rules = RULES.minigame.catch;
   const g = minigame;
   g.time += seconds;
-  // Something new falls (not in the last 2 seconds: it couldn't land in time)
-  if (g.time >= g.nextDrop && g.time < rules.seconds - 2) {
-    g.nextDrop += rules.every;
-    const junk = Math.random() < rules.junkChance;
-    g.things.push({ x: 8 + Math.random() * (MG_W - 16), y: -8, junk, material: junk ? null : pickRandom(placeMaterials(g.place)), speed: 34 + g.time * 1.6 });
+  // Something new falls
+  while (g.drops.length && g.time >= g.drops[0].at) {
+    const { bomb: junk, speed } = g.drops.shift();
+    const landing = (CATCH.basketY + 8) / (rules.seconds - g.time - 0.2);   // at least this fast, to land before the end
+    g.things.push({ x: 8 + Math.random() * (MG_W - 16), y: -8, junk, material: junk ? null : pickRandom(placeMaterials(g.place)),
+      speed: Math.max(landing, (34 + g.time * 1.6) * speed) });
   }
   // The basket: keys move it too; it stays on the picture
   g.basket += ((g.right ? 1 : 0) - (g.left ? 1 : 0)) * CATCH.keySpeed * seconds;

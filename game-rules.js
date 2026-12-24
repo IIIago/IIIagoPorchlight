@@ -1075,9 +1075,13 @@ const RULES = {
       effect: { work: 0.05 }, effectText: "Work pays 5% more.", mix: { wood: 45, cloth: 35, metal: 20, gold: 125 } },
   },
 
-  // BUILDING THE CITY TOGETHER (city.js, supabase/26-city-careers.sql: the server uses the same numbers).
+  // BUILDING THE CITY TOGETHER (city.js, supabase/26-city-careers.sql and 28-city-week.sql: the server uses the same numbers).
   // Vote -> everybody fills one pot -> the builders work some days -> it opens for everyone.
-  // The vote for the NEXT building is open while one is being built.
+  // THE WEEK (2026-12-24, players' feedback): Monday to Friday everybody gives, Saturday and Sunday everybody
+  // votes, and on Monday the winner starts. Not finished by Friday night? What we gave goes to the city's
+  // VAULT, and the vault pays for the next winner (the same building can win again). The builders are always
+  // done by Monday. While they work, gifts go to the vault too. The server does all of it (28-city-week.sql).
+  //   zoneHours -> the week follows Brazil's clock (UTC-3) for everybody
   //   order     -> you vote between the first "choices" of these that aren't built (careers first)
   //   sizes     -> the 1st building is small and cheap, every next one is bigger: needs = mix × size / 100
   //   days      -> how many REAL days the builders take (the last number repeats)
@@ -1087,7 +1091,7 @@ const RULES = {
   //   rewardGold, heartsPer, maxHearts -> the thank-you when it opens: gold and hearts for your points
   cityProject: {
     choices: 3,
-    voteHours: 24,
+    zoneHours: -3,
     order: ["hospital", "highSchool", "restaurant", "fire", "research", "pharmacy", "grocery", "college", "bank", "supermarket", "shopping", "hotel"],
     sizes: [200, 350, 550, 800, 1100, 1500, 2000, 2600, 3300, 4100, 5000, 6000],
     days: [3, 5, 5, 6, 6, 7],
@@ -1689,9 +1693,12 @@ const RULES = {
     //   chop   -> click left / right of the trunk to chop from that side. A branch above you
     //             bonks you: you drop bonkLoses logs. logsPerPoint = logs for 1 point
     chop: { seconds: 20, logsPerPoint: 4, bonkLoses: 2 },
-    //   catch  -> move the basket to catch falling parts. Junk makes you drop one.
-    //             every = seconds between drops, perPoint = caught for 1 point
-    catch: { seconds: 24, every: 0.8, junkChance: 0.25, perPoint: 2 },
+    //   catch  -> move the basket to catch falling parts. A bomb makes you drop one.
+    //             good, bombs = how many fall in EVERY game (2026-12-24: before, luck decided, and in 1 game
+    //             of 3 fewer than 20 good parts fell: a perfect game was impossible). perPoint = caught for
+    //             1 point: 20 of the 28 are a perfect game, so you can miss some.
+    //             speeds = each thing falls at its own speed (1 = normal): some hurry, some float
+    catch: { seconds: 24, good: 28, bombs: 14, perPoint: 2, speeds: [0.6, 0.8, 1, 1, 1.3, 1.7] },
     //   match  -> swap two tiles side by side to line up 3+ of the same.
     //             moves = swaps you get, tilesPerPoint = cleared tiles for 1 point
     //             4 or more in one go leave a GLOWING tile (2026-12-23, "the game is a bit boring"). Swap it with any
@@ -2228,6 +2235,14 @@ function getCareerPay(level) {
   return level < c.level ? 0 : Math.round(Math.min(c.maxPay, c.pay + (level - c.level) * c.payPerLevel) * 100) / 100;
 }
 
+// THE CITY'S WEEK: Monday to Friday we give, Saturday and Sunday we vote (the clock of RULES.cityProject.zoneHours).
+// time (ms) -> { weekend: this week's Saturday 00:00, monday: the next Monday 00:00 }, both in ms
+function getCityWeek(time) {
+  const DAY = 86400000, zone = RULES.cityProject.zoneHours * 3600000;
+  const day = Math.floor((time + zone) / DAY), monday = day - ((day + 3) % 7);   // (day 0, 1/1/1970, was a Thursday)
+  return { weekend: (monday + 5) * DAY - zone, monday: (monday + 7) * DAY - zone };
+}
+
 // What a city building needs: { wood: 60, gold: 200 }. done = how many the city built already (each next one is bigger)
 function getCityNeeds(type, done) {
   const sizes = RULES.cityProject.sizes, size = sizes[Math.min(done, sizes.length - 1)];
@@ -2237,6 +2252,17 @@ function getCityNeeds(type, done) {
 // What a dish needs when you cook with "less" fewer ingredients (a Chef: 0.25). At least 1 of each.
 function getDishCost(dish, less = 0) {
   return Object.fromEntries(Object.entries(dish.cost).map(([thing, n]) => [thing, Math.max(1, Math.round(n * (1 - less)))]));
+}
+
+// "CATCH IT!": everything that falls in one game, in order: [{ at (seconds), bomb, speed (1 = normal) }].
+// Always the same number of good parts, so a perfect game is always possible. Only the order, the moments
+// and the speeds are luck.
+function getCatchDrops(random = Math.random) {
+  const rules = RULES.minigame.catch, total = rules.good + rules.bombs, first = 0.4, last = rules.seconds - 2;
+  const bombs = Array.from({ length: total }, (_, i) => i < rules.bombs);
+  for (let i = total - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [bombs[i], bombs[j]] = [bombs[j], bombs[i]]; }   // shuffle
+  const gap = (last - first) / total;
+  return bombs.map((bomb, i) => ({ at: first + gap * (i + random() * 0.9), bomb, speed: rules.speeds[Math.floor(random() * rules.speeds.length)] }));
 }
 
 // SPEED UP: how many ms ONE click takes off an activity that takes fullMs in all
