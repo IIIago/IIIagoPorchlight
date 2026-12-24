@@ -483,7 +483,8 @@ function drawGarden(view) {
   g.globalCompositeOperation = "source-over";
   drawGardenAir(g, T, season, time, weather);
 
-  // Over everyone: what the animals want, little texts, where you tapped
+  // Over everyone: how long each bed needs, what the animals want, little texts, where you tapped
+  view.beds.forEach((bed, i) => { if (bedGrowing(bed)) drawBedTime(bed, BED_PLACES[i]); });
   if (view.mine) GARDEN_ANIMALS.forEach((kind) => drawWishOf(kind, view.animals[kind]));
   if (view.mine && view.stand) {                          // somebody swapped with you? (a heart: it's new, come and see)
     const done = view.stand.find((crate) => crate.by);
@@ -498,6 +499,25 @@ function drawGarden(view) {
     g.globalAlpha = 1;
   }
   g.restore();
+}
+
+// The small sign on a bed that grows: the time left (2026-12-24, players' feedback). "2h05", "12m", "40s": the same in every language
+function bedTimeText(ms) {
+  const seconds = Math.max(1, Math.ceil(ms / 1000)), minutes = Math.ceil(seconds / 60);
+  if (seconds < 60) return seconds + "s";
+  return minutes < 60 ? minutes + "m" : Math.floor(minutes / 60) + "h" + String(minutes % 60).padStart(2, "0");
+}
+function drawBedTime(bed, place) {
+  if (outOfView(place.x, 72, 4)) return;
+  const g = gs.g, w = 38, h = 13, x = place.x + 36 - w / 2, y = place.y + 25;
+  const grown = keepBetween((Date.now() - bed.planted) / (bed.ready - bed.planted), 0, 1);
+  gardenFontName = gardenFontName || getComputedStyle(document.body).fontFamily;
+  g.fillStyle = "#8a5c36"; g.fillRect(x - 1, y, w + 2, h); g.fillRect(x, y - 1, w, h + 2);
+  g.fillStyle = "#fff6dc"; g.fillRect(x, y, w, h);
+  g.fillStyle = "#cfe3a8"; g.fillRect(x, y + h - 2, w, 2);              // how far it is
+  g.fillStyle = "#5e9e4f"; g.fillRect(x, y + h - 2, w * grown, 2);
+  Object.assign(g, { font: "900 10px " + gardenFontName, fillStyle: "#4a2c17", textAlign: "center" });
+  g.fillText(bedTimeText(bed.ready - Date.now()), x + w / 2, y + 9);
 }
 
 function drawWishOf(kind, mood) {

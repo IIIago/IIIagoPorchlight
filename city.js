@@ -1,12 +1,12 @@
 // =========================================================
 // THE CITY (phone app Street › City, and the city map: city-map.js)
 // Since 2026-12-21 there is ONE city, Maple Bay, shared by every player and every street:
-//   - everybody VOTES for its next building
-//   - everybody fills ONE pot (materials and gold). Made-up people give a part too
-//   - the builders work some days, and it OPENS for everyone: a new career (careers.js),
-//     or something good for the whole city (cityEffect below)
-//   - the vote for the next one is open while one is being built
-// The server keeps all of it (supabase/26-city-careers.sql). We ask it how the city is (loadCity) and
+//   - Saturday and Sunday everybody VOTES for its next building
+//   - Monday to Friday everybody fills ONE pot (materials and gold). Made-up people give a part too
+//   - not full by Friday night? All of it goes to the city's VAULT, which pays for the next winner
+//   - full? The builders work some days (done by Monday), and it OPENS for everyone: a new career
+//     (careers.js), or something good for the whole city (cityEffect below)
+// The server keeps all of it (supabase/26-city-careers.sql, 28-city-week.sql). We ask it how the city is (loadCity) and
 // keep the clean answer in "city.info". Only what's BUILT is saved (state.city.buildings), so its
 // effects also work without internet. Not signed in? You can look; building needs an account.
 //
@@ -94,6 +94,10 @@ function cleanCity(raw) {
     built, project, needs, given,
     npcShare: Math.max(0, Math.min(1, Number(raw.npc_share) || 0)),
     startedAt: time(raw.stage_started),
+    // The week (28-city-week.sql). An older database doesn't send these: then no vault on the screen
+    vault: isObject(raw.vault) ? Object.fromEntries(Object.keys(CP().values).map((thing) => [thing, clampNumber(raw.vault[thing], 0, 1e6, 0)])) : null,
+    fundEndsAt: project && raw.fund_ends ? time(raw.fund_ends) : null,
+    voteFrom: raw.vote_from ? time(raw.vote_from) : null,
     build: project && isObject(raw.build) ? { startedAt: time(raw.build.started), endsAt: time(raw.build.ends) } : null,
     vote: options.length ? { endsAt: time(vote.ends), options, mine: options.includes(vote.mine) ? vote.mine : null,
       votes: Object.fromEntries(options.map((id) => [id, clampNumber(object(vote.votes)[id], 0, 1e6, 0)])) } : null,
@@ -127,6 +131,20 @@ function cityNpcGiven(thing) {
 }
 const cityHaveOf = (thing) => Math.min(city.info.needs[thing], city.info.given[thing] + cityNpcGiven(thing));
 
+// What we could build next: the same list the server makes (the first ones that aren't built)
+const cityNextOptions = () => CP().order.filter((type) => type !== city.info.project && !city.info.built.includes(type)).slice(0, CP().choices);
+
+// How much of a building the vault pays already, in %
+function cityVaultPercent(type) {
+  const c = city.info, needs = Object.entries(getCityNeeds(type, c.built.length + (c.build ? 1 : 0)));
+  const worth = (amount) => needs.reduce((sum, [thing, need]) => sum + amount(thing, need) * CP().values[thing], 0);
+  return c.vault ? Math.floor(worth((thing, need) => Math.min(need, c.vault[thing])) / worth((thing, need) => need) * 100) : 0;
+}
+
+// Can we give to the vault now? Monday to Friday, when there's no open pot (the server checks it again)
+const cityVaultOpen = () => !!city.info.vault && !(city.info.project && !city.info.build) && cityNextOptions().length > 0
+  && Date.now() + online.clockOffset < getCityWeek(Date.now() + online.clockOffset).weekend;
+
 // How far the project is, in %: the pot, then the builders
 function cityPercent() {
   const c = city.info;
@@ -136,11 +154,11 @@ function cityPercent() {
 }
 
 // ---------------------------------------------------------
-// What's new since you last looked (also while you were away). Saved: state.city.seen = { built, project }
+// What's new since you last looked (also while you were away). Saved: state.city.seen = { built, project, voting }
 // ---------------------------------------------------------
 function tellCityNews() {
   const c = city.info, seen = state.city.seen;
-  const now = { built: c.built, project: c.project };
+  const now = { built: c.built, project: c.project, voting: !!c.vote };
   if (seen && JSON.stringify(seen) === JSON.stringify(now)) return;
   state.city.seen = now;
   saveState();
@@ -150,6 +168,15 @@ function tellCityNews() {
     const text = "The " + b.name + " is open!";
     notify("🎉 " + text + " " + cityBuildingPerk(type));
     smallToasts.push({ icon: "city", text, open: () => (b.career && isUnlocked("career") ? openComputer("career") : openAppTab("city", "city")) });   // street-social.js
+  }
+  // Friday night came first: nothing is lost
+  if (seen.project && seen.project !== c.project && !c.built.includes(seen.project)) {
+    notify("🏦 " + cityBuilding(seen.project).name + ": not finished this week. Everything we gave is safe in the city's vault, for the next building.");
+  }
+  if (c.vote && !seen.voting && !c.vote.mine) {
+    const text = "The city is voting!";
+    notify("🗳️ " + text + " Pick the next building in Street › City.");
+    smallToasts.push({ icon: "city", text, open: () => openAppTab("city", "city") });
   }
   if (c.project && c.project !== seen.project) notify("🗳️ The city voted! Next building: " + cityBuilding(c.project).name + ". Help with materials in Street › City.");
 }
@@ -203,15 +230,33 @@ function giveToCity(thing, amount) {
   return cityDo(async () => {
     const taken = Math.min(give, Number(await online.backend.cityGive(type, thing, give)) || 0);
     if (taken <= 0) return showMessage("It has enough " + thingName(thing) + "!");
-    if (thing === "gold") addGold(-Math.min(taken, state.gold));
-    else addResource(thing, -Math.min(taken, amountOwned(thing)));
-    state.city.donated[thing] = (state.city.donated[thing] || 0) + taken;   // ranking.js: "Most generous"
-    saveState();
-    updateHud();
-    track("city:give", taken);                    // metrics.js
-    playSound("coins");
+    payCityGift(thing, taken);
     showMessage(cityBuilding(type).icon + " You gave " + taken + " " + thingName(thing) + ". Thank you!");
   });
+}
+
+// To the vault: the same steps and limits
+function giveToVault(thing, amount) {
+  if (!city.info || !cityVaultOpen() || !Object.hasOwn(CP().values, thing) || !CP().giveSteps.includes(amount)) return;
+  const give = Math.min(amount, amountOwned(thing));
+  if (give <= 0) return;
+  return cityDo(async () => {
+    const taken = Math.min(give, Number(await online.backend.cityVaultGive(thing, give)) || 0);
+    if (taken <= 0) return showMessage("The city already moved on. Look again!");
+    payCityGift(thing, taken);
+    showMessage("🏦 " + taken + " " + thingName(thing) + " in the city's vault. Thank you!");
+  });
+}
+
+// It leaves your bag, and it counts for the rankings
+function payCityGift(thing, taken) {
+  if (thing === "gold") addGold(-Math.min(taken, state.gold));
+  else addResource(thing, -Math.min(taken, amountOwned(thing)));
+  state.city.donated[thing] = (state.city.donated[thing] || 0) + taken;   // ranking.js: "Most generous"
+  saveState();
+  updateHud();
+  track("city:give", taken);                      // metrics.js
+  playSound("coins");
 }
 
 function voteForCity(type) {
@@ -268,14 +313,43 @@ function drawCityApp() {
   const c = city.info;
   return `
     ${top}
+    ${c.vault ? drawCityWeek() : ""}
+    ${c.vote && !c.build ? drawCityVote() : ""}
     ${c.project ? drawCityProject() : ""}
-    ${c.vote ? drawCityVote() : ""}
-    ${!c.project && !c.vote ? `<p><b>🏆 Every building is open! What a city.</b></p>` : ""}
+    ${c.vote && c.build ? drawCityVote() : ""}
+    ${c.vault && !(c.project && !c.build) && cityNextOptions().length ? drawCityVault() : ""}
+    ${!c.project && !cityNextOptions().length ? `<p><b>🏆 Every building is open! What a city.</b></p>` : ""}
     ${c.built.length ? `<h3>✅ Open in the city</h3><ul class="profile-list">${c.built.map((type) =>
       `<li><span>${cityBuilding(type).icon} <span>${cityBuilding(type).name}</span></span> <b>${cityBuildingPerk(type)}</b></li>`).join("")}</ul>` : ""}
     ${c.helpers.length ? `<h3>Who gave the most</h3><ol class="park-plaque">${c.helpers.map((h) =>
       `<li class="${h.me ? "me" : ""}">${h.me ? "You" : `<span data-no-translate>${escapeHtml(h.name)}</span>`} <b>${h.points}</b></li>`).join("")}</ol>` : ""}
     <h3>Living here</h3>${taxes}`;
+}
+
+// Where we are in the week: two signs, the one of today is lit
+function drawCityWeek() {
+  const now = Date.now() + online.clockOffset, voting = now >= getCityWeek(now).weekend;
+  return `<div class="city-week">
+    <div class="${voting ? "" : "today"}">📦 <b>We give</b><span class="small">Monday to Friday</span></div>
+    <div class="${voting ? "today" : ""}">🗳️ <b>We vote</b><span class="small">Saturday and Sunday</span></div></div>`;
+}
+
+// The vault: what's inside, and gifts for the next building
+function drawCityVault() {
+  const c = city.info, inside = Object.entries(c.vault).filter(([, n]) => n > 0);
+  const useful = [...new Set(cityNextOptions().flatMap((type) => Object.keys(cityBuilding(type).mix)))];
+  const gifts = !cityVaultOpen() ? "" : useful.map((thing) => `
+      <div class="park-need">
+        <div>${pixelIcon(thing)} ${thingName(thing)} <span class="small">(you have ${amountOwned(thing)})</span></div>
+        <div class="look-chips">${CP().giveSteps.map((n) =>
+          `<button class="look-chip" data-city-vault="${thing}:${n}" ${city.busy || amountOwned(thing) <= 0 ? "disabled" : ""}>Give ${n}</button>`).join("")}</div>
+      </div>`).join("");
+  return `<h3>🏦 The city's vault</h3>
+    <p class="small">What's in here pays for the next building.</p>
+    ${inside.length ? `<div class="city-vault">${inside.map(([thing, n]) => `<span title="${thingName(thing)}">${pixelIcon(thing)} <b>${n}</b></span>`).join("")}</div>` : `<p class="small">It's empty now.</p>`}
+    ${c.voteFrom && !c.vote ? `<p>🗳️ <span>The next vote opens in</span> <b>${cityTimeLeft(c.voteFrom)}</b>.</p>` : ""}
+    ${gifts}
+    ${gifts ? `<p class="small">Your points count for the next building that opens.</p>` : ""}`;
 }
 
 // The building of now: the pot, or the builders at work
@@ -299,7 +373,9 @@ function drawCityProject() {
       </div>`;
   }).join("");
   const days = CP().days[Math.min(c.built.length, CP().days.length - 1)];
-  return `${top}${rows}
+  const closes = c.fundEndsAt ? `<p>⏳ <span>The pot closes in</span> <b>${cityTimeLeft(c.fundEndsAt)}</b>.</p>
+    <p class="small">Not full by then? Nothing is lost: it all goes to the city's vault, for the next building.</p>` : "";
+  return `${top}${closes}${rows}
     <p class="small">Bots give a little every hour too. When everything is here, the builders need ${days} days.</p>
     <p class="small">You gave <b>${c.stagePoints}</b> points. When it opens:
       +${Math.round(c.stagePoints * CP().rewardGold)} gold back and +${Math.min(CP().maxHearts, Math.floor(c.stagePoints / CP().heartsPer))} hearts.</p>`;
@@ -315,6 +391,7 @@ function drawCityVote() {
         <b>${b.icon} <span>${b.name}</span></b> <span class="small">· ${n} vote${n === 1 ? "" : "s"}</span>
         <div class="small">${b.description}</div>
         <div class="small">✨ <span>${cityBuildingPerk(type)}</span></div>
+        ${cityVaultPercent(type) ? `<div class="small">🏦 The vault already pays ${cityVaultPercent(type)}% of it.</div>` : ""}
         <button class="craft-button" data-city-vote="${type}" ${city.busy || vote.mine === type ? "disabled" : ""}>${vote.mine === type ? "✅ Your vote" : "Vote"}</button>
       </div>`;
     }).join("")}`;
@@ -343,11 +420,12 @@ function drawTaxes() {
 }
 
 function cityAppClick(event) {
-  const give = event.target.closest("[data-city-give]"), vote = event.target.closest("[data-city-vote]");
+  const give = event.target.closest("[data-city-give]"), vote = event.target.closest("[data-city-vote]"), vault = event.target.closest("[data-city-vault]");
   if (give) { const [thing, amount] = give.dataset.cityGive.split(":"); giveToCity(thing, Number(amount)); }
+  if (vault) { const [thing, amount] = vault.dataset.cityVault.split(":"); giveToVault(thing, Number(amount)); }
   if (vote) voteForCity(vote.dataset.cityVote);
   if (event.target.closest("[data-city-map]")) { closePhoneIfOpen(); enterScene("city"); }
-  if ((give || vote) && openAppId === "city") refreshPhone();   // the buttons wait for the answer
+  if ((give || vote || vault) && openAppId === "city") refreshPhone();   // the buttons wait for the answer
 }
 
 // main.js calls this once

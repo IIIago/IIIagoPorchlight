@@ -122,6 +122,7 @@ function gameTick() {
   safely(updateNextGoal);   // purpose.js: the "Next" button
   safely(checkFirstSteps);  // first-steps.js:  a goal done? Say so (once)
   safely(hireTick);         // hire.js:         someone takes your job, the work goes on
+  safely(buildersTick);     // builders.js:     the helper's timer, in your room and in friends' rooms
   safely(streetTick);       // street.js:       the neighbors' share, a neighbor's build, the vote
   safely(checkHoliday);     // holiday-project.js: the neighbors gave the rest? the street lights up
   safely(npcsTick);         // npcs.js:         new requests, deliveries, levels and gifts

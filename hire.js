@@ -166,6 +166,7 @@ function hireTick() {
     notify("🔧 " + helper.name + " (" + getTrait(recipe.trait).name + " " + helper.skillLevel + ") took your job and is on the way to build your " + recipe.name.toLowerCase() + "!");
     playSound("ding");
     redrawHireRoom();
+    tellMyVisitors();   // builders.js
     return;
   }
 
@@ -176,7 +177,6 @@ function hireTick() {
   }
   if (now >= hire.endsAt && isRealId(hire.helper) && hire.serverId) askAboutHire(settleHire);   // the server hands it over, once
   else if (now >= hire.endsAt) finishHire();
-  else updateHireBuild();
 }
 
 // Are you at home with the helper right now? (in your house, not away on a trip or a job)
@@ -219,6 +219,7 @@ function finishHire() {
   showReport({ title: "🔧 " + helper.name + " built your " + recipe.name.toLowerCase() + "!", gains: hearts ? [["hearts", hearts]] : [], notes, sound: "reward" });
   devLog("Hire done: " + hire.recipe + " by " + helper.id + (together ? " (together)" : ""));
   redrawHireRoom();
+  tellMyVisitors();   // builders.js: a friend who is visiting sees the new piece
   if (openAppId) refreshPhone();
 }
 
@@ -250,41 +251,7 @@ function builtByText(item) {
 // The helper in your room
 // ---------------------------------------------------------
 
-// Draws the helper and the half-built furniture (scenes.js: the room's extras)
-function drawHireInRoom(roomEl) {
-  const hire = state.hire;
-  if (!hire || !hire.helper || currentRoomId !== hire.room) return;
-  const sprite = FURNITURE_SPRITES[hire.recipe];
-  const looks = FURNITURE_LOOKS[hire.recipe];
-  const spot = { x: 120, y: 300 };   // the helper works on the left, away from your own craft spot
-  if (sprite && looks) {
-    const item = { type: hire.recipe, colors: looks.colors, x: spot.x + 34, y: sprite.wall ? looks.y : spot.y + 44 - sprite.h };
-    const el = document.createElement("div");
-    el.className = "scene-extra hire-build";
-    positionFurniture(el, item);   // room.js
-    el.style.backgroundImage = "url(" + furniturePicture(item) + ")";
-    roomEl.appendChild(el);
-  }
-  if (isRealId(hire.helper)) {
-    drawRealHelper(roomEl, helperPerson(hire.helper, hire.helperName), spot.x, spot.y - 4);   // friend-helpers.js
-    return updateHireBuild();
-  }
-  const helperEl = drawNeighborStanding(roomEl, hire.helper, spot.x, spot.y - 4);   // neighbors.js: click to talk
-  if (helperEl) {
-    helperEl.classList.add("hire-helper");
-    helperEl.querySelector(".neighbor-bubble").textContent = "🔨";
-  }
-  updateHireBuild();
-}
-
-// The furniture gets more solid as the job goes on
-function updateHireBuild() {
-  const el = document.querySelector(".hire-build");
-  const hire = state.hire;
-  if (el && hire && hire.helper) el.style.opacity = 0.2 + 0.8 * hireProgress();
-  const picture = document.querySelector(".real-helper");
-  if (picture) picture.hidden = helperIsHere();   // online and in the room: you see their real character
-}
+// (the helper, the half-built furniture and the timer are drawn in builders.js)
 
 // 0 to 1
 function hireProgress() {
@@ -355,6 +322,7 @@ function drawHireStatus() {
     <div class="quest-card hire-card">
       <b>🔨 ${escapeHtml(helperPerson(hire.helper, hire.helperName).name)} is building your ${recipe.name.toLowerCase()}</b>
       <div class="progress"><div style="width: ${hireProgress() * 100}%"></div></div>
+      <div class="small">⏳ ${formatTime(Math.max(0, Math.ceil((hire.endsAt - Date.now()) / 1000)))} left</div>
       <div class="small">${isRealId(hire.helper) ? (hireTogether() ? "🏡 You're home together!" : "Go home to be there together: +" + RULES.hiring.togetherHearts + " hearts.") : hireTogether() ? "🏡 You're home together: 20% faster!" : "Go home to work together: 20% faster."}</div>
     </div>`;
 }

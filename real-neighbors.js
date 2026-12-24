@@ -77,6 +77,7 @@ function makeSnapshot() {
     yard: state.yard.objects.map(piece),
     projects: Object.fromEntries(Object.keys(RULES.streetProjects.projects).map((id) => [id, projectProgress(id)])),   // street.js: my park, for a friend's visit (street-visit.js)
     rooms,
+    build: buildSnapshot(),                               // builders.js: the helper at work in my house, for visitors
     garden: gardenSnapshot(),                             // garden-friends.js: what grows, for friends who water it
   };
 }
@@ -199,6 +200,7 @@ function cleanFriend(row, lot) {
     colors: cleanColors(house.colors, createStartingYard().colors),
     decorations: cleanPieces(s.yard, 60, prefix + "yard-"),
     rooms,
+    build: cleanBuild(s.build),                             // builders.js (null = nobody builds there)
     garden: keepGarden(row.user_id, cleanGarden(s.garden)),   // garden-friends.js (null = not open yet)
   };
 }

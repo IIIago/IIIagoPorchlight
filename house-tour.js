@@ -126,7 +126,7 @@ SCENES.tour = {
   hotspots: [
     { ...ROOM_DOOR, title: "Back outside", click: () => enterScene("visit") },
   ],
-  extras: (roomEl) => { if (helpingHere()) drawJobBuild(roomEl); },   // help-jobs.js: what you're building for a friend
+  extras: (roomEl) => { if (helpingHere()) drawJobBuild(roomEl); drawBuildJob(roomEl); },   // help-jobs.js: what you're building for a friend; builders.js: their helper, the timer
   walkArea: { x1: 12, x2: 628, y1: 140, y2: 394 },
   wanderArea: { x1: 192, x2: 420, y1: 200, y2: 372 },
   entrySpot: { x: 424, y: 148 },

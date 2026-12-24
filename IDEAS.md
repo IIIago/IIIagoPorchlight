@@ -2236,6 +2236,7 @@ SQL: `26-city-careers.sql` (run it again if 10 or 19 is ever run again).
 - **Visit any street:** tap it on the city map. A 💛 marks the streets where you have a friend. You see the street, the houses from
   outside and the park, and you can play in the park with the people there. Rooms, About me and gardens stay for friends, invite
   codes are never sent, and someone the host removed can't come in.
+- (The days of the vote and the pot changed on 2026-12-24: see "The city's week" in "Friends' feedback 3".)
 - **The vote:** 3 buildings to choose from, 24 hours, one vote each (you can change it). First vote: Hospital, High School, Restaurant.
   The vote for the next one is open while the builders work, so there's always something to do.
 - **One pot for everyone:** materials and gold, +5, +20 or +100 at a time, never more than it needs. Bots fill up to 60% of it
@@ -2342,6 +2343,24 @@ Fourteen things from friends who play. Version 2026-12-23.1, no SQL.
   **Ana and the neighbors understand Portuguese messages** (`pt:` words in ana-chat.js). Decimals use a comma, and only the
   first letter of a name is big.
 - To measure: how many players change their look in the "dressUp" step, and which locked outfits they wear later.
+
+## Friends' feedback 3: a fair basket, the city's week, timers (built 2026-12-24)
+Six things from the players (15 now). Version 2026-12-24.1, SQL: `28-city-week.sql` (after 27; again if 26 or 27 is ever run again).
+
+- **Catch it!:** before, about 1 round in 3 dropped fewer than the 20 good things a perfect needs. Now every round has exactly 28 good
+  things and 14 bombs, all of them reach the ground in time, and 20 is a perfect: you can miss 8. Some fall slowly and some fast
+  (0.6x to 1.7x). Simulated players: a normal finger gets a perfect in 98% of rounds, a beginner in 78%, the keyboard in 57%.
+- **The city's week** (Brazil's clock): Monday to Friday everybody gives, Saturday and Sunday everybody votes, on Monday the winner starts.
+  - **Not finished by Friday night?** Everything given, also by the bots, goes to the city's **vault**, which pays for the next
+    winner. The same building can win again. Points aren't lost either: they count for the next building that opens.
+  - **Full before that?** The builders start at once and finish by Monday at the latest. Gifts go to the vault while they work.
+  - No gifts at the weekend: it's for voting. Nobody voted? The first vote on Monday decides.
+- **Garden:** each growing patch has a small sign with the time left and a bar, also in friends' gardens.
+- **A helper at work** (hired specialist or a friend): hammers again, with the time left under them. Everybody visiting the house sees
+  them too, and the new piece appears when it's done (builders.js; the job travels in the profile).
+- **Hats:** a hat now hides the hair under it. Checked: 19 hairstyles x 8 hats x 3 directions.
+- To measure: buildings finished by Friday against sent to the vault, how many players vote at the weekend, and the share of perfect
+  baskets (if almost everybody gets one, more bombs).
 
 ## Roadmap (suggested order)
 1. Starter room (done).
@@ -2500,6 +2519,7 @@ Fourteen things from friends who play. Version 2026-12-23.1, no SQL.
    One new thing at a time for new players (2026-12-19): done (see "One new thing at a time").
    Friends' feedback (2026-12-23): done (see "Friends' feedback").
    Friends' feedback 2 (2026-12-23): looks, one shared street, real local chat, Portuguese. Done (see "Friends' feedback 2").
+   Friends' feedback 3 (2026-12-24): fair basket game, the city's week and vault, timers, helpers seen by visitors, hats. Done (see "Friends' feedback 3").
    NEXT: talk about the roadmap with the owner. Ideas on the table: a phone ping when the garden is ready, decorating the garden,
        selling between players (needs server rules first).
    Later (after the fun pass): new places unlocked by level.

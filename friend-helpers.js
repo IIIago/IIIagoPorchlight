@@ -51,6 +51,7 @@ let lastJobPing = 0;
 function onHelperPing() {
   if (Date.now() - lastJobPing < 2000) return;   // (a friend's browser could send a thousand)
   lastJobPing = Date.now();
+  if (currentScene === "tour") return void refreshStreet();   // real-neighbors.js: all of these, and what's new in the house I'm visiting
   refreshMyHire();
   refreshFriendJobs();
   refreshGardenHelp();                           // garden-friends.js: they watered for us
@@ -120,6 +121,7 @@ async function refreshMyHire() {
       smallToasts.push({ icon: "house", text: hire.helperName + " came to build for you!" });   // street-social.js
       playSound("ding");
       track("hire:friend");   // metrics.js
+      tellMyVisitors();       // builders.js
     }
   }
   saveState();
@@ -138,20 +140,7 @@ async function settleHire() {
   else await refreshMyHire();
 }
 
-// A real friend in my room: their own character is there if they're online here, else a picture of them
-function drawRealHelper(roomEl, person, x, y) {
-  const el = document.createElement("div");
-  el.className = "scene-extra neighbor-standing hire-helper real-helper";
-  el.style.left = worldX(x);
-  el.style.top = worldY(y);
-  el.style.width = worldX(32);
-  el.style.height = worldY(48);
-  el.style.zIndex = depthInFront(x, y, 32, 48);   // room.js
-  el.style.backgroundImage = "url(" + getCharacterPicture("down", "stand", false, person.look, "healthy") + ")";
-  el.title = person.name;
-  el.innerHTML = `<span class="neighbor-bubble">🔨</span><span class="visitor-tag" data-no-translate>${escapeHtml(person.name)}</span>`;
-  roomEl.appendChild(el);
-}
+// Is the friend who builds for me in my room right now, with their own character?
 function helperIsHere() {
   const hire = state.hire;
   return !!hire && isRealId(hire.helper) && !!live.ghosts[userIdOf(hire.helper)];
