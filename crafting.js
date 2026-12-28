@@ -134,7 +134,7 @@ function roomIsFull() {
   return homeRoom().objects.length >= RULES.room.maxFurniture;   // (then store something: furniture-storage.js)
 }
 
-// How many of this furniture are in the room you're in
+// How many of this furniture are in the room you're in (for a new piece's id: ownedCount is for the player)
 function countFurniture(recipeId) {
   return homeRoom().objects.filter((item) => item.type === recipeId).length;
 }
@@ -228,8 +228,22 @@ function craftHours(recipeId) {
 // (2026-12-13: it also goes on the "to place" list: you choose its spot in edit mode, below)
 // askWhere = false: it just takes a free spot. (2026-12-18: during Ana's first day only her first
 // gift asks; "let's only teach the user how to move an object one time".)
+// This room is full (you walked into another room while crafting, or it's a gift)? Then another room with
+// space, or else the storage: a piece you paid for is never lost (before 2026-12-28 it was).
+// Returns where it is: a room's id, or "storage".
 function placeFurniture(recipeId, askWhere = !tutorialActive()) {
-  if (!Object.hasOwn(RULES.crafting.recipes, recipeId) || roomIsFull()) return;
+  if (!Object.hasOwn(RULES.crafting.recipes, recipeId)) return null;
+  if (roomIsFull()) {
+    const here = currentRoomId;
+    const other = builtRooms().find((id) => roomData(id).objects.length < RULES.room.maxFurniture);   // house.js
+    if (!other) {
+      state.stored.push(createFurnitureItem(recipeId));   // furniture-storage.js
+      saveState();
+      return "storage";
+    }
+    currentRoomId = other;                                // createFurnitureItem looks at this room
+    try { return placeFurniture(recipeId, askWhere); } finally { currentRoomId = here; drawRoom(); }
+  }
 
   const item = createFurnitureItem(recipeId);
   if (recipeId === "window") applyWindowLook(item, roomLook(homeRoom()));   // room-styles.js
@@ -238,6 +252,13 @@ function placeFurniture(recipeId, askWhere = !tutorialActive()) {
   sparkleNext = item.id;   // juice.js: it twinkles when you see it
   saveState();
   drawRoom();
+  return currentRoomId;
+}
+
+// Where a new piece went when the room you're in was full
+function placedElsewhereText(place) {
+  return place === "storage" ? "Your rooms are full: it's in your storage (My Home › Furniture)."
+    : "This room is full: it's in another room (" + RULES.house.rooms[place].name + ").";
 }
 
 // ---------------------------------------------------------

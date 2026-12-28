@@ -361,7 +361,7 @@ function drawSetsTab(report) {
         <div class="small">${bonus}</div>
       </div>`;
   }).join("");
-  return `<p class="small">Put all the pieces of a set in your room (or yard) for a bonus.
+  return `<p class="small">Put all the pieces of a set in your home (or yard) for a bonus: they can be in different rooms.
     One piece can count for several sets. <span>Tap a piece to see it in Craft.</span> <span>Complete:</span> <b>${report.sets.length} / ${list.length}</b></p>${cards}`;
 }
 

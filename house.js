@@ -246,7 +246,7 @@ function setupHouse() {
       colors: { wall: wallOk(colors.wall) ? colors.wall : RULES.house.rooms[id].colors.wall, floor: floorOk(colors.floor) ? colors.floor : RULES.house.rooms[id].colors.floor },
       objects: Array.isArray(room.objects)
         ? room.objects.filter((o) => o && typeof o === "object" && typeof o.id === "string" && Object.hasOwn(FURNITURE_SPRITES, o.type)
-            && Number.isFinite(o.x) && Number.isFinite(o.y)).slice(0, RULES.room.maxFurniture)
+            && Number.isFinite(o.x) && Number.isFinite(o.y)).slice(0, 500)   // too many for a room? furniture-storage.js stores them (never cut them here: they'd be lost)
         : [],
     };
   }

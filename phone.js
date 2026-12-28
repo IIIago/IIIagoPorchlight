@@ -526,7 +526,9 @@ function drawCraftApp() {
   const inSection = (section) => Object.keys(recipes).filter((id) => recipes[id].section === section && (!recipes[id].harvest || isUnlocked("garden")));
   const blueprints = blueprintCount();   // blueprints.js
   const roomCount = `<p class="small">Furniture in this room (${RULES.house.rooms[currentRoomId].name}): ${homeRoom().objects.length} / ${RULES.room.maxFurniture}
-    · ${pixelIcon("blueprint")} Blueprints: ${blueprints.found} / ${blueprints.total}</p>`;
+    · ${pixelIcon("blueprint")} Blueprints: ${blueprints.found} / ${blueprints.total}</p>
+    ${roomIsFull() ? `<p class="small">This room is full. Store something first, or go to another room.</p>` : ""}
+    <p class="small">Furniture helps your whole home, whatever room it's in.</p>`;
 
   // The filter chips (players' feedback 2026-12-15: also on the list of sections, so you can
   // look for "what don't I own?" everywhere at once). Ana needs to point at things: no filter then.
@@ -558,7 +560,7 @@ function drawCraftApp() {
   for (const id of shown) {
     const recipe = recipes[id];
     const level = recipe.trait ? ` · ${getTrait(recipe.trait).icon} Lv ${recipe.level}` : "";
-    const owned = countFurniture(id);
+    const owned = ownedCount(id);      // crafting.js: the whole house and the storage, not only this room
     const reason = whyCantCraft(id);   // "" when you can craft it
     html += `
       <div class="recipe" data-recipe="${id}">

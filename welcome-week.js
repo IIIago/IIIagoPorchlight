@@ -59,8 +59,8 @@ function giveRewards(gift) {
   const notes = [];
   for (const [key, value] of Object.entries(gift)) {
     if (key === "furniture") {
-      placeFurniture(value);   // crafting.js: in the room you're in (or nothing if it's full)
-      notes.push("🛋️ A " + RULES.crafting.recipes[value].name + " for your room!");
+      const place = placeFurniture(value);   // crafting.js: in the room you're in, or another place if it's full
+      notes.push("🛋️ A " + RULES.crafting.recipes[value].name + " for your room!" + (place === currentRoomId ? "" : " " + placedElsewhereText(place)));
     } else if (key === "xp") {
       const trait = bestTrait() || getTrait(RULES.tutorial.study.trait);   // phone.js: your best skill
       addTraitXp(trait.id, value);

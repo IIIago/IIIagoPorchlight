@@ -66,7 +66,7 @@ function startActivity(activity) {
   const now = Date.now();   // milliseconds since 1970: the usual way to store time
   activity.startedAt = now;
   activity.health = state.health.status;   // health.js: the state when you START counts for the reward
-  const dishes = activeDishIds();            // food.js: the meal and dessert you ate help what you START now
+  const dishes = activeDishIds();            // food.js: the dish you ate helps what you START now
   if (dishes.length) activity.food = dishes;
   // Faster while you're new; trips are faster with the bus stop upgrade (street.js)
   let seconds = activity.type === "gather" ? tripSeconds(activity.hours) : activitySeconds(activity.hours);
@@ -91,12 +91,14 @@ function startActivity(activity) {
   track("hours:" + kind, activity.hours);
   rest();   // character.js: goes to the computer, or outside when gathering
   if (typeof maybeAskPush === "function") maybeAskPush((activity.endsAt - now) / 1000);   // push.js: asked once, at a long one
+  setTimeout(() => offerMinigame(activity));   // minigame.js: the game first (after the phone closed and you walked there)
 }
 
 // Called every second by main.js: is the current activity done?
 function checkActivity() {
-  if (minigameOpen()) return;   // minigame.js: playing? The trip waits until you're done
+  if (minigamePlaying()) return;   // minigame.js: playing? The trip waits until you're done
   if (state.activity && Date.now() >= state.activity.endsAt) {
+    if (minigameOpen()) closeMinigame();   // you never pressed Start: the window must not hold the trip back
     finishActivity();
   }
 }
@@ -119,11 +121,13 @@ async function stopActivity() {
   const activity = state.activity;
   if (!activity) return;
   if (tutorialActive()) return showMessage("Let's finish this step of the tutorial first!");   // tutorial.js
-  if (minigameOpen()) return;   // minigame.js: finish the game first
-  const share = Math.min(1, Math.max(0, (Date.now() - activity.startedAt) / (activity.endsAt - activity.startedAt)));
+  if (minigamePlaying()) return;   // minigame.js: finish the game first
+  if (minigameOpen()) closeMinigame();   // (only its first page: not playing yet)
+  const share = activityPayShare(activity);
   const percent = Math.round(share * 100);
   const rules = RULES.stopActivity;
-  const what = rules.paysShare.includes(activity.type) ? "You'll get " + percent + "% of the reward (the part you did)."
+  const what = rules.paysShare.includes(activity.type)
+    ? "You'll get " + percent + "% of the reward" + (activity.cut ? ". The time you skipped only counts if you finish." : " (the part you did).")
     : rules.refunds.includes(activity.type) ? "You'll get back everything you paid. Nothing is built."
     : "You won't get anything for it.";
   const [question, yes, no] = STOP_TEXTS[activity.type];
@@ -232,10 +236,11 @@ function finishActivity() {
 
   if (activity.type === "craft") {
     const recipe = RULES.crafting.recipes[activity.recipe];
-    placeFurniture(activity.recipe);   // crafting.js
+    const place = placeFurniture(activity.recipe);   // crafting.js: this room, or another place if it's full
+    const where = place === currentRoomId ? "It's in your room." : placedElsewhereText(place);
     report.title = recipe.icon + " " + recipe.name + " crafted!";
-    report.notes.push({ picture: furnitureThumb(activity.recipe), text: "It's in your room." });
-    message = recipe.icon + " " + recipe.name + " crafted! It's in your room.";
+    report.notes.push({ picture: furnitureThumb(activity.recipe), text: where });
+    message = recipe.icon + " " + recipe.name + " crafted! " + where;
     if (recipe.trait && recipe.xp > 0) {
       const xp = withFood(applyHealth(recipe.xp, "xp"));
       report.xp = { amount: xp, trait: getTrait(recipe.trait).name };
@@ -295,10 +300,19 @@ function secondsLeft() {
   return Math.max(0, Math.ceil((state.activity.endsAt - Date.now()) / 1000));
 }
 
-// How far along the activity is, from 0 to 100 (%).
+// How far along the activity is, from 0 to 100 (%): the BAR. It compares the time left with the FULL time:
+// 12 hours with 6 left = 50%, and it doesn't matter if you waited or clicked. (Before 2026-12-28 it only
+// counted the time you waited, so clicks that took off 80% didn't move it.)
 function activityProgress() {
-  const { startedAt, endsAt } = state.activity;   // shortcut to read two fields
-  return Math.min(100, ((Date.now() - startedAt) / (endsAt - startedAt)) * 100);
+  const full = fullActivityMs(state.activity);   // speedup.js: the time without any speed up
+  if (!(full > 0)) return 100;
+  return Math.max(0, Math.min(100, (1 - (state.activity.endsAt - Date.now()) / full) * 100));
+}
+
+// The part of the reward you get if you stop NOW, from 0 to 1. NOT the same as the bar: skipped time doesn't
+// count here. If it did, 80% of clicks and "Stop" would pay 80% at once, again and again, without waiting.
+function activityPayShare(activity) {
+  return Math.min(1, Math.max(0, (Date.now() - activity.startedAt) / (activity.endsAt - activity.startedAt)));
 }
 
 // What you're busy with, in words, with the time left: "on a trip (0:40 left)".

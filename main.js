@@ -68,6 +68,7 @@ setupNpcs();          // npcs.js:         neighbors who play: they grow, gift, t
 checkLook();      // appearance.js: a locked look in the save? Back to the default
 setupFurnitureStorage();   // furniture-storage.js: what you put away
 setupHome();      // home.js:      the storage crate (catch up on time away), comfort chip
+storeExtraFurniture();   // furniture-storage.js: a room with more pieces than it holds now
 setupCharacter(); // character.js: create the character and start it
 updateHealthLook(); // health.js:  show the health state on the character
 setupNewLooks();  // unlocks.js:   "NEW" tags for looks and room styles that opened

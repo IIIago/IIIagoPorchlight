@@ -93,7 +93,7 @@ function tripRiskHtml(traitId, level) {
 // " · ❄️ Winter +25%" on the season's place (seasons.js), or nothing
 function seasonTag(traitId) {
   const season = RULES.seasons.list[currentSeason()];
-  // food.js: the dishes you ate that help on trips
+  // food.js: the dish you ate, if it helps on trips
   const dishes = activeDishIds().map(getDish).filter((dish) => ["haul", "luck", "safe", "xp", "tripSpeed"].includes(dish.effect));
   const food = dishes.map((dish) => ` <b class="season-tag" title="${dish.name}">${dish.icon} ${dish.short}</b>`).join("");
   return (seasonBonus(traitId) ? ` <b class="season-tag">${season.icon} ${season.name} +${Math.round(seasonBonus(traitId) * 100)}%</b>` : "") + food;
@@ -107,7 +107,7 @@ function drawOutsideMenu() {
     const trait = getTrait(activity.trait);
     const place = RULES.gathering.places[trait.id];
     return `
-      <p>${place.icon} At ${thePlace(trait.id)} (${trait.name}) for ${durationText((activity.endsAt - activity.startedAt) / 1000)}...</p>
+      <p>${place.icon} At ${thePlace(trait.id)} (${trait.name}) for ${durationText(fullActivityMs(activity) / 1000)}...</p>
       ${tripSceneHtml()}
       ${drawTimerAndSpeed()}
       ${canPlayMinigame() ? `<button class="craft-button" data-minigame>${activity.minigame ? "🎮 Continue your game (" + (RULES.minigame.rounds - minigamePlayed(activity)) + " rounds left)" : `🎮 Help out: ${MINIGAME_GAMES[placeGame(trait.id)].title} (up to +${Math.round(getMinigameBonus(getMinigameMaxPoints()) * 100)}%)`}</button>` : ""}
