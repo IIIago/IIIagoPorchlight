@@ -151,7 +151,7 @@ function finishHelpJob(activity, report, levelUp) {
 function leaveHelpJob() {
   const activity = state.activity;
   if (!activity || activity.type !== "help") return;
-  const done = activityProgress() / 100;   // 0 to 1
+  const done = activityPayShare(activity);   // 0 to 1 (activities.js: skipped time isn't paid)
   const recipe = RULES.crafting.recipes[activity.recipe];
   const real = isRealId(activity.from);
   const player = helperPerson(activity.from, activity.fromName);
@@ -166,7 +166,7 @@ function leaveHelpJob() {
   const notes = real ? [] : [{ text: player.name + ": \"No worries, thanks for the help so far!\"" }];
   if (levels > 0) notes.push({ text: "🎉 Level up! " + getTrait(activity.trait).name + " is now level " + getLevel(state.traits[activity.trait]) + "." });
   notes.push({ text: real ? player.name + "'s job is open again. The tip is for whoever finishes it." : "The job is back on the board: you can take it again." });
-  showReport({ title: "🏠 You went home early (" + Math.round(done * 100) + "% done)", gains: tip > 0 ? [["gold", tip]] : [], xp: { amount: xp, trait: getTrait(activity.trait).name }, notes });
+  showReport({ title: "🏠 You went home early (you got " + Math.round(done * 100) + "%)", gains: tip > 0 ? [["gold", tip]] : [], xp: { amount: xp, trait: getTrait(activity.trait).name }, notes });
   notify("🏠 You left " + player.name + "'s job early: +" + tip + " gold, +" + xp + " XP.");
   if (currentScene === "job") enterScene("yard");
   else if (currentScene === "tour") drawRoom();   // (still visiting: the half-built piece goes away)

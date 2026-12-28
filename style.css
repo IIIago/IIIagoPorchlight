@@ -2044,6 +2044,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 /* The place's game: how to play + Start (minigame.js) */
 .mg-intro p { margin: 6px 0; }
 .mg-intro .mg-hit { margin-top: 8px; }
+.mg-intro .mg-later { display: block; width: 60%; margin: 8px auto 0; }
 .mg-two-buttons { display: flex; gap: 8px; justify-content: center; }
 .mg-two-buttons .mg-hit { width: 45%; }
 
@@ -2128,7 +2129,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
   font-weight: 700;
   color: #4a2c17;
   cursor: pointer;
-  animation: mg-wiggle 2.4s ease-in-out infinite;   /* a little nudge: "play me!" */
+  animation: mg-wiggle 2.4s ease-in-out 25;   /* a little nudge: "play me!" 25 times = one minute, then it rests (2026-12-28) */
 }
 #minigame-button.at-home { bottom: 136px; }   /* no trip picture in the card: lower, so it never covers you crafting */
 #minigame-button[hidden] { display: none; }
@@ -3738,8 +3739,8 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 .plan-doors .plan-yard { flex: 1; }
 @media (prefers-reduced-motion: reduce) { .garden-waiting { animation: none; } }
 
-/* Craft › Kitchen: what you ate, a card for the meal and one for the dessert (food.js) */
-.food-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+/* Craft › Kitchen: a card with what you ate (food.js) */
+.food-slots { margin: 8px 0; }
 .food-slot { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 4px; border: 2px dashed #c9b48c; }
 .food-slot.full { border: 2px solid #9fd17a; background: #eaf6e4; }
 /* The pumpkin lamp: its flame only burns when it is lit */

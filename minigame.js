@@ -117,6 +117,20 @@ function minigameOpen() {
   return !document.getElementById("minigame-popup").hidden;
 }
 
+// Are you really playing? (the first page, with the Start button, isn't playing yet)
+function minigamePlaying() {
+  return minigameOpen() && minigame !== null;
+}
+
+// The game comes FIRST (2026-12-28): it opens by itself when you start a trip, a craft, work... Before, it
+// waited behind the phone, and players didn't know they could make the timer shorter. "Not now" closes it.
+// (Not in Ana's first day: she shows the game herself.)
+function offerMinigame(activity) {
+  if (state.activity !== activity || activity.minigame || tutorialActive() || !canPlayMinigame()) return;
+  closePhoneIfOpen();   // help-jobs.js: on a phone it covers the whole screen
+  openMinigame();
+}
+
 // Called by every game when the points change: saved right away (closing keeps them)
 function saveMinigamePoints(points) {
   minigame.points = Math.max(0, Math.min(Math.floor(points), getMinigameMaxPoints()));
@@ -148,6 +162,8 @@ function openMinigame() {
         +${RULES.minigame.perfectRunSpecial} ${thingName(RULES.special.materials[place].id)} too). One game per trip!</p>` : ""}
       ${tutorialActive() ? "" : `<p class="small">The better you play, the sooner you're done: up to <b>-${Math.round(getMinigameTimeShare(getMinigameMaxPoints()) * 100)}%</b> time!</p>`}
       <button class="craft-button mg-hit" data-minigame-start>▶ Start!</button>
+      ${tutorialActive() ? "" : `<button class="craft-button soft mg-later" data-minigame-close>Not now</button>
+      <p class="small">You can also play later: the 🎮 button waits for you.</p>`}
       ${tutorialActive() ? "" : rankingBoxHtml(gameId)}
     </div>`;
   loadRanking(gameId);   // ranking.js: the top 10 (it fills the box when the server answers)

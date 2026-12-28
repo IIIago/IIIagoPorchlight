@@ -337,11 +337,12 @@ Everyone can see each player's **last login** (built). Then, step by step:
 ## Your house
 - A 2D space, not blank: starts with walls, a bed and a computer desk in the bedroom.
 - 5 rooms: you start with the bedroom; the living room, kitchen, art studio and library are built later (see
-  "Bigger house"). Each room has its own colors and up to 100 furniture.
+  "Bigger house"). Each room has its own colors and up to 30 furniture.
 - Craft furniture and place it freely. Rotate items. Unlock new colors for each furniture. Everything fully customizable by the player.
 - **The house is a reflection of the player:** furniture covers many styles and hobbies (gamer, musician,
   artist, gym lover, bookworm, plant lover, cozy homebody...), each with its own interaction.
-- **Up to 100 furniture in the room**, and as many of each as you want (three chairs is fine).
+- **Up to 30 furniture in each room** (2026-12-28, it was 100), and as many of each as you want (three chairs is fine).
+  Comfort, sets and production count the WHOLE house: it never matters which room a piece is in.
 - The desk starts clean: the mug and the cactus are their own furniture now.
 - **Room styles (built 2026-12-12):** in Edit layout, under the colors, each room picks a **wallpaper**
   (stripes, plain, dots, brick, panels, flowers, stars), a **floor** (planks, tiles, carpet, stone, parquet,
@@ -523,12 +524,11 @@ they hate feeling pushed to pay to finish a set.
 - **Why (S6):** before, all six dishes were "+30% materials at one place": six versions of the same reward,
   like the season, mini-game, pet and level bonuses. Now food is a real choice: "what do I need today?" (a long
   trip for a blueprint -> chowder; a big craft -> salad; a day of helping neighbors -> tea).
-- **Two dishes at once (2026-12-19): one meal and one dessert.** A new meal replaces only the meal, a new dessert only the
-  dessert, and the Kitchen says it before you eat ("Takes the place of"). Meals: pancakes, chowder, sandwich, salad, breakfast,
-  sunflower bread. Desserts: harvest pie, tea & cookies, apple pie, strawberry cake. No effect is in both, so nothing counts
-  twice. The pumpkin soup cures at once and takes no place. Why: crops keep a use after the furniture is done.
-- The dishes are saved on an activity when it STARTS, so a
-  trip keeps its dishes; hearts count while the dish lasts. The top bar chip and the trip screen show it, and
+- **One dish at a time (2026-12-28, owner's decision: "make food not stack buffs").** A new dish takes the place of the last one, and the
+  Kitchen says it before you eat ("Takes the place of"). The pumpkin soup cures at once and takes no place. Meals and desserts are
+  only two lists now. (From 2026-12-19 until then: one meal AND one dessert.)
+- The dish is saved on an activity when it STARTS, so a
+  trip keeps its dish; hearts count while the dish lasts. The top bar chip and the trip screen show it, and
   the report says what it did.
 - **No "dishes cooked" counter any more (S6):** the chef hat (Cooking 2), the Bistro curtains (Cooking 2) and the
   chef jacket (Cooking 3) need a **Cooking level**, a meter players already know. Old saves: dishes cooked turned
@@ -1061,7 +1061,8 @@ everyone votes and gives. The lines here are the old plan, kept for the day a ma
 - Later: different music for night, the city and events; footsteps; door sounds.
 
 ## Trip mini-game: "Help out!" (built 2026-12-11, fun pass F3)
-- While you're out on a trip, a **Help out!** button wiggles above the activity card (also in the trip window).
+- The game opens **by itself** when you start any activity (2026-12-28), with "Not now". After that, a **Help out!** button wiggles
+  above the activity card for one minute (also in the trip window).
   Playing is optional: skipping it gives exactly the normal trip. Once per trip.
 - **The game:** the place's animation on top, a bar below. A marker swings; click (or Space) when it's over the
   gold zone. 5 rounds; the zone moves and the marker gets 15% faster each round.
@@ -2362,6 +2363,24 @@ Six things from the players (15 now). Version 2026-12-24.1, SQL: `28-city-week.s
 - To measure: buildings finished by Friday against sent to the vault, how many players vote at the weekend, and the share of perfect
   baskets (if almost everybody gets one, more bombs).
 
+## Friends' feedback 4: the game first, a true bar, 30 pieces a room (built 2026-12-28)
+Version 2026-12-28.1, no SQL.
+
+- **The progress bar** compares the time left with the FULL time: 12 hours with 6 left = 50%, whether you waited or clicked.
+  Stopping early still pays only the time you really waited (else 80% of clicks + Stop would pay 80% at once, forever). The stop
+  question says so.
+- **Food doesn't stack:** one dish at a time (see Food). Had two? The one that lasts longest stays, the other goes back to your dishes.
+- **The mini-game opens first** for every activity (crafting, work, study, helping, building, trips), with "Not now". Its first page never
+  holds the timer back. The phone pings question waits until the game is closed.
+- **The mini-game button** wiggles for one minute, then rests.
+- **"Owned"** in Craft counts every room and the storage. (Comfort, sets and production always counted the whole house.)
+- **30 pieces a room** (it was 100): 106 kinds, so one of each needs 4 of the 7 rooms; a normal mix covers about 40% of the floor.
+  What doesn't fit goes to the storage, the pieces the home needs least first, and a window tells you.
+  Also fixed: a piece that was finished while you stood in a full room was LOST. Now it goes to another room, or to the storage.
+- **Turning the phone:** when it's done turning, everything is reset (held fingers, keyboard space, page position, zoom). The bug
+  didn't happen in our phone emulators: two possible causes were found in the code and fixed, but it needs a try on a real phone.
+- To measure: "minigame:played" against "minigame:skipped" before and after this version (should go up).
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -2520,6 +2539,7 @@ Six things from the players (15 now). Version 2026-12-24.1, SQL: `28-city-week.s
    Friends' feedback (2026-12-23): done (see "Friends' feedback").
    Friends' feedback 2 (2026-12-23): looks, one shared street, real local chat, Portuguese. Done (see "Friends' feedback 2").
    Friends' feedback 3 (2026-12-24): fair basket game, the city's week and vault, timers, helpers seen by visitors, hats. Done (see "Friends' feedback 3").
+   Friends' feedback 4 (2026-12-28): the bar, one dish, the game first, owned everywhere, 30 pieces a room, turning the phone. Done (see "Friends' feedback 4").
    NEXT: talk about the roadmap with the owner. Ideas on the table: a phone ping when the garden is ready, decorating the garden,
        selling between players (needs server rules first).
    Later (after the fun pass): new places unlocked by level.

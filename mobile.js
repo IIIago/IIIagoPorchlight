@@ -11,7 +11,8 @@
 //   5. Press and hold = the little hints a mouse shows when it hovers.
 //   6. The phone's "back" button closes the open window.
 //   7. The keyboard never covers what you're typing.
-//   8. "Put Porchlight on your home screen".
+//   8. Turning the phone sideways and back.
+//   9. "Put Porchlight on your home screen".
 // =========================================================
 
 // A phone, or a tablet held upright. "pointer: coarse" = a finger, not a mouse.
@@ -343,13 +344,18 @@ function setupBackButton() {
 // "visualViewport" is the part you still see; the rest is the keyboard.
 // (Android makes the page smaller by itself: index.html, interactive-widget.)
 // ---------------------------------------------------------
-function setupKeyboard() {
+const keyboardUp = () => !!document.activeElement && document.activeElement.matches("input:not([type=range]):not([type=checkbox]), textarea");
+
+// Not typing = no keyboard. (While the phone turns, its two sizes don't match for a moment, and that looked
+// like a keyboard of 400 pixels that never went away.)
+function measureKeyboard() {
   const view = window.visualViewport;
-  const typing = () => !!document.activeElement && document.activeElement.matches("input:not([type=range]):not([type=checkbox]), textarea");
-  const update = () => {
-    const height = view ? Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)) : 0;
-    document.body.style.setProperty("--kb", (height > 80 ? height : 0) + "px");
-  };
+  const height = view && keyboardUp() ? Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)) : 0;
+  document.body.style.setProperty("--kb", (height > 80 ? height : 0) + "px");
+}
+
+function setupKeyboard() {
+  const view = window.visualViewport, typing = keyboardUp, update = measureKeyboard;
   if (view) { view.addEventListener("resize", update); view.addEventListener("scroll", update); }
   document.addEventListener("focusin", (event) => {
     update();
@@ -361,6 +367,56 @@ function setupKeyboard() {
   // closes when you touch the button, everything moves, and your tap misses it.)
   document.addEventListener("mousedown", (event) => {
     if (isMobile() && typing() && event.target.closest(".chat-form button, [data-chat-send]")) event.preventDefault();
+  });
+}
+
+// ---------------------------------------------------------
+// YOU TURNED THE PHONE (2026-12-28, a player: "after turning it sideways and back, the buttons don't work")
+// While it turns, a phone can leave things half done: the finger that was touching never "lifts", the
+// keyboard's height is measured with the old size, the page stays moved or zoomed (iPhones), and then what
+// you SEE and what you TOUCH are not in the same place. So, when it's done turning, everything starts clean.
+// ---------------------------------------------------------
+function settleAfterTurn(first) {
+  // 1. Nothing is being held any more (only the first time: later you may already be dragging again)
+  if (first) releaseFingers();
+  // 2. The page back in its corner (it never scrolls on a phone: mobile.css)
+  window.scrollTo(0, 0);
+  document.documentElement.scrollTop = document.body.scrollTop = 0;
+  // 3. No zoom left over
+  if (window.visualViewport && window.visualViewport.scale > 1.01) {
+    const meta = document.querySelector("meta[name=viewport]"), normal = meta.content;
+    meta.content = normal + ", maximum-scale=1";
+    setTimeout(() => { meta.content = normal; }, 300);
+  }
+  // 4. The browser measures every fixed bar and window again (one pixel shorter for one frame)
+  document.body.style.bottom = "1px";
+  void document.body.offsetHeight;
+  requestAnimationFrame(() => { document.body.style.bottom = ""; });
+  // 5. The keyboard's space, with the new size
+  measureKeyboard();
+  camera.place = null;
+}
+
+// Ends every drag or press as if the finger had lifted
+function releaseFingers() {
+  endDrag();                                         // layout.js: furniture
+  endBowlDrag();                                     // pets.js
+  endCrateDrag();                                    // home.js
+  endAppDrag();                                      // phone-home.js
+  window.dispatchEvent(new Event("pointercancel"));  // phone.js: a phone that thinks it's pressed never redraws
+}
+
+function setupTurning() {
+  let wide = window.innerWidth > window.innerHeight, timers = [];
+  const turned = () => {
+    if (!isMobile()) return;
+    timers.forEach(clearTimeout);
+    timers = [150, 600, 1500].map((ms, i) => setTimeout(() => settleAfterTurn(i === 0), ms));   // phones finish turning at different moments
+  };
+  window.addEventListener("orientationchange", turned);
+  window.addEventListener("resize", () => {   // (browsers without that event. The keyboard also resizes, but it doesn't change the width)
+    const now = window.innerWidth > window.innerHeight;
+    if (now !== wide && !keyboardUp()) { wide = now; turned(); }
   });
 }
 
@@ -484,4 +540,5 @@ function setupMobile() {
   setupTouchHints();
   setupBackButton();
   setupKeyboard();
+  setupTurning();
 }

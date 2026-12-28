@@ -183,13 +183,16 @@ async function cancelPushes() {
 function maybeAskPush(seconds) {
   if (pushPrefs.asked || pushPrefs.on || !pushAvailable() || pushProblem() || seconds < 10 * 60) return;
   if (tutorialActive() || Notification.permission !== "default") return;   // tutorial.js
-  pushPrefs.asked = true;
-  savePushPrefs();
-  setTimeout(async () => {
+  const ask = async () => {
+    if (minigameOpen()) return void setTimeout(ask, 1500);   // minigame.js: never on top of a game
+    if (pushPrefs.asked) return;
+    pushPrefs.asked = true;
+    savePushPrefs();
     const yes = await askPlayer("Want a little ping on your phone when your trip or job is done? Only for things you wait for, never at night. You can turn it off anytime in Phone › Notifications.",
       { yes: "Yes, ping me", no: "No thanks", onYes: enablePush });
     if (!yes) track("push:no");
-  }, 1500);   // (after the walk out starts)
+  };
+  setTimeout(ask, 1500);   // (after the walk out starts)
 }
 
 // ---------------------------------------------------------

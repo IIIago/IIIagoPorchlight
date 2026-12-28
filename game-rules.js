@@ -162,7 +162,10 @@ const RULES = {
   //   hours  -> how long it takes, in game hours
   //   xp     -> XP for that trait when it's done
   // The room: how many furniture pieces fit in it (all kinds together)
-  room: { maxFurniture: 100, maxStored: 100 },   // maxStored: pieces you can put away (furniture-storage.js)
+  // maxFurniture: pieces in ONE room (2026-12-28: 30, it was 100). There are 106 kinds, so one of each fills
+  //   4 of the 7 rooms. A normal mix of 30 covers about 40% of the floor: full, but you can still walk.
+  // maxStored: pieces you can put away yourself (furniture-storage.js)
+  room: { maxFurniture: 30, maxStored: 100 },
 
   // TRIP EVENTS and PET WALKS (trip-events.js)
   //   eventChance -> when a trip ends, the chance of a little story with a choice
@@ -1835,8 +1838,7 @@ const RULES = {
   // FOOD (food.js, 2026-12-12; S6 "simplify": every dish does something DIFFERENT, 2026-12-12).
   // Cook at home (Craft › Kitchen), then eat it: a dish helps for "hours" game hours.
   // It counts for activities you START while it lasts (saved on the activity), and hearts live.
-  // TWO dishes at a time: one meal and one dessert (course). A new meal only replaces the meal.
-  // No effect is in both courses, so the same help never counts twice (a test checks it).
+  // ONE dish at a time (2026-12-28: food doesn't stack). course -> only its place in the Kitchen's list.
   // Cooking is quick: no timer, but you must be home.
   // Cooking a dish gives "xp" Cooking XP (the chef hat, the chef jacket and the Bistro curtains
   // need a Cooking level: no separate "dishes cooked" counter to learn).

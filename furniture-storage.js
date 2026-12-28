@@ -57,6 +57,46 @@ function storeFurniture(id) {
     : `📦 ${name} is in storage. Find it in My Home › Furniture.`);
 }
 
+// A room holds fewer pieces since 2026-12-28 (100 -> 30). What doesn't fit goes to the storage, nothing is
+// lost. The pieces your home needs least go first: we try each kind and take the one that costs the least
+// comfort and production, so copies that gave nothing leave before a piece that completes a set.
+// main.js calls this at the start. For a normal game it does nothing.
+function storeExtraFurniture() {
+  const full = builtRooms().filter((id) => roomData(id).objects.length > RULES.room.maxFurniture);
+  if (!full.length) return;
+  updateHomeStorage();                              // home.js: first count what it made until now
+  const worth = () => { const r = homeReport(); return r.comfort + 10 * Object.values(r.perHour).reduce((a, b) => a + b, 0) + 100 * Object.values(r.effects).reduce((a, b) => a + b, 0); };
+  let moved = 0;
+  for (const id of full) {
+    const list = roomData(id).objects;
+    while (list.length > RULES.room.maxFurniture) {
+      let best = null;
+      for (const type of new Set(list.map((o) => o.type))) {
+        if (KEEP_ONE.includes(type) && allRoomObjects().filter((o) => o.type === type).length < 2) continue;
+        const at = list.map((o) => o.type).lastIndexOf(type);   // the newest copy
+        const [item] = list.splice(at, 1);
+        const left = worth();
+        list.splice(at, 0, item);                   // back: we were only trying
+        if (!best || left > best.left) best = { item, left };
+      }
+      if (!best) break;
+      list.splice(list.indexOf(best.item), 1);
+      best.item.on = false;
+      state.stored.push(best.item);
+      state.toPlace = state.toPlace.filter((other) => other !== best.item.id);
+      moved++;
+    }
+  }
+  saveState();
+  drawRoom();
+  updateHud();
+  if (!moved) return;
+  const what = "Each room now holds " + RULES.room.maxFurniture + " pieces, so " + moved + " of yours went to storage. We took the ones your home needs least.";
+  notify("📦 " + what);
+  waitingReports.push({ title: "📦 Your furniture is safe in storage", gains: [], notes: [{ text: what },   // notifications.js
+    { text: "Take them out in any room with space: My Home › Furniture. Furniture helps your whole home, whatever room it's in." }] });
+}
+
 // Back into the room you're in (or the yard): it waits in edit mode, like a new piece
 function takeOutFurniture(id) {
   const item = state.stored.find((o) => o.id === id);
@@ -131,5 +171,5 @@ function setupFurnitureStorage() {
     if (!Number.isFinite(o.x) || !Number.isFinite(o.y) || !isObject(o.colors)) return false;
     used.add(o.id);
     return true;
-  }).slice(0, RULES.room.maxStored);
+  }).slice(0, 3000);   // only against a broken save: maxStored is for what you store yourself (storeExtraFurniture can pass it)
 }

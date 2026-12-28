@@ -9,7 +9,7 @@
 //   3. MINI-GAMES -> each point takes a bit off the timer (minigame.js).
 //
 // How it works: an activity ends at state.activity.endsAt (activities.js). We just move
-// that moment closer. So the progress bar, the "time left" and the reward keep working.
+// that moment closer. The progress bar compares the time left with the FULL time, so it jumps ahead too.
 //   state.activity.cut      -> ms taken off so far, by anything
 //   state.activity.clickCut -> ms taken off by clicks only (they have a limit)
 //   state.clicks            -> all the clicks that counted, ever (a ranking: ranking.js)
