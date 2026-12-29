@@ -2395,6 +2395,15 @@ Version 2026-12-29.1, no SQL.
   A touch grabs the piece you SEE under the finger, not the see-through corner of the one in front.
 - **40 pieces a room** (it was 30 for a day). Pieces already moved to the storage stay there until the player places them again.
 
+## The game always starts (built 2026-12-29)
+Version 2026-12-29.2, no SQL.
+
+- **What really happened on the owner's iPhone:** not the turning. One startup step (between blueprints and the home's comfort) had an
+  error, and every step after it never ran: no character, no phone layout, no clock. Sideways looked "fine" only because the
+  computer's layout fits there. Which step it was is not known yet: Me > Profile now says it, under the version.
+- Every startup step runs on its own (main.js start): a broken one costs one feature, never the whole game.
+- To measure: "crash:..." in the metrics (which step, how many players).
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -2555,6 +2564,7 @@ Version 2026-12-29.1, no SQL.
    Friends' feedback 3 (2026-12-24): fair basket game, the city's week and vault, timers, helpers seen by visitors, hats. Done (see "Friends' feedback 3").
    Friends' feedback 4 (2026-12-28): the bar, one dish, the game first, owned everywhere, 30 pieces a room, turning the phone. Done (see "Friends' feedback 4").
    Phone layout fix + 40 pieces a room + the last piece touched is in front (2026-12-29). Done.
+   The game always starts, and names a broken step (2026-12-29). Done.
    NEXT: talk about the roadmap with the owner. Ideas on the table: a phone ping when the garden is ready, decorating the garden,
        selling between players (needs server rules first).
    Later (after the fun pass): new places unlocked by level.

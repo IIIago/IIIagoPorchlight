@@ -3024,6 +3024,7 @@ loadDictionary([
   ["👋 {0} waves at you!", "👋 {0} acena para você!"],
   ["{0} waves at you!", "{0} acena para você!"],
   ["Version", "Versão"],
+  ["Something didn't start well. Please send us a picture of this:", "Algo não iniciou direito. Por favor, mande para nós uma foto disto:"],
   ["All levels ›", "Todos os níveis ›"],
   ["← Profile", "← Perfil"],
   ["Room styles", "Estilos de cômodo"],

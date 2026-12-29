@@ -376,7 +376,8 @@ let savedAtOnLoad = 0;   // when the game in this browser was last saved, before
 function saveState() {
   if (savesPaused) return;
   state.savedAt = Date.now();
-  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  // A full or blocked storage must not stop the game: you go on playing (signed in, the cloud still saves)
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (error) { noteProblem("saveState", error); }   // main.js
 }
 
 // Reads the save. Starts a new game if there's no save,

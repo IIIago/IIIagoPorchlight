@@ -33,7 +33,8 @@ function checkDaily() {
   const day = questDay();   // quests.js: the same 4:00 day as everything else
   if (changingDay || (state.daily && state.daily.day === day)) return;
   changingDay = true;
-  if (state.daily) claimLeftMissions();
+  // (a problem while paying yesterday must not take away today's missions)
+  try { if (state.daily) claimLeftMissions(); } catch (error) { noteProblem("claimLeftMissions", error); }   // main.js
   const rng = makeRng(day * 9973 + state.playerId * 13 + 5);   // game-rules.js: the same day gives the same missions
   const ids = Object.values(RULES.dailyMissions.groups).map((list) => {
     const open = list.filter(missionOpen);
