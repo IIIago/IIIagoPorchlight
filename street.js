@@ -730,7 +730,7 @@ function cleanStreetSave() {
     startedAt: sameProject && Number.isFinite(s.startedAt) && s.startedAt <= Date.now() ? s.startedAt : Date.now(),
     given,
     stagePoints: sameProject && okInt(s.stagePoints) ? s.stagePoints : 0,
-    builders: sameProject ? s.builders.slice() : [],
+    builders: sameProject && Array.isArray(s.builders) ? s.builders.slice() : [],
     npcBuild: npcOk ? npc : null,
     finished,
     points: okInt(s.points) ? s.points : 0,

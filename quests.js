@@ -44,7 +44,7 @@ function questDay() {
 function checkQuestDay() {
   const q = state.quests;
   if (q.day === questDay()) return;
-  if (Number.isInteger(q.day) && q.day < questDay()) deliverLeftQuests(q);   // playtest: don't lose a ready request
+  try { if (Number.isInteger(q.day) && q.day < questDay()) deliverLeftQuests(q); } catch (error) { noteProblem("deliverLeftQuests", error); }   // playtest: don't lose a ready request
   state.quests = { day: questDay(), done: [false, false, false], variants: [0, 0, 0], swaps: 0, bonus: false };
   saveState();
 }

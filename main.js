@@ -4,89 +4,119 @@
 // from the other files already exists when it runs.
 // =========================================================
 
+// ---------------------------------------------------------
+// STARTING SAFELY (2026-12-29). Before, one error in ANY of the steps below stopped all the steps after it:
+// no character, no phone layout, no buttons ("the game is bugged, people can't play"). Now each step
+// runs on its own: one broken step costs one feature, never the whole game.
+// What broke is remembered: Me > Profile shows it under the version (phone.js), so a player can send
+// a picture of it, and the owner's metrics count it ("crash:setupfood").
+// ---------------------------------------------------------
+const problems = [];              // ["setupFood: x is undefined", ...]
+function noteProblem(step, error) {
+  const text = step + ": " + String((error && error.message) || error).slice(0, 160);
+  if (problems.includes(text) || problems.length >= 5) return;
+  problems.push(text);
+  try { track("crash:" + step); } catch { /* metrics.js itself may be what broke */ }
+  setTimeout(() => { throw error; });              // still a real error in the browser's console
+}
+
+// Runs one step by its name. (By name: if its file didn't load, that's also just one broken step.)
+function start(name) {
+  try { window[name](); } catch (error) { noteProblem(name, error); }
+}
+
+// online.js: the account button; still signed in? sync the cloud save.
+// title.js: the title screen waits for it, then shows Sign in or Play. (No online? The title still opens.)
+function setupOnlineAndTitle() {
+  let ready = Promise.resolve();
+  try { ready = setupOnline(); } catch (error) { noteProblem("setupOnline", error); }
+  setupTitle(ready);
+}
+
+// (the only step without protection: if your save can't be read, stop, or an empty game would be saved over it)
 loadState();      // state.js:     load the save, or start a new game
-mergeNegotiation(); // market.js:  Negotiation is part of Commerce now
-recordLogin();    // state.js:     write down this login (last login, Profile)
-setupUnlocks();   // unlocks.js:   your player level and what's open (others ask isUnlocked)
-setupSound();     // sound.js:     music and sounds start on the first click
-setupHousePlan(); // house-plan.js: the house cut open, to change rooms
-setupHouse();     // house.js:     your rooms (before the room is drawn)
-setupTables();    // crafting.js:  small things that were stuck behind a desk go on top of it
-setupRoomStyles(); // room-styles.js: each room's wallpaper, floor and windows
-setupHouseLook();  // house-look.js:  your house's walls and roof style (outside)
-setupPixelUi();   // ui-pixel.js:  draw the pixel-art frames and icons
-setupI18n();      // i18n.js:     Portuguese? translate the screen (BEFORE emoji become icons)
-setupEmojiIcons();   // ui-polish.js: UI emoji become pixel icons
-setupDevPanel();  // dev-panel.js: only does something with ?dev
-drawRoom();       // room.js:      draw the room and furniture
-setupHud();       // hud.js:       the face, hearts and Bag buttons
-updateHud();      // hud.js:       show gold, hearts, comfort...
-setupPhone();     // phone.js:     connect the phone buttons
-setupPhoneHome(); // phone-home.js: your app order, pages, dragging apps
-setupOutside();   // outside.js:   connect the bus stop menu
-setupComputer();  // computer.js:  the computer in your room (work and study)
-setupMissingHelp(); // crafting.js: "Missing: 12 wood" buttons take you there
-setupLayout();    // layout.js:    connect the Edit layout button
-setupScenes();    // scenes.js:    connect the Room / Yard button
-setupNeighborhood(); // neighborhood.js: the map button and repairs
-setupCareers();   // careers.js:   your career (before anything that pays or costs)
-setupCity();      // city.js:      what you gave, and the app's buttons
-setupCityMap();   // city-map.js:  the city button and clicks on the city
-checkElections(); // election.js:  count the votes if a new mandate started while you were away
-setupChat();      // chat.js:      the chat box on the right
-setupFriends();   // friends.js:   check saved friends and requests
-setupMessages();  // messages.js:  check saved messages, a welcome from a neighbor
-setupPets();      // pets.js:      check saved pets, clicks on pets and the shelter
-setupBlueprints(); // blueprints.js: check saved blueprints
-setupQuests();    // quests.js:    today's quest board
-setupNeighbors(); // neighbors.js: personalities, friendship, visits, birthdays
-setupCollection(); // collection.js: what you've collected (counts what you already have)
-setupNotifications(); // notifications.js: the saved list, the report popup
-setupSeasons();   // seasons.js:   the season, and the holiday event's tokens (old ones become gold)
-setupTripEvents(); // trip-events.js: a story waiting for your choice?
-setupTripScenes(); // trip-scenes.js: the trip animation and the activity card
-setupMinigame();  // minigame.js:  the "Help out!" game during trips
-setupSpeedUp();   // speedup.js:   clicks, energy drinks and the Speed up window
-setupRankings();  // ranking.js:   your best scores (checks the save)
-setupDaily();     // daily.js:     today's 3 missions
-setupMerchant();  // merchant.js:  is the wandering merchant still here? (checks the save)
-setupGarden();    // garden.js:    the back garden: cleans the save, the rain while you were away
-setupStand();     // farm-stand.js: the farm stand's window
-setupFood();      // food.js:      your dishes, and the one you ate
-setupCoop();      // cook-together.js: the co-op game with a friend
-setupFourRow();   // four-in-a-row.js: the versus game
-setupAsk();       // ui-polish.js: "Are you sure?" windows
-setupMetrics();   // metrics.js: what players do (for the owner)
-setupWelcomeWeek();   // welcome-week.js: a gift for each of your first 7 days
-setupPurpose();       // purpose.js: the "Next" button
-setupFirstSteps();    // first-steps.js:  goals with rewards for your first day
-setupHelpJobs();      // help-jobs.js:    neighbors hire you as a specialist
-setupHiring();        // hire.js:         hire a specialist to build for you
-setupStreet();        // street.js:       the street builds projects together (park, lamps...)
-setupHolidayProject(); // holiday-project.js: the street decorates for each holiday
-setupNpcs();          // npcs.js:         neighbors who play: they grow, gift, trade, deliver
-checkLook();      // appearance.js: a locked look in the save? Back to the default
-setupFurnitureStorage();   // furniture-storage.js: what you put away
-setupHome();      // home.js:      the storage crate (catch up on time away), comfort chip
-storeExtraFurniture();   // furniture-storage.js: a room with more pieces than it holds now
-setupCharacter(); // character.js: create the character and start it
-updateHealthLook(); // health.js:  show the health state on the character
-setupNewLooks();  // unlocks.js:   "NEW" tags for looks and room styles that opened
-applyUnlocks();   // unlocks.js:   hide the buttons that aren't open yet (map, city, chat)
-setupMobile();    // mobile.js:    phones: the camera, the ☰ menu, touch, the install button
-setupTutorial();  // tutorial.js:  a neighbor shows new players around
+start("mergeNegotiation"); // market.js:  Negotiation is part of Commerce now
+start("recordLogin");    // state.js:     write down this login (last login, Profile)
+start("setupUnlocks");   // unlocks.js:   your player level and what's open (others ask isUnlocked)
+start("setupSound");     // sound.js:     music and sounds start on the first click
+start("setupHousePlan"); // house-plan.js: the house cut open, to change rooms
+start("setupHouse");     // house.js:     your rooms (before the room is drawn)
+start("setupTables");    // crafting.js:  small things that were stuck behind a desk go on top of it
+start("setupRoomStyles"); // room-styles.js: each room's wallpaper, floor and windows
+start("setupHouseLook");  // house-look.js:  your house's walls and roof style (outside)
+start("setupPixelUi");   // ui-pixel.js:  draw the pixel-art frames and icons
+start("setupI18n");      // i18n.js:     Portuguese? translate the screen (BEFORE emoji become icons)
+start("setupEmojiIcons");   // ui-polish.js: UI emoji become pixel icons
+start("setupDevPanel");  // dev-panel.js: only does something with ?dev
+start("drawRoom");       // room.js:      draw the room and furniture
+start("setupHud");       // hud.js:       the face, hearts and Bag buttons
+start("updateHud");      // hud.js:       show gold, hearts, comfort...
+start("setupPhone");     // phone.js:     connect the phone buttons
+start("setupPhoneHome"); // phone-home.js: your app order, pages, dragging apps
+start("setupOutside");   // outside.js:   connect the bus stop menu
+start("setupComputer");  // computer.js:  the computer in your room (work and study)
+start("setupMissingHelp"); // crafting.js: "Missing: 12 wood" buttons take you there
+start("setupLayout");    // layout.js:    connect the Edit layout button
+start("setupScenes");    // scenes.js:    connect the Room / Yard button
+start("setupNeighborhood"); // neighborhood.js: the map button and repairs
+start("setupCareers");   // careers.js:   your career (before anything that pays or costs)
+start("setupCity");      // city.js:      what you gave, and the app's buttons
+start("setupCityMap");   // city-map.js:  the city button and clicks on the city
+start("checkElections"); // election.js:  count the votes if a new mandate started while you were away
+start("setupChat");      // chat.js:      the chat box on the right
+start("setupFriends");   // friends.js:   check saved friends and requests
+start("setupMessages");  // messages.js:  check saved messages, a welcome from a neighbor
+start("setupPets");      // pets.js:      check saved pets, clicks on pets and the shelter
+start("setupBlueprints"); // blueprints.js: check saved blueprints
+start("setupQuests");    // quests.js:    today's quest board
+start("setupNeighbors"); // neighbors.js: personalities, friendship, visits, birthdays
+start("setupCollection"); // collection.js: what you've collected (counts what you already have)
+start("setupNotifications"); // notifications.js: the saved list, the report popup
+start("setupSeasons");   // seasons.js:   the season, and the holiday event's tokens (old ones become gold)
+start("setupTripEvents"); // trip-events.js: a story waiting for your choice?
+start("setupTripScenes"); // trip-scenes.js: the trip animation and the activity card
+start("setupMinigame");  // minigame.js:  the "Help out!" game during trips
+start("setupSpeedUp");   // speedup.js:   clicks, energy drinks and the Speed up window
+start("setupRankings");  // ranking.js:   your best scores (checks the save)
+start("setupDaily");     // daily.js:     today's 3 missions
+start("setupMerchant");  // merchant.js:  is the wandering merchant still here? (checks the save)
+start("setupGarden");    // garden.js:    the back garden: cleans the save, the rain while you were away
+start("setupStand");     // farm-stand.js: the farm stand's window
+start("setupFood");      // food.js:      your dishes, and the one you ate
+start("setupCoop");      // cook-together.js: the co-op game with a friend
+start("setupFourRow");   // four-in-a-row.js: the versus game
+start("setupAsk");       // ui-polish.js: "Are you sure?" windows
+start("setupMetrics");   // metrics.js: what players do (for the owner)
+start("setupWelcomeWeek");   // welcome-week.js: a gift for each of your first 7 days
+start("setupPurpose");       // purpose.js: the "Next" button
+start("setupFirstSteps");    // first-steps.js:  goals with rewards for your first day
+start("setupHelpJobs");      // help-jobs.js:    neighbors hire you as a specialist
+start("setupHiring");        // hire.js:         hire a specialist to build for you
+start("setupStreet");        // street.js:       the street builds projects together (park, lamps...)
+start("setupHolidayProject"); // holiday-project.js: the street decorates for each holiday
+start("setupNpcs");          // npcs.js:         neighbors who play: they grow, gift, trade, deliver
+start("checkLook");      // appearance.js: a locked look in the save? Back to the default
+start("setupFurnitureStorage");   // furniture-storage.js: what you put away
+start("setupHome");      // home.js:      the storage crate (catch up on time away), comfort chip
+start("storeExtraFurniture");   // furniture-storage.js: a room with more pieces than it holds now
+start("setupCharacter"); // character.js: create the character and start it
+start("updateHealthLook"); // health.js:  show the health state on the character
+start("setupNewLooks");  // unlocks.js:   "NEW" tags for looks and room styles that opened
+start("applyUnlocks");   // unlocks.js:   hide the buttons that aren't open yet (map, city, chat)
+start("setupMobile");    // mobile.js:    phones: the camera, the ☰ menu, touch, the install button
+start("setupTutorial");  // tutorial.js:  a neighbor shows new players around
 // online.js: the account button; still signed in? sync the cloud save.
 // title.js:  the title screen waits for it, then shows Sign in or Play.
-setupTitle(setupOnline());
-setupRealNeighbors();
-setupFeedback();        // feedback.js: the Feedback app
-setupAdmin();           // admin.js: the owner's panel, and gifts from the Porchlight team
-setupLive();            // live.js: friends online now, walking together, emotes
-setupPush();
-setupParkTogether();    // park-together.js: the merry-go-round's window            // push.js: phone pings when a trip is back (if the player said yes)
-setupFriendHelpers();   // friend-helpers.js: friends who need a specialist
-setupStreetVisits();    // street-visit.js: seeing a friend's street as a guest
-setupStreetSocial();    // street-social.js: likes and gifts with friends   // real-neighbors.js: friends' houses on your street (checks for changes now and then)
+start("setupOnlineAndTitle");
+start("setupRealNeighbors");
+start("setupFeedback");        // feedback.js: the Feedback app
+start("setupAdmin");           // admin.js: the owner's panel, and gifts from the Porchlight team
+start("setupLive");            // live.js: friends online now, walking together, emotes
+start("setupPush");
+start("setupParkTogether");    // park-together.js: the merry-go-round's window            // push.js: phone pings when a trip is back (if the player said yes)
+start("setupFriendHelpers");   // friend-helpers.js: friends who need a specialist
+start("setupStreetVisits");    // street-visit.js: seeing a friend's street as a guest
+start("setupStreetSocial");    // street-social.js: likes and gifts with friends   // real-neighbors.js: friends' houses on your street (checks for changes now and then)
 
 // The game "tick": runs every second (1000 milliseconds).
 // Each step runs on its own: if one breaks, the others go on. (Before 2026-12-23 an error in the weather
@@ -96,7 +126,7 @@ function safely(step) {
   try { step(); } catch (error) {
     if (brokenSteps.has(step.name)) return;       // say it once, not every second
     brokenSteps.add(step.name);
-    setTimeout(() => { throw error; });           // still a real error in the browser's console
+    noteProblem(step.name, error);
   }
 }
 function gameTick() {

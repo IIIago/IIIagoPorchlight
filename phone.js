@@ -628,7 +628,8 @@ function drawProfileApp() {
     <p class="small">Anyone who finds you (Friends > Find people) can read this.</p>
     <h3>Language</h3>
     ${languagePickerHtml()}
-    <p class="small game-version">Version <b data-no-translate>${typeof GAME_VERSION === "string" ? GAME_VERSION : "?"}</b></p>`;   // index.html
+    <p class="small game-version">Version <b data-no-translate>${typeof GAME_VERSION === "string" ? GAME_VERSION : "?"}</b></p>
+    ${problems.length ? `<p class="small">Something didn't start well. Please send us a picture of this:</p><p class="small" data-no-translate>${problems.map(escapeHtml).join("<br>")}</p>` : ""}`;   // index.html, main.js
 }
 
 // A profile's top part: the character on the left, facts on the right.
