@@ -88,6 +88,7 @@ Inspired by what makes idle games (like AFK Arena) fun, but cozy and social:
 - **Edit layout:** the pencil button lets you drag furniture. Wall items (window, TV, poster, clock, painting)
   only move on the wall and never over the door; small items (mug, cactus...) can go on tables;
   everything else stays on the floor. Each furniture's "use spot" moves with it.
+  **The piece you touched last is in front** of the ones it overlaps (2026-12-29), so you can layer three trees as you like.
 - Next art steps: more hairstyles and clothes, accessories, facial features, walking around furniture (pathfinding).
 
 ## What's built so far (keep this updated)
@@ -337,11 +338,11 @@ Everyone can see each player's **last login** (built). Then, step by step:
 ## Your house
 - A 2D space, not blank: starts with walls, a bed and a computer desk in the bedroom.
 - 5 rooms: you start with the bedroom; the living room, kitchen, art studio and library are built later (see
-  "Bigger house"). Each room has its own colors and up to 30 furniture.
+  "Bigger house"). Each room has its own colors and up to 40 furniture.
 - Craft furniture and place it freely. Rotate items. Unlock new colors for each furniture. Everything fully customizable by the player.
 - **The house is a reflection of the player:** furniture covers many styles and hobbies (gamer, musician,
   artist, gym lover, bookworm, plant lover, cozy homebody...), each with its own interaction.
-- **Up to 30 furniture in each room** (2026-12-28, it was 100), and as many of each as you want (three chairs is fine).
+- **Up to 40 furniture in each room** (2026-12-29; it was 30 for a day, and 100 before), and as many of each as you want (three chairs is fine).
   Comfort, sets and production count the WHOLE house: it never matters which room a piece is in.
 - The desk starts clean: the mug and the cactus are their own furniture now.
 - **Room styles (built 2026-12-12):** in Edit layout, under the colors, each room picks a **wallpaper**
@@ -2381,6 +2382,19 @@ Version 2026-12-28.1, no SQL.
   didn't happen in our phone emulators: two possible causes were found in the code and fixed, but it needs a try on a real phone.
 - To measure: "minigame:played" against "minigame:skipped" before and after this version (should go up).
 
+## The phone layout always comes back, 40 pieces a room (built 2026-12-29)
+Version 2026-12-29.1, no SQL.
+
+- **Urgent bug:** on an iPhone, opened from the home screen icon, the upright game showed the COMPUTER's layout: nobody could play.
+  The game waited for the browser to say "the screen changed", and the fix of 2026-12-28 skipped phones that had already lost
+  their layout. Now (mobile.js, screenMode) a small touch screen is always a phone, and the layout is checked on every turn
+  AND every second, so a wrong one repairs itself.
+- **The last piece you touch in Edit layout comes to the front** (room.js pieceDepths, each piece saves `front`), in the room and in the
+  yard. Only over the pieces it overlaps, so the character still walks behind and in front of things. Rugs stay on the floor, wall
+  things on the wall, and what stands on a table comes along with it. Pieces nobody touched look the same as before. Visitors see it too.
+  A touch grabs the piece you SEE under the finger, not the see-through corner of the one in front.
+- **40 pieces a room** (it was 30 for a day). Pieces already moved to the storage stay there until the player places them again.
+
 ## Roadmap (suggested order)
 1. Starter room (done).
 2. Foundation: split code into files, save game in the browser, gold HUD.
@@ -2540,6 +2554,7 @@ Version 2026-12-28.1, no SQL.
    Friends' feedback 2 (2026-12-23): looks, one shared street, real local chat, Portuguese. Done (see "Friends' feedback 2").
    Friends' feedback 3 (2026-12-24): fair basket game, the city's week and vault, timers, helpers seen by visitors, hats. Done (see "Friends' feedback 3").
    Friends' feedback 4 (2026-12-28): the bar, one dish, the game first, owned everywhere, 30 pieces a room, turning the phone. Done (see "Friends' feedback 4").
+   Phone layout fix + 40 pieces a room + the last piece touched is in front (2026-12-29). Done.
    NEXT: talk about the roadmap with the owner. Ideas on the table: a phone ping when the garden is ready, decorating the garden,
        selling between players (needs server rules first).
    Later (after the fun pass): new places unlocked by level.

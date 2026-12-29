@@ -57,7 +57,7 @@ let street = {
 // Your snapshot: what friends see of you
 // ---------------------------------------------------------
 function makeSnapshot() {
-  const piece = (o) => ({ type: o.type, x: o.x, y: o.y, colors: o.colors, on: !!o.on, flip: !!o.flip });
+  const piece = (o) => ({ type: o.type, x: o.x, y: o.y, colors: o.colors, on: !!o.on, flip: !!o.flip, front: o.front || 0 });
   const rooms = {};
   for (const id of builtRooms()) {                        // house.js
     const room = roomData(id);
@@ -139,6 +139,7 @@ function cleanPieces(list, max, idPrefix) {
         colors: cleanColors(o.colors, looks.colors),
         on: o.on === true,
         flip: o.flip === true,                              // turned around (layout.js)
+        front: clampNumber(o.front, 0, 1e9, 0),             // who is in front (room.js pieceDepths)
       };
     });
 }

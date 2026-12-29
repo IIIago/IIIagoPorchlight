@@ -269,6 +269,7 @@ const FALLING_LEAF_COLORS = {
   spring: ["#6aa84f", "#84bc62"], summer: ["#5c9a46", "#7cb35b"], fall: ["#d9822b", "#c8642c", "#e0b040"],
 };
 function drawFallingLeaves(roomEl, season) {
+  const depths = pieceDepths();                               // room.js
   for (const item of sceneObjects()) {
     if (!COZY_TREES.includes(item.type) || item.type === "pineTree") continue;
     const colors = item.type === "cherryTree" && season === "spring" ? ["#ffc8dd", "#ffafcc"] : FALLING_LEAF_COLORS[season];
@@ -277,7 +278,7 @@ function drawFallingLeaves(roomEl, season) {
     for (let i = 0; i < 2; i++) {
       const leaf = cozyExtra(roomEl, "falling-leaf" + (i ? " path-1" : ""), item.x + sprite.w * (0.25 + 0.5 * hash(seed * 7 + i)), item.y + sprite.h * 0.35, 3, 2);
       leaf.style.background = colors[i % colors.length];
-      leaf.style.zIndex = item.y + sprite.h + 1;               // in front of its tree
+      leaf.style.zIndex = depths.get(item) + 1;               // in front of its tree
       leaf.style.animationDuration = (11 + hash(seed + i) * 7).toFixed(1) + "s";
       leaf.style.animationDelay = (-hash(seed * 3 + i) * 18).toFixed(1) + "s";
     }

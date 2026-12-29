@@ -49,10 +49,10 @@ function closeHousePlan() {
 // One room, small: its wall and floor, and its furniture where it really stands
 function planRoomHtml(house, id, wide) {
   const room = house.room(id), name = RULES.house.rooms[id].name;
-  const things = room.objects.filter((item) => FURNITURE_SPRITES[item.type]).map((item) => {
+  const pieces = room.objects.filter((item) => FURNITURE_SPRITES[item.type]), depths = pieceDepths(pieces);   // room.js: who is in front
+  const things = backToFront(pieces).map((item) => {
     const s = FURNITURE_SPRITES[item.type];
-    const z = s.flat ? 1 : s.wall ? 2 : 10 + Math.round(item.y + s.h);   // rugs, then the wall, then front over back
-    return `<i class="${item.flip ? "flipped" : ""}" style="left:${worldX(item.x)};top:${worldY(item.y)};width:${worldX(s.w)};height:${worldY(s.h)};z-index:${z};background-image:url(${furniturePicture(item)})"></i>`;
+    return `<i class="${item.flip ? "flipped" : ""}" style="left:${worldX(item.x)};top:${worldY(item.y)};width:${worldX(s.w)};height:${worldY(s.h)};z-index:${Math.round(depths.get(item))};background-image:url(${furniturePicture(item)})"></i>`;
   }).join("");
   const faces = planPeople(house, id).map((p) => `<span class="plan-person ${p.me ? "me" : ""}"><img src="${getCharacterPicture("down", "stand", false, p.look, "healthy")}" alt=""><span${p.me ? "" : " data-no-translate"}>${escapeHtml(p.name)}</span></span>`).join("");
   return `<button class="plan-room ${id === house.here ? "here" : ""} ${wide ? "wide" : ""}" data-plan-room="${id}">

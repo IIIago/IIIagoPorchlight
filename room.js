@@ -19,9 +19,46 @@ function showFurnitureVariant(item, variant) {
   if (el) el.style.backgroundImage = "url(" + furniturePicture(item, variant) + ")";
 }
 
+// ---------------------------------------------------------
+// WHO IS IN FRONT (2026-12-29, the user: "the last furniture you touched moves to the front")
+// Normally the piece lower on the screen is in front. But each piece you touch in edit mode gets a number
+// (item.front, layout.js bringToFront): it goes in front of every piece it OVERLAPS that you touched before it,
+// or never touched. So you decide which of your three trees is behind.
+// Only where they overlap: everywhere else the height on the screen still decides, so your character
+// keeps walking behind and in front of things. Rugs stay on the floor and wall things on the wall.
+// ---------------------------------------------------------
+const bottomOf = (item) => item.y + FURNITURE_SPRITES[item.type].h;
+
+// The pieces of a room or yard, the one you touched last at the end. (For rugs, this order is their depth.)
+const backToFront = (objects) => [...objects].sort((a, b) => (a.front || 0) - (b.front || 0));
+
+// Every piece's depth ("z-index"): a Map, piece -> number
+function pieceDepths(objects = sceneObjects()) {
+  const depths = new Map();
+  const list = backToFront(objects).map((item) => {
+    // What stands on a table is always over that table: it comes to the front with it
+    const table = tableUnder(item, objects);                  // crafting.js
+    return { item, table, turn: Math.max(item.front || 0, table ? table.front || 0 : 0) };
+  }).sort((a, b) => a.turn - b.turn || !!a.table - !!b.table);
+  const layer = (item) => { const s = FURNITURE_SPRITES[item.type]; return s.flat ? "floor" : s.wall ? "wall" : "standing"; };
+  const overlap = (a, b) => {
+    const A = FURNITURE_SPRITES[a.type], B = FURNITURE_SPRITES[b.type];
+    return a.x < b.x + B.w && a.x + A.w > b.x && a.y < b.y + B.h && a.y + A.h > b.y;
+  };
+  for (const { item, table, turn } of list) {
+    if (layer(item) === "floor") { depths.set(item, 1); continue; }
+    let depth = table ? depths.get(table) + 1 : bottomOf(item);
+    if (turn) {   // you touched it: over the ones before it that it overlaps
+      for (const [other, z] of depths) if (layer(other) === layer(item) && overlap(item, other)) depth = Math.max(depth, z + 1);
+    }
+    depths.set(item, depth);
+  }
+  return depths;
+}
+
 // Puts a furniture element at its item's position, with its size and depth.
 // Edit layout (layout.js) calls this too, while you drag furniture.
-function positionFurniture(el, item) {
+function positionFurniture(el, item, depths = pieceDepths()) {
   const sprite = FURNITURE_SPRITES[item.type];
 
   // Position (x, y = top-left corner) and size, in world pixels -> % of the room
@@ -30,13 +67,8 @@ function positionFurniture(el, item) {
   el.style.width = worldX(sprite.w);
   el.style.height = worldY(sprite.h);
 
-  // DEPTH: things lower on the screen are drawn in front ("z-index").
-  // We use the furniture's bottom edge. Flat things (the carpet) stay under all.
-  el.style.zIndex = sprite.flat ? 1 : item.y + sprite.h;
-
-  // A small thing ON a desk or table is drawn just in front of that table
-  const table = tableUnder(item);   // crafting.js
-  if (table) el.style.zIndex = table.y + FURNITURE_SPRITES[table.type].h + 1;
+  // Who is in front (a piece that isn't in this scene's list: its bottom edge decides)
+  el.style.zIndex = depths.get(item) ?? (sprite.flat ? 1 : bottomOf(item));
 }
 
 // The depth for someone you can click who stands still (Marlo, a visiting neighbor): in front
@@ -44,21 +76,22 @@ function positionFurniture(el, item) {
 // happened" when you clicked Marlo. (x, y, w, h = their picture's box, in world pixels)
 function depthInFront(x, y, w, h) {
   let depth = y + h;
+  const depths = pieceDepths();
   for (const item of sceneObjects()) {
     const sprite = FURNITURE_SPRITES[item.type];
     const touches = item.x < x + w && item.x + sprite.w > x && item.y < y + h && item.y + sprite.h > y;
-    if (touches && !sprite.flat) depth = Math.max(depth, item.y + sprite.h + 1);
+    if (touches && !sprite.flat) depth = Math.max(depth, depths.get(item) + 1);
   }
   return depth;
 }
 
 // Builds ONE furniture element from its data and returns it.
-function createFurnitureElement(item) {
+function createFurnitureElement(item, depths) {
   const el = document.createElement("div");
   el.className = "object " + item.type;   // e.g. "object desk"
   el.dataset.id = item.id;                // juice.js finds a new piece by its id, to sparkle it
   el.id = item.id;
-  positionFurniture(el, item);
+  positionFurniture(el, item, depths);
 
   // The window shows the weather outside (weather.js)
   // (the window: the weather AND the time of day, e.g. "sunny-night": game-clock.js)
@@ -113,7 +146,8 @@ function drawRoom() {
 
   // Remove the old objects, hotspots and extras, then add the scene's again
   roomEl.querySelectorAll(".object, .hotspot, .scene-extra").forEach((el) => el.remove());
-  scene.objects().forEach((item) => roomEl.appendChild(createFurnitureElement(item)));
+  const depths = pieceDepths(scene.objects());
+  backToFront(scene.objects()).forEach((item) => roomEl.appendChild(createFurnitureElement(item, depths)));
   scene.hotspots.forEach((spot) => roomEl.appendChild(createHotspot(spot)));
   if (scene.extras) scene.extras(roomEl);        // mini houses, cars (neighborhood.js)
   if (scene.canvas) { roomEl.classList.remove("windy"); return drawScenePanel(); }   // the back garden draws its own sky, weather and light

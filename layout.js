@@ -146,6 +146,7 @@ function toggleEditLayout() {
   }
 
   if (editingLayout) {
+    sceneObjects().forEach(pieceMask);                // the pictures load now, ready for your first touch
     closeOutside();                                   // outside.js
     document.querySelectorAll(".object.selected").forEach((el) => el.classList.remove("selected"));
     if (!state.activity) rest();                      // character.js: stop and stand still
@@ -171,11 +172,56 @@ function toWorld(event) {
   };
 }
 
+// The piece you touch goes in front of the others it overlaps (room.js pieceDepths).
+// Its number = one more than the highest. Already the last one? Nothing to change.
+function bringToFront(item) {
+  const highest = Math.max(0, ...sceneObjects().filter((other) => other !== item).map((other) => other.front || 0));
+  if ((item.front || 0) <= highest) item.front = highest + 1;
+}
+
+// Every piece is a box, but its picture has see-through corners. With one tree in front of another, the front
+// box covered the tree behind: you SAW it and couldn't grab it. So we ask the pictures: is there a painted
+// pixel under the finger? masks: a picture's address -> its pixels (the 4th number of each one = how solid it is)
+const masks = {};
+function pieceMask(item) {
+  const url = furniturePicture(item), img = tripImage(url);   // trip-scenes.js: loads a picture once
+  if (!masks[url] && img.complete && img.naturalWidth) {
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const pen = canvas.getContext("2d");
+    pen.drawImage(img, 0, 0);
+    masks[url] = pen.getImageData(0, 0, canvas.width, canvas.height);
+  }
+  return masks[url];                                          // (undefined while it loads)
+}
+
+// Is this piece really painted at this point of the world?
+function paintedAt(item, point) {
+  const mask = pieceMask(item), sprite = FURNITURE_SPRITES[item.type];
+  let x = (point.x - item.x) / sprite.w;                      // 0 = its left side, 1 = its right side
+  const y = (point.y - item.y) / sprite.h;
+  if (!mask || x < 0 || x >= 1 || y < 0 || y >= 1) return false;
+  if (item.flip) x = 1 - x;
+  const pixel = Math.floor(y * mask.height) * mask.width + Math.min(mask.width - 1, Math.floor(x * mask.width));
+  return mask.data[pixel * 4 + 3] > 40;
+}
+
+// The piece you see under the finger: the front one that's painted there. None? The box you touched
+// (thin things, like a lamp's foot, stay easy to grab).
+function pieceUnder(event, touched) {
+  const point = toWorld(event), depths = pieceDepths();       // room.js
+  const seen = backToFront(sceneObjects()).filter((item) => paintedAt(item, point)).sort((a, b) => depths.get(a) - depths.get(b)).pop();
+  return (seen && document.getElementById(seen.id)) || touched;
+}
+
 // Mouse button / finger goes DOWN on a furniture: grab it.
 function startDrag(event) {
   if (!editingLayout) return;
-  const el = event.target.closest(".object");
-  if (!el) return;
+  const touched = event.target.closest(".object");
+  if (!touched) return;
+  const onButton = event.target.closest(".flip-button, .store-button");
+  const el = onButton ? touched : pieceUnder(event, touched);
 
   const item = sceneObjects().find((obj) => obj.id === el.id);   // scenes.js
   // The "↔" button: turn it to face the other way (playtest 2: "a button to rotate").
@@ -194,6 +240,7 @@ function startDrag(event) {
     return;
   }
   pickedId = item.id;
+  bringToFront(item);
   document.querySelectorAll(".object.picked").forEach((other) => { if (other !== el) { other.classList.remove("picked"); other.querySelectorAll(".flip-button, .store-button").forEach((b) => b.remove()); } });
   if (!el.querySelector(".flip-button")) {
     el.classList.add("picked");
@@ -203,6 +250,9 @@ function startDrag(event) {
   // What stands on this table moves with it (crafting.js tableUnder)
   const onTop = FURNITURE_SPRITES[item.type].surface ? sceneObjects().filter((small) => tableUnder(small) === item) : [];
   drag = { item, el, grabX: point.x - item.x, grabY: point.y - item.y, onTop };
+  // You see it come to the front at once, before moving it
+  const depths = pieceDepths();
+  for (const piece of [item, ...onTop]) document.getElementById(piece.id)?.style.setProperty("z-index", depths.get(piece));
 
   // "Capture": keep getting the move events even if the pointer
   // goes faster than the furniture and leaves it
