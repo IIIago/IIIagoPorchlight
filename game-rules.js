@@ -162,10 +162,10 @@ const RULES = {
   //   hours  -> how long it takes, in game hours
   //   xp     -> XP for that trait when it's done
   // The room: how many furniture pieces fit in it (all kinds together)
-  // maxFurniture: pieces in ONE room (2026-12-28: 30, it was 100). There are 106 kinds, so one of each fills
-  //   4 of the 7 rooms. A normal mix of 30 covers about 40% of the floor: full, but you can still walk.
+  // maxFurniture: pieces in ONE room (2026-12-29: 40, it was 30 for a day, and 100 before). There are 106 kinds, so
+  //   one of each fills 3 of the 7 rooms. A normal mix of 40 covers about half of the floor.
   // maxStored: pieces you can put away yourself (furniture-storage.js)
-  room: { maxFurniture: 30, maxStored: 100 },
+  room: { maxFurniture: 40, maxStored: 100 },
 
   // TRIP EVENTS and PET WALKS (trip-events.js)
   //   eventChance -> when a trip ends, the chance of a little story with a choice

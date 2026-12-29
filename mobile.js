@@ -15,19 +15,37 @@
 //   9. "Put Porchlight on your home screen".
 // =========================================================
 
-// A phone, or a tablet held upright. "pointer: coarse" = a finger, not a mouse.
-const MOBILE_SCREEN = window.matchMedia(
-  "(max-width: 700px), (max-height: 500px) and (pointer: coarse), (max-width: 1100px) and (orientation: portrait) and (pointer: coarse)");
-const SIDEWAYS_SCREEN = window.matchMedia("(orientation: landscape) and (max-height: 500px)");
+// Which layout does this screen need? Measured again every time it's asked (2026-12-29). Before, we asked the
+// browser once ("tell me when the screen changes"), and an iPhone playing from the home screen icon could stop
+// telling us after a turn: the computer's layout stayed on an upright phone, and nobody could play.
+function screenMode() {
+  // A small touch screen is ALWAYS a phone, however it's held and whatever else the browser says.
+  // (screen = the device itself, not the window: turning it can't make its short side long)
+  const touch = navigator.maxTouchPoints > 0 || "ontouchstart" in window;
+  const phone = touch && Math.min(screen.width, screen.height) <= 500;
+  // Not a phone: a narrow window, or a finger ("pointer: coarse") on a low screen or a tablet held upright
+  const wide = window.innerWidth, high = window.innerHeight;
+  const finger = window.matchMedia("(pointer: coarse)").matches;
+  const mobile = phone || wide <= 700 || (finger && (high <= 500 || (wide <= 1100 && high >= wide)));
+  // Sideways: from the size of the page as it's really drawn
+  const page = document.documentElement;
+  return { mobile, sideways: mobile && page.clientWidth > page.clientHeight && page.clientHeight <= 500 };
+}
 
 function isMobile() { return document.body.classList.contains("mobile"); }
 
-// Called at the start, and when you turn the phone
-function applyMobile() {
-  document.body.classList.toggle("mobile", MOBILE_SCREEN.matches);
-  document.body.classList.toggle("sideways", MOBILE_SCREEN.matches && SIDEWAYS_SCREEN.matches);
+function applyMobile(mode = screenMode()) {
+  document.body.classList.toggle("mobile", mode.mobile);
+  document.body.classList.toggle("sideways", mode.sideways);
   arrangeHud();
   camera.place = null;   // the next frame looks at the character again
+}
+
+// Is the layout still the right one? If not, fix it. Called when the screen changes AND every second
+// (mobileTick), so a wrong layout can never stay, even if the phone never told us it turned.
+function checkMobile() {
+  const mode = screenMode(), now = document.body.classList;
+  if (mode.mobile !== now.contains("mobile") || mode.sideways !== now.contains("sideways")) applyMobile(mode);
 }
 
 // ---------------------------------------------------------
@@ -242,6 +260,7 @@ function moveColorBar() {
 
 // Every second (main.js): buttons that follow something else
 function mobileTick() {
+  checkMobile();                                               // the right layout for how the phone is held
   moveColorBar();                                              // (on a computer too)
   if (!isMobile()) return;
   document.getElementById("admin-button").hidden = !online.isAdmin;
@@ -373,26 +392,22 @@ function setupKeyboard() {
 // ---------------------------------------------------------
 // YOU TURNED THE PHONE (2026-12-28, a player: "after turning it sideways and back, the buttons don't work")
 // While it turns, a phone can leave things half done: the finger that was touching never "lifts", the
-// keyboard's height is measured with the old size, the page stays moved or zoomed (iPhones), and then what
+// keyboard's height is measured with the old size, the page stays moved (iPhones), and then what
 // you SEE and what you TOUCH are not in the same place. So, when it's done turning, everything starts clean.
 // ---------------------------------------------------------
 function settleAfterTurn(first) {
+  // 0. The right layout: upright or sideways
+  checkMobile();
   // 1. Nothing is being held any more (only the first time: later you may already be dragging again)
   if (first) releaseFingers();
   // 2. The page back in its corner (it never scrolls on a phone: mobile.css)
   window.scrollTo(0, 0);
   document.documentElement.scrollTop = document.body.scrollTop = 0;
-  // 3. No zoom left over
-  if (window.visualViewport && window.visualViewport.scale > 1.01) {
-    const meta = document.querySelector("meta[name=viewport]"), normal = meta.content;
-    meta.content = normal + ", maximum-scale=1";
-    setTimeout(() => { meta.content = normal; }, 300);
-  }
-  // 4. The browser measures every fixed bar and window again (one pixel shorter for one frame)
+  // 3. The browser measures every fixed bar and window again (one pixel shorter for one frame)
   document.body.style.bottom = "1px";
   void document.body.offsetHeight;
   requestAnimationFrame(() => { document.body.style.bottom = ""; });
-  // 5. The keyboard's space, with the new size
+  // 4. The keyboard's space, with the new size
   measureKeyboard();
   camera.place = null;
 }
@@ -409,6 +424,7 @@ function releaseFingers() {
 function setupTurning() {
   let wide = window.innerWidth > window.innerHeight, timers = [];
   const turned = () => {
+    checkMobile();             // first: a phone that lost its layout must get it back, not be skipped as "a computer"
     if (!isMobile()) return;
     timers.forEach(clearTimeout);
     timers = [150, 600, 1500].map((ms, i) => setTimeout(() => settleAfterTurn(i === 0), ms));   // phones finish turning at different moments
@@ -532,9 +548,7 @@ function setupMobile() {
   setupAdminButton();
   setupInstall();
   applyMobile();
-  MOBILE_SCREEN.addEventListener("change", applyMobile);
-  SIDEWAYS_SCREEN.addEventListener("change", applyMobile);
-  window.addEventListener("resize", () => { camera.place = null; });
+  window.addEventListener("resize", () => { checkMobile(); camera.place = null; });
   setupCamera();
   setupTapWalking();
   setupTouchHints();
