@@ -1,10 +1,11 @@
 // =========================================================
 // THE WANDERING MERCHANT (2026-12-12)
 // Now and then Marlo, a traveling merchant, stops at your door for a few
-// hours with 3 random deals:
-//   swap      -> give some of what you have MOST of, get what you have LEAST of (+25% worth)
-//   sell      -> Marlo buys your extra materials for gold (better than the Market)
-//   special   -> a special material for some common ones
+// hours with 3 random deals. EVERY deal is good for you: what you get is worth at least 25% more
+// than what you give (RULES.merchant.dealBonus, counted with the Market's buy prices):
+//   swap      -> give some of what you have MOST of, get what you have LEAST of
+//   sell      -> Marlo buys your extra materials for gold (much better than the Market)
+//   special   -> special materials for some common ones, or a rare one for gold
 //   blueprint -> a copy of a blueprint, for gold (rare)
 // Each deal can be taken once. The deals are rolled when Marlo arrives,
 // from what's in your bag (game-rules.js: getMerchantDeals).
@@ -226,6 +227,9 @@ function closeMerchant() {
   document.getElementById("merchant-popup").hidden = true;
 }
 
+// What you get is worth this much gold
+const dealGets = (deal) => (deal.blueprint ? RULES.merchant.blueprint.value : getDealWorth(deal.get));
+
 // One side of a deal as icons: { wood: 20 } -> [wood] 20 (a blueprint: its picture and name)
 function dealSideHtml(things, blueprint) {
   if (blueprint) return `${furnitureThumb(blueprint)} 📘 ${RULES.crafting.recipes[blueprint].name} blueprint`;
@@ -250,6 +254,7 @@ function drawMerchant() {
           <span class="merchant-arrow">➜</span>
           <span>You get<br>${dealSideHtml(deal.get, deal.blueprint)}</span>
         </div>
+        <div class="small merchant-worth"><span>Worth</span> ${pixelIcon("gold")} ${getDealWorth(deal.give)} ➜ ${pixelIcon("gold")} <b>${dealGets(deal)}</b></div>
         <button class="craft-button" data-deal="${i}" ${why ? "disabled" : ""}>${deal.done ? "✔ Traded" : why || "Trade!"}</button>
       </div>`;
     }).join("")}`;
@@ -278,7 +283,15 @@ function validDeal(deal) {
     (thing === "gold" || Object.hasOwn(RULES.market.prices, thing) || isSpecial(thing)) && Number.isInteger(n) && n > 0 && n <= 10000);
   if (!deal || !Object.hasOwn(DEAL_TITLES, deal.kind) || !things(deal.give)) return false;
   if (deal.kind === "blueprint") return Object.hasOwn(RULES.crafting.recipes, deal.blueprint) && !!blueprintPlace(deal.blueprint);
-  return things(deal.get) && !deal.blueprint;
+  return things(deal.get) && Object.keys(deal.get).length === 1 && !deal.blueprint;
+}
+
+// Deals he brought before 2027-01-01 could be bad ones: now every deal gives you more than you give
+function makeDealGood(deal) {
+  if (deal.done || dealGets(deal) >= getDealWorth(deal.give) * RULES.merchant.dealBonus) return deal;
+  const thing = deal.blueprint ? null : Object.keys(deal.get)[0];
+  if (Object.hasOwn(deal.give, "gold")) return { ...deal, give: { gold: getDealPrice(dealGets(deal)) } };   // you pay less
+  return { ...deal, get: { [thing]: getDealAmount(deal.give, thing) } };                                    // you get more
 }
 
 function setupMerchant() {
@@ -287,7 +300,7 @@ function setupMerchant() {
     && m.deals.length <= RULES.merchant.deals && m.deals.every(validDeal)
     && m.until <= Date.now() + RULES.merchant.stayGameHours * gameHourMsM();   // not longer than a real visit
   state.merchant = ok ? { until: m.until, line: MERCHANT_LINES.includes(m.line) ? m.line : MERCHANT_LINES[0],
-    deals: m.deals.map((d) => ({ kind: d.kind, give: d.give, get: d.get, blueprint: d.blueprint, done: d.done === true })) } : null;
+    deals: m.deals.map((d) => ({ kind: d.kind, give: d.give, get: d.get, blueprint: d.blueprint, done: d.done === true })).map(makeDealGood) } : null;
 
   document.getElementById("merchant-close").addEventListener("click", closeMerchant);
   document.getElementById("merchant-popup").addEventListener("click", (event) => {

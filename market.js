@@ -220,6 +220,7 @@ const drawShopYard = () => drawShop("yard");
 
 // Clicks in the Market (phone.js sends every click here)
 function marketClick(event) {
+  if (openAppId === "market") standClick(event);   // farm-stand.js: the Swaps tab
   const chip = event.target.closest("[data-market-amount]");
   if (chip && RULES.market.amounts.includes(Number(chip.dataset.marketAmount))) {
     marketAmount = Number(chip.dataset.marketAmount);

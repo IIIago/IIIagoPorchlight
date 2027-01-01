@@ -4,29 +4,34 @@
 //   - FAVORITE CROP: you pick one crop, and every bed of it gives more (RULES.garden.favorite).
 //     You can change it once a week.
 //   - THE STAND, by the apple trees: up to 3 crates. Each one says "I give this, I want that".
-//     A friend or a neighbor taps it and swaps. What they paid waits here until you collect it.
+//     Somebody taps it and swaps. What they paid waits here until you collect it.
+//   - THE MARKET'S SWAPS TAB (2027-01-01): every open crate of the city in one list, with its owner's name,
+//     so nobody has to walk from garden to garden. Your own crates are there too: fill and collect them.
+//     Each crate can be filled again 12 hours after you filled it (RULES.stand.fillHours).
 // The game sets the amounts (RULES.stand.crate: every line is worth the same), so no deal is bad.
 // Farm goods only, never gold.
 //
-// Who swaps with you: friends and the people on your street. Made-up neighbors have a stand too, and one
+// Who swaps with you: every real player of the city (before 2027-01-01: only friends and your street). Made-up neighbors have a stand too, and one
 // of them takes a crate that nobody wanted for some hours, so a stand never stays full for days.
 //
 // Saved: state.garden.fav = { crop, day } or null
 //        state.garden.stand = { crates: [{ id, give, want, size, at, by, bot }],   by: who swapped (null = nobody yet)
-//                               day, swaps, npc: [...] }     today's swaps, and the bots' crates you took
+//                               day, swaps, npc: [...],      today's swaps, and the bots' crates you took
+//                               fills: [time, ...] }         when you filled a crate, in the last 12 hours
 // Friends see fav and the open crates in your garden's snapshot (garden-friends.js).
 //
-// SECURITY (supabase/25-farm-stand.sql): the server checks every swap with a real player: friends and
-// neighbors only, the crate is really there, each crate only ONCE, 5 swaps a day. Taking a crate back asks
+// SECURITY (supabase/25-farm-stand.sql, 29-market-and-restaurant.sql): the server checks every swap with a
+// real player: the crate is really there, each crate only ONCE, 5 swaps a day. Taking a crate back asks
 // the server first, so it can't be swapped and taken back at the same time.
 // HONEST LIMIT: crops live in the player's own save (like gold), so an edited game could invent some.
-// The fair price and the daily limit keep that small.
+// The fair price and the daily limit keep that small. The 12 hours are in the save too: cheating them
+// only puts more fair swaps in the Market.
 // =========================================================
 
 const STAND_THINGS = Object.keys(RULES.stand.crate);
 const STAND_PLACE = { x: 398, y: 219, w: 76, h: 72 };     // in the garden (garden-scene.js): x = its middle, y = its feet
 
-const emptyStand = () => ({ crates: [], day: null, swaps: 0, npc: [] });
+const emptyStand = () => ({ crates: [], day: null, swaps: 0, npc: [], fills: [] });
 const standOpen = () => gardenOpen() && isUnlocked("stand");
 
 // What a crate is: { give: ["wheat", 18], want: ["carrots", 27] }
@@ -45,6 +50,7 @@ function cleanStand(raw) {
     stand.crates.push({ id: c.id, give: c.give, want: c.want, size: c.size, at: Number.isFinite(c.at) ? Math.min(c.at, Date.now()) : Date.now(),
       by: typeof c.by === "string" && checkName(c.by) === "" ? c.by : null, bot: c.bot === true });
   }
+  stand.fills = (Array.isArray(raw.fills) ? raw.fills : []).filter(Number.isFinite).map((at) => Math.min(at, Date.now())).slice(-RULES.stand.crates);
   if (Number.isInteger(raw.day) && raw.day <= questDay() + 1) {
     Object.assign(stand, { day: raw.day, swaps: clampNumber(raw.swaps, 0, RULES.stand.swapsPerDay, 0),
       npc: (Array.isArray(raw.npc) ? raw.npc : []).filter((id) => typeof id === "string" && /^[a-z0-9-]{1,10}:\d$/.test(id)).slice(0, 20) });
@@ -84,9 +90,23 @@ function whoLoves(crop) {
 const myStand = () => state.garden.stand;
 const cratesToCollect = () => (standOpen() ? myStand().crates.filter((c) => c.by).length : 0);
 
+// Each crate rests 12 hours after you filled it. 3 crates = 3 times in any 12 hours.
+const fillMs = () => RULES.stand.fillHours * gameHourMs();
+const recentFills = () => myStand().fills.filter((at) => Date.now() - at < fillMs());
+function fillWait() {                                     // ms until you can fill one (0 = now)
+  const fills = recentFills();
+  return fills.length < RULES.stand.crates ? 0 : Math.min(...fills) + fillMs() - Date.now();
+}
+// "11 h" or "25 min" (in words that don't change every second)
+function fillWaitText() {
+  const minutes = Math.ceil(fillWait() / gameHourMs() * 60);
+  return minutes > 60 ? Math.ceil(minutes / 60) + " h" : minutes + " min";
+}
+
 function whyCantPut(give, want, size) {
   if (!standOpen() || !isGoodCrate({ id: 1, give, want, size })) return "Not here";
   if (myStand().crates.length >= RULES.stand.crates) return "Your stand is full";
+  if (fillWait() > 0) return "Ready again in " + fillWaitText();
   const missing = RULES.stand.crate[give] * size - (state.resources[give] || 0);
   return missing > 0 ? "Needs " + missing + " more " + give : "";
 }
@@ -95,7 +115,9 @@ function putCrate(give, want, size) {
   if (whyCantPut(give, want, size) !== "") return false;
   addResource(give, -RULES.stand.crate[give] * size);
   const id = Math.max(bedId(Date.now()), ...myStand().crates.map((c) => c.id + 1));   // garden.js: seconds, so every crate has its own number
-  myStand().crates.push({ id, give, want, size, at: Date.now(), by: null, bot: false });
+  const at = Date.now();
+  myStand().crates.push({ id, give, want, size, at, by: null, bot: false });
+  myStand().fills = [...recentFills(), at];
   track("stand:put");
   gardenChanged();
   return true;
@@ -124,6 +146,8 @@ async function takeCrateBack(id) {
     if (!crate) return;
     const [thing, amount] = crateDeal(crate).give;
     myStand().crates = myStand().crates.filter((c) => c !== crate);
+    const fill = myStand().fills.indexOf(crate.at);       // you changed your mind: no waiting for this one
+    if (fill >= 0) myStand().fills.splice(fill, 1);
     addResource(thing, amount);
     gardenChanged();
   } catch (error) {
@@ -164,7 +188,7 @@ async function refreshStand() {
       const crate = myStand().crates.find((c) => c.id === Number(row.crate) && !c.by);
       if (!crate) continue;
       const friend = typeof row.taker === "string" && findRealPerson("u-" + row.taker);
-      const name = friend ? friend.name : typeof row.name === "string" && checkName(row.name) === "" ? row.name : "A friend";
+      const name = friend ? friend.name : typeof row.name === "string" && checkName(row.name) === "" ? row.name : "Somebody";
       Object.assign(crate, { by: name, bot: false });
       sayWhoSwapped(name);
     }
@@ -235,10 +259,12 @@ function npcStand(player) {
 
 // What we know about the stand we're visiting (its crates are in friendGarden.garden.stand)
 const friendStand = { id: null, left: null, notReady: false, gone: [] };
-const swapsLeft = () => {
+// How many swaps I have left today. serverLeft = the server's answer (null = not asked, or a made-up neighbor)
+const leftToday = (serverLeft) => {
   const mine = RULES.stand.swapsPerDay - (myStand().day === questDay() ? myStand().swaps : 0);
-  return Math.max(0, isRealId(friendStand.id) && friendStand.left !== null ? Math.min(mine, friendStand.left) : mine);
+  return Math.max(0, serverLeft === null ? mine : Math.min(mine, serverLeft));
 };
+const swapsLeft = () => leftToday(isRealId(friendStand.id) ? friendStand.left : null);
 const friendCrates = () => ((friendGarden.garden && friendGarden.garden.stand) || [])
   .filter((c) => !isRealId(friendStand.id) || !friendStand.gone.includes(c.id));   // (a bot's taken crates: npcStand knows)
 
@@ -258,33 +284,48 @@ async function loadFriendStand(id) {
   refreshStandPopup();
 }
 
-function whyCantSwap(crate) {
-  if (friendStand.notReady) return "Swapping isn't ready yet";
-  if (isRealId(friendStand.id) && friendStand.left === null) return "One moment...";
-  if (swapsLeft() <= 0) return "More swaps tomorrow";
+// Why I can't pay for this crate now ("" = I can)
+function whyCantPay(crate, left) {
+  if (left <= 0) return "More swaps tomorrow";
   const [thing, amount] = crateDeal(crate).want, missing = amount - (state.resources[thing] || 0);
   return missing > 0 ? "Needs " + missing + " more " + thing : "";
 }
+function whyCantSwap(crate) {
+  if (friendStand.notReady) return "Swapping isn't ready yet";
+  if (isRealId(friendStand.id) && friendStand.left === null) return "One moment...";
+  return whyCantPay(crate, swapsLeft());
+}
 
+// The crate in the garden I'm visiting
 async function swapCrate(crateId) {
-  const id = friendStand.id, crate = friendCrates().find((c) => c.id === crateId);
-  if (standBusy || !crate || !standOpen() || whyCantSwap(crate) !== "") return;
+  const crate = friendCrates().find((c) => c.id === crateId);
+  if (!crate || whyCantSwap(crate) !== "") return;
+  const give = crateDeal(crate).give;
+  if (await doSwap(friendStand.id, crate) && currentScene === "friendGarden") gainText(give);   // garden-scene.js: "+18" over your head
+}
+
+// The swap itself, from a garden or from the Market. ownerId: "u-..." = a real player. true = done
+async function doSwap(ownerId, crate) {
+  if (standBusy || !standOpen()) return false;
   standBusy = true;
   refreshStandPopup();
+  const real = isRealId(ownerId);
   try {
-    const { give, want } = crateDeal(crate), real = isRealId(id);
+    const { give, want } = crateDeal(crate);
     // A real player: the server says yes or no. (The whole deal goes too, so nobody can change it behind your back.)
     if (real) {
-      friendStand.left = clampNumber(await online.backend.standSwap(userIdOf(id), crate.id, crate.give, crate.want, crate.size), 0, RULES.stand.swapsPerDay, 0);
-      friendStand.gone.push(crate.id);
-      pingHelpers([userIdOf(id)]);                        // friend-helpers.js: online now? They see it right away
+      const left = await online.backend.standSwap(userIdOf(ownerId), crate.id, crate.give, crate.want, crate.size);
+      friendStand.left = swapMarket.left = clampNumber(left, 0, RULES.stand.swapsPerDay, 0);
+      crateIsGone(ownerId, crate.id);
+      pingHelpers([userIdOf(ownerId)]);                   // friend-helpers.js: online now? They see it right away
     }
     if (myStand().day !== questDay()) Object.assign(myStand(), { day: questDay(), swaps: 0, npc: [] });
     myStand().swaps++;
     if (!real) {
-      myStand().npc.push(id + ":" + crate.id);
-      friendGarden.garden = npcGarden(visitedHouse());    // garden-friends.js: the crate is gone at once
-      addNeighborPoints(id, 1);                           // neighbors.js: they like you a bit more
+      myStand().npc.push(ownerId + ":" + crate.id);
+      const house = visitedHouse();
+      if (house && house.id === ownerId && friendGarden.id === ownerId) friendGarden.garden = npcGarden(house);   // garden-friends.js: gone at once
+      addNeighborPoints(ownerId, 1);                      // neighbors.js: they like you a bit more
     }
     addResource(want[0], -want[1]);
     addResource(give[0], give[1]);
@@ -292,15 +333,93 @@ async function swapCrate(crateId) {
     track(real ? "stand:swap" : "stand:swapbot");
     gardenChanged();
     playSound("coin");
-    if (currentScene === "friendGarden") gainText(give);  // garden-scene.js: "+18" over your head
+    return true;
   } catch (error) {
     if (missingInDatabase(error)) friendStand.notReady = true;
     else showMessage(String(error.message || error));
-    loadFriendStand(id);
+    if (real && /gone/i.test(String(error.message))) crateIsGone(ownerId, crate.id);   // somebody was faster
+    swapMarket.loadedAt = 0;                              // the Market's list is old: ask again
+    if (friendStand.id === ownerId) loadFriendStand(ownerId);
+    return false;
   } finally {
     standBusy = false;
     refreshStandPopup();
   }
+}
+function crateIsGone(ownerId, crateId) {
+  swapMarket.gone.add(ownerId + ":" + crateId);
+  if (friendStand.id === ownerId) friendStand.gone.push(crateId);
+}
+
+// ---------------------------------------------------------
+// THE MARKET'S SWAPS TAB (phone.js): every open crate of the city
+// ---------------------------------------------------------
+const swapMarket = {
+  crates: [],        // real players' crates: [{ owner: "u-...", name, crate }]
+  left: null,        // the server: my swaps left today
+  old: false,        // 29-market-and-restaurant.sql wasn't run yet: only friends and neighbors, like before
+  loadedAt: 0, loading: false,
+  gone: new Set(),   // "owner:crate" somebody took, until the next list
+  note: null,        // the last swap, to say thank you: { name, give }
+};
+const SWAPS_EVERY_MS = 20000;   // the list is asked again this often while you look at it
+
+async function loadSwapMarket() {
+  if (!online.user || !standOpen() || swapMarket.loading || Date.now() - swapMarket.loadedAt < SWAPS_EVERY_MS) return;
+  Object.assign(swapMarket, { loading: true, loadedAt: Date.now() });
+  try {
+    const answer = await online.backend.marketCrates();
+    // SECURITY: names and crates come from other players: only real crates, clean names
+    swapMarket.crates = (isObject(answer) && Array.isArray(answer.crates) ? answer.crates : []).slice(0, 100)
+      .filter((row) => isObject(row) && /^[0-9a-f-]{36}$/.test(row.owner) && row.owner !== online.user.id && Array.isArray(row.crate))
+      .map(({ owner, name, crate: [id, give, want, size] }) => ({ owner: "u-" + owner, crate: { id, give, want, size },
+        name: typeof name === "string" && checkName(name) === "" ? name : "Player" }))
+      .filter((row) => isGoodCrate(row.crate));
+    swapMarket.left = clampNumber(answer && answer.left, 0, RULES.stand.swapsPerDay, 0);
+    swapMarket.old = false;
+  } catch (error) {
+    if (missingInDatabase(error)) swapMarket.old = true;  // (else: no internet for a moment, the next time)
+  } finally {
+    swapMarket.loading = false;
+    refreshStandPopup();
+  }
+}
+
+// Everything you can swap for: real players first, then the made-up neighbors. What you can pay for comes first.
+function marketOffers() {
+  const known = [...street.friends, ...realFriends.friends.filter((f) => !street.friends.some((s) => s.id === f.id))];
+  const real = !online.user ? [] : !swapMarket.old ? swapMarket.crates
+    : known.flatMap((f) => ((f.garden && f.garden.stand) || []).map((crate) => ({ owner: f.id, name: f.name, crate })));
+  const bots = streetNeighbors().flatMap((p) => npcStand(p).map((crate) => ({ owner: p.id, name: p.name, bot: true, crate })));
+  const rank = (offer) => (offer.bot ? 2 : 0) + (whyCantPay(offer.crate, 1) ? 1 : 0);
+  return [...real.filter((o) => !swapMarket.gone.has(o.owner + ":" + o.crate.id)), ...bots]
+    .map((o) => ({ ...o, friend: known.some((f) => f.id === o.owner) })).sort((a, b) => rank(a) - rank(b));
+}
+const marketLeft = () => leftToday(swapMarket.old ? null : swapMarket.left);
+
+async function swapFromMarket(key) {
+  const offer = marketOffers().find((o) => o.owner + ":" + o.crate.id === key);
+  if (!offer || whyCantPay(offer.crate, marketLeft()) !== "") return;
+  const give = crateDeal(offer.crate).give;
+  if (await doSwap(offer.owner, offer.crate)) swapMarket.note = { name: offer.name + (offer.bot ? " (bot)" : ""), give };
+  refreshStandPopup();
+}
+
+function drawSwapsTab() {
+  if (!standOpen()) return `<p>Swaps open with your back garden and its farm stand.</p>`;
+  if (standView.filling) return fillCrateHtml();
+  loadSwapMarket();
+  const left = marketLeft(), offers = marketOffers(), note = swapMarket.note;
+  const cards = offers.map((offer) => {
+    const { give, want } = crateDeal(offer.crate), why = whyCantPay(offer.crate, left);
+    return `<div class="stand-crate"><div class="stand-owner">${offer.friend ? "💛 " : ""}<b data-no-translate>${escapeHtml(offer.name)}${offer.bot ? " (bot)" : ""}</b></div>${dealHtml(want, give)}
+      <button class="craft-button" data-stand-market="${offer.owner}:${offer.crate.id}" ${why || standBusy ? "disabled" : ""}>${why || "Swap"}</button></div>`;
+  }).join("");
+  return `<h3>Your crates</h3>${myCratesHtml()}
+    <h3>Everybody's crates</h3>
+    ${note ? `<p class="stand-note">✅ <span>You swapped with</span> <b data-no-translate>${escapeHtml(note.name)}</b>: +${note.give[1]} ${pixelIcon(note.give[0])}</p>` : ""}
+    <p class="small">You can swap ${left} more today.</p>
+    ${cards || "<p>No crates right now. Come back later!</p>"}`;
 }
 
 // ---------------------------------------------------------
@@ -331,8 +450,10 @@ function myCratesHtml() {
       ${crate.by ? `<div class="small"><b data-no-translate>${escapeHtml(crate.by)}${crate.bot ? " (bot)" : ""}</b> <span>swapped with you!</span></div><button class="craft-button" data-stand-collect="${crate.id}">Collect</button>`
         : `<div class="stand-wait"><span class="small">Waiting for someone</span><button class="link-button" data-stand-back="${crate.id}" ${standBusy ? "disabled" : ""}>Take it back</button></div>`}</div>`;
   });
-  return `<p class="small">Fill a crate. A friend or a neighbor swaps with you, always at a fair price.</p>${cards.join("")}
-    ${cards.length < RULES.stand.crates ? `<button class="craft-button stand-new" data-stand-fill>+ Fill a crate</button>` : ""}`;
+  return `<p class="small">Fill a crate: everybody sees it in the Market and can swap with you, always at a fair price.</p>${cards.join("")}
+    ${cards.length >= RULES.stand.crates ? "" : fillWait() > 0 ? `<button class="craft-button stand-new" disabled>⏳ <span>Ready again in ${fillWaitText()}</span></button>`
+      : `<button class="craft-button stand-new" data-stand-fill>+ Fill a crate</button>`}
+    <p class="small">You can fill each crate once every ${RULES.stand.fillHours} hours.</p>`;
 }
 
 // Filling a crate: what you give, what you want, then the size (that tap puts it on the stand)
@@ -371,7 +492,9 @@ function friendStandHtml() {
   }).join("") || `<p>The stand is empty now. Come back later!</p>`);
 }
 
+// The stand's window, and the Market's Swaps tab (phone.js: redrawn only if something changed)
 function refreshStandPopup() {
+  if (openAppId === "market") refreshPhone();
   const el = standPopup();
   if (!el || el.hidden) return;
   const theirs = currentScene === "friendGarden" ? visitedHouse() : null;
@@ -385,25 +508,29 @@ function refreshStandPopup() {
   el.innerHTML = html;
 }
 
+// The buttons, in the window and in the Market (market.js marketClick)
+function standClick(event) {
+  const button = event.target.closest("button");
+  if (!button || button.disabled) return;
+  const d = button.dataset;
+  if (!Object.keys(d).some((name) => name.startsWith("stand"))) return;
+  if (d.standMarket) return swapFromMarket(d.standMarket);
+  if (d.standCollect) return collectCrate(Number(d.standCollect));
+  if (d.standBack) return takeCrateBack(Number(d.standBack));
+  if (d.standSwap) return swapCrate(Number(d.standSwap));
+  if (d.standFav) return chooseFavorite(d.standFav);
+  if (d.standTab) Object.assign(standView, { tab: d.standTab, filling: false });
+  if (d.standFill !== undefined) Object.assign(standView, { filling: true, give: null, want: null });
+  if (d.standCancel !== undefined) standView.filling = false;
+  if (d.standGive) Object.assign(standView, { give: d.standGive, want: standView.want === d.standGive ? null : standView.want });
+  if (d.standWant) standView.want = d.standWant;
+  if (d.standSize && putCrate(standView.give, standView.want, Number(d.standSize))) { standView.filling = false; playSound("good"); }
+  refreshStandPopup();
+}
+
 // main.js calls this once
 function setupStand() {
-  standPopup().addEventListener("click", (event) => {
-    const button = event.target.closest("button");
-    if (!button || button.disabled) return;
-    const d = button.dataset;
-    if (button.id === "stand-close") return closeStandPopup();
-    if (d.standCollect) return collectCrate(Number(d.standCollect));
-    if (d.standBack) return takeCrateBack(Number(d.standBack));
-    if (d.standSwap) return swapCrate(Number(d.standSwap));
-    if (d.standFav) return chooseFavorite(d.standFav);
-    if (d.standTab) Object.assign(standView, { tab: d.standTab, filling: false });
-    if (d.standFill !== undefined) Object.assign(standView, { filling: true, give: null, want: null });
-    if (d.standCancel !== undefined) standView.filling = false;
-    if (d.standGive) Object.assign(standView, { give: d.standGive, want: standView.want === d.standGive ? null : standView.want });
-    if (d.standWant) standView.want = d.standWant;
-    if (d.standSize && putCrate(standView.give, standView.want, Number(d.standSize))) { standView.filling = false; playSound("good"); }
-    refreshStandPopup();
-  });
+  standPopup().addEventListener("click", (event) => (event.target.closest("#stand-close") ? closeStandPopup() : standClick(event)));
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeStandPopup(); });
 }
 

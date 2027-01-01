@@ -112,14 +112,19 @@ function petSlots() {
 
 // Your very first adoption is free (playtest 2c: Ana's pets tip at level 4). Counted with
 // petLuck.adoptions, so giving a pet back and adopting again costs the normal price.
-function firstPetFree() {
-  return !!RULES.pets.firstFree && state.petLuck.adoptions === 0 && state.pets.length === 0;
+// leaving = this many pets are about to go (the "Are you sure?" page)
+function firstPetFree(leaving = 0) {
+  return !!RULES.pets.firstFree && state.petLuck.adoptions === 0 && state.pets.length === leaving;
 }
 
-// What your next pet costs (more for each pet you have: game-rules.js)
+// What your next pet costs (more for each pet you have: game-rules.js).
+// You put one up for adoption? The next one at that same price is 25% cheaper, once (petLuck.again).
+const petIsCheaper = () => state.petLuck.again.includes(state.pets.length);
 function petCost() {
-  return getPetCost(state.pets.length);
+  return getPetCost(state.pets.length, petIsCheaper());
 }
+// The price with its coin, and the old price crossed out when it's cheaper
+const petCostHtml = () => `${pixelIcon("gold")} ${petIsCheaper() ? `<s class="old-price">${getPetCost(state.pets.length)}</s> ` : ""}${petCost()}`;
 
 // The next player level that opens a pet slot, or null
 function nextPetSlotLevel() {
@@ -173,7 +178,10 @@ function adoptPet(species, free = false) {
 
   // 3. Pay, keep the pet, count for the pity rule, save: all at once,
   //    BEFORE the reveal animation (closing the page can't undo it)
-  if (!free) addGold(-petCost());   // (the price for the pets you had BEFORE this one)
+  if (!free) {
+    addGold(-petCost());   // (the price for the pets you had BEFORE this one)
+    state.petLuck.again = state.petLuck.again.filter((n) => n !== state.pets.length);   // the 25% is used
+  }
   state.pets.push(pet);
   state.petLuck.adoptions++;
   const lucky = coat.rarity === "rare" || coat.rarity === "legendary";
@@ -191,6 +199,7 @@ function releasePet(id) {
   const pet = state.pets.find((p) => p.id === id);
   if (!pet) return;
   state.pets = state.pets.filter((p) => p.id !== id);
+  if (!petIsCheaper()) state.petLuck.again.push(state.pets.length);   // the next one at this price: 25% less
   track("pet:release");   // metrics.js: do players adopt and give back until they get a rare one?
   delete petSpots[id];
   saveState();
@@ -246,7 +255,7 @@ function drawShelterPopup() {
       </div>
       <div class="friend-buttons" ${anaTalks ? "hidden" : ""}>
         ${state.pets.length < petSlots() && !withAna   // only when there's room for one more (the playtest saw it with no slot)
-          ? `<button class="craft-button" data-shelter-again>Adopt another (${pixelIcon("gold")} ${petCost()})</button>` : ""}
+          ? `<button class="craft-button" data-shelter-again>Adopt another (${petCostHtml()})</button>` : ""}
         <button class="craft-button" data-shelter-close>Close</button>
       </div>`;
     return;
@@ -287,7 +296,7 @@ function drawShelterPopup() {
     ${eyeOddsHtml(species)}
     <p class="small">${pity ? "✨ This adoption is guaranteed <b>Rare or better</b>!" : "Rare or better guaranteed within <b>" + left + "</b> adoptions."}</p>
     <p class="small">Pets at home: ${state.pets.length} / ${petSlots()}${nextPetSlotLevel() ? " (another slot at level " + nextPetSlotLevel() + ")" : ""}</p>
-    <button class="craft-button adopt-button" data-adopt ${problem ? "disabled" : ""}>${free ? "Adopt for free 🎁" : `Adopt for ${pixelIcon("gold")} ${petCost()}`}</button>
+    <button class="craft-button adopt-button" data-adopt ${problem ? "disabled" : ""}>${free ? "Adopt for free 🎁" : `Adopt for ${petCostHtml()}`}</button>
     ${problem ? `<p class="small warn">${problem}</p>` : ""}`;
 }
 
@@ -655,6 +664,7 @@ function drawPetsApp() {
         <h3>Put ${escapeHtml(leaving.name)} up for adoption?</h3>
         <p class="warn">⚠️ ${escapeHtml(leaving.name)} will leave <b>for good</b>. You can't get ${escapeHtml(leaving.name)}
           back, and you won't get your gold back either.</p>
+        ${firstPetFree(1) ? "" : `<p class="small">🎁 <span>Your next pet will cost ${RULES.pets.againLess * 100}% less:</span> ${pixelIcon("gold")} <s class="old-price">${getPetCost(state.pets.length - 1)}</s> <b>${getPetCost(state.pets.length - 1, true)}</b></p>`}
       </div>
       <div class="friend-buttons">
         <button class="craft-button" data-pet-keep>Keep ${escapeHtml(leaving.name)}</button>
@@ -692,7 +702,7 @@ function drawPetsApp() {
   return `
     <p class="small">Your pets live in your room. Click one there to pet it! (${state.pets.length} / ${petSlots()})</p>
     ${state.pets.length < petSlots()
-      ? `<button class="craft-button" data-pet-go>Adopt another at the Adoption Center (${pixelIcon("gold")} ${petCost()})</button>`
+      ? `<button class="craft-button" data-pet-go>Adopt another at the Adoption Center (${petCostHtml()})</button>`
       : `<button class="craft-button" data-pet-go>Visit the Adoption Center</button>
         <p class="small">${nextPetSlotLevel() ? "Another pet slot opens at player level " + nextPetSlotLevel() + " (the next pet costs " + petCost() + " gold: each pet costs more)." : "Your home is full of pets!"}</p>`}
     ${rows}`;
@@ -746,6 +756,9 @@ function setupPets() {
   for (const key of ["adoptions", "sinceRare"]) {
     if (!Number.isInteger(state.petLuck[key]) || state.petLuck[key] < 0) state.petLuck[key] = 0;
   }
+
+  const again = Array.isArray(state.petLuck.again) ? state.petLuck.again : [];
+  state.petLuck.again = [...new Set(again)].filter((n) => Number.isInteger(n) && n >= 0 && n < RULES.pets.costs.length);
 
   const room = document.getElementById("room");
   room.addEventListener("click", petClick);
