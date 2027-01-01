@@ -2148,6 +2148,7 @@ canvas.trip-scene { display: block; image-rendering: pixelated; }
 .merchant-trade > span:not(.merchant-arrow) { flex: 1; }
 .merchant-arrow { font-size: 20px; color: #9a6233; }
 .merchant-trade .thumb { vertical-align: middle; }
+.merchant-worth { margin: 2px 0 4px; text-align: center; }
 
 /* ---------------------------------------------------------
    Cook Together (cook-together.js)
@@ -3763,6 +3764,9 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 .stand-things button.chosen { border-color: #f3ab38; background: #ffefc4; }
 .stand-things .px-icon { width: 30px; height: 30px; margin: 0; }
 .stand-size { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 6px 0 0; }
+.stand-owner { margin-bottom: 4px; }
+.stand-note { padding: 6px 8px; background: #eaf6e4; border: 2px solid #9fd17a; border-radius: 4px; }
+.stand-note .px-icon { vertical-align: middle; }
 .stand-mine { min-width: 92px; text-align: center; font-weight: 800; }
 .garden-seeds button { position: relative; }
 .seed-favorite { position: absolute; right: 1px; top: 1px; }
@@ -3778,6 +3782,10 @@ h3 .link-button { margin: 0 0 0 6px; vertical-align: middle; }
 .career-mine { font-weight: bold; color: #2f7d4f; }
 .career-facts { list-style: none; margin: 6px 0; padding: 0; text-align: left; }
 .career-facts li { margin: 3px 0; }
+.career-pay { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 4px 0; }   /* what work pays at each level */
+.career-pay > div { display: grid; text-align: center; padding: 3px 2px; background: #fff4dc; border: 1px solid #e0c38a; border-radius: 4px; }
+.career-pay > .mine { background: #ffe2a3; border-color: #e0a94a; }
+.old-price { opacity: 0.65; font-weight: normal; }
 
 /* The price of a new patch, under its button (garden-scene.js showClearBubble) */
 .garden-clear-cost { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 6px; margin-top: 4px; font-size: 13px; }

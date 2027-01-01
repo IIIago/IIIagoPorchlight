@@ -232,7 +232,7 @@ const ANA_CHAPTERS = {
   stand: {
     when: () => openedFor("stand") && gardenOpen() && !onVisit(),
     steps: [{ id: "explain", next: "Let's swap!",
-      text: () => "There's a <b>farm stand</b> in your back garden now! Pick a <b>favorite crop</b>: it gives more in every bed. Then fill a crate, and friends and neighbors will swap with you 🧺" }],
+      text: () => "There's a <b>farm stand</b> in your back garden now! Pick a <b>favorite crop</b>: it gives more in every bed. Then fill a crate: everybody sees it in the <b>Market</b>, in <b>Swaps</b> 🧺" }],
   },
   merchant: {
     when: () => openedFor("merchant"),

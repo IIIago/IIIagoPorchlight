@@ -90,8 +90,9 @@ function createNewState() {
 
     // Pets (pets.js). Each pet: { id, species, coat, eyes, eyeColor, name, adoptedAt }
     //   petLuck -> adoptions: how many in total, sinceRare: adoptions since the last Rare or better (pity)
+    //              again: the prices (RULES.pets.costs: 0 = the first) where your next pet costs 25% less
     pets: [],
-    petLuck: { adoptions: 0, sinceRare: 0 },
+    petLuck: { adoptions: 0, sinceRare: 0, again: [] },
 
     // Today's quest board (quests.js). The requests themselves come from the day,
     // so only YOUR progress is saved:

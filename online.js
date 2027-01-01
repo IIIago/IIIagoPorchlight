@@ -210,6 +210,7 @@ function makeSupabaseBackend(config) {
     async waterGarden(userId, bed, planted) { return check(await client.rpc("water_garden", { garden_owner: userId, garden_bed: bed, bed_planted: planted })); },
     async myGardenHelp() { return check(await client.rpc("my_garden_help")); },
     // The farm stand (25-farm-stand.sql): one line for each crate, so it's swapped only once
+    async marketCrates() { return check(await client.rpc("market_crates")); },   // 29-market-and-restaurant.sql
     async standLook(userId) { return check(await client.rpc("stand_look", { stand_owner: userId })); },
     async standSwap(userId, crate, give, want, size) { return check(await client.rpc("stand_swap", { stand_owner: userId, crate_id: crate, crate_give: give, crate_want: want, crate_size: size })); },
     async standClose(crate) { return check(await client.rpc("stand_close", { crate_id: crate })); },
@@ -929,8 +930,17 @@ function makeFakeBackend() {
       if (owner === me() || !sameStreet(owner)) throw new Error("You can only swap with friends and neighbors");
       return { gone: fake.standSwaps.filter((s) => s.owner === owner).map((s) => s.crate), left: standLeft() };
     },
+    // Every open crate of the city, and a swap with anybody: supabase/29-market-and-restaurant.sql
+    async marketCrates() {
+      const crates = Object.entries(fake.profiles).filter(([id]) => id !== me()).flatMap(([id, p]) => {
+        const stand = p.snapshot?.garden?.stand;
+        return (Array.isArray(stand) ? stand : []).slice(0, 3).filter((c) => !fake.standSwaps.some((s) => s.owner === id && s.crate === c[0]))
+          .map((crate) => ({ owner: id, name: p.snapshot.name, crate }));
+      });
+      return { left: standLeft(), crates: crates.slice(0, 60) };
+    },
     async standSwap(owner, crate, give, want, size) {
-      if (owner === me() || !sameStreet(owner)) throw new Error("You can only swap with friends and neighbors");
+      if (owner === me()) throw new Error("You can only swap with other players");
       if (standLeft() <= 0) throw new Error("That was enough swapping for today");
       const there = (fake.profiles[owner]?.snapshot?.garden?.stand || []).some((c) => JSON.stringify(c) === JSON.stringify([crate, give, want, size]));
       if (!there || fake.standSwaps.some((s) => s.owner === owner && s.crate === crate)) throw new Error("This crate is gone");

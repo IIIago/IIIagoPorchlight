@@ -35,6 +35,8 @@ const PHONE_APPS = [
   ] },
   { id: "market",   name: "Market",   icon: "🛒", unlock: "market", tabs: [                     // market.js
     { id: "materials", name: "Goods",     draw: drawMarketApp },
+    { id: "swaps",     name: "Swaps",     draw: () => drawSwapsTab(), unlock: "stand",      // farm-stand.js: everybody's crates
+      badge: () => redBadge(cratesToCollect()) },
     { id: "room",      name: "Room",      draw: drawShopRoom },                     // ready-made furniture
     { id: "yard",      name: "Yard",      draw: drawShopYard },                     // ready-made decorations
     { id: "pharmacy",  name: "Meds",      draw: drawPharmacy },

@@ -3,7 +3,8 @@
 // A building of the city opens a career: the Hospital opens Doctor, the High School opens Teacher...
 // (RULES.careers, city.js). You study it on the computer like a skill, and from level 3 on you can
 // work as it:
-//   - work pays more: +20% at level 3, up to +50% (getCareerPay). Every career pays the same.
+//   - work pays more, and more with every level: a Doctor +36% at level 3, +120% at level 10 (getCareerPay).
+//     Each career has its own pay, and your Cooking skill makes a Chef's pay even better.
 //   - each career has its own benefit while it's yours (careerEffect)
 //   - working teaches you your career a little
 //   - once a day you can help one friend or neighbor in your own way. Real players really get it.
@@ -32,8 +33,12 @@ function careerEffect(name) {
   return (id && careerJob(id).effect[name]) || 0;
 }
 
+// What a career pays YOU, at your level (or at another one): 0.36 = work pays 36% more
+const careerSkillLevel = (id) => (careerJob(id).skill ? getLevel(state.traits[careerJob(id).skill.id] || 0) : 0);   // a Chef: your Cooking
+const myCareerPay = (id, level = careerLevel(id)) => getCareerPay(id, level, careerSkillLevel(id));
+const payPercent = (id, level) => Math.round(myCareerPay(id, level) * 100);
 // What a work shift pays YOU: your career + the city's Hotel
-const myWorkReward = (hours) => getWorkReward(hours, state.profession, (myCareer() ? getCareerPay(careerLevel(myCareer())) : 0) + cityEffect("work"));
+const myWorkReward = (hours) => getWorkReward(hours, state.profession, (myCareer() ? myCareerPay(myCareer()) : 0) + cityEffect("work"));
 // What a lesson teaches YOU: the city's College + a Scientist
 const myStudyXp = (hours) => getStudyXp(hours, cityEffect("study") + careerEffect("study"));
 
@@ -64,7 +69,7 @@ async function takeCareer(id) {
   saveState();
   track("career:" + id);                                 // metrics.js
   playSound("levelup");
-  const text = trait.icon + " You work as " + trait.name + " now! Work pays " + Math.round(getCareerPay(careerLevel(id)) * 100) + "% more.";
+  const text = trait.icon + " You work as " + trait.name + " now! Work pays " + payPercent(id) + "% more.";
   notify(text);
   showMessage(text);
   careerPick = null;                                     // back to the first page, with your career on top
@@ -162,7 +167,7 @@ function drawCareerTab() {
   const mine = myCareer();
   const rows = careerIds().map((id) => {
     const trait = getTrait(id), open = careerOpen(id);
-    const note = id === mine ? "Your career" : open ? "Level " + careerLevel(id) : "Needs the " + cityBuilding(careerJob(id).building).name;
+    const note = id === mine ? "Your career" : open ? "Level " + careerLevel(id) + (careerLevel(id) >= RULES.careers.level ? ` · <b>+${payPercent(id)}%</b>` : "") : "Needs the " + cityBuilding(careerJob(id).building).name;
     return `<button class="trait-row career-row ${open ? "" : "closed"}" data-career="${id}">
       <span>${open ? trait.icon : "🔒"} <span>${trait.name}</span></span> <span class="small ${id === mine ? "career-mine" : ""}">${note}</span></button>`;
   }).join("");
@@ -182,19 +187,28 @@ function drawMyCareer(id) {
   return `
     <div class="career-card">
       <b>${trait.icon} <span>${trait.name}</span> · <span>Level ${level}</span></b>
-      <div class="small">💼 <span>Work pays ${Math.round(getCareerPay(level) * 100)}% more.</span></div>
+      <div class="small">💼 <span>Work pays ${payPercent(id)}% more.</span>${level < maxTraitLevel() ? ` <span>At level ${level + 1}: ${payPercent(id, level + 1)}%.</span>` : ""}</div>
       <div class="small">✨ <span>${job.effectText}</span></div>
       ${help}
     </div>`;
 }
 
+// What work pays at each level of a career (your level is lit)
+function payTableHtml(id) {
+  const first = RULES.careers.level, mine = careerLevel(id);
+  const cells = Array.from({ length: maxTraitLevel() - first + 1 }, (_, i) => first + i).map((level) =>
+    `<div class="${level === mine ? "mine" : ""}"><small>Level ${level}</small><b>+${payPercent(id, level)}%</b></div>`).join("");
+  return `<div class="career-pay">${cells}</div>`;
+}
+
 // One career: what it gives, your level, the lessons, and "Work as this"
 function drawCareerPage(id) {
   const trait = getTrait(id), job = careerJob(id), b = cityBuilding(job.building), open = careerOpen(id);
-  const C = RULES.careers, why = whyCantTakeCareer(id);
+  const why = whyCantTakeCareer(id);
   const facts = `
     <ul class="career-facts small">
-      <li>💼 <span>Work pays ${Math.round(C.pay * 100)}% more at level ${C.level}, and up to ${Math.round(C.maxPay * 100)}% later.</span></li>
+      <li>💼 <span>The more you study, the more work pays:</span>${payTableHtml(id)}</li>
+      ${job.skill ? `<li>${getTrait(job.skill.id).icon} <span>Your ${getTrait(job.skill.id).name} skill counts too: +${Math.round(job.skill.perLevel * 100)}% for each level.</span> <span>You have level ${careerSkillLevel(id)}.</span></li>` : ""}
       <li>✨ <span>${job.effectText}</span></li>
       <li>💛 <span>Once a day:</span> <span>${job.help}</span></li>
     </ul>`;

@@ -1095,7 +1095,7 @@ const RULES = {
   cityProject: {
     choices: 3,
     zoneHours: -3,
-    order: ["hospital", "highSchool", "restaurant", "fire", "research", "pharmacy", "grocery", "college", "bank", "supermarket", "shopping", "hotel"],
+    order: ["restaurant", "hospital", "highSchool", "fire", "research", "pharmacy", "grocery", "college", "bank", "supermarket", "shopping", "hotel"],
     sizes: [200, 350, 550, 800, 1100, 1500, 2000, 2600, 3300, 4100, 5000, 6000],
     days: [3, 5, 5, 6, 6, 7],
     npcShare: 0.6,
@@ -1113,7 +1113,17 @@ const RULES = {
   // CAREERS (careers.js): a city building opens one, you study it in the computer's Career tab, and
   // from "level" on you can work as it. ONE career at a time; change it every "changeDays" real days
   // (what you studied stays). Each career is also a trait below, with the same id and "career: true".
-  //   pay      -> work pays this much more at "level", and payPerLevel more for every level after, up to maxPay
+  //   pay      -> [at "level", more for every level after]: 0.36 = work pays 36% more. Up to level 10, no other limit.
+  //               Not the same for all (2027-01-01). The idea: the more a career's own benefit gives you every day,
+  //               the less it pays. Doctor (you're rarely sick) pays most, Teacher (XP from everything) least.
+  //                 level      3     5     7    10
+  //                 Doctor    36%   60%   84%  120%
+  //                 Scientist 34%   56%   78%  111%
+  //                 Firefight 33%   55%   77%  110%
+  //                 Chef      30%   50%   70%  100%  + 3% for each level of the Cooking skill (10: +30%)
+  //                 Teacher   30%   50%   70%  100%
+  //               (Before: 20% at level 3 and never more than 50%, the same for all.)
+  //   skill    -> a normal skill that makes this career pay more: perLevel for each of its levels
   //   workXp   -> XP in your career for every hour you work as it: you learn on the job
   //   effect   -> what it does for YOU while it's your career (careerEffect in careers.js):
   //     medicine: 0.5 = half price   study: 0.25 = +25% XP   cooking: 0.25 = 25% fewer ingredients
@@ -1121,18 +1131,18 @@ const RULES = {
   //   help     -> once a day you can help one person. gift = what a REAL player gets:
   //     cure: true, repair: true, xp (in their best skill), dish, things
   careers: {
-    level: 3, pay: 0.2, payPerLevel: 0.05, maxPay: 0.5, workXp: 15, changeDays: 7,
+    level: 3, workXp: 15, changeDays: 7,
     reward: { gold: 30, hearts: 3 },
     jobs: {
-      doctor:      { building: "hospital",   effect: { medicine: 0.5 },  effectText: "Medicine costs you half.",
+      doctor:      { building: "hospital",   pay: [0.36, 0.12], effect: { medicine: 0.5 },  effectText: "Medicine costs you half.",
         help: "Make a house call", gift: { cure: true, things: { herbs: 5 } },   giftText: "looked after you: you feel fine, and here are 5 herbs" },
-      teacher:     { building: "highSchool", effect: { practice: 0.15 }, effectText: "You learn faster by doing: +15% XP from trips and crafting.",
+      teacher:     { building: "highSchool", pay: [0.3, 0.1],   effect: { practice: 0.15 }, effectText: "You learn faster by doing: +15% XP from trips and crafting.",
         help: "Give a lesson",     gift: { xp: 60 },                            giftText: "taught you something: +60 XP in your best skill" },
-      chef:        { building: "restaurant", effect: { cooking: 0.25 },  effectText: "Your dishes need 25% fewer ingredients.",
+      chef:        { building: "restaurant", pay: [0.3, 0.1],   skill: { id: "cooking", perLevel: 0.03 }, effect: { cooking: 0.25 },  effectText: "Your dishes need 25% fewer ingredients.",
         help: "Bring a warm meal", gift: { dish: "pancakes" },                  giftText: "cooked for you: Lumberjack pancakes are in your Kitchen" },
-      firefighter: { building: "fire",       effect: { repair: 1 },      effectText: "You repair storm damage for free, at home and for your neighbors.",
+      firefighter: { building: "fire",       pay: [0.33, 0.11], effect: { repair: 1 },      effectText: "You repair storm damage for free, at home and for your neighbors.",
         help: "Check their house", gift: { repair: true, things: { wood: 5 } }, giftText: "checked your house: no storm damage left, and here are 5 wood" },
-      scientist:   { building: "research",   effect: { study: 0.25 },    effectText: "Studying gives you 25% more XP.",
+      scientist:   { building: "research",   pay: [0.34, 0.11], effect: { study: 0.25 },    effectText: "Studying gives you 25% more XP.",
         help: "Show an invention", gift: { things: { parts: 5 } },              giftText: "showed you an invention: here are 5 parts" },
     },
   },
@@ -1314,7 +1324,10 @@ const RULES = {
     // PET SLOTS (F7): you start with room for ONE pet. More open with your player level
     // (RULES.unlocks "pet2"..."pet5"), up to 5. Each pet you have makes the next one cost more:
     //   costs -> gold to adopt when you have 0, 1, 2, 3, 4 pets
+    //   againLess -> you put a pet up for adoption: the next one at that SAME price costs 25% less
+    //                (2027-01-01, players: "nobody gives a pet back, a new one is too expensive")
     costs: [100, 500, 1200, 2500, 5000],
+    againLess: 0.25,
     firstFree: true,   // playtest 2c: your very FIRST adoption is free (Ana's pets tip). The next ones cost "costs".
     max: 5,
     pityAfter: 15,
@@ -1968,6 +1981,8 @@ const RULES = {
   //                  (swapsPerDay is also in supabase/25-farm-stand.sql: change both!)
   //   botHours    -> nobody wanted your crate for this many game hours [min, max]? A made-up neighbor takes it
   //   hearts      -> for taking somebody's crate
+  //   fillHours   -> each of your crates can be filled again this many game hours after you filled it
+  //                  (2027-01-01: crates are in the Market now, so they go fast)
   stand: {
     crate: { carrots: 9, wheat: 6, strawberries: 4, sunflowers: 3, pumpkins: 2, apples: 4, eggs: 4, milk: 2 },
     sizes: 3,
@@ -1975,6 +1990,7 @@ const RULES = {
     swapsPerDay: 5,
     botHours: [6, 20],
     hearts: 1,
+    fillHours: 12,
   },
 
   // METRICS (metrics.js, 2026-12-18): what players do, counted per day (supabase/14-metrics.sql: the same limits)
@@ -2001,22 +2017,22 @@ const RULES = {
   // It gives the materials you have too much of a use, and brings what you're short of.
   //   chancePerGameHour -> the chance each game hour that the merchant comes
   //   stayGameHours     -> how long the merchant stays
-  //   dealValue         -> [min, max] gold worth of one deal (Market buy prices)
-  //   swapBonus         -> a swap gives this much MORE worth than you give (1.25 = +25%)
-  //   buyBonus          -> buying your materials: × the Market's SELL price
-  //   specialCost       -> 1 special material costs this × quests.specialValue in materials
-  //   blueprint         -> chance that a deal is a blueprint copy, and its gold price
+  //   dealValue         -> [min, max] gold worth of what you give (Market buy prices)
+  //   dealBonus         -> EVERY deal gives at least this much more worth than you give (1.25 = +25%).
+  //                        (2027-01-01, players: "Marlo's deals are bad sometimes". Each deal is there once,
+  //                        so the gain stays small: about 25 gold a deal.)
+  //   specialWorth      -> the same as dealValue, for the deals that bring special materials (small ones)
+  //   blueprint         -> chance that a deal is a blueprint copy, and what a copy is worth in gold
   //   weights           -> how often each kind of deal shows up (the 1st one is always a swap)
   merchant: {
     chancePerGameHour: 0.1,   // 2026-12-23 (was 0.06): about 1.6 visits a day, because he can't come while he's here. 0.14 = 2 a day
     stayGameHours: 6,
     deals: 3,
     dealValue: [40, 100],
-    swapBonus: 1.25,
-    buyBonus: 1.5,
-    specialCost: 3,
-    blueprint: { chance: 0.2, gold: 150 },
-    rareChance: 0.25,   // a "special" deal is a rare material (for 2× its value in gold) this often
+    dealBonus: 1.25,
+    specialWorth: [15, 45],
+    blueprint: { chance: 0.2, value: 150 },
+    rareChance: 0.25,   // a "special" deal is a rare material (for gold) this often
     weights: { swap: 3, sell: 3, special: 2 },
   },
 
@@ -2121,7 +2137,7 @@ const RULES = {
     // late: true = added to the game later: older saves don't have it yet, so it waits in line for them too (unlocks.js)
     // More room for pets (F7): goals after level 10 too (keep this list in level order)
     { id: "garden",    level: 7,  icon: "carrots", late: true, name: "Back garden",    text: "Behind your house: plant, water and harvest, and look after hens. Friends can come and water for you. Go through the gate in your yard!" },
-    { id: "stand",     level: 8,  icon: "apples", late: true, name: "Farm stand",     text: "In your back garden: pick a favorite crop that gives more, and swap crops with friends and neighbors." },
+    { id: "stand",     level: 8,  icon: "apples", late: true, name: "Farm stand",     text: "In your back garden: pick a favorite crop that gives more, and swap crops with everybody in the Market." },
     { id: "career",    level: 8,  icon: "profession", late: true, name: "Careers",     text: "On your computer: the city's buildings open careers. Study one, work as it for more gold, and help a neighbor every day." },
     { id: "pet2",      level: 8,  icon: "pets",   name: "2nd pet slot",    text: "Your home has room for a 2nd pet. Visit the Adoption Center!" },
     { id: "pet3",      level: 11, icon: "pets",   name: "3rd pet slot",    text: "Room for a 3rd pet!" },
@@ -2231,10 +2247,12 @@ function getWorkReward(hours, profession = "freelancer", bonus = 0) {
   return Math.round(hours * RULES.work.goldPerHour * pay * (1 + bonus));
 }
 
-// How much more a career of this level pays: level 3 -> 0.2, level 4 -> 0.25 ... 0.5 at most. Under level 3: 0.
-function getCareerPay(level) {
-  const c = RULES.careers;
-  return level < c.level ? 0 : Math.round(Math.min(c.maxPay, c.pay + (level - c.level) * c.payPerLevel) * 100) / 100;
+// How much more a career pays at a level: a Doctor of level 3 -> 0.36, of level 4 -> 0.48. Under level 3: 0.
+// skillLevel = your level in the skill that helps this career (Cooking, for a Chef)
+function getCareerPay(id, level, skillLevel = 0) {
+  const { pay: [first, more], skill } = RULES.careers.jobs[id];
+  if (level < RULES.careers.level) return 0;
+  return Math.round((first + (level - RULES.careers.level) * more + (skill ? skillLevel * skill.perLevel : 0)) * 100) / 100;
 }
 
 // THE CITY'S WEEK: Monday to Friday we give, Saturday and Sunday we vote (the clock of RULES.cityProject.zoneHours).
@@ -2835,10 +2853,11 @@ function getCraftHours(hours, traitLevel = 0) {
   return hours * (1 - Math.min(t.maxFaster, traitLevel * t.fasterPerLevel));
 }
 
-// What adopting your next pet costs, when you have "petCount" pets now
-function getPetCost(petCount) {
-  const costs = RULES.pets.costs;
-  return costs[Math.min(petCount, costs.length - 1)];
+// What adopting your next pet costs, when you have "petCount" pets now.
+// again = you put a pet up for adoption at this price before: 25% less (pets.js keeps which ones)
+function getPetCost(petCount, again = false) {
+  const costs = RULES.pets.costs, cost = costs[Math.min(petCount, costs.length - 1)];
+  return again ? Math.round(cost * (1 - RULES.pets.againLess)) : cost;
 }
 
 // ---------------------------------------------------------
@@ -2912,15 +2931,28 @@ function getThingValue(thing) {
   return price ? price[0] : isRare(thing) ? RULES.special.rare.value : RULES.quests.specialValue;
 }
 
+// What a side of a deal is worth in gold: { wood: 20, gold: 5 } -> 65
+function getDealWorth(things) {
+  return Object.entries(things).reduce((sum, [thing, n]) => sum + n * (thing === "gold" ? 1 : getThingValue(thing)), 0);
+}
+// EVERY deal is good for you: how many of "thing" you get for what you give (rounded up, so never less)
+function getDealAmount(give, thing) {
+  return Math.ceil((getDealWorth(give) * RULES.merchant.dealBonus) / (thing === "gold" ? 1 : getThingValue(thing)));
+}
+// ...and how much gold Marlo asks for one thing of this value (rounded down)
+function getDealPrice(value) {
+  return Math.floor(value / RULES.merchant.dealBonus);
+}
+
 // Rolls the merchant's deals from what you have.
 //   resources -> your materials, e.g. { wood: 120, herbs: 3, ... }
 //   blueprintIds -> blueprints you could get (the ones you never found first)
 //   random -> the dice (Math.random; tests can pass their own)
 // Returns a list like:
 //   { kind: "swap",    give: { wood: 20 },  get: { herbs: 25 } }
-//   { kind: "sell",    give: { wood: 30 },  get: { gold: 45 } }
-//   { kind: "special", give: { wood: 20 },  get: { pearl: 1 } }
-//   { kind: "blueprint", give: { gold: 150 }, blueprint: "piano" }
+//   { kind: "sell",    give: { wood: 30 },  get: { gold: 113 } }
+//   { kind: "special", give: { wood: 10 },  get: { pearl: 2 } }
+//   { kind: "blueprint", give: { gold: 120 }, blueprint: "piano" }
 // SECURITY NOTE: rolled in the browser for now. Later the server rolls and checks every trade.
 function getMerchantDeals(resources, blueprintIds = [], random = Math.random) {
   const m = RULES.merchant;
@@ -2928,28 +2960,29 @@ function getMerchantDeals(resources, blueprintIds = [], random = Math.random) {
   const round5 = (n) => Math.max(5, Math.round(n / 5) * 5);   // trades come in fives
   // Your materials, most first: the merchant wants your plenty and brings what you lack
   const commons = Object.keys(RULES.market.prices).sort((a, b) => (resources[b] || 0) - (resources[a] || 0));
-  const plenty = commons.slice(0, 3);
+  const have = commons.filter((t) => (resources[t] || 0) >= 5);   // (never something you have none of)
+  const plenty = (have.length ? have : commons).slice(0, 3);
   const short = commons.slice(-3);
-  const worth = () => m.dealValue[0] + random() * (m.dealValue[1] - m.dealValue[0]);
+  const between = ([min, max]) => min + random() * (max - min);
+  // You give about this much worth of something, and get more worth of the other thing
+  const trade = (kind, give, get, range) => {
+    const side = { [give]: round5(between(range) / getThingValue(give)) };
+    return { kind, give: side, get: { [get]: getDealAmount(side, get) } };
+  };
 
   const make = {
     swap() {
       const give = pick(plenty);
-      const get = pick(short.filter((t) => t !== give));
-      const n = round5(worth() / getThingValue(give));
-      return { kind: "swap", give: { [give]: n }, get: { [get]: Math.max(1, Math.round((n * getThingValue(give) * m.swapBonus) / getThingValue(get))) } };
+      return trade("swap", give, pick(short.filter((t) => t !== give)), m.dealValue);
     },
     sell() {
-      const give = pick(plenty);
-      const n = round5(worth() / getThingValue(give));
-      return { kind: "sell", give: { [give]: n }, get: { gold: Math.round(n * RULES.market.prices[give][1] * m.buyBonus) } };
+      return trade("sell", pick(plenty), "gold", m.dealValue);
     },
     special() {
       const give = pick(plenty);
       // Now and then a RARE material (S1), for gold: a way to get one without a specialist
-      if (random() < m.rareChance) return { kind: "special", give: { gold: RULES.special.rare.value * 2 }, get: { [pick(Object.values(RULES.special.rare.materials)).id]: 1 } };
-      const special = pick(Object.values(RULES.special.materials)).id;
-      return { kind: "special", give: { [give]: round5((RULES.quests.specialValue * m.specialCost) / getThingValue(give)) }, get: { [special]: 1 } };
+      if (random() < m.rareChance) return { kind: "special", give: { gold: getDealPrice(RULES.special.rare.value) }, get: { [pick(Object.values(RULES.special.rare.materials)).id]: 1 } };
+      return trade("special", give, pick(Object.values(RULES.special.materials)).id, m.specialWorth);
     },
   };
 
@@ -2959,7 +2992,7 @@ function getMerchantDeals(resources, blueprintIds = [], random = Math.random) {
   while (deals.length < m.deals) {
     if (!blueprintGiven && blueprintIds.length && random() < m.blueprint.chance) {
       blueprintGiven = true;
-      deals.push({ kind: "blueprint", give: { gold: m.blueprint.gold }, blueprint: pick(blueprintIds) });
+      deals.push({ kind: "blueprint", give: { gold: getDealPrice(m.blueprint.value) }, blueprint: pick(blueprintIds) });
     } else {
       deals.push(make[pick(kinds)]());
     }

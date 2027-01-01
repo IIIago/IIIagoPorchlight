@@ -2207,6 +2207,7 @@ house**, which has much more room. Version 2026-12-19.7, no SQL.
 - **The farm's own decorations** (sunflower arch, lanterns, stand, cart...) are only a picture: the owner saw it and it's ok to leave it there for now.
 
 ## Farm stand and favorite crop (built 2026-12-20)
+(Since 2027-01-01 the crates are in the Market for everybody: see "Friends' feedback 5".)
 A reason to visit each other's gardens. Version 2026-12-20.1, SQL: `25-farm-stand.sql` (without it, only made-up neighbors swap).
 
 - Opens at level 8, waits in line like everything new. The stand is by the apple trees in the back garden; Ana explains it once.
@@ -2254,10 +2255,33 @@ SQL: `26-city-careers.sql` (run it again if 10 or 19 is ever run again).
   save, so an edited game could give things it doesn't have; the pot never takes more than it needs, and only the city wins.
 - Files: city.js, city-map.js, street-visit.js, `RULES.cityProject` (the same numbers are in the SQL: change both).
 
+## Friends' feedback 5 (built 2027-01-01)
+Five wishes from friends who play. The numbers are in game-rules.js.
+1. **Pets**: after you put a pet up for adoption, the next one at that same price costs 25% less (5000 -> 3750).
+   Once for each price, and it doesn't add up: give up again, 25% again (`RULES.pets.againLess`, `petLuck.again`).
+   Measure: `pet:release` and `pet:adopt` before and after.
+2. **Marlo**: every deal gives at least 25% more worth than you give (`RULES.merchant.dealBonus`), his window shows both
+   worths, and he only asks for things you have. Before: selling paid less than the Market's buy price, a special
+   cost 3 times its worth and a rare one 2 times.
+3. **Careers pay by level**, each its own way (`RULES.careers.jobs.*.pay`), up to level 10. Before: 20% to 50% for all.
+
+   | Career | Level 3 | 5 | 7 | 10 | Why |
+   |---|---|---|---|---|---|
+   | Doctor | +36% | +60% | +84% | +120% | its benefit (cheap medicine) is rarely used |
+   | Scientist | +34% | +56% | +78% | +111% | the last building of the five |
+   | Firefighter | +33% | +55% | +77% | +110% | its benefit only helps after storms |
+   | Chef | +30% | +50% | +70% | +100% | and +3% for each Cooking level (+30% at 10) |
+   | Teacher | +30% | +50% | +70% | +100% | the strongest benefit: 15% more XP all day |
+
+4. **The Restaurant** existed already, third on the vote list. Now it's first, so it wins a tie. Players still vote.
+5. **Swaps in the Market**: the open farm-stand crates of the whole city, with the owner's name. Your own crates too. Each crate
+   can be filled again 12 hours after you filled it (taking it back gives the turn back). 5 swaps a day, like before.
+   Server: `supabase/29-market-and-restaurant.sql`. Without it, the tab shows friends, street and bots.
+
 ## Careers (built 2026-12-21)
 - The computer has a **Career** tab (from level 8, waits in line). A city building opens a career for everyone; study it to
   **level 3** and you can work as it. Crafting and gathering skills stay normal skills.
-- **The same pay for all:** +20% at level 3, +5% for each level after, +50% at most. Working also teaches it (15 XP an hour).
+- **The pay** was the same for all (+20% at level 3, +50% at most). Since 2027-01-01 each career has its own, see "Friends' feedback 5". Working also teaches it (15 XP an hour).
 - **One at a time,** and you can change once a week. What you studied stays.
 - **Each one has a small benefit:** Doctor (Hospital): medicine half price. Teacher (High School): +15% XP from trips and crafting.
   Chef (Restaurant): dishes need 25% fewer ingredients. Firefighter (Fire Department): storm repairs are free, at home and for
@@ -2565,6 +2589,8 @@ Version 2026-12-29.2, no SQL.
    Friends' feedback 4 (2026-12-28): the bar, one dish, the game first, owned everywhere, 30 pieces a room, turning the phone. Done (see "Friends' feedback 4").
    Phone layout fix + 40 pieces a room + the last piece touched is in front (2026-12-29). Done.
    The game always starts, and names a broken step (2026-12-29). Done.
+   Friends' feedback 5 (2027-01-01): cheaper pets after giving one up, Marlo always good, careers pay by level, the Restaurant first,
+       everybody's crates in the Market. Done (see "Friends' feedback 5").
    NEXT: talk about the roadmap with the owner. Ideas on the table: a phone ping when the garden is ready, decorating the garden,
        selling between players (needs server rules first).
    Later (after the fun pass): new places unlocked by level.
